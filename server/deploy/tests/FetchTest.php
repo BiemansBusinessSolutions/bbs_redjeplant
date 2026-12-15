@@ -29,3 +29,9 @@ test('fetch: redirect target is resolved and checked', function () {
     assertSame(null, Fetch::resolveLocation('https://github.com/x', '//evil.com/z'));
     assertSame(null, Fetch::resolveLocation('https://github.com/x', 'https://evil.com/z'));
 });
+
+test('fetch: curl accepts every option on this platform (old libcurl included)', function () {
+    $curl = curl_init();
+    $options = Fetch::curlOptions(fn ($ch, string $line): int => strlen($line), fn ($ch, string $data): int => strlen($data));
+    assertTrue(curl_setopt_array($curl, $options), 'curl_setopt_array refused an option');
+});
