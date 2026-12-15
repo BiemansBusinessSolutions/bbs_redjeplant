@@ -277,6 +277,30 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - Release artifacts get SHA-384 checksums and
   [build provenance attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
 
+### 8.1 Deploy trust (web + API)
+
+Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design.md).
+- **Who may deploy:** only a GitHub OIDC token, signed by GitHub with RS256 and checked against GitHub's published
+  keys, whose claims say:
+  - repository id `1497529178` and owner id `357841332`;
+  - `refs/heads/main`, environment `production`, workflow `deploy.yml@refs/heads/main`;
+  - event `push` or `workflow_dispatch`.
+
+  The token lives at most 10 minutes, and its `jti` is refused a second time. **No shared secret exists**:
+  nothing in GitHub can log in to the server.
+- **What gets deployed:** only the commit named in the verified token. The server downloads that release from
+  GitHub over verified TLS. It accepts the bytes only if they match the sha256 sent by the same authenticated
+  workflow run, so an asset swapped on GitHub afterwards is refused.
+- **How it is unpacked:** a strict ustar reader that accepts only regular files and folders under `public/` and
+  `src/` plus `REVISION`. No links, no `..`, at most 5,000 entries and 100 MiB. The release only goes live through an
+  atomic symlink switch, so a failure never leaves a half-deployed site.
+- **Blast radius:** the hook can only switch between releases that GitHub built from `main`. Taking over the deploy
+  route needs write access to `main` (protected by branch rules and CODEOWNERS for `.github/`).
+- **Residual risk:** whoever controls `main` controls production. That is accepted, and is the same for every CI/CD setup.
+- **Cloudflare:** a WAF skip rule exempts only `POST /deploy-hook` from bot checks; the hook authenticates every
+  request itself. A new zone in this Cloudflare account must also be exempted from the Zero Trust setting
+  "Block traffic to all domains in this account" (§10).
+
 ---
 
 ## 9. Privacy
@@ -297,12 +321,20 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
       `openssl s_client -groups X25519MLKEM768` (OpenSSL 3.5.7): "Negotiated TLS1.3 group: X25519MLKEM768".
       Nameservers point to Cloudflare.
 - [x] Phase 0 (2026-12-15): `https://redjeplant.nl/cdn-cgi/trace` shows `kex=X25519MLKEM768` in the owner's browser (confirmed by the owner). Re-check from the iOS app in Phase 4.
-- [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works and the origin certificate verifies
-      for redjeplant.nl, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
+- [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
       **Cloudflare → origin is not post-quantum**. As §3 expects, the impact is limited to metadata and billing, because user
       content is end-to-end encrypted. Re-check yearly, or when Infomaniak upgrades OpenSSL (≥ 3.5).
-- [ ] Phase 0: Cloudflare SSL/TLS mode is **"Full", not "Full (strict)"** (found 2026-12-15). The origin certificate verifies, so
-      switching to Full (strict) is safe. Pending the owner's approval.
+- [x] Phase 0 (2026-12-15): origin certificate and **Full (strict)** work; redjeplant.nl and www answer 200 through
+      Cloudflare. Correction: an earlier note said the origin certificate verified for redjeplant.nl; that check covered
+      the chain only, and the origin then served Infomaniak's default `preview.infomaniak.website` certificate. Now it
+      serves a Let's Encrypt certificate for redjeplant.nl and www. Two blockers, both on the Cloudflare side:
+      1. `403 error code: 1050` on every request: the account's Zero Trust setting **"Block traffic to all domains in
+         this account"** (`deny_unmatched_requests`). Fixed by exempting redjeplant.nl. A new zone in this account
+         must be exempted (or get an Access application) before it can serve traffic.
+      2. `525` after that: the zone's origin post-quantum setting was **"Requires TLS 1.3 and only sends post-quantum
+         algorithms"**, which the origin's OpenSSL 1.1.1w refuses (see the line above). Fixed by setting it back to
+         `supported` (`origin_pqe`), which offers PQ and falls back to X25519. Do not switch it to PQ-only until
+         Infomaniak runs OpenSSL ≥ 3.5.
 - [x] Phase 0 (2026-12-15): SSH to the hosting account offers **no post-quantum key exchange** (OpenSSH warning). This is the admin
       channel only; use key-based login and short-lived accounts, and re-check when Infomaniak upgrades.
 - [x] Phase 0 (2026-12-15): `server/tools/env-check.php` on Infomaniak: PHP 8.4.27 with sodium, pdo_mysql, mbstring, intl, openssl and curl; Argon2id available. MariaDB client 10.11.

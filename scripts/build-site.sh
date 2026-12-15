@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Builds the release archive for one commit, reproducibly: the same tree gives the same bytes.
+#   bash scripts/build-site.sh <40-hex sha> <outdir>
+# Writes <outdir>/site-<sha>.tar.gz and site-<sha>.tar.gz.sha256. The archive holds REVISION,
+# public/ and src/ only, as plain ustar entries (the deploy hook refuses anything else).
+set -euo pipefail
+
+sha=${1:?usage: build-site.sh <sha> <outdir>}
+out=${2:?usage: build-site.sh <sha> <outdir>}
+[[ $sha =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || { echo "not a full commit sha: $sha" >&2; exit 1; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+cp -R "$root/server/site/public" "$root/server/site/src" "$stage/"
+printf '%s\n' "$sha" > "$stage/REVISION"
+find "$stage" -type d -exec chmod 755 {} +
+find "$stage" -type f -exec chmod 644 {} +
+
+mkdir -p "$out"
+name="site-$sha.tar.gz"
+(cd "$stage" && LC_ALL=C tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+  -cf - REVISION public src) | gzip -n -9 > "$out/$name"
+(cd "$out" && sha256sum "$name" > "$name.sha256")
+echo "$out/$name"

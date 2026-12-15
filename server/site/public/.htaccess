@@ -1,0 +1,5 @@
+# Routing inside a release (reached through the root .htaccess as current/public/).
+RewriteEngine On
+RewriteRule ^healthz$ healthz.php [END]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [END]

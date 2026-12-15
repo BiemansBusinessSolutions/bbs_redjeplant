@@ -452,15 +452,29 @@ flowchart LR
   DEV["Developer / agent"] -- "PR" --> GH["GitHub<br/>BiemansBusinessSolutions/bbs_redjeplant"]
   GH -- "CI: tests + conformance" --> GH
   GH -- "data-release workflow" --> REL["GitHub Release<br/>plant.db, manifest, signature, models"]
-  GH -- "deploy workflow (SSH)" --> INF["Infomaniak<br/>/web, /api, /releases"]
-  REL -- "copied by deploy" --> INF
-  INF --> CF["Cloudflare cache"]
+  GH -- "deploy workflow: build + attest" --> SITE["GitHub Release<br/>site-&lt;sha&gt;.tar.gz"]
+  GH -- "POST /deploy-hook<br/>OIDC token + archive sha256" --> INF["Infomaniak<br/>deploy-hook.php"]
+  INF -- "pulls + verifies" --> SITE
+  INF --> CUR["releases/&lt;sha&gt;<br/>current → symlink"]
+  CUR --> CF["Cloudflare cache"]
   MAC["Owner's Mac / Xcode Cloud"] -- "archive + upload" --> ASC["App Store Connect"]
 ```
 
-- **Web + API:** the deploy workflow builds the web app and uploads web, API and releases over SSH
-  to versioned folders, then switches a `current` symlink, so a failed upload never breaks the site.
-  Whether Infomaniak allows symlinks in the document root is verified in Phase 0.
+- **Web + API: the server pulls.** Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design.md).
+  1. On every push to `main`, the `deploy` workflow tests and builds a reproducible `site-<sha>.tar.gz`, signs a
+     build-provenance attestation, and publishes it as a GitHub Release.
+  2. It then calls `POST https://redjeplant.nl/deploy-hook` with a short-lived **GitHub OIDC token** and the
+     archive's sha256. **GitHub holds no credential for the server.**
+  3. The hook (PHP, no `exec`) checks the token's signature and claims: repository id, `main`, environment
+     `production`, `deploy.yml`, and that the token is not replayed. It takes the commit to deploy from the token
+     only, downloads that release from GitHub, and checks it against the digest.
+  4. It unpacks the archive with a strict ustar reader (`public/`, `src/`, `REVISION` only; no links, no `..`)
+     into `releases/<sha>/`, then switches the relative `current` symlink atomically. The last 5 releases stay on
+     the server for rollback (`scripts/rollback.sh`).
+- **Document root:** `~/sites/redjeplant.nl` is a real folder. It holds only the stable deployer (`deploy-hook.php`,
+  `.deploy/`) and a root `.htaccess` that serves everything from `current/public/`. Releases never change the deployer.
+- **Caching:** hashed assets are `immutable` for a year; HTML, `sw.js` and the manifest are `no-cache`. So no Cloudflare
+  purge token is needed.
 - **Server secrets** (database credentials, Pl@ntNet key, Mollie key, Apple keys, legal details)
   live in **untracked config files on the server**, never in GitHub Actions artifacts.
   Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
@@ -487,6 +501,7 @@ flowchart LR
 | 9 | Release 1 = iOS app + web app, both free and local-only. Release 1.1 = paid account with E2E sync. The web app may go live a few weeks before the App Store release | 2026-12-15 |
 | 10 | One subscription works on all platforms, whether bought via Mollie or Apple (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
 | 11 | **No scraping** of third-party plant sites (database right, terms of service, competitors). Care data comes from open sources (Wikidata, Wikipedia as facts only, USDA PLANTS, GBIF); other sites are used only for manual spot-checks during review. Goal: minimal legal exposure | 2026-12-15 |
+| 12 | **Pull-based deploys:** GitHub builds an immutable, attested release per commit; the site pulls it after verifying a GitHub OIDC token and the archive digest, and switches a `current` symlink. No server credential or deploy secret in GitHub ([design](../superpowers/specs/2026-12-15-deploy-pipeline-design.md)) | 2026-12-15 |
 
 Each decision becomes a short ADR in `docs/adr/` during Phase 0.
 

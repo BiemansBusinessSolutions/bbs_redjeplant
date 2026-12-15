@@ -36,7 +36,7 @@ before the iOS app (decision 9).
 
 **Done when:** CI runs green on a PR; branch protection is active; the infrastructure results are recorded in SECURITY.md §10.
 
-**Status (2026-12-15):** almost done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Waiting on the owner: GitHub security settings, branch protection, and switching Cloudflare SSL to Full (strict).
+**Status (2026-12-15):** almost done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Cloudflare runs in Full (strict) with a valid Let's Encrypt certificate on Infomaniak (SECURITY.md §10). Still open (owner): the GitHub security settings and branch protection.
 
 ## Phase 1 — Shared contracts
 **Detailed plan:** same file as Phase 0.
@@ -68,7 +68,8 @@ before the iOS app (decision 9).
 - Screens: *My plants*, plant detail + one-tap care log, encyclopedia search (FTS5), care advice (care engine + template text).
 - Reminders (Notifications API where supported), JSON export/import, persistent-storage request, install nudge.
 - Minimal PHP server (Slim 4): `GET /v1/legal` from untracked config; Apache/CSP/security headers.
-- The deploy workflow to Infomaniak (versioned folders + `current` symlink, if Phase 0 confirmed symlinks work).
+- ✅ The deploy pipeline to Infomaniak (pull-based, OIDC, versioned releases + `current` symlink): built ahead of Phase 3 by
+  [the deploy pipeline plan](superpowers/plans/2026-12-15-deploy-pipeline.md); the web app plugs into `scripts/build-site.sh`.
 
 **Done when:** the web app works offline end-to-end; it is deployed to redjeplant.nl; Lighthouse PWA/performance budgets are met; CSP is enforced without violations.
 
