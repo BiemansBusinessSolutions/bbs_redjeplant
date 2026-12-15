@@ -24,9 +24,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 
 echo "== Server: installing the deployer in ~/sites/redjeplant.nl"
-# shellcheck disable=SC2086
-tar -cf - server/deploy/deploy-hook.php server/deploy/root.htaccess server/deploy/config.example.php server/deploy/lib |
-ssh ${SSH_OPTS:-} -p "$port" "$target" 'bash -s' 3<&0 <<'REMOTE'
+# The remote script is the ssh command itself; the files travel as a tar stream on stdin.
+read -r -d '' remote <<'REMOTE' || true
 set -euo pipefail
 site="$HOME/sites/redjeplant.nl"
 [ -d "$site" ] || { echo "missing $site" >&2; exit 1; }
@@ -38,7 +37,7 @@ for f in index.html .htaccess .user.ini; do
 done
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-tar -xf - -C "$tmp" <&3
+tar -xf - -C "$tmp"
 rm -f .deploy/lib/*.php
 cp "$tmp"/server/deploy/lib/*.php .deploy/lib/
 cp "$tmp"/server/deploy/config.example.php .deploy/config.php.new && mv .deploy/config.php.new .deploy/config.php
@@ -49,6 +48,9 @@ php -l deploy-hook.php > /dev/null
 for f in .deploy/lib/*.php; do php -l "$f" > /dev/null; done
 echo "installed; live release: $(readlink current 2>/dev/null || echo none yet)"
 REMOTE
+# shellcheck disable=SC2086
+tar -cf - server/deploy/deploy-hook.php server/deploy/root.htaccess server/deploy/config.example.php server/deploy/lib |
+  ssh ${SSH_OPTS:-} -p "$port" "$target" "bash -c $(printf '%q' "$remote")"
 
 echo "== GitHub: production environment (main only), immutable releases"
 gh api -X PUT "repos/$repo/environments/production" --input - > /dev/null <<'JSON'
