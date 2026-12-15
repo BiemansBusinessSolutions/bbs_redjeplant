@@ -29,7 +29,7 @@ $hook = new Hook(
 $result = $hook->handle(
     $_SERVER['REQUEST_METHOD'] ?? '',
     is_string($authorization) && $authorization !== '' ? $authorization : null,
-    (int) ($_SERVER['CONTENT_LENGTH'] ?? 0),
+    (string) file_get_contents('php://input', false, null, 0, 1024),
 );
 http_response_code($result['status']);
 echo json_encode($result['body']), "\n";

@@ -22,27 +22,6 @@ foreach ([
     });
 }
 
-test('fetch: checksum matches', function () {
-    $dir = tempDir();
-    file_put_contents("$dir/a", 'hello');
-    file_put_contents("$dir/a.sha256", hash('sha256', 'hello') . "  site-x.tar.gz\n");
-    Fetch::checkSha256("$dir/a", "$dir/a.sha256");
-    assertTrue(true);
-});
-
-test('fetch: checksum mismatch is a 502', function () {
-    $dir = tempDir();
-    file_put_contents("$dir/a", 'hello');
-    file_put_contents("$dir/a.sha256", hash('sha256', 'other') . "  site-x.tar.gz\n");
-    assertThrows(fn () => Fetch::checkSha256("$dir/a", "$dir/a.sha256"), 502);
-});
-
-test('fetch: malformed checksum file is a 502', function () {
-    $dir = tempDir();
-    file_put_contents("$dir/a", 'hello');
-    file_put_contents("$dir/a.sha256", "nothex  x\n");
-    assertThrows(fn () => Fetch::checkSha256("$dir/a", "$dir/a.sha256"), 502);
-});
 
 test('fetch: redirect target is resolved and checked', function () {
     assertSame('https://github.com/a/b', Fetch::resolveLocation('https://github.com/x/y', '/a/b'));

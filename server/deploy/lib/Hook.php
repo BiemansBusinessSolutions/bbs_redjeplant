@@ -2,13 +2,17 @@
 declare(strict_types=1);
 
 /**
- * The deploy endpoint's logic. The request carries only a GitHub OIDC token; which release goes
- * live is taken from that token's verified `sha` claim, never from anything the caller chooses.
+ * The deploy endpoint's logic. The request carries a GitHub OIDC token and, in its body, the
+ * sha256 of the archive the workflow built. Which release goes live comes only from the token's
+ * verified `sha` claim. The digest is trusted only after the token verifies, and it binds the
+ * downloaded bytes to that authenticated workflow run, so a release asset swapped on GitHub
+ * afterwards is refused.
  */
 final class Hook
 {
     public const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
     private const MAX_AUTHORIZATION = 8192;
+    private const MAX_BODY = 256;
 
     /** @var callable(string $url, string $dest): void */
     private $download;
@@ -29,10 +33,10 @@ final class Hook
     }
 
     /** @return array{status:int, body:array} */
-    public function handle(string $method, ?string $authorization, int $contentLength): array
+    public function handle(string $method, ?string $authorization, string $body): array
     {
         try {
-            $sha = $this->deploy($method, $authorization, $contentLength);
+            $sha = $this->deploy($method, $authorization, $body);
             $this->log(200, "live $sha");
             return ['status' => 200, 'body' => ['ok' => true, 'live' => $sha]];
         } catch (DeployError $e) {
@@ -45,13 +49,13 @@ final class Hook
         }
     }
 
-    private function deploy(string $method, ?string $authorization, int $contentLength): string
+    private function deploy(string $method, ?string $authorization, string $body): string
     {
         if ($method !== 'POST') {
             throw new DeployError('method not allowed', 405);
         }
-        if ($contentLength > 0) {
-            throw new DeployError('request body not accepted', 413);
+        if (strlen($body) > self::MAX_BODY) {
+            throw new DeployError('request body too large', 413);
         }
         if ($authorization === null || strlen($authorization) > self::MAX_AUTHORIZATION
             || !preg_match('/^Bearer ([A-Za-z0-9_.-]+)$/D', $authorization, $m)) {
@@ -72,6 +76,10 @@ final class Hook
         if (!is_string($sha) || !preg_match('/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/D', $sha)) {
             throw new DeployError('token has no valid sha', 400);
         }
+        $digest = json_decode($body, true)['sha256'] ?? null;
+        if (!is_string($digest) || !preg_match('/^[0-9a-f]{64}$/D', $digest)) {
+            throw new DeployError('body has no valid sha256', 400);
+        }
 
         $lock = fopen($this->config['state'] . '/lock', 'c');
         if ($lock === false) {
@@ -86,7 +94,7 @@ final class Hook
                 return $sha;
             }
             if (!$this->releases->has($sha)) {
-                $this->install($sha);
+                $this->install($sha, $digest);
             }
             $this->releases->activate($sha);
             $this->releases->prune(5);
@@ -97,15 +105,16 @@ final class Hook
         }
     }
 
-    private function install(string $sha): void
+    private function install(string $sha, string $digest): void
     {
         $url = sprintf('https://github.com/%s/releases/download/site-%2$s/site-%2$s.tar.gz', $this->config['repo'], $sha);
         $archive = $this->config['state'] . "/download-$sha.tar.gz";
-        $sum = "$archive.sha256";
         try {
             ($this->download)($url, $archive);
-            ($this->download)("$url.sha256", $sum);
-            Fetch::checkSha256($archive, $sum);
+            $actual = hash_file('sha256', $archive);
+            if ($actual === false || !hash_equals($digest, $actual)) {
+                throw new DeployError('archive does not match the digest the workflow built', 502);
+            }
             $this->releases->install($sha, function (string $dir) use ($archive, $sha): void {
                 Archive::extract($archive, $dir);
                 $revision = trim((string) @file_get_contents("$dir/REVISION"));
@@ -115,7 +124,6 @@ final class Hook
             });
         } finally {
             @unlink($archive);
-            @unlink($sum);
         }
     }
 

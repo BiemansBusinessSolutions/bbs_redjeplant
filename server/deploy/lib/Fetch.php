@@ -72,17 +72,6 @@ final class Fetch
         }
     }
 
-    public static function checkSha256(string $file, string $sha256File): void
-    {
-        $line = (string) @file_get_contents($sha256File, false, null, 0, 1024);
-        if (!preg_match('/^([0-9a-f]{64})\s/', $line, $m)) {
-            throw new DeployError('malformed checksum file', 502);
-        }
-        $actual = hash_file('sha256', $file);
-        if ($actual === false || !hash_equals($m[1], $actual)) {
-            throw new DeployError('checksum mismatch', 502);
-        }
-    }
 
     /** @return array{0:int,1:?string} status and Location header */
     private static function request(string $url, string $dest, int $maxBytes): array
