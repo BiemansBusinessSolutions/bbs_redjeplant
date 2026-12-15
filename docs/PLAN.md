@@ -36,7 +36,7 @@ before the iOS app (decision 9).
 
 **Done when:** CI runs green on a PR; branch protection is active; the infrastructure results are recorded in SECURITY.md §10.
 
-**Status (2026-12-15):** in progress. Repo files, ADRs, CI and the environment check are done; Cloudflare's edge PQ key exchange is verified. Waiting on the owner: GitHub security settings, branch protection, the Infomaniak checks (SSH, PHP, MariaDB, origin TLS, symlinks) and a browser/iPhone trace check.
+**Status (2026-12-15):** almost done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Waiting on the owner: GitHub security settings, branch protection, and switching Cloudflare SSL to Full (strict).
 
 ## Phase 1 — Shared contracts
 **Detailed plan:** same file as Phase 0.
