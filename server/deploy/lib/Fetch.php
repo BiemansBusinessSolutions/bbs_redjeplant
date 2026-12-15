@@ -73,6 +73,27 @@ final class Fetch
     }
 
 
+    /**
+     * The curl options for every request. HTTPS only: CURLOPT_PROTOCOLS_STR needs libcurl 7.85+,
+     * and Infomaniak ships 7.74, so the older bitmask option is used where the new one is missing.
+     */
+    public static function curlOptions(callable $onHeader, callable $onWrite): array
+    {
+        $protocols = defined('CURLOPT_PROTOCOLS_STR') && version_compare(curl_version()['version'], '7.85.0', '>=')
+            ? [CURLOPT_PROTOCOLS_STR => 'https']
+            : [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+        return $protocols + [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 120,
+            CURLOPT_USERAGENT => 'redjeplant-deploy-hook',
+            CURLOPT_HEADERFUNCTION => $onHeader,
+            CURLOPT_WRITEFUNCTION => $onWrite,
+        ];
+    }
+
     /** @return array{0:int,1:?string} status and Location header */
     private static function request(string $url, string $dest, int $maxBytes): array
     {
@@ -83,28 +104,25 @@ final class Fetch
         $received = 0;
         $location = null;
         $curl = curl_init($url);
-        curl_setopt_array($curl, [
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_PROTOCOLS_STR => 'https',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 120,
-            CURLOPT_USERAGENT => 'redjeplant-deploy-hook',
-            CURLOPT_HEADERFUNCTION => function ($ch, string $line) use (&$location): int {
+        $options = self::curlOptions(
+            function ($ch, string $line) use (&$location): int {
                 if (stripos($line, 'location:') === 0) {
                     $location = trim(substr($line, 9));
                 }
                 return strlen($line);
             },
-            CURLOPT_WRITEFUNCTION => function ($ch, string $data) use ($out, &$received, $maxBytes): int {
+            function ($ch, string $data) use ($out, &$received, $maxBytes): int {
                 $received += strlen($data);
                 if ($received > $maxBytes) {
                     return 0; // aborts the transfer
                 }
                 return (int) fwrite($out, $data);
             },
-        ]);
+        );
+        if (!curl_setopt_array($curl, $options)) {
+            fclose($out);
+            throw new DeployError('curl refused an option: ' . curl_error($curl), 500);
+        }
         $ok = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $error = curl_error($curl);
