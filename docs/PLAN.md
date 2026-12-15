@@ -1,0 +1,115 @@
+# Red je plant — Execution Plan (roadmap)
+
+> **Status:** approved design → execution · **Date:** 2026-12-15
+> **Inputs:** [Charter](PROJECT_CHARTER.md) · [Architecture](architecture/ARCHITECTURE.md) · [Security](architecture/SECURITY.md)
+>
+> This roadmap orders the work into **phases**. Each phase gets its own **detailed implementation
+> plan** in `docs/superpowers/plans/` (task-by-task, test-first) when it starts, so it builds on what
+> actually exists by then. Tick a phase off only when every "Done when" line is true.
+
+```mermaid
+flowchart LR
+  P0["0 Foundations"] --> P1["1 Shared contracts"]
+  P1 --> P2["2 Plant data v1"]
+  P1 --> P3["3 Web app MVP"]
+  P1 --> P4["4 iOS app MVP"]
+  P2 --> P3 & P4
+  P3 & P4 --> P5["5 Identification"]
+  P5 --> P6["6 Advice + search intelligence"]
+  P6 --> P7["7 Launch release 1<br/>(free, local-only)"]
+  P7 --> P8["8 Release 1.1<br/>accounts + E2E sync + billing"]
+```
+
+Phases 3 and 4 can run in parallel once Phases 1 and 2 are done. The web app may launch a few weeks
+before the iOS app (decision 9).
+
+---
+
+## Phase 0 — Foundations
+**Detailed plan:** [2026-12-15-phase-0-1-foundations-and-shared-contracts.md](superpowers/plans/2026-12-15-phase-0-1-foundations-and-shared-contracts.md)
+
+- Repository hygiene: `.gitattributes` (LF), `.editorconfig`, `.gitignore`, pnpm workspace, Node 24 / Python 3.12 pins.
+- Community files: `CONTRIBUTING.md` (CLA note), `SECURITY.md` policy (private vulnerability reporting), issue templates (bug, plant-data correction).
+- CI skeleton, Dependabot, branch protection on `main`, secret scanning + push protection.
+- ADRs `docs/adr/0001–0011` from the architecture decision log.
+- **Infrastructure verification** (owner + agent): Cloudflare PQ key exchange, Infomaniak PHP/extensions/MariaDB/SSH/symlinks, origin TLS.
+
+**Done when:** CI runs green on a PR; branch protection is active; the infrastructure results are recorded in SECURITY.md §10.
+
+## Phase 1 — Shared contracts
+**Detailed plan:** same file as Phase 0.
+
+- `shared/ids` (UUIDv7/v5 spec, namespace, vectors).
+- `shared/user-db` migrations, `shared/plant-db` schema with FTS5.
+- `shared/care-rules`: rules + facts schemas, starter rules, conformance vectors, and the **reference care engine** (`packages/care-engine`, TypeScript), which the web app reuses.
+- `shared/design-tokens` with generated CSS and Swift outputs.
+- `shared/i18n` domain vocabulary (nl/en).
+- The `tools/shared-check` test suite, run in CI.
+
+**Done when:** all shared artefacts validate in CI, and the reference engine passes every care-engine vector.
+
+## Phase 2 — Plant data v1
+- `data/` pipeline (Python 3.12): adapters for Wikidata, GBIF and USDA PLANTS (open sources only; decision 11).
+- The species list: 200–300 most common NL/BE houseplants and garden plants.
+- AI-assisted drafting of care profiles into `data/curated/*.yaml`, with **owner review** through PRs (decision 8). Every field carries provenance.
+- Build `plant.db` (schema from Phase 1, FTS5, UUIDv5 IDs); `manifest.json` with SHA-384; **ML-DSA-65 signature** made with OpenSSL 3.5.
+- An interop test: the signature verifies in CryptoKit (macOS CI runner).
+- A `data-release` workflow (protected environment, manual approval) publishing to GitHub Releases.
+
+**Done when:** a signed release with ≥ 200 owner-reviewed species exists; ID vectors are reproduced by the pipeline; the size is ≤ 25 MB compressed.
+
+## Phase 3 — Web app MVP (local-only)
+- SvelteKit (static adapter) + TypeScript PWA; design tokens; Dutch-first i18n.
+- SQLite WASM + OPFS running the shared user-db migrations; plant DB download + SHA-384 verification.
+- Screens: *My plants*, plant detail + one-tap care log, encyclopedia search (FTS5), care advice (care engine + template text).
+- Reminders (Notifications API where supported), JSON export/import, persistent-storage request, install nudge.
+- Minimal PHP server (Slim 4): `GET /v1/legal` from untracked config; Apache/CSP/security headers.
+- The deploy workflow to Infomaniak (versioned folders + `current` symlink, if Phase 0 confirmed symlinks work).
+
+**Done when:** the web app works offline end-to-end; it is deployed to redjeplant.nl; Lighthouse PWA/performance budgets are met; CSP is enforced without violations.
+
+## Phase 4 — iOS app MVP (local-only)
+- An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore, RJPData, RJPML.
+- GRDB running the same migrations; the bundled plant DB with SHA-384 + ML-DSA-65 verification.
+- An in-house JsonLogic evaluator that passes the official JsonLogic tests (for the subset used) and all care-engine vectors.
+- The same screens as the web app; local notifications; export/import; About screen using `/v1/legal`.
+- A `ci-ios` workflow on macOS runners.
+
+**Done when:** feature parity with the web MVP; all conformance vectors pass in Swift; it runs on a physical iPhone via TestFlight.
+
+## Phase 5 — Identification
+- A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
+- `ml/`: training/export to ONNX (web) and Core ML (iOS).
+- Server `POST /v1/identify`: the Pl@ntNet proxy with daily quota counter, Turnstile (web), App Attest (iOS), no storage; "unavailable right now" when the quota is used up.
+- Clients: on-device first, then online when allowed (setting: never / ask / always); EXIF stripping; candidate picker.
+
+**Done when:** top-5 accuracy on the evaluation set is recorded for both paths; the quota fallback is tested; no photo is stored server-side (verified by test).
+
+## Phase 6 — Advice and search intelligence
+- Symptom vocabulary + observations UI; a photo symptom classifier (on-device).
+- Semantic search: embeddings in the plant DB; iOS model bundled; web model as an opt-in download; RRF merge with FTS5; embedding parity vectors.
+- Generative advice through the OS model (Foundation Models on iOS, Chrome Prompt API on the web), grounded in care-engine output, with template fallback.
+
+**Done when:** the embedding conformance vectors pass (cosine ≥ 0.99); advice works with and without a local model; no user context leaves the device (verified by network test).
+
+## Phase 7 — Launch release 1 (free, local-only)
+- Privacy statement (nl/en), legal footer/About from config, App Store listing + privacy label.
+- Decide **D12** (EU trader address) before submission.
+- WCAG 2.2 AA audit, MASVS L1 checklist, performance check.
+- Launch the web app first, then submit to the App Store.
+
+**Done when:** the web app is live; the iOS app is approved and live.
+
+## Phase 8 — Release 1.1: accounts, E2E sync, billing
+- `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
+- Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
+- Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
+- Billing: Mollie (web), StoreKit 2 + App Store Server API + Notifications V2 (iOS); one entitlement for both.
+- Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
+
+**Done when:** two devices (iOS + web) sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.
+
+## Ongoing
+- Plant data releases (scheduled pipeline run + owner review).
+- A yearly post-quantum posture review (SECURITY.md §3).
+- Dependency updates via Dependabot.
