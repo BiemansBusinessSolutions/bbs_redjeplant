@@ -116,9 +116,9 @@ easy to stumble upon.
 
 | Phase | Platform | Approach |
 |-------|----------|----------|
-| 1 | **Web (PWA)** at redjeplant.nl | Installable [Progressive Web App](https://web.dev/explore/progressive-web-apps): works offline, can be added to the home screen. |
-| 2 | **iOS App Store** | A **native app** with real native features (decided 2026-12-15): camera, on-device Core ML, local notifications, native storage, on-device language model. It shares the plant database, care rules and sync format with the web app. Whether it is native Swift/SwiftUI or Capacitor with native plugins is still open (D4). |
-| 3 (optional) | Android / Google Play | Same Capacitor codebase. |
+| 1 | **Web (PWA)** at redjeplant.nl | A full, **mobile-first** [Progressive Web App](https://web.dev/explore/progressive-web-apps) (decided 2026-12-15): works offline and can be added to the home screen. It is the app for Android and desktop users and handles account/subscription management. On desktop it nudges people towards their phone. |
+| 2 | **iOS App Store** | A **fully native SwiftUI app**, the main product (decided 2026-12-15): camera, on-device Core ML, local notifications, native storage, on-device language model. It shares *specifications and data* with the web app (plant DB, care rules, sync/crypto spec, API contract, design tokens), not code. See [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §5. |
+| 3 (optional) | Android / Google Play | Covered by the web app for now; a native Android app is a later decision. |
 
 ### 4.1 App Store review risks (must be designed for from day one)
 - **Minimum functionality:** Apple rejects apps that are "just a website in a wrapper"
@@ -177,7 +177,7 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
 
 ```
 ┌──────────────────────── User device (free, no account) ────────────────────────┐
-│  UI (PWA / Capacitor)                                                           │
+│  UI (SwiftUI app / web PWA)                                                     │
 │   ├─ Camera / photo picker                                                      │
 │   ├─ Identification: on-device model and/or opt-in online service ──► top-N     │
 │   ├─ On-device language model (where available) phrases the care advice         │
@@ -323,10 +323,10 @@ See [§8](#8-plant-knowledge-base).
 ### 7.6 Accounts and sync (R5, R6)
 - **No account:** all data stays local. On iOS: on the device, never synced by us.
 - **With a paid account:** sync across devices and browsers.
-  - Data is **end-to-end encrypted** on the client ([Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API))
-    before upload. The server stores only ciphertext, following the same principle as mijnenquete.nl's encrypted surveys.
+  - Data is **end-to-end encrypted** on the client with [libsodium](https://doc.libsodium.org/)
+    before upload (details: [SECURITY.md](architecture/SECURITY.md) §5). The server stores only ciphertext, following the same principle as mijnenquete.nl's encrypted surveys.
   - Clearly warn users: losing the encryption key/passphrase means losing synced data (offer a recovery key).
-  - Sync is a simple, conflict-tolerant model (e.g. per-record last-write-wins with timestamps, or an append-only event log).
+  - Sync is a simple, conflict-tolerant model: per-record last-writer-wins by hybrid logical clock ([ARCHITECTURE.md](architecture/ARCHITECTURE.md) §9).
 
 ---
 
@@ -337,14 +337,14 @@ See [§8](#8-plant-knowledge-base).
 - **Always available:** bundled with or downloaded into the app and **usable offline**.
 - **Fast:** lookups and search feel instant (<100 ms) on mid-range phones.
 - **Bilingual names:** Dutch common names, English common names, scientific names and synonyms.
-- **Versioned:** each release of the DB has a version and checksum; the app updates incrementally.
+- **Versioned:** each release of the DB has a version and checksum; the app downloads new releases in the background (whole file in v1, deltas only if needed).
 
 ### 8.2 Storage and search design
 - Storage: [SQLite](https://sqlite.org/) on all platforms; on the web via
   [SQLite WASM](https://sqlite.org/wasm) with [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) persistence.
 - **Lexical search:** [SQLite FTS5](https://sqlite.org/fts5.html) for names and synonyms, with typo tolerance (trigram tokenizer).
 - **Semantic search:** precomputed embeddings per species and per care/symptom text, queried
-  on-device with [sqlite-vec](https://github.com/asg017/sqlite-vec) (or an in-memory index).
+  on-device with a brute-force cosine search over the stored vectors (fast enough for this data size).
   Query embeddings come from a small multilingual model that runs locally, e.g.
   [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small), so Dutch queries such as
   *"plant met gele bladeren en natte grond"* ("plant with yellow leaves and wet soil") find the right entries.
@@ -373,7 +373,7 @@ sources (e.g. garden-centre websites, books).
   rebuilds the DB and indexes.
 - Changes go through a **pull request** with a human-readable diff of the data. Nothing is published unreviewed.
 - Released DB versions are published as static files; clients check a small manifest
-  (version + hash) and download deltas or the new bundle in the background.
+  (version + hash) and download the new bundle in the background.
 - Users and contributors can suggest corrections (issue template "plant data correction").
 
 ---
@@ -459,8 +459,11 @@ sources (e.g. garden-centre websites, books).
 |---|----------|---------|-------|
 | D1 | ~~Code licence~~ | **Decided 2026-12-15:** PolyForm Noncommercial 1.0.0, source-available | `LICENSE` added (§3.2) |
 | D2 | ~~Contributor terms~~ | **Decided 2026-12-15:** limited outside contributions; CLA agreed manually by the owner before merging | §3.3 |
-| D3 | Front-end framework | e.g. Svelte, Vue, Preact, or vanilla + Web Components | Small bundle |
-| D4 | iOS implementation | **Decided:** a native app with native features. Open: Swift/SwiftUI or Capacitor with native plugins | Must pass App Review §4.2 |
+| D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync | ARCHITECTURE.md §12 |
+| D14 | ~~Subscription rules~~ | **Decided 2026-12-15:** one subscription for all platforms; 90-day retention after it ends; ~2 GB fair use | ARCHITECTURE.md §12 |
+| D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, AI-drafted profiles reviewed by the owner | ARCHITECTURE.md §12 |
+| D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |
+| D4 | ~~iOS implementation~~ | **Decided 2026-12-15:** fully native SwiftUI; shares specs and data with the web app, not code | ARCHITECTURE.md §2 |
 | D5 | On-device identification model | BioCLIP zero-shot / fine-tuned compact CNN / both | Licence, size and accuracy trade-off |
 | D6 | Sync price and billing period | — | Must cover hosting plus Apple's commission |
 | D7 | Exact theme colours and logo | — | Design tokens file |
