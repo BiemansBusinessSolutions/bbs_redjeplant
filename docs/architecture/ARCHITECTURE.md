@@ -154,8 +154,13 @@ bbs_redjeplant/
 │
 ├── ml/                           # model training/export (Python): ONNX (web) + Core ML (iOS)
 │
-├── tools/                        # generators: tokens → CSS/Swift, OpenAPI → TS/Swift clients,
-│                                 # i18n keys → TS/String Catalog, conformance runners
+├── packages/
+│   └── care-engine/              # TypeScript REFERENCE care engine (facts + JsonLogic rules);
+│                                 # proves the conformance vectors; imported by apps/web
+│
+├── tools/
+│   └── shared-check/             # CI tests for everything in shared/ (IDs, schemas, rules, i18n,
+│                                 # tokens build); later: OpenAPI → TS/Swift client generators
 └── .github/
     ├── workflows/                # ci-web, ci-ios (macOS), ci-server, ci-shared, data-release, deploy
     ├── ISSUE_TEMPLATE/
