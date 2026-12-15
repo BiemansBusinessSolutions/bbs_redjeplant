@@ -14,7 +14,7 @@ final class Archive
     public const MAX_ENTRIES = 5000;
     public const MAX_BYTES = 100 * 1024 * 1024;
 
-    private const NAME = '~^(?:(?:public|src)(?:/[A-Za-z0-9._-]+)*/?|REVISION)$~';
+    private const NAME = '~^(?:(?:public|src)(?:/[A-Za-z0-9._-]+)*/?|REVISION)$~D';
 
     public static function extract(string $tarGz, string $destDir, int $maxBytes = self::MAX_BYTES): void
     {
@@ -98,7 +98,7 @@ final class Archive
     {
         $stored = octdec(trim(substr($h, 148, 8), "\0 "));
         $unsigned = array_sum(array_map('ord', str_split(substr_replace($h, '        ', 148, 8))));
-        if (!preg_match('/^[0-7]+$/', trim(substr($h, 148, 8), "\0 ")) || $stored !== $unsigned) {
+        if (!preg_match('/^[0-7]+$/D', trim(substr($h, 148, 8), "\0 ")) || $stored !== $unsigned) {
             throw self::bad('bad header checksum');
         }
         if (substr($h, 257, 6) !== "ustar\0" && substr($h, 257, 6) !== 'ustar ') {
@@ -122,7 +122,7 @@ final class Archive
             }
         }
         $sizeField = trim(substr($h, 124, 12), "\0 ");
-        if (!preg_match('/^[0-7]{1,11}$/', $sizeField)) {
+        if (!preg_match('/^[0-7]{1,11}$/D', $sizeField)) {
             throw self::bad('bad size field');
         }
         $size = (int) octdec($sizeField);

@@ -16,7 +16,7 @@ final class Releases
     public function current(): ?string
     {
         $target = @readlink($this->root . '/current');
-        if ($target === false || !preg_match('~^releases/([0-9a-f]{40})$~', $target, $m)) {
+        if ($target === false || !preg_match('~^releases/([0-9a-f]{40}(?:[0-9a-f]{24})?)$~D', $target, $m)) {
             return null;
         }
         return $m[1];
@@ -25,7 +25,7 @@ final class Releases
     public function previous(): ?string
     {
         $value = trim((string) @file_get_contents($this->root . '/.deploy/previous'));
-        return preg_match('/^[0-9a-f]{40}$/', $value) ? $value : null;
+        return preg_match('/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/D', $value) ? $value : null;
     }
 
     public function has(string $sha): bool
@@ -78,7 +78,7 @@ final class Releases
         $dir = $this->root . '/releases';
         $all = [];
         foreach (scandir($dir) ?: [] as $entry) {
-            if (preg_match('/^[0-9a-f]{40}$/', $entry) && is_dir("$dir/$entry")) {
+            if (preg_match('/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/D', $entry) && is_dir("$dir/$entry")) {
                 $all[$entry] = filemtime("$dir/$entry");
             }
         }
@@ -93,7 +93,7 @@ final class Releases
 
     private static function check(string $sha): void
     {
-        if (!preg_match('/^[0-9a-f]{40}$/', $sha)) {
+        if (!preg_match('/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/D', $sha)) {
             throw new DeployError('invalid revision', 400);
         }
     }

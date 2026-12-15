@@ -126,7 +126,7 @@ final class Jwt
 
     private static function b64decode(string $data): string
     {
-        if ($data === '' || !preg_match('/^[A-Za-z0-9_-]+$/', $data)) {
+        if ($data === '' || !preg_match('/^[A-Za-z0-9_-]+$/D', $data)) {
             throw self::refuse('invalid base64url');
         }
         $decoded = base64_decode(strtr($data, '-_', '+/'), true);

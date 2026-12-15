@@ -110,3 +110,19 @@ test('releases: invalid sha is refused', function () {
     assertThrows(fn () => $r->activate('../../etc'), 400);
     assertThrows(fn () => $r->has('ABC'), 400);
 });
+
+test('releases: sha-256 commit ids (64 hex) are accepted', function () {
+    [$root, $r] = releasesRoot();
+    $long = str_repeat('ab', 32);
+    addRelease($root, $r, $long, 100);
+    $r->activate($long);
+    assertSame($long, $r->current());
+});
+
+test('releases: lengths other than 40 or 64 are refused', function () {
+    assertThrows(fn () => (new Releases(tempDir()))->has(str_repeat('a', 50)), 400);
+});
+
+test('releases: a sha with a trailing newline is refused', function () {
+    assertThrows(fn () => (new Releases(tempDir()))->has(str_repeat('a', 40) . "\n"), 400);
+});

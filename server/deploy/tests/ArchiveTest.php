@@ -139,3 +139,9 @@ test('archive: rejects a non-gzip file', function () {
     file_put_contents($file, 'not gzip at all');
     assertThrows(fn () => Archive::extract($file, tempDir() . '/out'), 400);
 });
+
+test('archive: rejects a name with a trailing newline', function () {
+    $dest = tempDir() . '/out';
+    assertThrows(fn () => Archive::extract(makeTarGz([["public/x\n", 'x']]), $dest), 400);
+    assertTrue(!file_exists($dest));
+});
