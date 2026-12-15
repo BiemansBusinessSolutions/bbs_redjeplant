@@ -36,7 +36,7 @@ before the iOS app (decision 9).
 
 **Done when:** CI runs green on a PR; branch protection is active; the infrastructure results are recorded in SECURITY.md §10.
 
-**Status (2026-12-15):** almost done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Cloudflare runs in Full (strict) with a valid Let's Encrypt certificate on Infomaniak (SECURITY.md §10). Still open (owner): the GitHub security settings and branch protection.
+**Status (2026-12-15):** ✅ done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Cloudflare runs in Full (strict) with a valid Let's Encrypt certificate on Infomaniak. Branch protection (ruleset: PR + `test` check), secret scanning, push protection, Dependabot and private vulnerability reporting are on.
 
 ## Phase 1 — Shared contracts
 **Detailed plan:** same file as Phase 0.
@@ -50,7 +50,7 @@ before the iOS app (decision 9).
 
 **Done when:** all shared artefacts validate in CI, and the reference engine passes every care-engine vector.
 
-**Status (2026-12-15):** ✅ done locally (51 tests); confirmed once the PR's CI run is green.
+**Status (2026-12-15):** ✅ done (merged, CI green).
 
 ## Phase 2 — Plant data v1
 - `data/` pipeline (Python 3.12): adapters for Wikidata, GBIF and USDA PLANTS (open sources only; decision 11).
@@ -61,6 +61,14 @@ before the iOS app (decision 9).
 - A `data-release` workflow (protected environment, manual approval) publishing to GitHub Releases.
 
 **Done when:** a signed release with ≥ 200 species that pass the automated checks exists; ID vectors are reproduced by the pipeline; the size is ≤ 25 MB compressed.
+
+**Detailed plan:** [2026-12-15-plant-data-v1.md](superpowers/plans/2026-12-15-plant-data-v1.md)
+
+**Status (2026-12-15):** built; the first signed release follows the merge (owner approves the `data-release` run).
+- 282 plants in `data/curated/plants.tsv`, 0 problems from `data/pipeline/validate.py`; reproducible `plant.db` of about 0.7 MB.
+- Names from Wikidata and GBIF only; USDA PLANTS is not needed for the NL/BE list and was left out.
+- Toxicity is conservative: `none` only where a sourced genus rule in `data/rules/toxicity.toml` says so; 84 plants are `unknown` for pets.
+- The CryptoKit interop test moves to Phase 4, where the iOS app verifies the signature for real. The signature is standard ML-DSA-65 (FIPS 204, empty context), verified in CI with OpenSSL 3.5.
 
 ## Phase 3 — Web app MVP (local-only)
 - SvelteKit (static adapter) + TypeScript PWA; design tokens; Dutch-first i18n.
