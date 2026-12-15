@@ -1,0 +1,101 @@
+# Push to main = live on redjeplant.nl (Infomaniak), after the checks pass.
+#
+# 1. release: test, build site-<sha>.tar.gz reproducibly, attest its provenance, publish it as a
+#    GitHub Release (immutable, one per commit).
+# 2. deploy: ask the site to update itself. The request carries only a short-lived GitHub OIDC
+#    token; the site verifies it and pulls exactly the release for the commit named in it.
+#    No secret for the server exists in GitHub. Design: docs/superpowers/specs/2026-12-15-deploy-pipeline-design.md
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the attestation
+      attestations: write  # store the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: openssl, curl, phar, zlib
+          coverage: none
+      - name: Deploy hook tests
+        run: php server/deploy/tests/run.php
+      - name: Build
+        run: bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/site"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/site/site-${{ github.sha }}.tar.gz
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="site-$GITHUB_SHA"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists."
+          else
+            gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
+              --title "Site $(echo "$GITHUB_SHA" | cut -c1-12)" \
+              --notes "Web release built from $GITHUB_SHA. Verify: gh attestation verify site-$GITHUB_SHA.tar.gz -R $GH_REPO" \
+              "$RUNNER_TEMP/site/site-$GITHUB_SHA.tar.gz" "$RUNNER_TEMP/site/site-$GITHUB_SHA.tar.gz.sha256"
+          fi
+      - name: Keep the newest 20 site releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("site-"))] | sort_by(.createdAt) | reverse | .[20:] | .[].tagName' |
+          while read -r tag; do
+            gh release delete "$tag" --cleanup-tag --yes
+          done
+
+  deploy:
+    needs: release
+    # Switched on by scripts/setup-deploy.sh once the server side is installed.
+    if: vars.DEPLOY_ENABLED == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      id-token: write  # the OIDC token is the only credential the site accepts
+    steps:
+      - name: Ask the site to deploy this commit
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://redjeplant.nl/deploy-hook" | jq -r .value)
+          echo "::add-mask::$token"
+          answer=$(curl -sS --max-time 150 -X POST --data '' -H "Authorization: Bearer $token" \
+            -w '\n%{http_code}' https://redjeplant.nl/deploy-hook)
+          code=${answer##*$'\n'}
+          body=${answer%$'\n'*}
+          echo "HTTP $code $body"
+          [ "$code" = 200 ] && [ "$(jq -r .live <<< "$body")" = "$GITHUB_SHA" ]
+      - name: Site reports the new revision
+        run: |
+          for i in $(seq 1 12); do
+            revision=$(curl -sS --max-time 10 https://redjeplant.nl/healthz | jq -r .revision || true)
+            echo "healthz revision: $revision"
+            [ "$revision" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          exit 1

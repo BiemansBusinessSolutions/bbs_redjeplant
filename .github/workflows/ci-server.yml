@@ -1,0 +1,38 @@
+name: ci-server
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Infomaniak runs PHP 8.4 for this site.
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: openssl, curl, phar, zlib
+          coverage: none
+      - name: PHP syntax
+        run: find server -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Deploy hook tests
+        run: php server/deploy/tests/run.php
+      - name: Release archive is reproducible
+        run: |
+          bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/a"
+          sleep 1
+          bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/b"
+          cmp "$RUNNER_TEMP/a/site-$GITHUB_SHA.tar.gz" "$RUNNER_TEMP/b/site-$GITHUB_SHA.tar.gz"
