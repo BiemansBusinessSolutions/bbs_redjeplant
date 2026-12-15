@@ -8,8 +8,19 @@ export const ALLOWED_OPERATORS: readonly string[] =
 export const NULLABLE_FACTS: readonly string[] =
   ['days_since_watered', 'days_since_fertilised', 'days_since_repotted'];
 
+/** Facts that hold arrays; the only facts allowed as the second operand of `in`. */
+export const ARRAY_FACTS: readonly string[] = ['symptoms'];
+
 /** Operators that give wrong answers on null input in JavaScript (null >= 0 is true; null * 30 is 0). */
 const NULL_UNSAFE = new Set(['<', '<=', '>', '>=', '*']);
+
+/** Exact argument count per operator; `*` needs at least 2, `and`/`or` at least 1. */
+const EXACT_ARITY: Readonly<Record<string, number>> =
+  { '===': 2, '!==': 2, '<': 2, '<=': 2, '>': 2, '>=': 2, in: 2, '!': 1 };
+const MIN_ARITY: Readonly<Record<string, number>> = { '*': 2, and: 1, or: 1 };
+
+const isLiteral = (node: unknown): boolean =>
+  node === null || ['string', 'number', 'boolean'].includes(typeof node);
 
 const isOperation = (node: unknown): node is Record<string, unknown> =>
   typeof node === 'object' && node !== null && !Array.isArray(node) && Object.keys(node).length === 1;
@@ -51,10 +62,35 @@ export function validateRuleSafety(rule: Rule): string[] {
       problems.push(`${rule.id}: operator "${op}" is not allowed`);
       return;
     }
-    if (op === 'var') return;
-    const list = Array.isArray(args) ? args : [args];
+    if (op === 'var') {
+      if (typeof args !== 'string') problems.push(`${rule.id}: "var" must name a fact as a plain string`);
+      return;
+    }
+    if (!Array.isArray(args)) {
+      problems.push(`${rule.id}: arguments of "${op}" must be an array`);
+      return;
+    }
+    const list: unknown[] = args;
+
+    const exact = EXACT_ARITY[op];
+    const min = MIN_ARITY[op];
+    if ((exact !== undefined && list.length !== exact) || (min !== undefined && list.length < min)) {
+      problems.push(`${rule.id}: "${op}" has ${list.length} arguments`);
+    }
+
+    if (op === 'in') {
+      const haystack = list[1];
+      const name = varName(haystack);
+      if (!Array.isArray(haystack) && !(name !== null && ARRAY_FACTS.includes(name))) {
+        problems.push(`${rule.id}: second operand of "in" must be an array literal or an array fact`);
+      }
+    }
 
     if (NULL_UNSAFE.has(op)) {
+      for (const arg of list) {
+        const allowed = isLiteral(arg) || varName(arg) !== null || (isOperation(arg) && '*' in arg);
+        if (!allowed) problems.push(`${rule.id}: operands of "${op}" must be a var, a literal or "*"`);
+      }
       for (const arg of list) {
         const name = varName(arg);
         if (name !== null && NULLABLE_FACTS.includes(name) && !guarded.has(name)) {

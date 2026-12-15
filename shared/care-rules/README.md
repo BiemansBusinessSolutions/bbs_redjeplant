@@ -27,9 +27,26 @@ JsonLogic condition `when`.
 - A rule **matches** when `truthy(apply(when, facts))`, using JsonLogic truthiness.
 - The result is the matching rules, sorted by `weight` **descending**, then `id` **ascending**.
 
-### Allowed operators
-Only `var`, `===`, `!==`, `<`, `<=`, `>`, `>=`, `and`, `or`, `!`, `in`, `*`. Every platform's evaluator
-supports exactly this subset. Loose equality (`==`) is not allowed.
+### Allowed operators and exact semantics
+Only this subset is allowed; `validateRuleSafety` enforces the shape in CI. A second implementation
+(Swift) must behave **exactly** as below. These are the semantics of json-logic-js for this subset.
+
+| Operator | Arguments | Result |
+|----------|-----------|--------|
+| `var` | one plain string naming a fact (no array form, no default) | the fact's value |
+| `===`, `!==` | exactly 2 | strict equality without type coercion; numbers compare by value (`1 === 1.0` is true) |
+| `<`, `<=`, `>`, `>=` | exactly 2; each a `var`, a literal or a `*` node | numeric comparison |
+| `*` | 2 or more | product of the arguments |
+| `and` | 1 or more | evaluates left to right; returns the first falsy value, or the last value |
+| `or` | 1 or more | evaluates left to right; returns the first truthy value, or the last value |
+| `!` | exactly 1, written as an array: `{"!": [x]}` | `true` if `x` is falsy |
+| `in` | exactly 2; the second is an **array literal** or an array fact (`symptoms`) | `true` if the first value is an element of the array (strict equality). Substring matching on strings is **not** used |
+
+**Truthiness** (used for `and`, `or`, `!` and for the final match): falsy values are `false`, `null`,
+`0`, `""` and the empty array `[]`. Everything else is truthy, including `"0"` and non-empty arrays.
+Loose equality (`==`) and all other JsonLogic operators are not allowed.
+
+**Sorting** by `id` uses plain byte order (ids are lowercase ASCII by schema).
 
 ### Null guards
 `days_since_watered`, `days_since_fertilised` and `days_since_repotted` can be `null`. In JavaScript

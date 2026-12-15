@@ -45,4 +45,26 @@ describe('validateRuleSafety', () => {
   it('unknown operator is flagged', () => {
     expect(validateRuleSafety(rule({ '==': [1, 1] }))).not.toEqual([]);
   });
+
+  it('array form of var is flagged', () => {
+    expect(validateRuleSafety(rule({ '>=': [{ var: ['days_since_watered'] }, 0] }))).not.toEqual([]);
+  });
+
+  it('nullable fact hidden inside and/or is flagged', () => {
+    expect(validateRuleSafety(rule({ '>=': [{ and: [true, { var: 'days_since_watered' }] }, 0] }))).not.toEqual([]);
+    expect(validateRuleSafety(rule({ '<=': [{ or: [{ var: 'days_since_watered' }] }, 3] }))).not.toEqual([]);
+  });
+
+  it('in requires an array as second operand', () => {
+    expect(validateRuleSafety(rule({ in: ['dry', 'dry_between'] }))).not.toEqual([]);
+    expect(validateRuleSafety(rule({ in: ['dry', { var: 'soil_moisture_pref' }] }))).not.toEqual([]);
+    expect(validateRuleSafety(rule({ in: ['symptom.drooping', { var: 'symptoms' }] }))).toEqual([]);
+    expect(validateRuleSafety(rule({ in: [{ var: 'season' }, ['spring', 'summer']] }))).toEqual([]);
+  });
+
+  it('wrong operator arity is flagged', () => {
+    expect(validateRuleSafety(rule({ '<': [1, { var: 'repot_interval_months' }, 30] }))).not.toEqual([]);
+    expect(validateRuleSafety(rule({ '!': true }))).not.toEqual([]);
+    expect(validateRuleSafety(rule({ '!': [{ '===': [{ var: 'season' }, 'winter'] }] }))).toEqual([]);
+  });
 });
