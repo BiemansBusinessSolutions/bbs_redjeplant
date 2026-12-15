@@ -1,0 +1,41 @@
+name: Plant data correction
+description: Report wrong or missing plant information
+labels: [plant-data]
+body:
+  - type: input
+    id: scientific_name
+    attributes:
+      label: Scientific name
+      placeholder: Monstera deliciosa
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Field
+      placeholder: e.g. light, water need, toxicity for pets
+    validations:
+      required: true
+  - type: input
+    id: current_value
+    attributes:
+      label: Current value
+  - type: input
+    id: proposed_value
+    attributes:
+      label: Proposed value
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Open source or reference URL
+    validations:
+      required: true
+  - type: checkboxes
+    id: no_copy
+    attributes:
+      label: Copyright
+      options:
+        - label: I did not copy text from a copyrighted site
+          required: true
