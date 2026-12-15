@@ -36,3 +36,24 @@ export interface Facts {
   repot_interval_months: number;
   symptoms: string[];
 }
+
+/** A care rule as stored in shared/care-rules/rules/*.json. */
+export interface Rule {
+  id: string;
+  /** JsonLogic condition over Facts. */
+  when: Record<string, unknown>;
+  /** i18n key, e.g. cause.thirsty. */
+  cause: string;
+  /** i18n keys, e.g. action.water_thoroughly. */
+  actions: string[];
+  /** 1–100; higher is more important. */
+  weight: number;
+}
+
+/** One matched rule, in ranked order. */
+export interface Advice {
+  rule_id: string;
+  cause: string;
+  actions: string[];
+  weight: number;
+}

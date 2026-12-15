@@ -1,0 +1,37 @@
+{
+  "name": "003-overwatered-offset",
+  "input": {
+    "profile": {
+      "water_need": "low",
+      "soil_moisture": "dry_between",
+      "light": "full_sun",
+      "repot_interval_months": 24
+    },
+    "events": [
+      {
+        "type": "watered",
+        "occurred_at": "2026-01-30T20:00:00+01:00"
+      }
+    ],
+    "symptoms": [
+      "symptom.yellow_leaves"
+    ],
+    "today": "2026-02-01"
+  },
+  "expected_facts": {
+    "days_since_watered": 2,
+    "days_since_fertilised": null,
+    "days_since_repotted": null,
+    "season": "winter",
+    "water_need": "low",
+    "soil_moisture_pref": "dry_between",
+    "light_pref": "full_sun",
+    "repot_interval_months": 24,
+    "symptoms": [
+      "symptom.yellow_leaves"
+    ]
+  },
+  "expected_advice": [
+    "water.overwatered.yellowing"
+  ]
+}

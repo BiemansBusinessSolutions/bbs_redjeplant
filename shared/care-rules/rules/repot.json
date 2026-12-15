@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "repot.due",
+      "weight": 40,
+      "cause": "cause.repot_due",
+      "actions": ["action.repot"],
+      "when": { "and": [
+        { "!==": [{ "var": "days_since_repotted" }, null] },
+        { ">=": [{ "var": "days_since_repotted" }, { "*": [{ "var": "repot_interval_months" }, 30] }] }
+      ] }
+    }
+  ]
+}
