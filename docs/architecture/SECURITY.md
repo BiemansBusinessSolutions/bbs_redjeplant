@@ -300,12 +300,17 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
       **Cloudflare → origin is not post-quantum**. As §3 expects, the impact is limited to metadata and billing, because user
       content is end-to-end encrypted. Re-check yearly, or when Infomaniak upgrades OpenSSL (≥ 3.5).
-- [ ] Phase 0: origin certificate. Correction (2026-12-15): an earlier note said the origin certificate verifies for redjeplant.nl.
-      That check verified the chain only. The origin actually serves Infomaniak's default `preview.infomaniak.website`
-      certificate (hostname mismatch). The owner switched Cloudflare to Full (strict) on 2026-12-15; that mode will answer
-      526 until a valid certificate for redjeplant.nl is installed on Infomaniak (Let's Encrypt or a Cloudflare Origin CA
-      certificate). Issuance is blocked because Cloudflare answers every request for the zone with `403 error code: 1050`
-      and has never forwarded a request to the origin (cause unknown; mijnenquete.nl on the same origin works).
+- [x] Phase 0 (2026-12-15): origin certificate and **Full (strict)** work; redjeplant.nl and www answer 200 through
+      Cloudflare. Correction: an earlier note said the origin certificate verified for redjeplant.nl; that check covered
+      the chain only, and the origin then served Infomaniak's default `preview.infomaniak.website` certificate. Now it
+      serves a Let's Encrypt certificate for redjeplant.nl and www. Two blockers, both on the Cloudflare side:
+      1. `403 error code: 1050` on every request: the account's Zero Trust setting **"Block traffic to all domains in
+         this account"** (`deny_unmatched_requests`). Fixed by exempting redjeplant.nl. A new zone in this account
+         must be exempted (or get an Access application) before it can serve traffic.
+      2. `525` after that: the zone's origin post-quantum setting was **"Requires TLS 1.3 and only sends post-quantum
+         algorithms"**, which the origin's OpenSSL 1.1.1w refuses (see the line above). Fixed by setting it back to
+         `supported` (`origin_pqe`), which offers PQ and falls back to X25519. Do not switch it to PQ-only until
+         Infomaniak runs OpenSSL ≥ 3.5.
 - [x] Phase 0 (2026-12-15): SSH to the hosting account offers **no post-quantum key exchange** (OpenSSH warning). This is the admin
       channel only; use key-based login and short-lived accounts, and re-check when Infomaniak upgrades.
 - [x] Phase 0 (2026-12-15): `server/tools/env-check.php` on Infomaniak: PHP 8.4.27 with sodium, pdo_mysql, mbstring, intl, openssl and curl; Argon2id available. MariaDB client 10.11.
