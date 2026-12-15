@@ -1,0 +1,78 @@
+# Publish a signed plant database: plant.db + manifest.json (its size and SHA-384) + manifest.sig
+# (ML-DSA-65 over the manifest). Apps verify the signature with the public key in
+# shared/plant-db/keys/ before they use a downloaded database.
+#
+# The signing key is the environment secret PLANT_DB_SIGNING_KEY of `data-release`, which only runs
+# from main after the owner approves it (docs/architecture/SECURITY.md §8). Only the signing step sees it.
+name: data-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      data_version:
+        description: 'Data version, YYYY.MM.DD (empty: today, UTC)'
+        required: false
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: data-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: data-release
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the attestation
+      attestations: write  # store the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Data version
+        id: version
+        env:
+          INPUT: ${{ inputs.data_version }}
+        run: |
+          v=${INPUT:-$(date -u +%Y.%m.%d)}
+          [[ "$v" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$ ]] || { echo "bad data version: $v"; exit 1; }
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+      - name: Test and validate
+        env:
+          REQUIRE_MLDSA: '1'
+        run: |
+          python3 -m unittest discover -s data/tests -t .
+          python3 -m data.pipeline.validate
+      - name: Build
+        env:
+          DATA_VERSION: ${{ steps.version.outputs.value }}
+        run: python3 -m data.pipeline.build "$RUNNER_TEMP/db" --data-version "$DATA_VERSION"
+      - name: Sign
+        env:
+          PLANT_DB_SIGNING_KEY: ${{ secrets.PLANT_DB_SIGNING_KEY }}
+        run: bash data/pipeline/sign.sh "$RUNNER_TEMP/db"
+      - name: Verify with the committed public key
+        run: bash data/pipeline/verify.sh "$RUNNER_TEMP/db"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/db/plant.db
+            ${{ runner.temp }}/db/manifest.json
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DATA_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          tag="plant-db-$DATA_VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists; pick a new data version."; exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Plant database $DATA_VERSION" \
+            --notes "Plant database built from $GITHUB_SHA. Care content: CC BY-NC-SA 4.0; names: Wikidata (CC0) and GBIF (CC BY 4.0). Verify: bash data/pipeline/verify.sh <dir>, gh attestation verify plant.db -R $GH_REPO" \
+            "$RUNNER_TEMP/db/plant.db" "$RUNNER_TEMP/db/manifest.json" "$RUNNER_TEMP/db/manifest.sig"

@@ -1,0 +1,37 @@
+name: ci-data
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: python3 --version && openssl version && sqlite3 --version || true
+      - name: Unit tests
+        env:
+          REQUIRE_MLDSA: '1'
+        run: python3 -m unittest discover -s data/tests -t . -v
+      - name: Validate the curated list
+        run: python3 -m data.pipeline.validate
+      - name: Build is reproducible
+        run: |
+          python3 -m data.pipeline.build "$RUNNER_TEMP/a" --data-version 2000.01.01
+          python3 -m data.pipeline.build "$RUNNER_TEMP/b" --data-version 2000.01.01
+          cmp "$RUNNER_TEMP/a/plant.db" "$RUNNER_TEMP/b/plant.db"
+          cmp "$RUNNER_TEMP/a/manifest.json" "$RUNNER_TEMP/b/manifest.json"
+          test "$(stat -c %s "$RUNNER_TEMP/a/plant.db")" -le 26214400
