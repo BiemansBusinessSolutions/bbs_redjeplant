@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://redjeplant.nl/schemas/care-facts.json",
+  "title": "Care facts",
+  "description": "The facts object care rules are evaluated against. Computed identically on every platform; see README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["days_since_watered", "days_since_fertilised", "days_since_repotted", "season", "water_need",
+    "soil_moisture_pref", "light_pref", "repot_interval_months", "symptoms"],
+  "properties": {
+    "days_since_watered": { "type": ["integer", "null"], "minimum": 0 },
+    "days_since_fertilised": { "type": ["integer", "null"], "minimum": 0 },
+    "days_since_repotted": { "type": ["integer", "null"], "minimum": 0 },
+    "season": { "enum": ["winter", "spring", "summer", "autumn"] },
+    "water_need": { "enum": ["low", "medium", "high"] },
+    "soil_moisture_pref": { "enum": ["dry_between", "slightly_moist", "moist"] },
+    "light_pref": { "enum": ["full_sun", "bright_indirect", "partial_shade", "shade"] },
+    "repot_interval_months": { "type": "integer", "minimum": 1 },
+    "symptoms": { "type": "array", "items": { "type": "string", "pattern": "^symptom\\.[a-z_]+$" }, "uniqueItems": true }
+  }
+}

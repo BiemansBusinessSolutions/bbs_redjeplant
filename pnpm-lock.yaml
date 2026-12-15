@@ -185,6 +185,25 @@ importers:
 
   .: {}
 
+  packages/care-engine:
+    dependencies:
+      json-logic-js:
+        specifier: ^2.0.5
+        version: 2.0.5
+    devDependencies:
+      '@types/json-logic-js':
+        specifier: ^2.0.8
+        version: 2.0.8
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12))
+
   tools/shared-check:
     devDependencies:
       '@types/better-sqlite3':
@@ -339,6 +358,9 @@ packages:
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
+
+  '@types/json-logic-js@2.0.8':
+    resolution: {integrity: sha512-WgNsDPuTPKYXl0Jh0IfoCoJoAGGYZt5qzpmjuLSEg7r0cKp/kWtWp0HAsVepyPSPyXiHo6uXp/B/kW/2J1fa2Q==}
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
@@ -525,6 +547,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  json-logic-js@2.0.5:
+    resolution: {integrity: sha512-rTT2+lqcuUmj4DgWfmzupZqQDA64AdmYqizzMPWj3DxGdfFNsxPpcNVSaTj4l8W2tG/+hg7/mQhxjU3aPacO6g==}
 
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
@@ -843,6 +868,8 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
+  '@types/json-logic-js@2.0.8': {}
+
   '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
@@ -953,6 +980,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  json-logic-js@2.0.5: {}
 
   json-schema-traverse@1.0.0: {}
 
