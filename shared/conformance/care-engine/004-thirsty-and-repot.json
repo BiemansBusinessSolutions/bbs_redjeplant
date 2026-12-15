@@ -1,0 +1,38 @@
+{
+  "name": "004-thirsty-and-repot",
+  "input": {
+    "profile": {
+      "water_need": "high",
+      "soil_moisture": "moist",
+      "light": "bright_indirect",
+      "repot_interval_months": 12
+    },
+    "events": [
+      {
+        "type": "repotted",
+        "occurred_at": "2025-05-01T10:00:00+02:00"
+      },
+      {
+        "type": "watered",
+        "occurred_at": "2026-05-20T08:00:00+02:00"
+      }
+    ],
+    "symptoms": [],
+    "today": "2026-05-30"
+  },
+  "expected_facts": {
+    "days_since_watered": 10,
+    "days_since_fertilised": null,
+    "days_since_repotted": 394,
+    "season": "spring",
+    "water_need": "high",
+    "soil_moisture_pref": "moist",
+    "light_pref": "bright_indirect",
+    "repot_interval_months": 12,
+    "symptoms": []
+  },
+  "expected_advice": [
+    "water.thirsty.moist_pref",
+    "repot.due"
+  ]
+}

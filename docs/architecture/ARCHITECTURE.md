@@ -154,8 +154,13 @@ bbs_redjeplant/
 │
 ├── ml/                           # model training/export (Python): ONNX (web) + Core ML (iOS)
 │
-├── tools/                        # generators: tokens → CSS/Swift, OpenAPI → TS/Swift clients,
-│                                 # i18n keys → TS/String Catalog, conformance runners
+├── packages/
+│   └── care-engine/              # TypeScript REFERENCE care engine (facts + JsonLogic rules);
+│                                 # proves the conformance vectors; imported by apps/web
+│
+├── tools/
+│   └── shared-check/             # CI tests for everything in shared/ (IDs, schemas, rules, i18n,
+│                                 # tokens build); later: OpenAPI → TS/Swift client generators
 └── .github/
     ├── workflows/                # ci-web, ci-ios (macOS), ci-server, ci-shared, data-release, deploy
     ├── ISSUE_TEMPLATE/
@@ -457,7 +462,9 @@ flowchart LR
   to versioned folders, then switches a `current` symlink, so a failed upload never breaks the site.
   Whether Infomaniak allows symlinks in the document root is verified in Phase 0.
 - **Server secrets** (database credentials, Pl@ntNet key, Mollie key, Apple keys, legal details)
-  live in **untracked config files on the server**, never in GitHub Actions artifacts. Artifacts of
+  live in **untracked config files on the server**, never in GitHub Actions artifacts.
+  Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
+  the document root `~/sites/redjeplant.nl`. Artifacts of
   a public repository can be downloaded by anyone.
 - **Legal details** for the web footer and the iOS About screen are served at runtime by
   `GET /v1/legal` from that untracked config, and cached by the apps (charter §3.5).

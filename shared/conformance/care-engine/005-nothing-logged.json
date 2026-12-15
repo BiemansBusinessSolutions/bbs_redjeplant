@@ -1,0 +1,26 @@
+{
+  "name": "005-nothing-logged",
+  "input": {
+    "profile": {
+      "water_need": "medium",
+      "soil_moisture": "slightly_moist",
+      "light": "partial_shade",
+      "repot_interval_months": 24
+    },
+    "events": [],
+    "symptoms": [],
+    "today": "2026-10-05"
+  },
+  "expected_facts": {
+    "days_since_watered": null,
+    "days_since_fertilised": null,
+    "days_since_repotted": null,
+    "season": "autumn",
+    "water_need": "medium",
+    "soil_moisture_pref": "slightly_moist",
+    "light_pref": "partial_shade",
+    "repot_interval_months": 24,
+    "symptoms": []
+  },
+  "expected_advice": []
+}

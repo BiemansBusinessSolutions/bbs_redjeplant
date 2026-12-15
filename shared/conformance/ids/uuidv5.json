@@ -1,0 +1,9 @@
+{
+  "namespace": "897fbd33-025e-4924-985e-01cd29f47153",
+  "note": "Names are test inputs, not claims about which species they identify.",
+  "cases": [
+    { "name": "wikidata:Q159407", "uuid": "5394649a-ba7c-561d-8d8a-8a9a6e256f0b" },
+    { "name": "wikidata:Q1140447", "uuid": "2a0c1de0-acd6-53d1-894b-00be8f750bc4" },
+    { "name": "gbif:2868241", "uuid": "3a0d30ad-8e9b-56ef-8107-c5967c422e04" }
+  ]
+}

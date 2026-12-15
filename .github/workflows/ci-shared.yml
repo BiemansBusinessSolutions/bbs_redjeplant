@@ -1,0 +1,39 @@
+name: ci-shared
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-shared-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Migration lock is append-only
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          git show "origin/$BASE_REF:shared/user-db/migrations.lock.json" > "$RUNNER_TEMP/base-lock.json" 2>/dev/null \
+            || echo '{}' > "$RUNNER_TEMP/base-lock.json"
+          node tools/shared-check/src/check-lock.ts "$RUNNER_TEMP/base-lock.json" shared/user-db/migrations.lock.json
+      - name: Typecheck
+        run: pnpm -r exec tsc -p .

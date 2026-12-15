@@ -1,0 +1,39 @@
+{
+  "rules": [
+    {
+      "id": "water.thirsty.drooping",
+      "weight": 90,
+      "cause": "cause.thirsty",
+      "actions": ["action.water_thoroughly"],
+      "when": { "and": [
+        { "in": ["symptom.drooping", { "var": "symptoms" }] },
+        { "!==": [{ "var": "days_since_watered" }, null] },
+        { ">=": [{ "var": "days_since_watered" }, 5] }
+      ] }
+    },
+    {
+      "id": "water.overwatered.yellowing",
+      "weight": 85,
+      "cause": "cause.overwatered",
+      "actions": ["action.let_soil_dry", "action.check_drainage"],
+      "when": { "and": [
+        { "in": ["symptom.yellow_leaves", { "var": "symptoms" }] },
+        { "===": [{ "var": "soil_moisture_pref" }, "dry_between"] },
+        { "!==": [{ "var": "days_since_watered" }, null] },
+        { "<=": [{ "var": "days_since_watered" }, 3] }
+      ] }
+    },
+    {
+      "id": "water.thirsty.moist_pref",
+      "weight": 80,
+      "cause": "cause.thirsty",
+      "actions": ["action.water_thoroughly"],
+      "when": { "and": [
+        { "===": [{ "var": "soil_moisture_pref" }, "moist"] },
+        { "in": [{ "var": "season" }, ["spring", "summer"]] },
+        { "!==": [{ "var": "days_since_watered" }, null] },
+        { ">=": [{ "var": "days_since_watered" }, 7] }
+      ] }
+    }
+  ]
+}

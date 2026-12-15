@@ -36,6 +36,8 @@ before the iOS app (decision 9).
 
 **Done when:** CI runs green on a PR; branch protection is active; the infrastructure results are recorded in SECURITY.md §10.
 
+**Status (2026-12-15):** almost done. Repo files, ADRs, CI, edge PQ, the browser trace and the Infomaniak checks are done (results in SECURITY.md §10). Waiting on the owner: GitHub security settings, branch protection, and switching Cloudflare SSL to Full (strict).
+
 ## Phase 1 — Shared contracts
 **Detailed plan:** same file as Phase 0.
 
@@ -47,6 +49,8 @@ before the iOS app (decision 9).
 - The `tools/shared-check` test suite, run in CI.
 
 **Done when:** all shared artefacts validate in CI, and the reference engine passes every care-engine vector.
+
+**Status (2026-12-15):** ✅ done locally (51 tests); confirmed once the PR's CI run is green.
 
 ## Phase 2 — Plant data v1
 - `data/` pipeline (Python 3.12): adapters for Wikidata, GBIF and USDA PLANTS (open sources only; decision 11).

@@ -1,0 +1,33 @@
+{
+  "name": "001-thirsty-moist-summer",
+  "input": {
+    "profile": {
+      "water_need": "high",
+      "soil_moisture": "moist",
+      "light": "bright_indirect",
+      "repot_interval_months": 12
+    },
+    "events": [
+      {
+        "type": "watered",
+        "occurred_at": "2026-07-02T09:00:00+02:00"
+      }
+    ],
+    "symptoms": [],
+    "today": "2026-07-10"
+  },
+  "expected_facts": {
+    "days_since_watered": 8,
+    "days_since_fertilised": null,
+    "days_since_repotted": null,
+    "season": "summer",
+    "water_need": "high",
+    "soil_moisture_pref": "moist",
+    "light_pref": "bright_indirect",
+    "repot_interval_months": 12,
+    "symptoms": []
+  },
+  "expected_advice": [
+    "water.thirsty.moist_pref"
+  ]
+}

@@ -293,9 +293,21 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 
 ## 10. Verification checklist (per phase)
 
-- [ ] Phase 0: `https://redjeplant.nl/cdn-cgi/trace` shows `kex=X25519MLKEM768` from a current browser and from the iOS app
-- [ ] Phase 0: check Infomaniak's TLS stack (OpenSSL version / ML-KEM support) for Cloudflare → origin; record the result here
-- [ ] Phase 0: PHP has the `sodium` extension; Argon2id is available
+- [x] Phase 0 (2026-12-15): Cloudflare's edge negotiates `X25519MLKEM768` for redjeplant.nl. Verified with
+      `openssl s_client -groups X25519MLKEM768` (OpenSSL 3.5.7): "Negotiated TLS1.3 group: X25519MLKEM768".
+      Nameservers point to Cloudflare.
+- [x] Phase 0 (2026-12-15): `https://redjeplant.nl/cdn-cgi/trace` shows `kex=X25519MLKEM768` in the owner's browser (confirmed by the owner). Re-check from the iOS app in Phase 4.
+- [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works and the origin certificate verifies
+      for redjeplant.nl, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
+      **Cloudflare → origin is not post-quantum**. As §3 expects, the impact is limited to metadata and billing, because user
+      content is end-to-end encrypted. Re-check yearly, or when Infomaniak upgrades OpenSSL (≥ 3.5).
+- [ ] Phase 0: Cloudflare SSL/TLS mode is **"Full", not "Full (strict)"** (found 2026-12-15). The origin certificate verifies, so
+      switching to Full (strict) is safe. Pending the owner's approval.
+- [x] Phase 0 (2026-12-15): SSH to the hosting account offers **no post-quantum key exchange** (OpenSSH warning). This is the admin
+      channel only; use key-based login and short-lived accounts, and re-check when Infomaniak upgrades.
+- [x] Phase 0 (2026-12-15): `server/tools/env-check.php` on Infomaniak: PHP 8.4.27 with sodium, pdo_mysql, mbstring, intl, openssl and curl; Argon2id available. MariaDB client 10.11.
+- [x] Phase 0 (2026-12-15): Apache follows symlinks inside the site directory (a test link served 200). Whether the document
+      root *itself* can be a `current` symlink is decided when the deploy workflow is set up (Phase 3).
 - [ ] Phase 1: crypto conformance vectors pass in Swift and TypeScript; ML-DSA-65 signature from OpenSSL 3.5 verifies in CryptoKit
 - [ ] Before sync launch: ASVS L2 self-assessment, MASVS L1 checklist, and an external review of the crypto spec
 - [ ] Before App Store launch: privacy label, privacy statement, DSA trader details (charter §3.5)

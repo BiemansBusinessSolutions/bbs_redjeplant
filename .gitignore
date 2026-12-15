@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+server/config/*.php
+!server/config/*.example.php
+xcuserdata/
+DerivedData/
+__pycache__/
+.venv/
+shared/design-tokens/dist/
+.superpowers/

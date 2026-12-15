@@ -1,0 +1,3 @@
+# Shipped database migrations must never be edited; changes need the owner's review.
+/shared/user-db/ @BiemansBusinessSolutions
+/.github/ @BiemansBusinessSolutions
