@@ -68,7 +68,8 @@ before the iOS app (decision 9).
 - Screens: *My plants*, plant detail + one-tap care log, encyclopedia search (FTS5), care advice (care engine + template text).
 - Reminders (Notifications API where supported), JSON export/import, persistent-storage request, install nudge.
 - Minimal PHP server (Slim 4): `GET /v1/legal` from untracked config; Apache/CSP/security headers.
-- The deploy workflow to Infomaniak (versioned folders + `current` symlink, if Phase 0 confirmed symlinks work).
+- ✅ The deploy pipeline to Infomaniak (pull-based, OIDC, versioned releases + `current` symlink): built ahead of Phase 3 by
+  [the deploy pipeline plan](superpowers/plans/2026-12-15-deploy-pipeline.md); the web app plugs into `scripts/build-site.sh`.
 
 **Done when:** the web app works offline end-to-end; it is deployed to redjeplant.nl; Lighthouse PWA/performance budgets are met; CSP is enforced without violations.
 

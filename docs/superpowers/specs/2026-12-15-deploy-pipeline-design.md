@@ -1,6 +1,6 @@
 # Deploy pipeline: GitHub → Infomaniak (design)
 
-**Status:** draft for owner approval · **Date:** 2026-12-15 · **Replaces:** ARCHITECTURE.md §11 "deploy workflow (SSH)"
+**Status:** approved by the owner (2026-12-15), built · **Date:** 2026-12-15 · **Replaces:** ARCHITECTURE.md §11 "deploy workflow (SSH)"
 
 ## Intent
 
@@ -72,9 +72,10 @@ GitHub, every release immutable and traceable to one commit, an atomic switch, a
    `gh attestation verify site-<sha>.tar.gz -R BiemansBusinessSolutions/bbs_redjeplant`).
 4. The archive and its hash are uploaded as assets of a GitHub Release tagged `site-<sha>` (prerelease).
    Old `site-*` releases beyond the most recent 20 are deleted by the workflow.
-5. Job `deploy` (environment `production`, restricted to `main`; permissions `id-token: write`,
-   `contents: read`) requests an OIDC token with audience `https://redjeplant.nl/deploy-hook` and POSTs
-   it to the hook. **The body is empty; everything comes from the token's verified claims.**
+5. Job `deploy` (environment `production`, restricted to `main`; permission `id-token: write`) requests an
+   OIDC token with audience `https://redjeplant.nl/deploy-hook` and POSTs it to the hook. The JSON body carries
+   only `{"sha256": "<digest of the archive built in step 2>"}`. **The commit to deploy comes from the token's
+   verified claims, never from the body.**
 6. Then it polls `GET /healthz` until it reports `revision == github.sha` (max. 2 minutes), else it fails.
 
 All actions are pinned to a full commit SHA (as in `ci-shared.yml`), with `persist-credentials: false`.
@@ -98,10 +99,10 @@ In order. Any failure → a generic 4xx/5xx with no detail, logged in `.deploy/l
 3. Take `sha` from the verified token only; it must match `^[0-9a-f]{40}$`.
 4. `flock` on `.deploy/lock` (non-blocking → 409 "deploy in progress").
 5. If `releases/<sha>` exists and `current` points at it → 200 (idempotent).
-6. **Download** `https://github.com/<repo>/releases/download/site-<sha>/site-<sha>.tar.gz` and `.sha256`
-   with curl: HTTPS only, certificate checked, only GitHub hosts in redirects, max. 50 MiB.
-   Compare the sha256 **in constant time**.
-7. **Unpack** with `PharData` into `releases/.tmp-<sha>/`. First validate every entry: regular files and
+6. **Download** `https://github.com/<repo>/releases/download/site-<sha>/site-<sha>.tar.gz` with curl: HTTPS
+   only, certificate checked, only GitHub hosts in redirects, max. 50 MiB. Compare its sha256 **in constant
+   time** with the digest from the body. The body is accepted only after step 2 has verified the token.
+7. **Unpack** with an own strict ustar reader (not `PharData`, which may normalise or skip odd entries) into `releases/.tmp-<sha>/`. First validate every entry: regular files and
    folders only (no symlinks or hard links), no absolute paths, no `..`, the name must match
    `^(public|src)/[A-Za-z0-9._/-]+$`, max. 5,000 files / 100 MiB. Then rename to `releases/<sha>`.
 8. **Switch:** `symlink('releases/<sha>', 'current.tmp')`, then `rename('current.tmp', 'current')`
@@ -118,10 +119,11 @@ The hook is the single endpoint that changes the server. `/healthz` (inside the 
   proved by a token GitHub signs and that expires within minutes. There is no shared secret to leak.
 - **What gets deployed:** only an archive GitHub built from that exact commit (the sha comes from the
   token), fetched by the server from GitHub over verified TLS, and checked against its hash.
-- **Residual risk:** someone with write access to the repo's releases could upload a different asset
-  under an existing tag before the server fetches it. Mitigations: tags are unique per commit, GitHub's
-  "immutable releases" setting is on, and the attestation lets anyone audit after the fact.
-  Accepted, because repository write access already means control over `main`.
+- **Swapped assets:** the server accepts the download only if it matches the sha256 that the same
+  authenticated workflow run computed at build time. An asset replaced on GitHub afterwards is refused.
+  Immutable releases and the attestation add audit on top.
+- **Residual risk:** whoever controls `main` controls production; accepted (true of any CI/CD).
+- **Commit ids:** this repository uses SHA-256 object ids (64 hex); 40-hex ids are accepted as well.
 
 ### 5. Cloudflare and caching
 

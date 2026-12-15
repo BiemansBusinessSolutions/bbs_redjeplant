@@ -277,6 +277,30 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - Release artifacts get SHA-384 checksums and
   [build provenance attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
 
+### 8.1 Deploy trust (web + API)
+
+Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design.md).
+- **Who may deploy:** only a GitHub OIDC token, signed by GitHub with RS256 and checked against GitHub's published
+  keys, whose claims say:
+  - repository id `1497529178` and owner id `357841332`;
+  - `refs/heads/main`, environment `production`, workflow `deploy.yml@refs/heads/main`;
+  - event `push` or `workflow_dispatch`.
+
+  The token lives at most 10 minutes, and its `jti` is refused a second time. **No shared secret exists**:
+  nothing in GitHub can log in to the server.
+- **What gets deployed:** only the commit named in the verified token. The server downloads that release from
+  GitHub over verified TLS. It accepts the bytes only if they match the sha256 sent by the same authenticated
+  workflow run, so an asset swapped on GitHub afterwards is refused.
+- **How it is unpacked:** a strict ustar reader that accepts only regular files and folders under `public/` and
+  `src/` plus `REVISION`. No links, no `..`, at most 5,000 entries and 100 MiB. The release only goes live through an
+  atomic symlink switch, so a failure never leaves a half-deployed site.
+- **Blast radius:** the hook can only switch between releases that GitHub built from `main`. Taking over the deploy
+  route needs write access to `main` (protected by branch rules and CODEOWNERS for `.github/`).
+- **Residual risk:** whoever controls `main` controls production. That is accepted, and is the same for every CI/CD setup.
+- **Cloudflare:** a WAF skip rule exempts only `POST /deploy-hook` from bot checks; the hook authenticates every
+  request itself. A new zone in this Cloudflare account must also be exempted from the Zero Trust setting
+  "Block traffic to all domains in this account" (§10).
+
 ---
 
 ## 9. Privacy
