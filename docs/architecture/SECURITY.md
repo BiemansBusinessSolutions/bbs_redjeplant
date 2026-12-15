@@ -272,8 +272,15 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
   `pull_request` workflows from forks.
 - [GitHub secret scanning and push protection](https://docs.github.com/en/code-security/secret-scanning)
   enabled. `AGENTS.md` forbids committing legal details or secrets.
-- The ML-DSA signing key for plant-DB releases is a GitHub Actions secret used only by the
-  `data-release` workflow, which needs manual approval through a protected environment.
+- **GitHub secrets: only where nothing else works.** Deploys use OIDC (§8.1); server credentials live only in
+  `~/sites/redjeplant.env`; releases use the per-job `GITHUB_TOKEN`. The single planned exception (owner's
+  decision, 2026-12-15):
+  - The ML-DSA-65 signing key for plant-DB releases is an **environment secret** of the `data-release` environment.
+  - That environment has the owner as **required reviewer**, and only `main` may deploy to it.
+  - The key is passed via `env:` to the one signing step only: never into the whole job, never through `${{ }}` in a
+    `run:` line, and never in a workflow triggered by `pull_request_target`.
+  - Rotation: a new key pair ships in an app update first; the old public key stays trusted until that update is
+    the minimum version; then the old secret is deleted.
 - Release artifacts get SHA-384 checksums and
   [build provenance attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations).
 
