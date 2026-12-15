@@ -6,7 +6,7 @@ const rules = loadAllRules();
 const vectors = loadVectors();
 
 describe('care-engine conformance vectors', () => {
-  it('has vectors', () => expect(vectors.length).toBe(7));
+  it('has vectors', () => expect(vectors.length).toBe(8));
 
   for (const v of vectors) {
     it(v.name, () => {

@@ -7,7 +7,7 @@ CREATE TABLE db_meta (
 ) STRICT;
 
 CREATE TABLE species (
-    id              TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    id              TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     scientific_name TEXT NOT NULL,
     family          TEXT,
     wikidata_qid    TEXT,
@@ -36,12 +36,12 @@ CREATE TABLE care_profile (
 ) STRICT;
 
 CREATE TABLE species_alias (
-    old_id     TEXT PRIMARY KEY CHECK (length(old_id) = 36 AND old_id = lower(old_id)),
+    old_id     TEXT PRIMARY KEY CHECK (old_id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     species_id TEXT NOT NULL REFERENCES species (id)
 ) STRICT;
 
 CREATE TABLE species_image (
-    id          TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    id          TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     species_id  TEXT NOT NULL REFERENCES species (id),
     url_path    TEXT NOT NULL,
     licence     TEXT NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE species_embedding (
 ) STRICT;
 
 CREATE TABLE provenance (
-    id           TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    id           TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     entity_id    TEXT NOT NULL,
     field        TEXT,
     source       TEXT NOT NULL,

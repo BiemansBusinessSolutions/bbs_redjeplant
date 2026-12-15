@@ -47,6 +47,12 @@ describe('plant DB schema', () => {
     expect(search(db, 'MONSTERA')).toEqual([SPECIES_ID]);
   });
 
+  it('rejects malformed species id of the right length', () => {
+    const db = openPlantDb();
+    expect(() => db.prepare('INSERT INTO species (id, scientific_name) VALUES (?, ?)')
+      .run('zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz', 'X')).toThrow(/CHECK constraint/);
+  });
+
   it('rejects invalid light value', () => {
     const db = openPlantDb();
     seedMonstera(db);

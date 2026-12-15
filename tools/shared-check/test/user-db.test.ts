@@ -25,12 +25,20 @@ function insertPlant(db: Database.Database, id: string): void {
   ).run(id, NOW, NOW, HLC);
 }
 
-function insertCareEvent(db: Database.Database, plantId: string, type: string): void {
+function insertCareEvent(db: Database.Database, plantId: string, type: string,
+  occurredAt = '2026-01-30T00:30:00+01:00'): void {
   db.prepare(
     `INSERT INTO care_event (id, plant_id, type, occurred_at, created_at, updated_at, hlc)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run('01a27998-d2ba-76e8-a28f-e7d152df59bb', plantId, type, NOW, NOW, NOW, HLC);
+  ).run('01a27998-d2ba-76e8-a28f-e7d152df59bb', plantId, type, occurredAt, NOW, NOW, HLC);
 }
+
+const MALFORMED_IDS = [
+  '------------------------------------',
+  'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz',
+  '01a27998d2ba76e8a28fe7d152df59ba____',
+  ' 1a27998-d2ba-76e8-a28f-e7d152df59ba',
+];
 
 describe('user DB migrations', () => {
   it('migrations apply cleanly', () => {
@@ -47,6 +55,30 @@ describe('user DB migrations', () => {
   it('rejects short id', () => {
     const db = openMigrated();
     expect(() => insertPlant(db, '01a27998')).toThrow(/CHECK constraint/);
+  });
+
+  it('rejects malformed ids of the right length', () => {
+    const db = openMigrated();
+    for (const id of MALFORMED_IDS) expect(() => insertPlant(db, id), JSON.stringify(id)).toThrow(/CHECK constraint/);
+  });
+
+  it('sync_meta rejects malformed record_id', () => {
+    const db = openMigrated();
+    expect(() => db.prepare('INSERT INTO sync_meta (record_id, table_name, dirty) VALUES (?, ?, 1)')
+      .run('not-a-uuid', 'plant')).toThrow(/CHECK constraint/);
+  });
+
+  it('occurred_at must carry a time and an offset', () => {
+    for (const bad of ['2026-01-30', '2026-01-30T00:30:00', '30-01-2026T00:30:00+01:00']) {
+      const db = openMigrated();
+      insertPlant(db, PLANT_ID);
+      expect(() => insertCareEvent(db, PLANT_ID, 'watered', bad), bad).toThrow(/CHECK constraint/);
+    }
+    for (const good of ['2026-01-30T00:30:00+01:00', '2026-01-30T00:30:00.250-05:00', '2026-01-30T00:30:00Z']) {
+      const db = openMigrated();
+      insertPlant(db, PLANT_ID);
+      expect(() => insertCareEvent(db, PLANT_ID, 'watered', good), good).not.toThrow();
+    }
   });
 
   it('rejects unknown care_event type', () => {
