@@ -297,12 +297,15 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
       `openssl s_client -groups X25519MLKEM768` (OpenSSL 3.5.7): "Negotiated TLS1.3 group: X25519MLKEM768".
       Nameservers point to Cloudflare.
 - [x] Phase 0 (2026-12-15): `https://redjeplant.nl/cdn-cgi/trace` shows `kex=X25519MLKEM768` in the owner's browser (confirmed by the owner). Re-check from the iOS app in Phase 4.
-- [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works and the origin certificate verifies
-      for redjeplant.nl, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
+- [x] Phase 0 (2026-12-15): Infomaniak origin TLS checked. TLS 1.3 works, but the host runs **OpenSSL 1.1.1w**. A handshake offering only `X25519MLKEM768` is refused, so
       **Cloudflare → origin is not post-quantum**. As §3 expects, the impact is limited to metadata and billing, because user
       content is end-to-end encrypted. Re-check yearly, or when Infomaniak upgrades OpenSSL (≥ 3.5).
-- [ ] Phase 0: Cloudflare SSL/TLS mode is **"Full", not "Full (strict)"** (found 2026-12-15). The origin certificate verifies, so
-      switching to Full (strict) is safe. Pending the owner's approval.
+- [ ] Phase 0: origin certificate. Correction (2026-12-15): an earlier note said the origin certificate verifies for redjeplant.nl.
+      That check verified the chain only. The origin actually serves Infomaniak's default `preview.infomaniak.website`
+      certificate (hostname mismatch). The owner switched Cloudflare to Full (strict) on 2026-12-15; that mode will answer
+      526 until a valid certificate for redjeplant.nl is installed on Infomaniak (Let's Encrypt or a Cloudflare Origin CA
+      certificate). Issuance is blocked because Cloudflare answers every request for the zone with `403 error code: 1050`
+      and has never forwarded a request to the origin (cause unknown; mijnenquete.nl on the same origin works).
 - [x] Phase 0 (2026-12-15): SSH to the hosting account offers **no post-quantum key exchange** (OpenSSH warning). This is the admin
       channel only; use key-based login and short-lived accounts, and re-check when Infomaniak upgrades.
 - [x] Phase 0 (2026-12-15): `server/tools/env-check.php` on Infomaniak: PHP 8.4.27 with sodium, pdo_mysql, mbstring, intl, openssl and curl; Argon2id available. MariaDB client 10.11.
