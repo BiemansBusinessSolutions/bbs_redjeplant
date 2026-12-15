@@ -12,3 +12,17 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
 - **Embeddings:** `species_embedding.vector` holds float32 or int8 vectors; `model` names the
   embedding model and version, so several can coexist during a migration.
 - **Provenance:** every imported fact has a `provenance` row (source, licence, retrieval date).
+
+## Care profile fields (v1)
+
+| Column | Values | Meaning |
+|---|---|---|
+| `water_need`, `soil_moisture`, `light`, `humidity` | enums in `schema.sql` | Consensus of public care guidance |
+| `temp_min_c`, `temp_max_c` | °C | Comfortable range; below `temp_min_c` the plant suffers |
+| `repot_interval_months` | > 0 | Typical interval for a healthy plant |
+| `fertilize_weeks` | > 0 or NULL | Feeding interval in the growing season (spring–summer); NULL = rarely or never |
+| `toxicity_pets`, `toxicity_children` | `none`, `mild`, `toxic`, `unknown` | `none` only when well established (charter §8.4) |
+| `category` | `indoor`, `outdoor`, `both` | Where Dutch households usually keep it |
+| `hardiness` | `hardy`, `half_hardy`, `tender` | Outdoors in a Dutch winter: survives / needs protection / must come in |
+| `difficulty` | `easy`, `medium`, `hard` | For a beginner |
+| `confidence` | `high`, `medium`, `low` | How strongly public sources agree on this profile |

@@ -59,8 +59,20 @@ describe('plant DB schema', () => {
     expect(() =>
       db.prepare(
         `INSERT INTO care_profile (species_id, water_need, soil_moisture, light, humidity,
-           repot_interval_months, toxicity_pets, toxicity_children)
-         VALUES (?, 'high', 'moist', 'sunny', 'medium', 12, 'mild', 'mild')`,
+           repot_interval_months, toxicity_pets, toxicity_children, category, hardiness, difficulty, confidence)
+         VALUES (?, 'high', 'moist', 'sunny', 'medium', 12, 'mild', 'mild', 'indoor', 'tender', 'easy', 'high')`,
+      ).run(SPECIES_ID),
+    ).toThrow(/CHECK constraint/);
+  });
+
+  it('rejects an unknown category', () => {
+    const db = openPlantDb();
+    seedMonstera(db);
+    expect(() =>
+      db.prepare(
+        `INSERT INTO care_profile (species_id, water_need, soil_moisture, light, humidity,
+           repot_interval_months, toxicity_pets, toxicity_children, category, hardiness, difficulty, confidence)
+         VALUES (?, 'high', 'moist', 'shade', 'medium', 12, 'mild', 'mild', 'space', 'tender', 'easy', 'high')`,
       ).run(SPECIES_ID),
     ).toThrow(/CHECK constraint/);
   });
@@ -71,8 +83,10 @@ describe('plant DB schema', () => {
     expect(() =>
       db.prepare(
         `INSERT INTO care_profile (species_id, water_need, soil_moisture, light, temp_min_c, temp_max_c,
-           humidity, repot_interval_months, toxicity_pets, toxicity_children)
-         VALUES (?, 'high', 'moist', 'bright_indirect', 15, 30, 'medium', 12, 'mild', 'mild')`,
+           humidity, repot_interval_months, toxicity_pets, toxicity_children,
+           category, hardiness, difficulty, confidence, fertilize_weeks)
+         VALUES (?, 'high', 'moist', 'bright_indirect', 15, 30, 'medium', 12, 'mild', 'mild',
+           'indoor', 'tender', 'easy', 'high', 4)`,
       ).run(SPECIES_ID),
     ).not.toThrow();
   });
