@@ -47,10 +47,16 @@ def parse_wikidata(response: dict) -> dict:
 
 
 def parse_gbif(response: dict) -> dict | None:
-    if response.get("matchType") in (None, "NONE") or response.get("kingdom") != "Plantae":
+    if response.get("matchType") != "EXACT" or response.get("kingdom") != "Plantae":
         return None
     return {"key": response["usageKey"], "status": response["status"], "family": response.get("family"),
             "canonical": response.get("canonicalName")}
+
+
+def gbif_match_url(name: str) -> str:
+    """Strict match in the plant kingdom: without it, genus homonyms (Dahlia, Fuchsia) match nothing."""
+    return "https://api.gbif.org/v1/species/match?" + urllib.parse.urlencode(
+        {"name": name, "strict": "true", "kingdom": "Plantae"})
 
 
 def merge(old: dict, new: dict, today: str) -> dict:
@@ -106,7 +112,7 @@ def main(argv: list[str]) -> int:
     todo = names if refresh else [n for n in names if n not in gb["taxa"]]
     answers = {}
     for n in todo:
-        parsed = parse_gbif(_get("https://api.gbif.org/v1/species/match?" + urllib.parse.urlencode({"strict": "true", "name": n})))
+        parsed = parse_gbif(_get(gbif_match_url(n)))
         answers[n] = parsed or {"missing": True}
         time.sleep(0.1)
     gb["taxa"] = merge(gb["taxa"], answers, today)

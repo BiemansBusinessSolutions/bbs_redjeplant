@@ -30,11 +30,26 @@ class EnrichTest(unittest.TestCase):
         self.assertIsNone(parse_gbif(dict(plant, kingdom="Animalia")))
         self.assertIsNone(parse_gbif({"matchType": "NONE"}))
 
+    def test_gbif_rejects_a_match_on_a_higher_rank(self):
+        kingdom = {"usageKey": 6, "status": "ACCEPTED", "matchType": "HIGHERRANK", "kingdom": "Plantae",
+                   "canonicalName": "Plantae", "rank": "KINGDOM"}
+        self.assertIsNone(parse_gbif(kingdom))
+
     def test_merge_keeps_retrieved_on_when_unchanged(self):
         old = {"A": {"qid": "Q1", "retrieved_on": "2026-01-01"}}
         self.assertEqual("2026-01-01", merge(old, {"A": {"qid": "Q1"}}, "2026-12-15")["A"]["retrieved_on"])
         self.assertEqual("2026-12-15", merge(old, {"A": {"qid": "Q9"}}, "2026-12-15")["A"]["retrieved_on"])
         self.assertEqual("2026-12-15", merge(old, {"B": {"qid": "Q2"}}, "2026-12-15")["B"]["retrieved_on"])
+
+
+
+class GbifUrlTest(unittest.TestCase):
+    def test_match_is_strict_and_limited_to_plants(self):
+        from urllib.parse import parse_qs, urlparse
+        from data.pipeline.enrich import gbif_match_url
+        url = urlparse(gbif_match_url("Dahlia"))
+        self.assertEqual("api.gbif.org", url.netloc)
+        self.assertEqual({"name": ["Dahlia"], "strict": ["true"], "kingdom": ["Plantae"]}, parse_qs(url.query))
 
 
 if __name__ == "__main__":
