@@ -55,12 +55,12 @@ before the iOS app (decision 9).
 ## Phase 2 — Plant data v1
 - `data/` pipeline (Python 3.12): adapters for Wikidata, GBIF and USDA PLANTS (open sources only; decision 11).
 - The species list: 200–300 most common NL/BE houseplants and garden plants.
-- AI-assisted drafting of care profiles into `data/curated/*.yaml`, with **owner review** through PRs (decision 8). Every field carries provenance.
+- Care profiles compiled from public-source consensus into `data/curated/`, with confidence levels and an independent automated check in CI (charter §8.4; owner review dropped 2026-12-15). Every field carries provenance.
 - Build `plant.db` (schema from Phase 1, FTS5, UUIDv5 IDs); `manifest.json` with SHA-384; **ML-DSA-65 signature** made with OpenSSL 3.5.
 - An interop test: the signature verifies in CryptoKit (macOS CI runner).
 - A `data-release` workflow (protected environment, manual approval) publishing to GitHub Releases.
 
-**Done when:** a signed release with ≥ 200 owner-reviewed species exists; ID vectors are reproduced by the pipeline; the size is ≤ 25 MB compressed.
+**Done when:** a signed release with ≥ 200 species that pass the automated checks exists; ID vectors are reproduced by the pipeline; the size is ≤ 25 MB compressed.
 
 ## Phase 3 — Web app MVP (local-only)
 - SvelteKit (static adapter) + TypeScript PWA; design tokens; Dutch-first i18n.
