@@ -1,0 +1,69 @@
+-- Plant DB schema: read-only database built by the data pipeline (data/) and shipped to both apps.
+-- See README.md and docs/architecture/ARCHITECTURE.md §7.1.
+
+CREATE TABLE db_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE species (
+    id              TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    scientific_name TEXT NOT NULL,
+    family          TEXT,
+    wikidata_qid    TEXT,
+    gbif_key        TEXT
+) STRICT;
+
+CREATE TABLE species_name (
+    species_id TEXT NOT NULL REFERENCES species (id),
+    lang       TEXT NOT NULL CHECK (lang IN ('nl', 'en', 'la')),
+    name       TEXT NOT NULL,
+    is_primary INTEGER NOT NULL CHECK (is_primary IN (0, 1)),
+    PRIMARY KEY (species_id, lang, name)
+) STRICT;
+
+CREATE TABLE care_profile (
+    species_id            TEXT PRIMARY KEY REFERENCES species (id),
+    water_need            TEXT NOT NULL CHECK (water_need IN ('low', 'medium', 'high')),
+    soil_moisture         TEXT NOT NULL CHECK (soil_moisture IN ('dry_between', 'slightly_moist', 'moist')),
+    light                 TEXT NOT NULL CHECK (light IN ('full_sun', 'bright_indirect', 'partial_shade', 'shade')),
+    temp_min_c            INTEGER,
+    temp_max_c            INTEGER,
+    humidity              TEXT NOT NULL CHECK (humidity IN ('low', 'medium', 'high')),
+    repot_interval_months INTEGER NOT NULL CHECK (repot_interval_months > 0),
+    toxicity_pets         TEXT NOT NULL CHECK (toxicity_pets IN ('none', 'mild', 'toxic', 'unknown')),
+    toxicity_children     TEXT NOT NULL CHECK (toxicity_children IN ('none', 'mild', 'toxic', 'unknown'))
+) STRICT;
+
+CREATE TABLE species_alias (
+    old_id     TEXT PRIMARY KEY CHECK (length(old_id) = 36 AND old_id = lower(old_id)),
+    species_id TEXT NOT NULL REFERENCES species (id)
+) STRICT;
+
+CREATE TABLE species_image (
+    id          TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    species_id  TEXT NOT NULL REFERENCES species (id),
+    url_path    TEXT NOT NULL,
+    licence     TEXT NOT NULL,
+    attribution TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE species_embedding (
+    species_id TEXT NOT NULL REFERENCES species (id),
+    kind       TEXT NOT NULL,
+    model      TEXT NOT NULL,
+    vector     BLOB NOT NULL,
+    PRIMARY KEY (species_id, kind, model)
+) STRICT;
+
+CREATE TABLE provenance (
+    id           TEXT PRIMARY KEY CHECK (length(id) = 36 AND id = lower(id)),
+    entity_id    TEXT NOT NULL,
+    field        TEXT,
+    source       TEXT NOT NULL,
+    licence      TEXT NOT NULL,
+    retrieved_on TEXT NOT NULL,
+    url          TEXT
+) STRICT;
+
+CREATE VIRTUAL TABLE fts_species USING fts5(species_id UNINDEXED, name, tokenize = 'trigram');
