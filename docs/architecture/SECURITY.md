@@ -293,6 +293,9 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 
 ## 10. Verification checklist (per phase)
 
+- [x] Phase 0 (2026-12-15): Cloudflare's edge negotiates `X25519MLKEM768` for redjeplant.nl. Verified with
+      `openssl s_client -groups X25519MLKEM768` (OpenSSL 3.5.7): "Negotiated TLS1.3 group: X25519MLKEM768".
+      Nameservers point to Cloudflare.
 - [ ] Phase 0: `https://redjeplant.nl/cdn-cgi/trace` shows `kex=X25519MLKEM768` from a current browser and from the iOS app
 - [ ] Phase 0: check Infomaniak's TLS stack (OpenSSL version / ML-KEM support) for Cloudflare → origin; record the result here
 - [ ] Phase 0: PHP has the `sodium` extension; Argon2id is available
