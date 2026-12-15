@@ -3,7 +3,7 @@
 **Free, private plant care.** Identify your plant from a photo, get clear care advice, and keep a
 simple care log. No account, no subscription.
 
-> *Red je plant* is Dutch for "save your plant". The app is Dutch-first; the code is in English.
+> *Red je plant* is Dutch for "save your plant".
 
 **Status:** early planning, with no working app yet. The plan is in the
 [project charter](docs/PROJECT_CHARTER.md).
