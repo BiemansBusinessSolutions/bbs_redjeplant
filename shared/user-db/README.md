@@ -7,7 +7,12 @@ same migration files**. Rationale: [ARCHITECTURE.md §7.2](../../docs/architectu
 - Migrations are **append-only**. Files run in lexical order, each exactly once.
 - Every platform's runner enables `PRAGMA foreign_keys = ON` on every connection.
 - **Never edit a migration once it is merged.** Add a new file (`0002_….sql`) and add its SHA-256 to
-  [`migrations.lock.json`](migrations.lock.json). CI fails when a locked file changes.
+  [`migrations.lock.json`](migrations.lock.json). CI enforces this twice:
+  - the lock must match the files (`tools/shared-check/test/user-db.test.ts`);
+  - on pull requests, the lock is **append-only** compared with the base branch: changing or removing an
+    existing entry fails CI (`tools/shared-check/src/check-lock.ts`). Regenerating a hash does not get
+    around this.
+- Changes under `shared/user-db/` need the code owner's review (`.github/CODEOWNERS`).
 - Each platform keeps its own applied-migrations bookkeeping (e.g. GRDB's `grdb_migrations` table);
   the migration files contain only application tables.
 
