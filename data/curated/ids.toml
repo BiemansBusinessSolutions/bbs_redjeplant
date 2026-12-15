@@ -1,0 +1,4 @@
+# Pinned plant ids: scientific name -> the source key its stable id is derived from.
+# Use when Wikidata is ambiguous, when a name is not found exactly (often hybrids with ×),
+# or to keep an id stable after a source changes. Values: "wikidata:Q<n>" or "gbif:<n>".
+[ids]

@@ -10,6 +10,7 @@ import json
 import re
 import sqlite3
 import sys
+import tomllib
 import unicodedata
 import uuid
 from pathlib import Path
@@ -29,8 +30,15 @@ class BuildError(ValueError):
     pass
 
 
-def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str) -> dict:
-    """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes."""
+def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str,
+          overrides: dict[str, str] | None = None) -> dict:
+    """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes.
+
+    overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml)."""
+    overrides = overrides or {}
+    unknown = sorted(set(overrides) - {p.scientific_name for p in plants})
+    if unknown:
+        raise BuildError(f"ids.toml names plants that are not curated: {', '.join(unknown)}")
     m = DATA_VERSION.match(data_version)
     if not m:
         raise BuildError(f"data version must be YYYY.MM.DD: {data_version!r}")
@@ -43,7 +51,8 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
     try:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
         for p in sorted(plants, key=lambda p: p.scientific_name):
-            _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day)
+            _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
+                    overrides.get(p.scientific_name))
         db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
             ("built_at", day), ("data_version", data_version), ("schema_version", SCHEMA_VERSION)])
         db.commit()
@@ -60,13 +69,24 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
     return manifest
 
 
-def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str) -> None:
+def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinned: str | None) -> None:
     qid, key = wd.get("qid"), gb.get("key")
-    if "ambiguous" in wd:
-        raise BuildError(f"{p.scientific_name}: Wikidata is ambiguous {wd['ambiguous']}; resolve it first")
+    if pinned:
+        source, _, value = pinned.partition(":")
+        if source == "wikidata":
+            qid = value
+            if wd.get("qid") != value:
+                wd = {"retrieved_on": day}  # the cached labels belong to another (or no) item
+        elif source == "gbif":
+            key = int(value) if value.isdigit() else value
+    elif "ambiguous" in wd:
+        raise BuildError(f"{p.scientific_name}: Wikidata is ambiguous {wd['ambiguous']}; pin it in data/curated/ids.toml")
     if not qid and not key:
-        raise BuildError(f"{p.scientific_name}: not found in Wikidata or GBIF; run enrich or fix the name")
-    sid = species_id(f"wikidata:{qid}" if qid else f"gbif:{key}")
+        raise BuildError(f"{p.scientific_name}: not found in Wikidata or GBIF; fix the name or pin it in data/curated/ids.toml")
+    try:
+        sid = species_id(pinned or (f"wikidata:{qid}" if qid else f"gbif:{key}"))
+    except ValueError as e:
+        raise BuildError(f"{p.scientific_name}: {e}") from None
     db.execute("INSERT INTO species VALUES (?, ?, ?, ?, ?)",
                (sid, p.scientific_name, p.family, qid, str(key) if key else None))
 
@@ -88,7 +108,7 @@ def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str) -> N
     if qid:
         rows.append((sid, "names", "wikidata", "CC0-1.0", wd["retrieved_on"], f"https://www.wikidata.org/wiki/{qid}"))
     if key:
-        rows.append((sid, "taxonomy", "gbif", "CC-BY-4.0", gb["retrieved_on"], f"https://www.gbif.org/species/{key}"))
+        rows.append((sid, "taxonomy", "gbif", "CC-BY-4.0", gb.get("retrieved_on", day), f"https://www.gbif.org/species/{key}"))
     db.executemany("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)",
                    [(str(uuid.uuid5(NAMESPACE, f"provenance:{r[0]}:{r[2]}")), *r) for r in rows])
 
@@ -122,8 +142,9 @@ def main(argv: list[str]) -> int:
         return 1
     sources = {s: json.loads((ROOT / f"data/sources/{s}.json").read_text(encoding="utf-8"))["taxa"]
                for s in ("wikidata", "gbif")}
+    overrides = tomllib.loads((ROOT / "data/curated/ids.toml").read_text(encoding="utf-8")).get("ids", {})
     try:
-        manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version)
+        manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides)
     except BuildError as e:
         print(e, file=sys.stderr)
         return 1

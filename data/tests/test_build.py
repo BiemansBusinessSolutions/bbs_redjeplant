@@ -16,13 +16,13 @@ GB = {"Monstera deliciosa": {"key": 2868241, "status": "ACCEPTED", "family": "Ar
 
 def plants():
     echeveria = plant(scientific_name="Echeveria elegans", family="Crassulaceae", names_nl=("Mexicaanse sneeuwbal", "Échevéria"),
-                      names_en=("Mexican snowball",), toxicity_pets="none", toxicity_children="none")
+                      names_en=("Mexican snowball", "Crème rosette"), toxicity_pets="none", toxicity_children="none")
     return [plant(), echeveria]
 
 
-def run(out=None, items=None):
+def run(out=None, items=None, wd=WD, overrides=None):
     out = Path(out or tempfile.mkdtemp())
-    manifest = build(items or plants(), WD, GB, out, "2026.12.15")
+    manifest = build(items or plants(), wd, GB, out, "2026.12.15", overrides or {})
     return out, manifest, sqlite3.connect(out / "plant.db")
 
 
@@ -69,6 +69,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual({"Monstera deliciosa"}, find("deliciosa"))
         self.assertEqual({"Echeveria elegans"}, find("echeveria"))
         self.assertEqual({"Echeveria elegans"}, find("sneeuwbal"))
+        self.assertEqual({"Echeveria elegans"}, find("creme"))
 
     def test_care_profile_and_provenance(self):
         _, _, db = run()
@@ -76,6 +77,22 @@ class BuildTest(unittest.TestCase):
         sources = {s for (s,) in db.execute("SELECT DISTINCT source FROM provenance")}
         self.assertEqual({"redjeplant-consensus", "wikidata", "gbif"}, sources)
         self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
+
+    def test_ambiguous_wikidata_fails_without_override(self):
+        wd = dict(WD, **{"Monstera deliciosa": {"ambiguous": ["Q1", "Q161077"], "retrieved_on": "2026-12-15"}})
+        with self.assertRaises(BuildError):
+            run(wd=wd)
+
+    def test_override_pins_the_id(self):
+        from data.pipeline.ids import species_id
+        wd = dict(WD, **{"Monstera deliciosa": {"ambiguous": ["Q1", "Q161077"], "retrieved_on": "2026-12-15"}})
+        _, _, db = run(wd=wd, overrides={"Monstera deliciosa": "wikidata:Q161077"})
+        row = db.execute("SELECT id, wikidata_qid FROM species WHERE scientific_name='Monstera deliciosa'").fetchone()
+        self.assertEqual((species_id("wikidata:Q161077"), "Q161077"), row)
+
+    def test_override_for_unknown_species_fails(self):
+        with self.assertRaises(BuildError):
+            run(overrides={"Nonexistent plant": "gbif:1"})
 
     def test_unresolvable_species_fails(self):
         lonely = replace(plants()[0], scientific_name="Monstera nonexistens", names_nl=("X",))

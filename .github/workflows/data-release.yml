@@ -23,7 +23,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04  # OpenSSL >= 3.5 for ML-DSA-65
     timeout-minutes: 15
     environment: data-release
     permissions:
