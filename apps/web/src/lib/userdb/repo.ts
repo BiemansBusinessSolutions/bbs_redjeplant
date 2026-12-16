@@ -2,8 +2,9 @@
 // Synchronous SQL over an open, migrated database; the worker wraps it (worker.ts).
 import type { Database, SqlValue } from '@sqlite.org/sqlite-wasm';
 import type { CareEventType } from '@rjp/care-engine';
+import { EXPORT_FORMAT, EXPORT_VERSION, TABLE_ORDER, TABLES, validateExport, type ExportRow, type ExportV1 } from './backup.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
-import { nowUtc } from './time.ts';
+import { addDays, localDate, nowUtc } from './time.ts';
 
 export type { CareEventType };
 
@@ -25,6 +26,28 @@ export interface CareEventRow {
   occurredAt: string;
   note: string | null;
 }
+
+export type ReminderKind = 'water' | 'fertilise' | 'repot';
+
+export interface ReminderRow {
+  id: string;
+  plantId: string;
+  kind: ReminderKind;
+  intervalDays: number;
+  /** Local date, `YYYY-MM-DD`. */
+  nextDueAt: string;
+}
+
+export interface ImportResult {
+  inserted: number;
+  updated: number;
+  skipped: number;
+}
+
+/** The care event that resets each reminder kind. */
+export const REMINDER_EVENT: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
+const KIND_OF_EVENT = new Map<string, ReminderKind>(Object.entries(REMINDER_EVENT).map(([k, t]) => [t, k as ReminderKind]));
+const MAX_INTERVAL_DAYS = 3650;
 
 /** Tables that carry an `hlc`; the clock must continue above every value stored in them. */
 const HLC_TABLES = ['plant', 'care_event', 'photo', 'observation', 'reminder'] as const;
@@ -119,10 +142,12 @@ export class UserRepo {
         sql: 'UPDATE plant SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
         bind: [at, at, hlc, id]
       });
-      this.#db.exec({
-        sql: 'UPDATE care_event SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL',
-        bind: [at, at, hlc, id]
-      });
+      for (const table of ['care_event', 'reminder']) {
+        this.#db.exec({
+          sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL`,
+          bind: [at, at, hlc, id]
+        });
+      }
     });
   }
 
@@ -145,6 +170,7 @@ export class UserRepo {
               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         bind: [id, plantId, type, occurredAt, clean(note), at, at, hlc]
       });
+      this.#recompute(plantId, type, at, hlc);
     });
     return id;
   }
@@ -166,12 +192,13 @@ export class UserRepo {
   }
 
   deleteCareEvent(id: string): void {
-    this.#write(({ at, hlc }) =>
+    this.#write(({ at, hlc }) => {
       this.#db.exec({
         sql: 'UPDATE care_event SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
         bind: [at, at, hlc, id]
-      })
-    );
+      });
+      this.#recomputeForEvent(id, at, hlc);
+    });
   }
 
   /** Brings back a deleted care event (undo of deleteCareEvent); refused when its plant is deleted. */
@@ -187,6 +214,170 @@ export class UserRepo {
         sql: 'UPDATE care_event SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL',
         bind: [at, hlc, id]
       });
+      this.#recomputeForEvent(id, at, hlc);
     });
+  }
+
+  // --- Reminders (next_due_at rule: shared/user-db/README.md) ---
+
+  /** The due date for a reminder: the last matching event's local date + interval, else today. */
+  #dueDate(plantId: string, kind: ReminderKind, intervalDays: number): string {
+    const last = text(
+      this.#db.selectValue(
+        `SELECT max(substr(occurred_at, 1, 10)) FROM care_event
+         WHERE plant_id = ? AND type = ? AND deleted_at IS NULL`,
+        [plantId, REMINDER_EVENT[kind]]
+      )
+    );
+    return last ? addDays(last, intervalDays) : localDate(this.#now());
+  }
+
+  /** Brings the plant's live reminder for this event type up to date, inside the caller's write. */
+  #recompute(plantId: string, type: string, at: string, hlc: string): void {
+    const kind = KIND_OF_EVENT.get(type);
+    if (!kind) return;
+    const row = this.#db.selectObject(
+      'SELECT id, interval_days, next_due_at FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL',
+      [plantId, kind]
+    );
+    if (!row) return;
+    const due = this.#dueDate(plantId, kind, Number(row.interval_days));
+    if (due === row.next_due_at) return;
+    this.#db.exec({ sql: 'UPDATE reminder SET next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?', bind: [due, at, hlc, String(row.id)] });
+  }
+
+  #recomputeForEvent(eventId: string, at: string, hlc: string): void {
+    const e = this.#db.selectObject('SELECT plant_id, type FROM care_event WHERE id = ?', [eventId]);
+    if (e) this.#recompute(String(e.plant_id), String(e.type), at, hlc);
+  }
+
+  /** Sets (or changes) the plant's reminder of this kind; returns its id. */
+  setReminder(plantId: string, kind: ReminderKind, intervalDays: number): string {
+    if (!(kind in REMINDER_EVENT)) throw new Error(`Unknown reminder kind ${String(kind)}`);
+    if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > MAX_INTERVAL_DAYS) {
+      throw new Error(`Invalid interval ${intervalDays}`);
+    }
+    return this.#write(({ at, hlc }) => {
+      const live = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL', [plantId]);
+      if (live !== 1) throw new Error(`No plant ${plantId}`);
+      const due = this.#dueDate(plantId, kind, intervalDays);
+      const existing = text(
+        this.#db.selectValue('SELECT id FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL', [plantId, kind])
+      );
+      if (existing) {
+        this.#db.exec({
+          sql: 'UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?',
+          bind: [intervalDays, due, at, hlc, existing]
+        });
+        return existing;
+      }
+      const id = uuidv7(this.#now().getTime());
+      this.#db.exec({
+        sql: `INSERT INTO reminder (id, plant_id, kind, interval_days, next_due_at, created_at, updated_at, hlc)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        bind: [id, plantId, kind, intervalDays, due, at, at, hlc]
+      });
+      return id;
+    });
+  }
+
+  deleteReminder(plantId: string, kind: ReminderKind): void {
+    this.#write(({ at, hlc }) =>
+      this.#db.exec({
+        sql: 'UPDATE reminder SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL',
+        bind: [at, at, hlc, plantId, kind]
+      })
+    );
+  }
+
+  /** Live reminders of live plants (one plant, or all), soonest first. */
+  listReminders(plantId?: string): ReminderRow[] {
+    return this.#db
+      .selectObjects(
+        `SELECT r.id, r.plant_id, r.kind, r.interval_days, r.next_due_at FROM reminder r
+         JOIN plant p ON p.id = r.plant_id AND p.deleted_at IS NULL
+         WHERE r.deleted_at IS NULL AND (?1 IS NULL OR r.plant_id = ?1)
+         ORDER BY r.next_due_at, r.kind`,
+        [plantId ?? null]
+      )
+      .map((r) => ({
+        id: String(r.id),
+        plantId: String(r.plant_id),
+        kind: String(r.kind) as ReminderKind,
+        intervalDays: Number(r.interval_days),
+        nextDueAt: String(r.next_due_at)
+      }));
+  }
+
+  // --- Backup (format: shared/user-db/EXPORT.md) ---
+
+  #migrations(): string[] {
+    return this.#db.selectValues('SELECT name FROM rjp_migration ORDER BY name').map(String);
+  }
+
+  /** Every row of the synced tables, tombstones included. Never `setting` or `sync_meta`. */
+  exportData(): ExportV1 {
+    const rows = (table: string): ExportRow[] =>
+      this.#db.selectObjects(`SELECT ${Object.keys(TABLES[table as keyof typeof TABLES]).join(', ')} FROM ${table} ORDER BY id`) as ExportRow[];
+    return {
+      format: EXPORT_FORMAT,
+      version: EXPORT_VERSION,
+      exported_at: nowUtc(this.#now()),
+      migrations: this.#migrations(),
+      plant: rows('plant'),
+      care_event: rows('care_event'),
+      reminder: rows('reminder'),
+      photo: [],
+      observation: []
+    };
+  }
+
+  /**
+   * Merges a backup: per id, the row with the larger `hlc` wins, so an old backup cannot bring back
+   * something deleted later. All or nothing: a file with any invalid row changes nothing.
+   */
+  importData(doc: unknown): ImportResult {
+    const data = validateExport(doc, this.#migrations());
+    const result: ImportResult = { inserted: 0, updated: 0, skipped: data.photo.length + data.observation.length };
+    this.#db.transaction(() => {
+      let maxHlc = '';
+      for (const table of TABLE_ORDER) {
+        const columns = Object.keys(TABLES[table]);
+        for (const row of data[table]) {
+          if (table !== 'plant') {
+            const parent = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ?', [row.plant_id ?? null]);
+            if (parent !== 1) {
+              result.skipped++;
+              continue;
+            }
+          }
+          const stored = this.#db.selectValue(`SELECT hlc FROM ${table} WHERE id = ?`, [row.id ?? null]);
+          const values = columns.map((c) => row[c] ?? null);
+          if (stored === undefined) {
+            this.#db.exec({ sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, bind: values });
+            result.inserted++;
+          } else if (String(row.hlc) > String(stored)) {
+            const rest = columns.filter((c) => c !== 'id');
+            this.#db.exec({
+              sql: `UPDATE ${table} SET ${rest.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+              bind: [...rest.map((c) => row[c] ?? null), row.id ?? null]
+            });
+            result.updated++;
+          } else {
+            result.skipped++;
+            continue;
+          }
+          if (String(row.hlc) > maxHlc) maxHlc = String(row.hlc);
+        }
+      }
+      if (maxHlc) this.#clock.observe(maxHlc);
+    });
+    // Merged care events can move due dates.
+    if (result.inserted + result.updated > 0) {
+      this.#write(({ at, hlc }) => {
+        for (const r of this.listReminders()) this.#recompute(r.plantId, REMINDER_EVENT[r.kind], at, hlc);
+      });
+    }
+    return result;
   }
 }

@@ -24,3 +24,14 @@ export function formatLocal(date: Date, offsetMinutes: number): string {
 export function localTimestamp(date: Date = new Date()): string {
   return formatLocal(date, -date.getTimezoneOffset());
 }
+
+/** The device's local calendar date, `YYYY-MM-DD`. */
+export function localDate(date: Date = new Date()): string {
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** `YYYY-MM-DD` plus `days` calendar days. */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, (d ?? 1) + days)).toISOString().slice(0, 10);
+}

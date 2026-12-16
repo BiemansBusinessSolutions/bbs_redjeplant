@@ -36,6 +36,17 @@ export class HlcClock {
     }
   }
 
+  /** Moves the clock up to `hlc` (e.g. after an import), so the next tick sorts above it. */
+  observe(hlc: string): void {
+    const [ms, counter] = hlc.split('-');
+    const m = Number(ms);
+    const c = parseInt(counter ?? '0', 16);
+    if (m > this.#ms || (m === this.#ms && c > this.#counter)) {
+      this.#ms = m;
+      this.#counter = c;
+    }
+  }
+
   tick(): string {
     const now = this.#now();
     if (now > this.#ms) {
