@@ -59,5 +59,56 @@ class SignTest(unittest.TestCase):
         self.assertFalse((self.dir / "out/manifest.sig").exists())
 
 
+
+@unittest.skipUnless(AVAILABLE, "needs bash and OpenSSL >= 3.5")
+class SignedPhotosTest(unittest.TestCase):
+    """verify.sh also checks images.json against the signed manifest, and every file in plant-images.tar."""
+    FILES = {"inat-11-d.webp": b"detail-bytes", "inat-11-t.webp": b"thumb-bytes"}
+
+    def setUp(self):
+        import hashlib, json, tarfile
+        from data.pipeline.images import Chosen
+        from data.tests.test_images import CACHE
+        SignTest.setUp(self)
+        out = self.dir / "out"
+        index = {"files": {n: {"size": len(b), "sha384": hashlib.sha384(b).hexdigest()} for n, b in self.FILES.items()}}
+        (out / "images.json").write_text(json.dumps(index), encoding="utf-8")
+        build(plants(), WD, GB, out, "2026.12.15", {}, [Chosen("Monstera deliciosa", "inaturalist", 11, 1024, 768, "auto")],
+              CACHE, out / "images.json")
+        self.write_tar(self.FILES)
+        self.assertEqual(0, self.sh("sign.sh", out, env=self.env).returncode)
+
+    def write_tar(self, files):
+        import io, tarfile
+        with tarfile.open(self.dir / "out/plant-images.tar", "w", format=tarfile.USTAR_FORMAT) as tar:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+
+    sh = SignTest.sh
+
+    def verify(self):
+        return self.sh("verify.sh", self.dir / "out", self.dir / "pub.pem")
+
+    def test_signed_photos_verify(self):
+        r = self.verify()
+        self.assertEqual(0, r.returncode, r.stderr)
+
+    def test_changed_photo_fails(self):
+        self.write_tar(dict(self.FILES, **{"inat-11-t.webp": b"other-bytes"}))
+        self.assertNotEqual(0, self.verify().returncode)
+
+    def test_extra_or_missing_file_fails(self):
+        self.write_tar(dict(self.FILES, **{"evil.php": b"<?php"}))
+        self.assertNotEqual(0, self.verify().returncode)
+        self.write_tar({"inat-11-d.webp": self.FILES["inat-11-d.webp"]})
+        self.assertNotEqual(0, self.verify().returncode)
+
+    def test_changed_index_fails(self):
+        (self.dir / "out/images.json").write_text("{}", encoding="utf-8")
+        self.assertNotEqual(0, self.verify().returncode)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,10 +10,12 @@ RewriteRule ^ index.html [END]
 
 AddType application/wasm .wasm
 AddType application/manifest+json .webmanifest
+AddType image/webp .webp
 
 <IfModule mod_headers.c>
-  # Vite's content-hashed build output and the hash-named plant database never change.
-  <If "%{REQUEST_URI} =~ m#^/(current/public/)?(_app/immutable/|data/plant-db/[0-9a-f]{96}\.db$)#">
+  # Vite's content-hashed build output, the hash-named plant database and the photos (named by their
+  # iNaturalist photo id; a different photo gets a different name) never change.
+  <If "%{REQUEST_URI} =~ m#^/(current/public/)?(_app/immutable/|data/plant-db/[0-9a-f]{96}\.db$|data/plant-images/inat-[0-9]+-[td]\.webp$)#">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </If>
   # Cloudflare's Browser Cache TTL rewrites no-cache to max-age=14400 on cacheable types (.js), but
