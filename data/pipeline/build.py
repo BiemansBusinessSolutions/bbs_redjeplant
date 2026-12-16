@@ -17,11 +17,12 @@ from pathlib import Path
 
 from data.pipeline.curated import Plant, load
 from data.pipeline.ids import NAMESPACE, species_id
+from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
 from data.pipeline.validate import Rules, check
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "shared/plant-db/schema.sql"
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"  # 2: species_image has thumbnails, sizes and sources
 DATA_VERSION = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\Z")
 CONSENSUS = ("redjeplant-consensus", "CC-BY-NC-SA-4.0")
 
@@ -31,11 +32,18 @@ class BuildError(ValueError):
 
 
 def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str,
-          overrides: dict[str, str] | None = None) -> dict:
+          overrides: dict[str, str] | None = None, images: list[Chosen] | None = None,
+          inaturalist: dict | None = None, image_index: Path | None = None) -> dict:
     """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes.
 
-    overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml)."""
+    overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml).
+    images are the chosen reference photos (data/curated/images.tsv), described by the inaturalist cache;
+    image_index is the images.json that `images render` wrote, pinned in the manifest."""
     overrides = overrides or {}
+    by_name = {c.scientific_name: c for c in images or [] if c.has_photo}
+    stray = sorted(set(by_name) - {p.scientific_name for p in plants})
+    if stray:
+        raise BuildError(f"images.tsv names plants that are not curated: {', '.join(stray)}")
     unknown = sorted(set(overrides) - {p.scientific_name for p in plants})
     if unknown:
         raise BuildError(f"ids.toml names plants that are not curated: {', '.join(unknown)}")
@@ -51,8 +59,10 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
     try:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
         for p in sorted(plants, key=lambda p: p.scientific_name):
-            _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
-                    overrides.get(p.scientific_name))
+            sid = _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
+                          overrides.get(p.scientific_name))
+            if p.scientific_name in by_name:
+                _insert_image(db, sid, by_name[p.scientific_name], inaturalist or {})
         db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
             ("built_at", day), ("data_version", data_version), ("schema_version", SCHEMA_VERSION)])
         db.commit()
@@ -65,11 +75,19 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
     data = db_path.read_bytes()
     manifest = {"schema_version": SCHEMA_VERSION, "data_version": data_version, "species_count": len(plants),
                 "file": "plant.db", "size": len(data), "sha384": hashlib.sha384(data).hexdigest()}
+    if image_index is not None:
+        index = image_index.read_bytes()
+        files = json.loads(index)["files"]
+        wanted = {n for c in by_name.values() for n in (c.thumb_name, c.detail_name)}
+        if set(files) != wanted:
+            raise BuildError("images.json does not match images.tsv; run `python -m data.pipeline.images render` again")
+        manifest["images"] = {"file": "images.json", "count": len(files), "size": len(index),
+                              "sha384": hashlib.sha384(index).hexdigest()}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     return manifest
 
 
-def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinned: str | None) -> None:
+def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinned: str | None) -> str:
     qid, key = wd.get("qid"), gb.get("key")
     if pinned:
         source, _, value = pinned.partition(":")
@@ -111,6 +129,23 @@ def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinn
         rows.append((sid, "taxonomy", "gbif", "CC-BY-4.0", gb.get("retrieved_on", day), f"https://www.gbif.org/species/{key}"))
     db.executemany("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)",
                    [(str(uuid.uuid5(NAMESPACE, f"provenance:{r[0]}:{r[2]}")), *r) for r in rows])
+    return sid
+
+
+def _insert_image(db: sqlite3.Connection, sid: str, c: Chosen, inaturalist: dict) -> None:
+    photo = photo_info(inaturalist, c)
+    if photo is None:
+        raise BuildError(f"{c.scientific_name}: photo {c.photo_id} is not in data/sources/inaturalist.json")
+    licence = LICENCES.get(photo["licence"])
+    if licence is None or not photo["attribution"].strip():
+        raise BuildError(f"{c.scientific_name}: photo {c.photo_id} has no allowed licence or no attribution")
+    url = f"https://www.inaturalist.org/photos/{c.photo_id}"
+    db.execute("INSERT INTO species_image VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        str(uuid.uuid5(NAMESPACE, f"image:inaturalist:{c.photo_id}")), sid, URL_PREFIX + c.detail_name,
+        URL_PREFIX + c.thumb_name, c.width, c.height, licence, photo["attribution"].strip(), url, 1))
+    retrieved = inaturalist[c.scientific_name]["retrieved_on"]
+    db.execute("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)", (
+        str(uuid.uuid5(NAMESPACE, f"provenance:{sid}:inaturalist")), sid, "image", "inaturalist", licence, retrieved, url))
 
 
 def _names(p: Plant, labels: dict) -> list[tuple[str, str, int]]:
@@ -133,6 +168,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out_dir", type=Path)
     parser.add_argument("--data-version", required=True)
+    parser.add_argument("--images", type=Path, help="the directory `images render` wrote (pins images.json)")
     args = parser.parse_args(argv)
 
     plants = load(ROOT / "data/curated/plants.tsv")
@@ -144,8 +180,11 @@ def main(argv: list[str]) -> int:
                for s in ("wikidata", "gbif")}
     overrides = tomllib.loads((ROOT / "data/curated/ids.toml").read_text(encoding="utf-8")).get("ids", {})
     try:
-        manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides)
-    except BuildError as e:
+        from data.pipeline.images import read_cache
+        inaturalist = read_cache()
+        manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides,
+                         load_chosen(), inaturalist, args.images / "images.json" if args.images else None)
+    except (BuildError, ImageError) as e:
         print(e, file=sys.stderr)
         return 1
     print(json.dumps(manifest, indent=1))

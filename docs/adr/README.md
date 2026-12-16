@@ -17,3 +17,4 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0011](0011-no-scraping.md) | No scraping; open data sources only | accepted |
 | [0012](0012-monorepo.md) | One repository (monorepo) | accepted |
 | [0013](0013-android-trusted-web-activity.md) | Google Play app as a Trusted Web Activity | accepted |
+| [0014](0014-reference-photos.md) | Reference photos: open-licensed, garden-centre look, self-hosted WebP | accepted |

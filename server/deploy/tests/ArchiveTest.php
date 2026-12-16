@@ -51,6 +51,18 @@ function validEntries(): array
     return [['public/'], ['public/index.php', '<?php echo 1;'], ['src/'], ['src/a.php', '<?php'], ['REVISION', str_repeat('a', 40)]];
 }
 
+test('archive: reference photos and the plant database unpack (scripts/build-site.sh layout)', function () {
+    $dest = tempDir() . '/out';
+    $webp = "RIFF\x10\0\0\0WEBPVP8 binary\0\xff";
+    Archive::extract(makeTarGz(array_merge(validEntries(), [
+        ['public/data/'], ['public/data/plant-images/'],
+        ['public/data/plant-images/inat-135050254-d.webp', $webp],
+        ['public/data/plant-images/inat-135050254-t.webp', $webp],
+        ['public/data/plant-db/'], ['public/data/plant-db/' . str_repeat('ab', 48) . '.db', 'SQLite format 3'],
+    ])), $dest);
+    assertSame($webp, file_get_contents("$dest/public/data/plant-images/inat-135050254-t.webp"));
+});
+
 test('archive: valid archive unpacks', function () {
     $dest = tempDir() . '/out';
     Archive::extract(makeTarGz(validEntries()), $dest);

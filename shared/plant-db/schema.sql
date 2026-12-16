@@ -45,13 +45,21 @@ CREATE TABLE species_alias (
     species_id TEXT NOT NULL REFERENCES species (id)
 ) STRICT;
 
+-- Reference photos (schema v2). Paths are absolute URL paths on the site; the files are WebP.
 CREATE TABLE species_image (
     id          TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     species_id  TEXT NOT NULL REFERENCES species (id),
-    url_path    TEXT NOT NULL,
-    licence     TEXT NOT NULL,
-    attribution TEXT NOT NULL
+    url_path    TEXT NOT NULL,  -- detail image, long side <= 1024 px
+    thumb_path  TEXT NOT NULL,  -- square thumbnail, 320 x 320 px
+    width       INTEGER NOT NULL CHECK (width > 0),   -- of the detail image
+    height      INTEGER NOT NULL CHECK (height > 0),
+    licence     TEXT NOT NULL CHECK (licence IN ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC-BY-NC-SA-4.0')),
+    attribution TEXT NOT NULL CHECK (attribution <> ''),
+    source_url  TEXT NOT NULL,
+    is_primary  INTEGER NOT NULL DEFAULT 0 CHECK (is_primary IN (0, 1))
 ) STRICT;
+
+CREATE INDEX species_image_species ON species_image (species_id, is_primary);
 
 CREATE TABLE species_embedding (
     species_id TEXT NOT NULL REFERENCES species (id),

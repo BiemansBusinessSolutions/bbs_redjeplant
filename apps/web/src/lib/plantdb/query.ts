@@ -9,6 +9,19 @@ export interface SpeciesHit {
   scientificName: string;
   primaryName: string;
   matchedName: string;
+  /** URL path of the square thumbnail, if the species has a photo. */
+  thumb?: string;
+}
+
+/** A reference photo (schema v2): an open-licensed photo, shown with its attribution. */
+export interface SpeciesImage {
+  url: string;
+  thumb: string;
+  width: number;
+  height: number;
+  licence: string;
+  attribution: string;
+  sourceUrl: string;
 }
 
 export interface CareProfile {
@@ -35,6 +48,7 @@ export interface Species {
   primaryName: string;
   names: Record<'nl' | 'en' | 'la', string[]>;
   care: CareProfile | undefined;
+  image: SpeciesImage | undefined;
   sources: { field: string | null; source: string; licence: string; retrievedOn: string; url: string | null }[];
 }
 
@@ -69,7 +83,45 @@ export function searchSpecies(db: PlantDb, query: string, lang: Lang): SpeciesHi
          FROM species_name n JOIN species s ON s.id = n.species_id
         WHERE n.name LIKE $like ESCAPE '\\'`, { $like: like, $lang: lang });
   }
-  return rank(rows, plain);
+  const hits = rank(rows, plain);
+  const thumbs = primaryThumbs(db, hits.map((h) => h.id));
+  for (const hit of hits) {
+    const thumb = thumbs.get(hit.id);
+    if (thumb) hit.thumb = thumb;
+  }
+  return hits;
+}
+
+const photoSupport = new WeakMap<PlantDb, boolean>();
+
+/** False for a schema-v1 database (an older cached copy): it has no photo columns. */
+function hasPhotos(db: PlantDb): boolean {
+  let known = photoSupport.get(db);
+  if (known === undefined) {
+    known = db.selectObjects("SELECT name FROM pragma_table_info('species_image') WHERE name = 'thumb_path'").length > 0;
+    photoSupport.set(db, known);
+  }
+  return known;
+}
+
+function primaryThumbs(db: PlantDb, ids: string[]): Map<string, string> {
+  if (!ids.length || !hasPhotos(db)) return new Map();
+  const params = Object.fromEntries(ids.map((id, i) => [`$id${i}`, id]));
+  const rows = db.selectObjects(
+    `SELECT species_id, thumb_path FROM species_image
+      WHERE is_primary = 1 AND species_id IN (${ids.map((_, i) => `$id${i}`).join(', ')})`, params);
+  return new Map(rows.map((r) => [String(r.species_id), String(r.thumb_path)]));
+}
+
+function primaryImage(db: PlantDb, id: string): SpeciesImage | undefined {
+  if (!hasPhotos(db)) return undefined;
+  const [r] = db.selectObjects(
+    `SELECT url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
+      WHERE species_id = $id ORDER BY is_primary DESC, id LIMIT 1`, { $id: id });
+  return r && {
+    url: String(r.url_path), thumb: String(r.thumb_path), width: Number(r.width), height: Number(r.height),
+    licence: String(r.licence), attribution: String(r.attribution), sourceUrl: String(r.source_url)
+  };
 }
 
 function rank(rows: Row[], plainQuery: string): SpeciesHit[] {
@@ -118,6 +170,7 @@ export function getSpecies(db: PlantDb, id: string, lang: Lang): Species | undef
     }));
   return {
     id: String(s.id), scientificName: String(s.scientific_name), family: s.family === null ? null : String(s.family),
-    primaryName: String(s.primary_name), names, care: care as unknown as CareProfile | undefined, sources
+    primaryName: String(s.primary_name), names, care: care as unknown as CareProfile | undefined,
+    image: primaryImage(db, id), sources
   };
 }

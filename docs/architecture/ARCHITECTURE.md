@@ -297,6 +297,13 @@ Target: ≤ 25 MB compressed, including embeddings (≈ 1.5 KB per row as float3
 The iOS app bundles the current DB, so it works on first launch; both apps download newer releases
 in the background. Incremental deltas are only added if releases grow past that budget.
 
+**Reference photos** ([ADR 0014](../adr/0014-reference-photos.md)) are not stored in the plant DB. `species_image`
+holds their paths, size, licence and attribution. The files themselves are WebP (a 320 px square thumbnail and a
+detail image of at most 1024 px) from open-licensed iNaturalist photos. They are published with each data
+release as `plant-images.tar` plus `images.json` (SHA-384 per file, pinned by the signed manifest), verified at
+deploy, and served from `/data/plant-images/` as immutable files. They are never hotlinked, so no third party
+sees what users look at.
+
 **Semantic search** uses 384-dimensional embeddings stored as BLOBs. The multilingual query-embedding
 model (e.g. multilingual-e5-small) is about 120 MB even quantised, which is too large for the web
 budget. So: **iOS** bundles it (Core ML) or downloads it once. On the **web**, semantic search is an
@@ -505,6 +512,7 @@ flowchart LR
 | 11 | **No scraping** of third-party plant sites (database right, terms of service, competitors). Care data comes from open sources (Wikidata, Wikipedia as facts only, USDA PLANTS, GBIF); other sites are used only for manual spot-checks during review. Goal: minimal legal exposure | 2026-12-15 |
 | 12 | **Pull-based deploys:** GitHub builds an immutable, attested release per commit; the site pulls it after verifying a GitHub OIDC token and the archive digest, and switches a `current` symlink. No server credential or deploy secret in GitHub ([design](../superpowers/specs/2026-12-15-deploy-pipeline-design.md)) | 2026-12-15 |
 | 13 | **Google Play app = the PWA as a Trusted Web Activity** (Bubblewrap shell, Digital Asset Links, Play Billing for sync in 1.1); no native Android codebase ([ADR 0013](../adr/0013-android-trusted-web-activity.md)) | 2026-12-16 |
+| 14 | **Reference photos:** open-licensed (CC0/CC BY/CC BY-SA) iNaturalist photos, ranked for a garden-centre look, self-hosted as WebP with attribution ([ADR 0014](../adr/0014-reference-photos.md)) | 2026-12-16 |
 
 Each decision becomes a short ADR in `docs/adr/` during Phase 0.
 

@@ -4,7 +4,7 @@
 # Writes <outdir>/site-<sha>.tar.gz and site-<sha>.tar.gz.sha256. The archive holds REVISION,
 # public/ and src/ only, as plain ustar entries (the deploy hook refuses anything else).
 # public/ = server/site/public (PHP endpoints, .htaccess) + the web app build (apps/web/build, built
-# here with RJP_REVISION=<sha>) + the verified plant DB from scripts/fetch-plant-db.sh, if given.
+# here with RJP_REVISION=<sha>) + the verified plant DB and its photos from scripts/fetch-plant-db.sh, if given.
 set -euo pipefail
 
 sha=${1:?usage: build-site.sh <sha> <outdir> [plant-db dir]}
@@ -23,6 +23,10 @@ if [ -d "$root/server/site/src" ]; then cp -R "$root/server/site/src/." "$stage/
 if [ -n "$plantdb" ]; then
   mkdir -p "$stage/public/data/plant-db"
   cp "$plantdb"/*.db "$plantdb/manifest.json" "$stage/public/data/plant-db/"
+  if [ -d "$plantdb/images" ]; then
+    mkdir -p "$stage/public/data/plant-images"
+    cp "$plantdb"/images/*.webp "$stage/public/data/plant-images/"
+  fi
 fi
 printf '%s\n' "$sha" > "$stage/REVISION"
 find "$stage" -type d -exec chmod 755 {} +

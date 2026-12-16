@@ -1,9 +1,12 @@
 # Publish a signed plant database: plant.db + manifest.json (its size and SHA-384) + manifest.sig
-# (ML-DSA-65 over the manifest). Apps verify the signature with the public key in
+# (ML-DSA-65 over the manifest), plus the reference photos: plant-images.tar (WebP files) and images.json
+# (the SHA-384 of every file), which the signed manifest pins. Apps verify the signature with the public key in
 # shared/plant-db/keys/ before they use a downloaded database.
 #
 # The signing key is the environment secret PLANT_DB_SIGNING_KEY of `data-release`, which only runs
 # from main after the owner approves it (docs/architecture/SECURITY.md §8). Only the signing step sees it.
+# The photos are downloaded and decoded (Pillow) in a separate job without secrets or write access; the release
+# job only hashes, signs and publishes the files that job made, and never decodes an image itself.
 name: data-release
 
 on:
@@ -21,7 +24,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  photos:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reference photos (open-licensed iNaturalist photos as WebP)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r data/requirements-images.txt
+          "$RUNNER_TEMP/venv/bin/python" -m data.pipeline.images render "$RUNNER_TEMP/images"
+          mkdir "$RUNNER_TEMP/photos"
+          cp "$RUNNER_TEMP/images/images.json" "$RUNNER_TEMP/photos/"
+          (cd "$RUNNER_TEMP/images" && LC_ALL=C tar --format=ustar --sort=name --mtime=@0 --owner=0 --group=0 \
+            --numeric-owner -cf "$RUNNER_TEMP/photos/plant-images.tar" -- *.webp)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: photos
+          path: ${{ runner.temp }}/photos/
+          retention-days: 1
+          if-no-files-found: error
+
   release:
+    needs: photos
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04  # OpenSSL >= 3.5 for ML-DSA-65
     timeout-minutes: 15
@@ -48,10 +78,17 @@ jobs:
         run: |
           python3 -m unittest discover -s data/tests -t .
           python3 -m data.pipeline.validate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: photos
+          path: ${{ runner.temp }}/photos
       - name: Build
         env:
           DATA_VERSION: ${{ steps.version.outputs.value }}
-        run: python3 -m data.pipeline.build "$RUNNER_TEMP/db" --data-version "$DATA_VERSION"
+        run: |
+          # images.json must name exactly the photos in images.tsv; verify.sh below checks every file against it.
+          python3 -m data.pipeline.build "$RUNNER_TEMP/db" --data-version "$DATA_VERSION" --images "$RUNNER_TEMP/photos"
+          cp "$RUNNER_TEMP/photos/images.json" "$RUNNER_TEMP/photos/plant-images.tar" "$RUNNER_TEMP/db/"
       - name: Sign
         env:
           PLANT_DB_SIGNING_KEY: ${{ secrets.PLANT_DB_SIGNING_KEY }}
@@ -63,6 +100,8 @@ jobs:
           subject-path: |
             ${{ runner.temp }}/db/plant.db
             ${{ runner.temp }}/db/manifest.json
+            ${{ runner.temp }}/db/images.json
+            ${{ runner.temp }}/db/plant-images.tar
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,5 +113,6 @@ jobs:
             echo "Release $tag already exists; pick a new data version."; exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --title "Plant database $DATA_VERSION" \
-            --notes "Plant database built from $GITHUB_SHA. Care content: CC BY-NC-SA 4.0; names: Wikidata (CC0) and GBIF (CC BY 4.0). Verify: bash data/pipeline/verify.sh <dir>, gh attestation verify plant.db -R $GH_REPO" \
-            "$RUNNER_TEMP/db/plant.db" "$RUNNER_TEMP/db/manifest.json" "$RUNNER_TEMP/db/manifest.sig"
+            --notes "Plant database built from $GITHUB_SHA. Care content: CC BY-NC-SA 4.0; names: Wikidata (CC0) and GBIF (CC BY 4.0); photos: iNaturalist contributors (CC0 / CC BY / CC BY-SA, attributed per photo in plant.db). Verify: bash data/pipeline/verify.sh <dir>, gh attestation verify plant.db -R $GH_REPO" \
+            "$RUNNER_TEMP/db/plant.db" "$RUNNER_TEMP/db/manifest.json" "$RUNNER_TEMP/db/manifest.sig" \
+            "$RUNNER_TEMP/db/images.json" "$RUNNER_TEMP/db/plant-images.tar"

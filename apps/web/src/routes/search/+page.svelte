@@ -5,6 +5,7 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { searchSpecies } from '#lib/plantdb/query.ts';
+  import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
 
   const initial = page.url.searchParams.get('q') ?? '';
   let query = $state(initial);
@@ -54,6 +55,7 @@
     {#each results as hit (hit.id)}
       <li>
         <a href="/species/{hit.id}">
+          <SpeciesThumb src={hit.thumb} size={72} />
           <span class="text">
             <strong>{hit.primaryName}</strong>
             <em>{hit.scientificName}</em>
@@ -81,7 +83,7 @@
   input:focus { outline: none; }
   .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }
   .results a {
-    display: flex; align-items: center; gap: var(--rjp-spacing-md); min-height: 64px; padding: var(--rjp-spacing-sm) var(--rjp-spacing-md);
+    display: flex; align-items: center; gap: var(--rjp-spacing-md); min-height: 64px; padding: var(--rjp-spacing-sm);
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--rjp-radius-md);
     color: var(--text); text-decoration: none;
   }

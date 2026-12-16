@@ -25,3 +25,15 @@ export function localToday(date: Date = new Date()): string {
 export function asWritten(occurredAt: string): Date {
   return new Date(`${occurredAt.slice(0, 19)}Z`);
 }
+
+/**
+ * The photographer's name from an iNaturalist attribution ("(c) Name, some rights reserved (CC BY)"),
+ * or undefined when it names nobody (CC0 photos read "no rights reserved"). Anything else is returned as is.
+ */
+export function photoAuthor(attribution: string): string | undefined {
+  const text = attribution.trim();
+  const named = /^(?:\(c\)|©)\s*(.+?),\s*(?:some|all|no) rights reserved\b/i.exec(text);
+  if (named) return named[1]!.trim();
+  if (/^no rights reserved\b/i.test(text)) return undefined;
+  return text || undefined;
+}

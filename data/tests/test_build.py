@@ -108,5 +108,43 @@ class BuildTest(unittest.TestCase):
             run(items=[lonely])
 
 
+    def test_reference_photo_row_and_provenance(self):
+        from data.pipeline.images import Chosen
+        from data.tests.test_images import CACHE
+        out = Path(tempfile.mkdtemp())
+        chosen = [Chosen("Monstera deliciosa", "inaturalist", 11, 1024, 768, "auto")]
+        build(plants(), WD, GB, out, "2026.12.15", {}, chosen, CACHE)
+        db = sqlite3.connect(out / "plant.db")
+        row = db.execute("SELECT s.scientific_name, i.url_path, i.thumb_path, i.width, i.height, i.licence, i.attribution,"
+                         " i.source_url, i.is_primary FROM species_image i JOIN species s ON s.id = i.species_id").fetchall()
+        self.assertEqual([("Monstera deliciosa", "/data/plant-images/inat-11-d.webp", "/data/plant-images/inat-11-t.webp",
+                           1024, 768, "CC-BY-4.0", "(c) A. Gardener, some rights reserved (CC BY)",
+                           "https://www.inaturalist.org/photos/11", 1)], row)
+        self.assertEqual([("inaturalist", "CC-BY-4.0")], db.execute(
+            "SELECT source, licence FROM provenance WHERE field = 'image'").fetchall())
+
+    def test_non_commercial_photo_fails_the_build(self):
+        from data.pipeline.images import Chosen
+        from data.tests.test_images import CACHE
+        with self.assertRaises(BuildError):
+            build(plants(), WD, GB, Path(tempfile.mkdtemp()), "2026.12.15", {},
+                  [Chosen("Monstera deliciosa", "inaturalist", 12, 1024, 768, "auto")], CACHE)
+
+    def test_manifest_pins_the_image_index(self):
+        from data.pipeline.images import Chosen
+        from data.tests.test_images import CACHE
+        out = Path(tempfile.mkdtemp())
+        index = out / "images.json"
+        chosen = [Chosen("Monstera deliciosa", "inaturalist", 11, 1024, 768, "auto")]
+        index.write_text(json.dumps({"files": {"inat-11-d.webp": {}, "inat-11-t.webp": {}}}), encoding="utf-8")
+        manifest = build(plants(), WD, GB, out / "db", "2026.12.15", {}, chosen, CACHE, index)
+        self.assertEqual({"file": "images.json", "count": 2, "size": index.stat().st_size},
+                         {k: manifest["images"][k] for k in ("file", "count", "size")})
+        self.assertEqual(96, len(manifest["images"]["sha384"]))
+        index.write_text(json.dumps({"files": {"inat-11-d.webp": {}}}), encoding="utf-8")
+        with self.assertRaises(BuildError):
+            build(plants(), WD, GB, out / "db", "2026.12.15", {}, chosen, CACHE, index)
+
+
 if __name__ == "__main__":
     unittest.main()

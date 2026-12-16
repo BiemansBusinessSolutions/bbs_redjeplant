@@ -22,11 +22,17 @@ jobs:
           persist-credentials: false
       - name: Tools
         run: python3 --version && openssl version && sqlite3 --version || true
+      - name: Pillow for the photo tests (hash-pinned; the rest of the pipeline is standard library)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r data/requirements-images.txt
       - name: Unit tests
         env:
           REQUIRE_MLDSA: '1'
-        run: python3 -m unittest discover -s data/tests -t . -v
-      - name: Validate the curated list
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -c "import PIL"  # so the photo render tests run, not skip
+          "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s data/tests -t . -v
+      - name: Validate the curated list and the reference photos
         run: python3 -m data.pipeline.validate
       - name: Build is reproducible
         run: |

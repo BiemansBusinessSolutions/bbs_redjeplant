@@ -14,6 +14,8 @@ flowchart LR
   P1 --> P3["3 Web app MVP"]
   P1 --> P4["4 iOS app MVP"]
   P2 --> P3 & P4
+  P2 --> P2B["2B Reference photos"]
+  P2B --> P3 & P4 & P5
   P3 --> P3B["3B Google Play app"]
   P3 & P4 --> P5["5 Identification"]
   P3B --> P7
@@ -71,6 +73,79 @@ before the iOS app (decision 9).
 - Names from Wikidata and GBIF only; USDA PLANTS is not needed for the NL/BE list and was left out.
 - Toxicity is conservative: `none` only where a sourced genus rule in `data/rules/toxicity.toml` says so; 84 plants are `unknown` for pets.
 - The CryptoKit interop test moves to Phase 4, where the iOS app verifies the signature for real. The signature is standard ML-DSA-65 (FIPS 204, empty context), verified in CI with OpenSSL 3.5.
+
+## Phase 2B — Reference photos
+**Added 2026-12-16.** Search results and plant pages show no pictures yet. Most users pick the right
+plant by comparing photos: they scan the results by image, pick one, then enlarge the photo to check
+it really is their plant. So every species needs a good reference photo, small enough to work offline.
+This phase comes after Phase 2. The web app (Phase 3, already built) gets it as a retrofit. Phase 4
+needs it for parity, and Phase 5's candidate picker shows these photos (charter §7.1, step 5).
+
+**Wanted look: "tuincentrum", not encyclopedia.** A potted plant, or its typical leaf, sharp and evenly
+lit, on a plain background. That shows the details people use to identify a plant. The typical field
+shot (plant in the wild, busy background, harsh light) is not wanted. This look is a **selection
+criterion**, not a source: charter §8.3 and [ADR 0011](adr/0011-no-scraping.md) forbid copying
+photos from garden-centre or other commercial sites.
+
+- **Sources** (open licences only, provenance per image):
+  - [iNaturalist](https://api.inaturalist.org/v1/docs/), already allowed by charter §8.3. Prefer
+    *captive/cultivated* observations, which are often potted plants indoors, and require a
+    community-agreed species ID. Those observations are not "research grade", so the ID must be
+    checked. Check the exact API filters in the detailed plan.
+  - Optional: [Wikimedia Commons](https://commons.wikimedia.org/). It is not in charter §8.3 yet, so
+    add a row there first, in its own commit (AGENTS.md).
+  - Optional, later: photos the owner takes of potted plants (for example in a garden centre, with no
+    labels, prices or branding in shot), published under the project's content licence (charter §3.2).
+    This is the only way to get the real tuincentrum look for gaps.
+- **Licence whitelist: CC0, CC BY, CC BY-SA.** No NC, because sync is a paid service, and no ND, because
+  images are resized and cropped. Each image records its licence, author, source URL and retrieval date
+  in `species_image` + `provenance`. Many iNaturalist photos are CC BY-NC, so some species will have
+  no photo. The UI shows a neutral placeholder for them; the coverage goal is in "Done when".
+- **Curation:** `data/curated/images.tsv` holds one chosen photo per species, plus an optional second
+  photo (e.g. a leaf close-up). A scripted pre-filter ranks candidates by licence, resolution and
+  aspect ratio. A person makes the final choice against a short rubric: right species, whole plant or
+  typical leaf, sharp, even light, plain background, no people or text. CI checks the licence
+  whitelist and that every row has an attribution.
+- **Format and sizes:** WebP in two variants: a **thumbnail** (about 320 px, target ≤ 15 KB) for
+  search results and a **detail image** (about 1200 px on the long side, target ≤ 120 KB) for the
+  enlarged view. Both are made by the pipeline from the original, with metadata stripped. Extend
+  `species_image` with width/height, variant and `is_primary`; the schema change goes into
+  `shared/plant-db` and the conformance checks.
+- **Delivery:** images stay **out of git and out of `plant.db`** (the plant.db budget is 25 MB).
+  They are published as a versioned release asset next to the plant DB
+  (`/releases/plant-images/<version>/`), with a SHA-384 for every file in the signed manifest.
+  **Always self-hosted, never hotlinked:** that keeps `img-src 'self'` in the CSP, and it stops third
+  parties from seeing users' IPs and searches.
+- **Web app:**
+  - A thumbnail on every search result and in *My plants*.
+  - The detail image on the species and plant pages, with tap-to-enlarge.
+  - Attribution (author, licence, link) shown visibly next to the enlarged image, as CC BY requires.
+  - Explicit width/height, `loading="lazy"`. Photos are named by photo id and served as immutable; the service
+    worker keeps every photo it has shown (its own cache), so it still shows offline.
+- **iOS (Phase 4):** the same thumbnails are bundled; detail images are downloaded and verified on demand.
+- Record the design in an ADR (`docs/adr/0014-reference-photos.md`) and in ARCHITECTURE §7.1 (delivery).
+
+**Status (2026-12-16):** built on `feat/reference-photos` ([ADR 0014](adr/0014-reference-photos.md)).
+- `data/pipeline/images.py` (candidates → verify → pick → choose → render), `data/curated/images.tsv`,
+  `data/sources/inaturalist.json`; schema v2 `species_image`. The data release renders the photos in a job without
+  secrets, then signs and publishes them; the deploy verifies every file.
+- **279 of 282 plants have a photo**, every one with a verified species ID (someone besides the observer agrees,
+  nobody disagrees). All picks were checked by eye; 56 weak automatic picks were replaced by hand (`reviewed`).
+  No usable open-licensed photo: Bergenia cordifolia, Astilbe × arendsii, Streptocarpus (placeholder shown).
+- Sizes: thumbnails 14 KB on average, detail images 62 KB; 21.6 MB for all photos.
+- The web app shows thumbnails in search results and My plants, and the photo with tap-to-enlarge and attribution on
+  the species and plant pages; photos once shown stay available offline.
+- Still open: the first data release with photos (owner approves the `data-release` run); optionally an owner pass
+  over the remaining `auto` rows; the iOS part follows in Phase 4.
+- Found while testing (not part of this phase): offline, the app shell renders blank on two-level routes
+  (`/species/<id>`, `/plants/<id>`): it loads route CSS from `/species/_app/...`. Online deep links work.
+
+**Done when:**
+- ≥ 90 % of species have a primary photo that is licence-checked and attributed, and the rest show the placeholder.
+- Every image passes the CI licence check, and its SHA-384 is in the manifest.
+- Thumbnails appear in search results, and the enlarged photo with attribution appears on the detail
+  pages, also offline once viewed.
+- The Phase 3 Lighthouse budgets still hold, and there are no CSP violations.
 
 ## Phase 3 — Web app MVP (local-only)
 - SvelteKit (static adapter) + TypeScript PWA; design tokens; Dutch-first i18n.
