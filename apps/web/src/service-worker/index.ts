@@ -7,20 +7,31 @@ import { assets, immutable } from '$app/manifest';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const PREFIX = 'rjp-app-';
-// The single-page app shell (index.html), as Apache and vite preview both serve it.
+// The cache key of the single-page app shell (index.html).
 const SHELL = '/';
 const CACHE = `${PREFIX}${version}`;
 const BYPASS = /^\/(v1|data)\/|^\/healthz$/;
 const abs = (path: string) => `/${path.replace(/^\/+/, '')}`;
-const ASSETS = [...immutable, ...assets].map((f) => abs(f.path)).filter((p) => !BYPASS.test(p)).concat(SHELL);
-const PRECACHED = new Set(ASSETS);
+const ASSETS = [...immutable, ...assets].map((f) => abs(f.path)).filter((p) => !BYPASS.test(p));
+const PRECACHED = new Set([...ASSETS, SHELL]);
+
+/** The built index.html (absolute asset paths, valid at any depth); `/` where the server has no such file. */
+async function fetchShell(): Promise<Response> {
+  const file = await fetch('/index.html', { cache: 'no-cache' });
+  if (file.ok) return file;
+  const root = await fetch(SHELL, { cache: 'no-cache' });
+  if (!root.ok) throw new Error(`app shell: HTTP ${root.status}`);
+  return root;
+}
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => sw.skipWaiting())
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(ASSETS);
+      await cache.put(SHELL, await fetchShell());
+      await sw.skipWaiting();
+    })()
   );
 });
 

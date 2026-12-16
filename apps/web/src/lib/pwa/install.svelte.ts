@@ -49,11 +49,18 @@ class InstallState {
 
 export const installState = new InstallState();
 
-/** Asks the browser to keep our storage (once, after the first plant is added). */
+const PERSIST_ASKED_KEY = 'rjp.persist.asked';
+
+/**
+ * Asks the browser to keep our storage, once per device (Firefox shows a prompt for it, so a
+ * refusal is not asked again on every added plant).
+ */
 export async function requestPersistence(): Promise<boolean> {
   try {
     if (!navigator.storage?.persist) return false;
     if (await navigator.storage.persisted()) return true;
+    if (localStorage.getItem(PERSIST_ASKED_KEY) === '1') return false;
+    localStorage.setItem(PERSIST_ASKED_KEY, '1');
     return await navigator.storage.persist();
   } catch {
     return false;

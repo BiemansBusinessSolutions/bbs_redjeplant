@@ -54,7 +54,8 @@
       const attention = species?.care ? buildAdvice(species.care, events, today).urgent.length > 0 : false;
       return {
         id: p.id,
-        name: p.nickname ?? species?.primaryName ?? t('plants.unknown_species'),
+        // While the plant DB loads, a species name is coming: don't flash "unknown plant".
+        name: p.nickname ?? species?.primaryName ?? (p.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species')),
         latin: species?.scientificName,
         attention,
         watered:

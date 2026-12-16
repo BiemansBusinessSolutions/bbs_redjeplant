@@ -144,7 +144,7 @@
   "reminders.settings_link": "Meldingen instellen",
   "notify.title": "Meldingen",
   "notify.toggle": "Melding als er iets te doen is",
-  "notify.how": "Je krijgt een melding zolang de app open staat, ook op de achtergrond. Er gaat niets naar een server. Open de app elke dag even, dan zie je onder Mijn planten wat er te doen is.",
+  "notify.how": "Je krijgt een melding als je de app opent en zolang hij open staat. Een telefoon zet apps op de achtergrond stil, dus kijk elke dag even onder Mijn planten wat er te doen is. Er gaat niets naar een server.",
   "notify.unsupported": "Deze browser kan geen meldingen tonen. Je ziet wat er te doen is onder Mijn planten.",
   "notify.denied": "Meldingen zijn geblokkeerd in de instellingen van je browser.",
   "notify.body": "Vandaag te doen voor je planten: {count}",
