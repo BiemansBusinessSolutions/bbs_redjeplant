@@ -1,0 +1,91 @@
+# Care facts per family or genus that every curated profile must respect (validate.py). Each rule lists the
+# allowed values for a field. A plant gets both its family's and its genus's rules.
+
+[rule."family:Cactaceae"]
+water_need = ["low", "medium"]
+soil_moisture = ["dry_between"]
+light = ["full_sun", "bright_indirect"]
+humidity = ["low", "medium"]
+source = "Cacti store water and rot in wet soil"
+
+[rule."family:Crassulaceae"]
+water_need = ["low", "medium"]
+soil_moisture = ["dry_between"]
+humidity = ["low", "medium"]
+source = "Succulents store water in their leaves"
+
+[rule."family:Aizoaceae"]
+water_need = ["low"]
+soil_moisture = ["dry_between"]
+light = ["full_sun", "bright_indirect"]
+source = "Mesembs from arid regions"
+
+[rule."genus:Aloe"]
+water_need = ["low"]
+soil_moisture = ["dry_between"]
+source = "Succulent"
+
+[rule."genus:Haworthiopsis"]
+water_need = ["low"]
+soil_moisture = ["dry_between"]
+source = "Succulent"
+
+[rule."genus:Euphorbia"]
+light = ["full_sun", "bright_indirect"]
+source = "Euphorbias need strong light"
+
+[rule."family:Nephrolepidaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+humidity = ["medium", "high"]
+light = ["bright_indirect", "partial_shade", "shade"]
+source = "Ferns dry out and scorch easily"
+[rule."family:Aspleniaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+humidity = ["medium", "high"]
+light = ["bright_indirect", "partial_shade", "shade"]
+source = "Ferns dry out and scorch easily"
+[rule."family:Pteridaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+humidity = ["medium", "high"]
+light = ["bright_indirect", "partial_shade", "shade"]
+source = "Ferns dry out and scorch easily"
+[rule."family:Polypodiaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+humidity = ["medium", "high"]
+light = ["bright_indirect", "partial_shade", "shade"]
+source = "Ferns dry out and scorch easily"
+[rule."family:Dryopteridaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+light = ["partial_shade", "shade"]
+source = "Woodland ferns"
+[rule."family:Onocleaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+light = ["partial_shade", "shade"]
+source = "Woodland ferns"
+
+[rule."family:Marantaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+humidity = ["medium", "high"]
+light = ["bright_indirect", "partial_shade"]
+source = "Rainforest understorey; leaves curl in dry air and scorch in sun"
+
+[rule."family:Orchidaceae"]
+soil_moisture = ["dry_between", "slightly_moist"]
+light = ["bright_indirect", "partial_shade"]
+source = "Epiphytic roots rot when kept wet; leaves burn in direct sun"
+
+[rule."family:Araceae"]
+light = ["bright_indirect", "partial_shade", "shade"]
+source = "Tropical aroids scorch in direct sun"
+
+[rule."family:Ericaceae"]
+soil_moisture = ["slightly_moist", "moist"]
+source = "Shallow-rooted, lime-hating; must not dry out"
+
+[rule."genus:Hydrangea"]
+water_need = ["high"]
+source = "Hydrangea: named for its water need"
+
+[rule."genus:Tillandsia"]
+soil_moisture = ["dry_between"]
+source = "Air plants must dry within hours after watering"

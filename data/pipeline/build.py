@@ -1,0 +1,156 @@
+"""Build the read-only plant.db and its manifest from the curated list and the source caches.
+
+Usage: python -m data.pipeline.build <out_dir> --data-version YYYY.MM.DD
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sqlite3
+import sys
+import tomllib
+import unicodedata
+import uuid
+from pathlib import Path
+
+from data.pipeline.curated import Plant, load
+from data.pipeline.ids import NAMESPACE, species_id
+from data.pipeline.validate import Rules, check
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = ROOT / "shared/plant-db/schema.sql"
+SCHEMA_VERSION = "1"
+DATA_VERSION = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\Z")
+CONSENSUS = ("redjeplant-consensus", "CC-BY-NC-SA-4.0")
+
+
+class BuildError(ValueError):
+    pass
+
+
+def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str,
+          overrides: dict[str, str] | None = None) -> dict:
+    """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes.
+
+    overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml)."""
+    overrides = overrides or {}
+    unknown = sorted(set(overrides) - {p.scientific_name for p in plants})
+    if unknown:
+        raise BuildError(f"ids.toml names plants that are not curated: {', '.join(unknown)}")
+    m = DATA_VERSION.match(data_version)
+    if not m:
+        raise BuildError(f"data version must be YYYY.MM.DD: {data_version!r}")
+    day = "-".join(m.groups())
+    out.mkdir(parents=True, exist_ok=True)
+    db_path = out / "plant.db"
+    db_path.unlink(missing_ok=True)
+
+    db = sqlite3.connect(db_path)
+    try:
+        db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        for p in sorted(plants, key=lambda p: p.scientific_name):
+            _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
+                    overrides.get(p.scientific_name))
+        db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
+            ("built_at", day), ("data_version", data_version), ("schema_version", SCHEMA_VERSION)])
+        db.commit()
+        if db.execute("PRAGMA foreign_key_check").fetchall():
+            raise BuildError("foreign key check failed")
+        db.execute("VACUUM")
+    finally:
+        db.close()
+
+    data = db_path.read_bytes()
+    manifest = {"schema_version": SCHEMA_VERSION, "data_version": data_version, "species_count": len(plants),
+                "file": "plant.db", "size": len(data), "sha384": hashlib.sha384(data).hexdigest()}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return manifest
+
+
+def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinned: str | None) -> None:
+    qid, key = wd.get("qid"), gb.get("key")
+    if pinned:
+        source, _, value = pinned.partition(":")
+        if source == "wikidata":
+            qid = value
+            if wd.get("qid") != value:
+                wd = {"retrieved_on": day}  # the cached labels belong to another (or no) item
+        elif source == "gbif":
+            key = int(value) if value.isdigit() else value
+    elif "ambiguous" in wd:
+        raise BuildError(f"{p.scientific_name}: Wikidata is ambiguous {wd['ambiguous']}; pin it in data/curated/ids.toml")
+    if not qid and not key:
+        raise BuildError(f"{p.scientific_name}: not found in Wikidata or GBIF; fix the name or pin it in data/curated/ids.toml")
+    try:
+        sid = species_id(pinned or (f"wikidata:{qid}" if qid else f"gbif:{key}"))
+    except ValueError as e:
+        raise BuildError(f"{p.scientific_name}: {e}") from None
+    db.execute("INSERT INTO species VALUES (?, ?, ?, ?, ?)",
+               (sid, p.scientific_name, p.family, qid, str(key) if key else None))
+
+    names = _names(p, wd.get("labels", {}))
+    db.executemany("INSERT INTO species_name VALUES (?, ?, ?, ?)", [(sid, *n) for n in names])
+    search = []
+    for _, name, _ in names:
+        for variant in (name, _strip_accents(name)):
+            if variant not in search:
+                search.append(variant)
+    db.executemany("INSERT INTO fts_species (species_id, name) VALUES (?, ?)", [(sid, n) for n in search])
+
+    db.execute("INSERT INTO care_profile VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        sid, p.water_need, p.soil_moisture, p.light, p.temp_min_c, p.temp_max_c, p.humidity,
+        p.repot_interval_months, p.toxicity_pets, p.toxicity_children, p.category, p.hardiness,
+        p.difficulty, p.confidence, p.fertilize_weeks))
+
+    rows = [(sid, "care_profile", *CONSENSUS, day, None)]
+    if qid:
+        rows.append((sid, "names", "wikidata", "CC0-1.0", wd["retrieved_on"], f"https://www.wikidata.org/wiki/{qid}"))
+    if key:
+        rows.append((sid, "taxonomy", "gbif", "CC-BY-4.0", gb.get("retrieved_on", day), f"https://www.gbif.org/species/{key}"))
+    db.executemany("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   [(str(uuid.uuid5(NAMESPACE, f"provenance:{r[0]}:{r[2]}")), *r) for r in rows])
+
+
+def _names(p: Plant, labels: dict) -> list[tuple[str, str, int]]:
+    """(lang, name, is_primary): curated names first; Wikidata labels as extras when new."""
+    names = [("la", p.scientific_name, 1)]
+    for lang, curated in (("nl", p.names_nl), ("en", p.names_en)):
+        names += [(lang, n, int(i == 0)) for i, n in enumerate(curated)]
+        label = labels.get(lang, "").strip()
+        known = {n.casefold() for n in curated} | {p.scientific_name.casefold()}
+        if label and label.casefold() not in known:
+            names.append((lang, label[0].upper() + label[1:], 0))
+    return names
+
+
+def _strip_accents(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out_dir", type=Path)
+    parser.add_argument("--data-version", required=True)
+    args = parser.parse_args(argv)
+
+    plants = load(ROOT / "data/curated/plants.tsv")
+    errors = check(plants, Rules.load(ROOT / "data/rules"))
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    sources = {s: json.loads((ROOT / f"data/sources/{s}.json").read_text(encoding="utf-8"))["taxa"]
+               for s in ("wikidata", "gbif")}
+    overrides = tomllib.loads((ROOT / "data/curated/ids.toml").read_text(encoding="utf-8")).get("ids", {})
+    try:
+        manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides)
+    except BuildError as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(json.dumps(manifest, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

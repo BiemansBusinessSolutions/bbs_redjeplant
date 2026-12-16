@@ -1,0 +1,24 @@
+# Pinned plant ids: scientific name -> the source key its stable id is derived from.
+# Use when Wikidata is ambiguous, when a name is not found exactly (often hybrids with ×),
+# or to keep an id stable after a source changes. Values: "wikidata:Q<n>" or "gbif:<n>".
+[ids]
+# Wikidata homonyms (animal genera) and duplicate items: the plant item.
+"Cymbidium" = "wikidata:Q843914"
+"Dahlia" = "wikidata:Q130918"
+"Fragaria × ananassa" = "wikidata:Q13158"
+"Fuchsia" = "wikidata:Q161066"
+"Peperomia obtusifolia" = "wikidata:Q7166271"
+# Not in Wikidata under this exact name (mostly hybrids): pinned to GBIF so the id stays stable.
+"Anemone × hybrida" = "gbif:7675807"
+"Cenchrus alopecuroides" = "gbif:5671747"
+"Chrysanthemum × morifolium" = "gbif:3150767"
+"Citrus × microcarpa" = "gbif:3831218"
+"Forsythia × intermedia" = "gbif:5415054"
+"Hibiscus rosa-sinensis" = "gbif:3152559"
+"Lavandula × intermedia" = "gbif:12021612"
+"Leucanthemum × superbum" = "gbif:5401007"
+"Mentha × piperita" = "gbif:8707933"
+"Nepeta × faassenii" = "gbif:7350989"
+"Pelargonium × hortorum" = "gbif:2891604"
+"Petunia × atkinsiana" = "gbif:2928859"
+"Viola × wittrockiana" = "gbif:5331389"

@@ -362,7 +362,7 @@ Only use sources whose licence allows redistribution inside the app. Record the 
 | [World Flora Online](https://www.worldfloraonline.org/) | Taxonomic backbone | Check terms |
 | [Wikipedia](https://www.wikipedia.org/) (NL/EN) | Background text, *only* with attribution | CC BY-SA (share-alike: keep separate and attributed) |
 | [iNaturalist](https://api.inaturalist.org/v1/docs/) | Reference photos (only CC-licensed ones) | Per photo |
-| Project-authored care profiles | Structured care data written/reviewed by contributors | Project content licence (§3.2) |
+| Project-authored care profiles | Structured care data compiled from the consensus of public sources and checked automatically (§8.4) | Project content licence (§3.2) |
 
 **Not allowed:** scraping commercial plant apps or sites, or copying care texts from copyrighted
 sources (e.g. garden-centre websites, books).
@@ -371,7 +371,16 @@ sources (e.g. garden-centre websites, books).
 - An **ingestion pipeline** (scripts in this repo, run in CI, e.g. GitHub Actions on a schedule)
   pulls from the sources above, normalises the data into the project schema, validates it, and
   rebuilds the DB and indexes.
-- Changes go through a **pull request** with a human-readable diff of the data. Nothing is published unreviewed.
+- Changes go through a **pull request** with a human-readable diff of the data. Nothing is published without
+  passing the automated checks in that pull request.
+- **Care profiles are compiled, not owner-reviewed** (decided 2026-12-15). The owner is not a plant expert, so a human
+  sign-off per plant would add little. Instead:
+  - each profile records the **consensus** of public care guidance (facts only, no copied text) and a **confidence** level;
+  - an **independent automated check** compares every profile with rules that encode well-established knowledge. For
+    example: calcium-oxalate genera are toxic to pets; cacti need little water; ferns need humidity. A conflict fails CI;
+  - **toxicity is conservative:** `none` only when it is well established; otherwise `mild`, `toxic` or `unknown`;
+  - the apps say the data comes from public sources, show the confidence, and offer "report a mistake"
+    (the "plant data correction" issue template).
 - Released DB versions are published as static files; clients check a small manifest
   (version + hash) and download the new bundle in the background.
 - Users and contributors can suggest corrections (issue template "plant data correction").
@@ -461,7 +470,7 @@ sources (e.g. garden-centre websites, books).
 | D2 | ~~Contributor terms~~ | **Decided 2026-12-15:** limited outside contributions; CLA agreed manually by the owner before merging | §3.3 |
 | D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync | ARCHITECTURE.md §12 |
 | D14 | ~~Subscription rules~~ | **Decided 2026-12-15:** one subscription for all platforms; 90-day retention after it ends; ~2 GB fair use | ARCHITECTURE.md §12 |
-| D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, AI-drafted profiles reviewed by the owner | ARCHITECTURE.md §12 |
+| D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4) | ARCHITECTURE.md §12 |
 | D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |
 | D4 | ~~iOS implementation~~ | **Decided 2026-12-15:** fully native SwiftUI; shares specs and data with the web app, not code | ARCHITECTURE.md §2 |
 | D5 | On-device identification model | BioCLIP zero-shot / fine-tuned compact CNN / both | Licence, size and accuracy trade-off |

@@ -1,0 +1,580 @@
+# Toxicity facts per genus, kept apart from data/curated/plants.tsv so validate.py can check one against the other.
+#
+# A genus listed with `none` is the only way a plant may be marked non-toxic. A genus listed with `mild` or
+# `toxic` forces at least that severity. "pets" means the worst case for cats and dogs. "children" means
+# people, especially young children who taste plants.
+#
+# Sources:
+#   ASPCA   = https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants (cats, dogs)
+#   NCPC    = https://www.poison.org/articles/plant (National Capital Poison Center, people)
+#   CULINARY= the plant or its named part is a common food or kitchen herb, so it is not poisonous to people
+#             (https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices,
+#              https://en.wikipedia.org/wiki/List_of_culinary_fruits)
+# Where a genus has species that differ, the rule only says what holds for every species we list.
+
+# --- Known safe for pets (ASPCA non-toxic) and, where marked, for people (NCPC) ---
+[genus.Chlorophytum]
+pets = "none"
+children = "none"
+source = "ASPCA spider plant non-toxic; NCPC spider plant non-poisonous"
+[genus.Goeppertia]
+pets = "none"
+children = "none"
+source = "ASPCA calathea non-toxic; NCPC prayer plant family non-poisonous"
+[genus.Maranta]
+pets = "none"
+children = "none"
+source = "ASPCA prayer plant non-toxic; NCPC prayer plant non-poisonous"
+[genus.Pilea]
+pets = "none"
+source = "ASPCA aluminum plant / Chinese money plant (Pilea) non-toxic"
+[genus.Soleirolia]
+pets = "none"
+children = "none"
+source = "ASPCA baby's tears non-toxic; NCPC baby's tears non-poisonous"
+[genus.Peperomia]
+pets = "none"
+children = "none"
+source = "ASPCA peperomia non-toxic; NCPC peperomia non-poisonous"
+[genus.Dypsis]
+pets = "none"
+children = "none"
+source = "ASPCA areca palm non-toxic; NCPC areca palm non-poisonous"
+[genus.Chamaedorea]
+pets = "none"
+children = "none"
+source = "ASPCA parlor palm non-toxic; NCPC parlor palm non-poisonous"
+[genus.Howea]
+pets = "none"
+children = "none"
+source = "ASPCA kentia palm non-toxic; NCPC kentia palm non-poisonous"
+[genus.Rhapis]
+pets = "none"
+source = "ASPCA lady palm non-toxic"
+[genus.Phoenix]
+pets = "none"
+source = "ASPCA pygmy date palm non-toxic"
+[genus.Beaucarnea]
+pets = "none"
+source = "ASPCA ponytail palm non-toxic"
+[genus.Aspidistra]
+pets = "none"
+source = "ASPCA cast iron plant non-toxic"
+[genus.Haworthiopsis]
+pets = "none"
+source = "ASPCA zebra haworthia non-toxic"
+[genus.Echeveria]
+pets = "none"
+source = "ASPCA echeveria / hens and chickens non-toxic"
+[genus.Sedum]
+pets = "none"
+source = "ASPCA burro's tail (Sedum morganianum) non-toxic"
+[genus.Schlumbergera]
+pets = "none"
+children = "none"
+source = "ASPCA Christmas and Easter cactus non-toxic; NCPC Christmas cactus non-poisonous"
+[genus.Rhipsalis]
+pets = "none"
+source = "ASPCA mistletoe cactus non-toxic"
+[genus.Nephrolepis]
+pets = "none"
+children = "none"
+source = "ASPCA Boston fern non-toxic; NCPC Boston fern non-poisonous"
+[genus.Asplenium]
+pets = "none"
+source = "ASPCA bird's nest fern non-toxic"
+[genus.Adiantum]
+pets = "none"
+source = "ASPCA maidenhair fern non-toxic"
+[genus.Platycerium]
+pets = "none"
+source = "ASPCA staghorn fern non-toxic"
+[genus.Phalaenopsis]
+pets = "none"
+children = "none"
+source = "ASPCA moth orchid non-toxic; NCPC orchid non-poisonous"
+[genus.Dendrobium]
+pets = "none"
+source = "ASPCA dendrobium orchid non-toxic"
+[genus.Streptocarpus]
+pets = "none"
+children = "none"
+source = "ASPCA African violet and cape primrose non-toxic; NCPC African violet non-poisonous"
+[genus.Aeschynanthus]
+pets = "none"
+source = "ASPCA lipstick plant non-toxic"
+[genus.Sinningia]
+pets = "none"
+source = "ASPCA gloxinia non-toxic"
+[genus.Hoya]
+pets = "none"
+children = "none"
+source = "ASPCA wax plant non-toxic; NCPC wax plant non-poisonous"
+[genus.Ceropegia]
+pets = "none"
+source = "ASPCA rosary vine / string of hearts non-toxic"
+[genus.Fittonia]
+pets = "none"
+children = "none"
+source = "ASPCA nerve plant non-toxic; NCPC nerve plant non-poisonous"
+[genus.Hypoestes]
+pets = "none"
+source = "ASPCA polka dot plant non-toxic"
+[genus.Plectranthus]
+pets = "none"
+children = "none"
+source = "ASPCA Swedish ivy non-toxic; NCPC Swedish ivy non-poisonous"
+[genus.Cissus]
+pets = "none"
+source = "ASPCA grape ivy non-toxic"
+[genus.Pachira]
+pets = "none"
+source = "ASPCA money tree (Pachira aquatica) non-toxic"
+[genus.Guzmania]
+pets = "none"
+source = "ASPCA bromeliad non-toxic"
+[genus.Vriesea]
+pets = "none"
+source = "ASPCA bromeliad non-toxic"
+[genus.Aechmea]
+pets = "none"
+source = "ASPCA bromeliad non-toxic"
+[genus.Tillandsia]
+pets = "none"
+source = "ASPCA air plant non-toxic"
+[genus.Gynura]
+pets = "none"
+source = "ASPCA purple passion (velvet plant) non-toxic"
+[genus.Jasminum]
+pets = "none"
+source = "ASPCA jasmine (Jasminum) non-toxic"
+[genus.Gerbera]
+pets = "none"
+source = "ASPCA gerbera daisy non-toxic"
+[genus.Impatiens]
+pets = "none"
+children = "none"
+source = "ASPCA impatiens non-toxic; NCPC impatiens non-poisonous"
+[genus.Fuchsia]
+pets = "none"
+children = "none"
+source = "ASPCA fuchsia non-toxic; NCPC fuchsia non-poisonous"
+[genus.Camellia]
+pets = "none"
+children = "none"
+source = "ASPCA camellia non-toxic; NCPC camellia non-poisonous"
+[genus.Rosa]
+pets = "none"
+children = "none"
+source = "ASPCA rose non-toxic; NCPC rose non-poisonous"
+[genus.Syringa]
+pets = "none"
+source = "ASPCA lilac non-toxic"
+[genus.Olea]
+pets = "none"
+source = "ASPCA olive non-toxic"
+[genus.Petunia]
+pets = "none"
+children = "none"
+source = "ASPCA petunia non-toxic; NCPC petunia non-poisonous"
+[genus.Viola]
+pets = "none"
+children = "none"
+source = "ASPCA pansy and violet non-toxic; NCPC violet non-poisonous"
+[genus.Zinnia]
+pets = "none"
+source = "ASPCA zinnia non-toxic"
+[genus.Helianthus]
+pets = "none"
+children = "none"
+source = "ASPCA sunflower non-toxic; CULINARY sunflower seeds"
+[genus.Tropaeolum]
+pets = "none"
+children = "none"
+source = "ASPCA nasturtium non-toxic; CULINARY edible leaves and flowers"
+[genus.Calendula]
+pets = "none"
+children = "none"
+source = "ASPCA calendula non-toxic; CULINARY edible flowers"
+[genus.Ocimum]
+pets = "none"
+children = "none"
+source = "ASPCA basil non-toxic; CULINARY"
+[genus.Salvia]
+children = "none"
+source = "CULINARY rosemary and sage; ASPCA rosemary non-toxic (per species: see plants.tsv)"
+[genus.Mentha]
+pets = "mild"
+children = "none"
+source = "ASPCA mint toxic (gastrointestinal); CULINARY"
+[genus.Thymus]
+children = "none"
+source = "CULINARY"
+[genus.Petroselinum]
+pets = "mild"
+children = "none"
+source = "ASPCA parsley toxic (photosensitisation); CULINARY"
+[genus.Allium]
+pets = "toxic"
+children = "none"
+source = "ASPCA onion/chives toxic (haemolytic anaemia); CULINARY"
+[genus.Coriandrum]
+children = "none"
+source = "CULINARY"
+[genus.Anethum]
+children = "none"
+source = "CULINARY"
+[genus.Origanum]
+pets = "mild"
+children = "none"
+source = "ASPCA oregano toxic (gastrointestinal); CULINARY"
+[genus.Melissa]
+children = "none"
+source = "CULINARY"
+[genus.Levisticum]
+children = "none"
+source = "CULINARY"
+[genus.Fragaria]
+children = "none"
+source = "CULINARY"
+[genus.Vaccinium]
+children = "none"
+source = "CULINARY"
+[genus.Rubus]
+children = "none"
+source = "CULINARY"
+[genus.Ribes]
+children = "none"
+source = "CULINARY"
+[genus.Vitis]
+pets = "toxic"
+children = "none"
+source = "ASPCA grapes toxic (kidney failure in dogs); CULINARY"
+
+# --- Known toxic or irritant: the curated value must be at least this severe ---
+[genus.Monstera]
+pets = "toxic"
+children = "mild"
+source = "ASPCA (insoluble calcium oxalates); NCPC"
+[genus.Rhaphidophora]
+pets = "toxic"
+children = "mild"
+source = "ASPCA Araceae calcium oxalates"
+[genus.Epipremnum]
+pets = "toxic"
+children = "mild"
+source = "ASPCA golden pothos toxic; NCPC pothos"
+[genus.Scindapsus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA satin pothos toxic"
+[genus.Philodendron]
+pets = "toxic"
+children = "mild"
+source = "ASPCA philodendron toxic; NCPC philodendron"
+[genus.Thaumatophyllum]
+pets = "toxic"
+children = "mild"
+source = "ASPCA philodendron (selloum) toxic"
+[genus.Zamioculcas]
+pets = "toxic"
+children = "mild"
+source = "Araceae calcium oxalates (ASPCA family listing)"
+[genus.Spathiphyllum]
+pets = "toxic"
+children = "mild"
+source = "ASPCA peace lily toxic; NCPC peace lily"
+[genus.Aglaonema]
+pets = "toxic"
+children = "mild"
+source = "ASPCA Chinese evergreen toxic"
+[genus.Dieffenbachia]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA dieffenbachia toxic; NCPC dieffenbachia (oral swelling)"
+[genus.Anthurium]
+pets = "toxic"
+children = "mild"
+source = "ASPCA flamingo flower toxic"
+[genus.Alocasia]
+pets = "toxic"
+children = "mild"
+source = "ASPCA elephant ear toxic"
+[genus.Syngonium]
+pets = "toxic"
+children = "mild"
+source = "ASPCA arrowhead vine toxic"
+[genus.Caladium]
+pets = "toxic"
+children = "mild"
+source = "ASPCA caladium toxic; NCPC caladium"
+[genus.Zantedeschia]
+pets = "toxic"
+children = "mild"
+source = "ASPCA calla lily toxic"
+[genus.Dracaena]
+pets = "toxic"
+children = "mild"
+source = "ASPCA dracaena and snake plant toxic"
+[genus.Yucca]
+pets = "toxic"
+source = "ASPCA yucca toxic (saponins)"
+[genus.Asparagus]
+pets = "toxic"
+source = "ASPCA asparagus fern toxic"
+[genus.Cordyline]
+pets = "toxic"
+source = "ASPCA ti plant toxic"
+[genus.Hyacinthus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA hyacinth toxic (bulbs)"
+[genus.Hosta]
+pets = "toxic"
+source = "ASPCA hosta toxic (saponins)"
+[genus.Convallaria]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA lily of the valley toxic (cardiac glycosides); NCPC"
+[genus.Aloe]
+pets = "toxic"
+children = "mild"
+source = "ASPCA aloe toxic (saponins, anthraquinones)"
+[genus.Hemerocallis]
+pets = "toxic"
+source = "ASPCA daylily toxic to cats (kidney failure)"
+[genus.Lilium]
+pets = "toxic"
+source = "ASPCA lilies toxic to cats (kidney failure)"
+[genus.Tulipa]
+pets = "toxic"
+source = "ASPCA tulip toxic (bulbs)"
+[genus.Narcissus]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA daffodil toxic; NCPC daffodil bulbs"
+[genus.Galanthus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA snowdrop toxic"
+[genus.Hippeastrum]
+pets = "toxic"
+source = "ASPCA amaryllis toxic"
+[genus.Clivia]
+pets = "toxic"
+source = "ASPCA clivia toxic"
+[genus.Agapanthus]
+pets = "mild"
+children = "mild"
+source = "Amaryllidaceae sap irritant, saponins"
+[genus.Euphorbia]
+pets = "mild"
+children = "mild"
+source = "ASPCA poinsettia mildly toxic, other Euphorbia toxic latex; NCPC"
+[genus.Codiaeum]
+pets = "toxic"
+source = "ASPCA croton toxic"
+[genus.Crassula]
+pets = "toxic"
+source = "ASPCA jade plant toxic"
+[genus.Kalanchoe]
+pets = "toxic"
+source = "ASPCA kalanchoe toxic (cardiac glycosides)"
+[genus.Ficus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA fig / rubber plant toxic (sap irritant)"
+[genus.Hedera]
+pets = "toxic"
+children = "mild"
+source = "ASPCA English ivy toxic; NCPC ivy"
+[genus.Heptapleurum]
+pets = "toxic"
+source = "ASPCA schefflera toxic"
+[genus.Curio]
+pets = "toxic"
+source = "ASPCA string of pearls (Senecio) toxic"
+[genus.Tradescantia]
+pets = "mild"
+source = "ASPCA wandering jew toxic (dermatitis)"
+[genus.Coleus]
+pets = "toxic"
+source = "ASPCA coleus toxic"
+[genus.Strelitzia]
+pets = "mild"
+source = "ASPCA bird of paradise toxic (gastrointestinal)"
+[genus.Oxalis]
+pets = "toxic"
+source = "ASPCA shamrock toxic (soluble oxalates)"
+[genus.Begonia]
+pets = "toxic"
+source = "ASPCA begonia toxic (oxalates, tubers)"
+[genus.Cyclamen]
+pets = "toxic"
+children = "mild"
+source = "ASPCA cyclamen toxic (saponins, tubers)"
+[genus.Primula]
+pets = "mild"
+source = "ASPCA primrose toxic (mild)"
+[genus.Chrysanthemum]
+pets = "toxic"
+source = "ASPCA chrysanthemum toxic"
+[genus.Leucanthemum]
+pets = "toxic"
+source = "ASPCA daisy (Leucanthemum) toxic"
+[genus.Achillea]
+pets = "toxic"
+source = "ASPCA yarrow toxic"
+[genus.Pelargonium]
+pets = "toxic"
+source = "ASPCA geranium toxic"
+[genus.Nerium]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA oleander toxic (cardiac glycosides); NCPC oleander"
+[genus.Citrus]
+pets = "toxic"
+source = "ASPCA lemon/orange plant toxic (essential oils, psoralens)"
+[genus.Laurus]
+pets = "toxic"
+source = "ASPCA bay laurel toxic"
+[genus.Lantana]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA lantana toxic; NCPC lantana berries"
+[genus.Hydrangea]
+pets = "toxic"
+children = "mild"
+source = "ASPCA hydrangea toxic (cyanogenic glycosides)"
+[genus.Buxus]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA boxwood toxic (alkaloids)"
+[genus.Ilex]
+pets = "toxic"
+children = "mild"
+source = "ASPCA holly toxic; NCPC holly berries"
+[genus.Prunus]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA cherry laurel toxic (cyanogenic glycosides)"
+[genus.Ligustrum]
+pets = "toxic"
+children = "mild"
+source = "ASPCA privet toxic"
+[genus.Taxus]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA yew toxic (taxines); NCPC yew"
+[genus.Rhododendron]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA azalea/rhododendron toxic (grayanotoxins); NCPC"
+[genus.Pieris]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA Japanese pieris toxic (grayanotoxins)"
+[genus.Euonymus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA euonymus toxic"
+[genus.Clematis]
+pets = "toxic"
+children = "mild"
+source = "ASPCA clematis toxic (protoanemonin)"
+[genus.Wisteria]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA wisteria toxic; NCPC wisteria seeds"
+[genus.Helleborus]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA Christmas rose toxic; NCPC hellebore"
+[genus.Aquilegia]
+pets = "mild"
+children = "mild"
+source = "Ranunculaceae (protoanemonin)"
+[genus.Anemone]
+pets = "toxic"
+children = "mild"
+source = "ASPCA windflower (Anemone) toxic"
+[genus.Paeonia]
+pets = "toxic"
+source = "ASPCA peony toxic"
+[genus.Digitalis]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA foxglove toxic (cardiac glycosides); NCPC foxglove"
+[genus.Vinca]
+pets = "toxic"
+source = "ASPCA periwinkle toxic (vinca alkaloids)"
+[genus.Cycas]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA sago palm toxic (cycasin, liver failure)"
+[genus.Dryopteris]
+pets = "toxic"
+children = "toxic"
+source = "Male fern (filicin) toxic"
+[genus.Solanum]
+pets = "mild"
+children = "mild"
+source = "ASPCA tomato plant toxic (green parts, solanine)"
+[genus.Malus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA apple toxic (seeds, stems, leaves: cyanogenic glycosides)"
+[genus.Dahlia]
+pets = "mild"
+source = "ASPCA dahlia toxic (mild)"
+[genus.Dianthus]
+pets = "mild"
+source = "ASPCA carnation toxic (mild)"
+[genus.Tagetes]
+pets = "mild"
+source = "ASPCA marigold (Tagetes) mildly toxic"
+[genus.Lobelia]
+pets = "toxic"
+source = "Lobelia (lobeline) toxic"
+[genus.Opuntia]
+pets = "mild"
+children = "mild"
+source = "Glochids cause skin and mouth irritation"
+[genus.Lonicera]
+pets = "mild"
+children = "mild"
+source = "Honeysuckle berries mildly toxic"
+[genus.Parthenocissus]
+pets = "mild"
+children = "mild"
+source = "Virginia creeper berries (oxalates)"
+[genus.Gaultheria]
+pets = "toxic"
+source = "Methyl salicylate (wintergreen oil)"
+[genus.Thuja]
+pets = "toxic"
+source = "Thujone"
+[genus.Photinia]
+pets = "toxic"
+source = "Cyanogenic glycosides (Rosaceae)"
+[genus.Skimmia]
+pets = "mild"
+children = "mild"
+source = "Skimmia berries mildly toxic"
+[genus.Viburnum]
+pets = "mild"
+children = "mild"
+source = "Viburnum berries mildly toxic"
+[genus.Muscari]
+pets = "toxic"
+source = "ASPCA grape hyacinth (Hyacinthaceae bulbs)"
+[genus.Crocus]
+pets = "mild"
+source = "ASPCA spring crocus mildly toxic (gastrointestinal)"
+[genus.Agave]
+pets = "toxic"
+children = "mild"
+source = "Agave sap (saponins, oxalates) irritant"
+[genus.Gardenia]
+pets = "mild"
+source = "ASPCA gardenia toxic (mild)"

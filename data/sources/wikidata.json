@@ -1,0 +1,2198 @@
+{
+ "source": "https://www.wikidata.org/",
+ "licence": "CC0-1.0",
+ "taxa": {
+  "Acer palmatum": {
+   "qid": "Q269224",
+   "labels": {
+    "nl": "Japanse esdoorn"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Achillea millefolium": {
+   "qid": "Q25408",
+   "labels": {
+    "nl": "duizendblad",
+    "en": "Achillea millefolium"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Adiantum raddianum": {
+   "qid": "Q2797160",
+   "labels": {
+    "nl": "Adiantum raddianum",
+    "en": "Adiantum raddianum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aechmea fasciata": {
+   "qid": "Q974721",
+   "labels": {
+    "nl": "Aechmea fasciata",
+    "en": "Aechmea fasciata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aeschynanthus radicans": {
+   "qid": "Q4688539",
+   "labels": {
+    "nl": "Aeschynanthus radicans",
+    "en": "Aeschynanthus radicans"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Agapanthus praecox": {
+   "qid": "Q161246",
+   "labels": {
+    "nl": "Agapanthus praecox",
+    "en": "Agapanthus praecox"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Agave americana": {
+   "qid": "Q161115",
+   "labels": {
+    "nl": "honderdjarige aloë",
+    "en": "Agave americana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aglaonema commutatum": {
+   "qid": "Q11684614",
+   "labels": {
+    "nl": "Aglaonema commutatum",
+    "en": "Aglaonema commutatum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ajuga reptans": {
+   "qid": "Q157249",
+   "labels": {
+    "nl": "kruipend zenegroen",
+    "en": "Ajuga reptans"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Alchemilla mollis": {
+   "qid": "Q159091",
+   "labels": {
+    "nl": "fraaie vrouwenmantel",
+    "en": "Alchemilla mollis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Allium schoenoprasum": {
+   "qid": "Q51148",
+   "labels": {
+    "nl": "bieslook",
+    "en": "Allium schoenoprasum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Alocasia zebrina": {
+   "qid": "Q15314868",
+   "labels": {
+    "nl": "Alocasia zebrina",
+    "en": "Alocasia zebrina"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Alocasia × amazonica": {
+   "qid": "Q9148985",
+   "labels": {
+    "nl": "Alocasia amazonica",
+    "en": "Alocasia × amazonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aloe vera": {
+   "qid": "Q80079",
+   "labels": {
+    "nl": "Aloë vera",
+    "en": "Aloe vera"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ananas comosus": {
+   "qid": "Q1493",
+   "labels": {
+    "nl": "ananas",
+    "en": "Ananas comosus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Anemone × hybrida": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Anethum graveolens": {
+   "qid": "Q26686",
+   "labels": {
+    "nl": "dille",
+    "en": "Anethum graveolens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Anthurium andraeanum": {
+   "qid": "Q2452846",
+   "labels": {
+    "nl": "lakanthurium",
+    "en": "Flamingo Flower"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aquilegia vulgaris": {
+   "qid": "Q148929",
+   "labels": {
+    "nl": "wilde akelei",
+    "en": "columbine"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Argyranthemum frutescens": {
+   "qid": "Q2062517",
+   "labels": {
+    "nl": "Marguerite daisy",
+    "en": "Argyranthemum frutescens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Asparagus setaceus": {
+   "qid": "Q1399941",
+   "labels": {
+    "nl": "Asparagus setaceus",
+    "en": "Asparagus setaceus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Aspidistra elatior": {
+   "qid": "Q3239567",
+   "labels": {
+    "nl": "Aspidistra elatior",
+    "en": "Aspidistra elatior"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Asplenium nidus": {
+   "qid": "Q1736890",
+   "labels": {
+    "nl": "Asplenium nidus",
+    "en": "Asplenium nidus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Astilbe × arendsii": {
+   "qid": "Q10855099",
+   "labels": {
+    "nl": "Astilbe × arendsii",
+    "en": "Astilbe arendsii group"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Astrophytum myriostigma": {
+   "qid": "Q637364",
+   "labels": {
+    "nl": "Astrophytum myriostigma",
+    "en": "Astrophytum myriostigma"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Beaucarnea recurvata": {
+   "qid": "Q510340",
+   "labels": {
+    "nl": "Beaucarnea recurvata",
+    "en": "Beaucarnea recurvata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Begonia cucullata": {
+   "qid": "Q6395156",
+   "labels": {
+    "nl": "Begonia cucullata",
+    "en": "Begonia cucullata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Begonia maculata": {
+   "qid": "Q2893846",
+   "labels": {
+    "nl": "Begonia maculata",
+    "en": "Begonia maculata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Begonia rex": {
+   "qid": "Q2893850",
+   "labels": {
+    "nl": "Begonia rex",
+    "en": "Begonia rex"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Bellis perennis": {
+   "qid": "Q26158",
+   "labels": {
+    "nl": "madeliefje",
+    "en": "Bellis perennis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Bergenia cordifolia": {
+   "qid": "Q162532",
+   "labels": {
+    "nl": "Bergenia cordifolia",
+    "en": "Bergenia cordifolia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Bougainvillea glabra": {
+   "qid": "Q159984",
+   "labels": {
+    "nl": "Bougainvillea glabra",
+    "en": "Bougainvillea glabra"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Buddleja davidii": {
+   "qid": "Q161538",
+   "labels": {
+    "nl": "vlinderstruik",
+    "en": "Buddleja davidii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Buxus sempervirens": {
+   "qid": "Q27344",
+   "labels": {
+    "nl": "Buxus",
+    "en": "Buxus sempervirens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Caladium bicolor": {
+   "qid": "Q10296092",
+   "labels": {
+    "nl": "Tinhorão",
+    "en": "Caladium bicolor"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Calendula officinalis": {
+   "qid": "Q145930",
+   "labels": {
+    "nl": "Goudsbloem",
+    "en": "Calendula officinalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Calibrachoa": {
+   "qid": "Q141632",
+   "labels": {
+    "nl": "Calibrachoa",
+    "en": "Calibrachoa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Callisia repens": {
+   "qid": "Q1693148",
+   "labels": {
+    "nl": "Callisia repens",
+    "en": "Callisia repens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Calluna vulgaris": {
+   "qid": "Q26615",
+   "labels": {
+    "nl": "struikhei",
+    "en": "Calluna vulgaris"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Camellia japonica": {
+   "qid": "Q160121",
+   "labels": {
+    "nl": "Camellia japonica",
+    "en": "Camellia japonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Capsicum annuum": {
+   "qid": "Q1380",
+   "labels": {
+    "nl": "Capsicum annuum",
+    "en": "Capsicum annuum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Carpinus betulus": {
+   "qid": "Q158776",
+   "labels": {
+    "nl": "haagbeuk",
+    "en": "Carpinus betulus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cenchrus alopecuroides": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Cereus repandus": {
+   "qid": "Q310887",
+   "labels": {
+    "nl": "Cereus repandus",
+    "en": "Cereus repandus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ceropegia woodii": {
+   "qid": "Q148960",
+   "labels": {
+    "nl": "Ceropegia woodii",
+    "en": "Ceropegia woodii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Chaenostoma cordatum": {
+   "qid": "Q7649928",
+   "labels": {
+    "nl": "Sutera cordata",
+    "en": "Chaenostoma cordatum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Chamaedorea elegans": {
+   "qid": "Q660200",
+   "labels": {
+    "nl": "Chamaedorea elegans",
+    "en": "Chamaedorea elegans"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Chamaerops humilis": {
+   "qid": "Q161747",
+   "labels": {
+    "nl": "Europese dwergpalm",
+    "en": "Chamaerops humilis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Chlorophytum comosum": {
+   "qid": "Q1164349",
+   "labels": {
+    "nl": "Chlorophytum comosum",
+    "en": "Chlorophytum comosum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Chrysanthemum × morifolium": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Cissus rhombifolia": {
+   "qid": "Q50828534",
+   "labels": {
+    "nl": "Cissus rhombifolia",
+    "en": "Grape Ivy"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Citrus × limon": {
+   "qid": "Q500",
+   "labels": {
+    "nl": "citroen",
+    "en": "Citrus × limon"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Citrus × microcarpa": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Clematis": {
+   "qid": "Q157634",
+   "labels": {
+    "nl": "Clematis",
+    "en": "Clematis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Clivia miniata": {
+   "qid": "Q149094",
+   "labels": {
+    "nl": "Clivia miniata",
+    "en": "Clivia miniata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Codiaeum variegatum": {
+   "qid": "Q1345646",
+   "labels": {
+    "nl": "Codiaeum variegatum",
+    "en": "Codiaeum variegatum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Coleus scutellarioides": {
+   "qid": "Q10881792",
+   "labels": {
+    "nl": "Coleus scutellarioides",
+    "en": "Coleus scutellarioides"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Convallaria majalis": {
+   "qid": "Q101711",
+   "labels": {
+    "nl": "Lelietje-van-dalen",
+    "en": "Convallaria majalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cordyline australis": {
+   "qid": "Q2379130",
+   "labels": {
+    "nl": "Cordyline australis",
+    "en": "Cordyline australis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cordyline fruticosa": {
+   "qid": "Q2717614",
+   "labels": {
+    "nl": "Cordyline fruticosa",
+    "en": "Cordyline fruticosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Coriandrum sativum": {
+   "qid": "Q41611",
+   "labels": {
+    "nl": "koriander",
+    "en": "Coriandrum sativum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cornus alba": {
+   "qid": "Q158228",
+   "labels": {
+    "nl": "witte kornoelje",
+    "en": "Cornus alba"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cosmos bipinnatus": {
+   "qid": "Q575748",
+   "labels": {
+    "nl": "Cosmea",
+    "en": "Cosmos bipinnatus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Crassula ovata": {
+   "qid": "Q157299",
+   "labels": {
+    "nl": "Crassula ovata",
+    "en": "Crassula ovata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Crocus vernus": {
+   "qid": "Q165077",
+   "labels": {
+    "nl": "Bonte krokus",
+    "en": "Crocus vernus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ctenanthe burle-marxii": {
+   "qid": "Q15326022",
+   "labels": {
+    "nl": "Ctenanthe burle-marxii",
+    "en": "Ctenanthe burle-marxii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Curio rowleyanus": {
+   "qid": "Q50840601",
+   "labels": {
+    "nl": "Curio rowleyanus",
+    "en": "Curio rowleyanus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cycas revoluta": {
+   "qid": "Q161517",
+   "labels": {
+    "nl": "Cycas revoluta",
+    "en": "Cycas revoluta"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cyclamen persicum": {
+   "qid": "Q150055",
+   "labels": {
+    "nl": "Cyclamen persicum",
+    "en": "Cyclamen persicum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Cymbidium": {
+   "ambiguous": [
+    "Q5199431",
+    "Q843914"
+   ],
+   "retrieved_on": "2026-12-15"
+  },
+  "Cyperus involucratus": {
+   "qid": "Q8352933",
+   "labels": {
+    "nl": "Cyperus involucratus",
+    "en": "Cyperus involucratus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dahlia": {
+   "ambiguous": [
+    "Q130918",
+    "Q5208900"
+   ],
+   "retrieved_on": "2026-12-15"
+  },
+  "Delosperma cooperi": {
+   "qid": "Q2714635",
+   "labels": {
+    "nl": "Delosperma cooperi",
+    "en": "Delosperma cooperi"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dendrobium nobile": {
+   "qid": "Q636713",
+   "labels": {
+    "nl": "Dendrobium nobile",
+    "en": "Dendrobium nobile"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dianthus": {
+   "qid": "Q156099",
+   "labels": {
+    "nl": "anjer",
+    "en": "Dianthus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dieffenbachia seguine": {
+   "qid": "Q141806",
+   "labels": {
+    "nl": "Dieffenbachia seguine",
+    "en": "Dieffenbachia seguine"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Digitalis purpurea": {
+   "qid": "Q157555",
+   "labels": {
+    "nl": "vingerhoedskruid",
+    "en": "Digitalis purpurea"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dracaena angolensis": {
+   "qid": "Q80686286",
+   "labels": {
+    "nl": "Dracaena angolensis",
+    "en": "Dracaena angolensis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dracaena fragrans": {
+   "qid": "Q133690",
+   "labels": {
+    "nl": "Dracaena fragrans",
+    "en": "Dracaena fragrans"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dracaena marginata": {
+   "qid": "Q13539275",
+   "labels": {
+    "nl": "Dracaena marginata",
+    "en": "Dracaena marginata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dracaena sanderiana": {
+   "qid": "Q27686509",
+   "labels": {
+    "nl": "Dracaena sanderiana",
+    "en": "Dracaena sanderiana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dracaena trifasciata": {
+   "qid": "Q65936984",
+   "labels": {
+    "nl": "Dracaena trifasciata",
+    "en": "Dracaena trifasciata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dryopteris filix-mas": {
+   "qid": "Q322994",
+   "labels": {
+    "nl": "mannetjesvaren",
+    "en": "Dryopteris filix-mas"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Dypsis lutescens": {
+   "qid": "Q1535705",
+   "labels": {
+    "nl": "Dypsis lutescens",
+    "en": "Dypsis lutescens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Echeveria elegans": {
+   "qid": "Q2783756",
+   "labels": {
+    "nl": "Echeveria elegans",
+    "en": "Echeveria elegans"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Echinacea purpurea": {
+   "qid": "Q272661",
+   "labels": {
+    "nl": "rode zonnehoed",
+    "en": "Echinacea purpurea"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Echinocactus grusonii": {
+   "qid": "Q131270",
+   "labels": {
+    "nl": "Echinocactus grusonii",
+    "en": "Echinocactus grusonii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Epiphyllum oxypetalum": {
+   "qid": "Q311230",
+   "labels": {
+    "nl": "Epiphyllum oxypetalum",
+    "en": "Epiphyllum oxypetalum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Epipremnum aureum": {
+   "qid": "Q161809",
+   "labels": {
+    "nl": "Epipremnum aureum",
+    "en": "Epipremnum aureum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Erica carnea": {
+   "qid": "Q248958",
+   "labels": {
+    "nl": "Erica carnea",
+    "en": "winter heath"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Euonymus fortunei": {
+   "qid": "Q159331",
+   "labels": {
+    "nl": "Euonymus fortunei",
+    "en": "Euonymus fortunei"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Euonymus japonicus": {
+   "qid": "Q161383",
+   "labels": {
+    "nl": "Euonymus japonicus",
+    "en": "Euonymus japonicus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Euphorbia milii": {
+   "qid": "Q148829",
+   "labels": {},
+   "retrieved_on": "2026-12-15"
+  },
+  "Euphorbia pulcherrima": {
+   "qid": "Q208253",
+   "labels": {
+    "nl": "Kerstster",
+    "en": "Euphorbia pulcherrima"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Euphorbia trigona": {
+   "qid": "Q1257890",
+   "labels": {
+    "nl": "Euphorbia trigona",
+    "en": "Euphorbia trigona"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Exacum affine": {
+   "qid": "Q5392219",
+   "labels": {
+    "nl": "Exacum affine",
+    "en": "Exacum affine"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Fagus sylvatica": {
+   "qid": "Q146149",
+   "labels": {
+    "nl": "Europese beuk"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Fatsia japonica": {
+   "qid": "Q203569",
+   "labels": {
+    "nl": "Vingerplant",
+    "en": "Fatsia japonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Festuca glauca": {
+   "qid": "Q944944",
+   "labels": {
+    "nl": "Festuca glauca",
+    "en": "Festuca glauca"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus benjamina": {
+   "qid": "Q275160",
+   "labels": {
+    "nl": "Waringin",
+    "en": "Ficus benjamina"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus carica": {
+   "qid": "Q36146",
+   "labels": {
+    "nl": "vijgenboom",
+    "en": "Ficus carica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus elastica": {
+   "qid": "Q160576",
+   "labels": {
+    "nl": "Indische rubberboom",
+    "en": "Ficus elastica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus lyrata": {
+   "qid": "Q1498748",
+   "labels": {
+    "nl": "Vioolbladplant",
+    "en": "Ficus lyrata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus microcarpa": {
+   "qid": "Q714180",
+   "labels": {
+    "nl": "Ficus microcarpa",
+    "en": "Ficus microcarpa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ficus pumila": {
+   "qid": "Q2360517",
+   "labels": {
+    "nl": "Ficus pumila",
+    "en": "Ficus pumila"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Fittonia albivenis": {
+   "qid": "Q144956",
+   "labels": {
+    "nl": "Fittonia albivenis",
+    "en": "Fittonia albivenis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Forsythia × intermedia": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Fragaria × ananassa": {
+   "ambiguous": [
+    "Q13158",
+    "Q45824"
+   ],
+   "retrieved_on": "2026-12-15"
+  },
+  "Fuchsia": {
+   "ambiguous": [
+    "Q161066",
+    "Q18616499"
+   ],
+   "retrieved_on": "2026-12-15"
+  },
+  "Fuchsia magellanica": {
+   "qid": "Q164101",
+   "labels": {
+    "nl": "Fuchsia magellanica",
+    "en": "Fuchsia magellanica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Galanthus nivalis": {
+   "qid": "Q109995",
+   "labels": {
+    "nl": "Gewoon sneeuwklokje",
+    "en": "Galanthus nivalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Gardenia jasminoides": {
+   "qid": "Q1072101",
+   "labels": {
+    "nl": "Kaapse jasmijn",
+    "en": "Gardenia jasminoides"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Gaultheria procumbens": {
+   "qid": "Q386770",
+   "labels": {
+    "nl": "Gaultheria procumbens",
+    "en": "Gaultheria procumbens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Geranium sanguineum": {
+   "qid": "Q158387",
+   "labels": {
+    "nl": "Bloedooievaarsbek",
+    "en": "Geranium sanguineum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Gerbera jamesonii": {
+   "qid": "Q746928",
+   "labels": {
+    "nl": "Gerbera jamesonii",
+    "en": "Gerbera jamesonii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Goeppertia crocata": {
+   "qid": "Q50841675",
+   "labels": {
+    "nl": "Goeppertia crocata",
+    "en": "Goeppertia crocata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Goeppertia insignis": {
+   "qid": "Q90458733",
+   "labels": {
+    "nl": "Goeppertia insignis",
+    "en": "Goeppertia insignis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Goeppertia makoyana": {
+   "qid": "Q50841683",
+   "labels": {
+    "nl": "Goeppertia makoyana",
+    "en": "Goeppertia makoyana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Goeppertia orbifolia": {
+   "qid": "Q80714198",
+   "labels": {
+    "nl": "Goeppertia orbifolia",
+    "en": "Goeppertia orbifolia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Goeppertia roseopicta": {
+   "qid": "Q50841692",
+   "labels": {
+    "nl": "Goeppertia roseopicta",
+    "en": "Goeppertia roseopicta"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Guzmania lingulata": {
+   "qid": "Q2710056",
+   "labels": {
+    "nl": "Guzmania lingulata",
+    "en": "Guzmania lingulata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Gynura aurantiaca": {
+   "qid": "Q9268236",
+   "labels": {
+    "nl": "Gynura aurantiaca",
+    "en": "Gynura aurantiaca"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hakonechloa macra": {
+   "qid": "Q1129703",
+   "labels": {
+    "nl": "Hakonechloa macra",
+    "en": "Hakonechloa macra"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Haworthiopsis attenuata": {
+   "qid": "Q64524505",
+   "labels": {
+    "nl": "Haworthiopsis attenuata",
+    "en": "Haworthiopsis attenuata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hedera helix": {
+   "qid": "Q26354",
+   "labels": {
+    "nl": "klimop",
+    "en": "Hedera helix"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Helianthus annuus": {
+   "qid": "Q171497",
+   "labels": {
+    "nl": "zonnebloem",
+    "en": "common sunflower"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Helleborus niger": {
+   "qid": "Q147834",
+   "labels": {
+    "nl": "Kerstroos",
+    "en": "Helleborus niger"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Helleborus orientalis": {
+   "qid": "Q937300",
+   "labels": {
+    "nl": "Lenteroos",
+    "en": "Helleborus orientalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hemerocallis fulva": {
+   "qid": "Q1424440",
+   "labels": {
+    "nl": "Hemerocallis fulva",
+    "en": "Hemerocallis fulva"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Heptapleurum arboricola": {
+   "qid": "Q65940871",
+   "labels": {
+    "nl": "Heptapleurum arboricola",
+    "en": "Heptapleurum arboricola"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Heuchera": {
+   "qid": "Q972663",
+   "labels": {
+    "nl": "Heuchera",
+    "en": "Heuchera"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hibiscus rosa-sinensis": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Hibiscus syriacus": {
+   "qid": "Q157756",
+   "labels": {
+    "nl": "Tuinhibiscus",
+    "en": "Hibiscus syriacus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hippeastrum": {
+   "qid": "Q757257",
+   "labels": {
+    "nl": "Hippeastrum",
+    "en": "Hippeastrum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hosta sieboldiana": {
+   "qid": "Q882424",
+   "labels": {
+    "nl": "Hosta sieboldiana",
+    "en": "Hosta sieboldiana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Howea forsteriana": {
+   "qid": "Q146290",
+   "labels": {
+    "nl": "Howea forsteriana",
+    "en": "Howea forsteriana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hoya carnosa": {
+   "qid": "Q134347",
+   "labels": {
+    "nl": "grote wasbloem",
+    "en": "Hoya carnosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hoya kerrii": {
+   "qid": "Q292176",
+   "labels": {
+    "nl": "Hoya kerrii",
+    "en": "Hoya kerrii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hyacinthus orientalis": {
+   "qid": "Q157428",
+   "labels": {
+    "nl": "hyacint",
+    "en": "Hyacinthus orientalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hydrangea arborescens": {
+   "qid": "Q278173",
+   "labels": {
+    "nl": "Sneeuwbal",
+    "en": "Hydrangea arborescens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hydrangea macrophylla": {
+   "qid": "Q159219",
+   "labels": {
+    "nl": "grote hortensia",
+    "en": "Hydrangea macrophylla"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hydrangea paniculata": {
+   "qid": "Q158443",
+   "labels": {
+    "nl": "Hydrangea paniculata",
+    "en": "Hydrangea paniculata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hylotelephium spectabile": {
+   "qid": "Q922370",
+   "labels": {
+    "nl": "roze hemelsleutel",
+    "en": "Hylotelephium spectabile"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Hypoestes phyllostachya": {
+   "qid": "Q5959593",
+   "labels": {
+    "nl": "Hypoestes phyllostachya",
+    "en": "Hypoestes phyllostachya"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ilex aquifolium": {
+   "qid": "Q192190",
+   "labels": {
+    "nl": "Ilex aquifolium",
+    "en": "Ilex aquifolium"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ilex crenata": {
+   "qid": "Q1328685",
+   "labels": {
+    "nl": "Ilex crenata",
+    "en": "Ilex crenata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Impatiens hawkeri": {
+   "qid": "Q2391577",
+   "labels": {
+    "nl": "Nieuw-Guinea-impatiens",
+    "en": "Impatiens hawkeri"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Impatiens walleriana": {
+   "qid": "Q654064",
+   "labels": {
+    "nl": "Vlijtig liesje",
+    "en": "Impatiens Walleriana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Jasminum nudiflorum": {
+   "qid": "Q623461",
+   "labels": {
+    "nl": "Winterjasmijn",
+    "en": "Jasminum nudiflorum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Jasminum polyanthum": {
+   "qid": "Q282635",
+   "labels": {
+    "nl": "Jasminum polyanthum",
+    "en": "Jasminum polyanthum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Kalanchoe blossfeldiana": {
+   "qid": "Q132145",
+   "labels": {
+    "nl": "Kalanchoe blossfeldiana",
+    "en": "Kalanchoe blossfeldiana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Kalanchoe daigremontiana": {
+   "qid": "Q311176",
+   "labels": {
+    "nl": "Kalanchoe daigremontiana",
+    "en": "Kalanchoe daigremontiana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Kalanchoe tomentosa": {
+   "qid": "Q142606",
+   "labels": {
+    "nl": "Pandaplant",
+    "en": "Kalanchoe tomentosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Kniphofia uvaria": {
+   "qid": "Q159203",
+   "labels": {
+    "nl": "Kniphofia uvaria",
+    "en": "Kniphofia uvaria"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lantana camara": {
+   "qid": "Q332469",
+   "labels": {
+    "nl": "Wisselbloem",
+    "en": "Lantana camara"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Laurus nobilis": {
+   "qid": "Q26006",
+   "labels": {
+    "nl": "laurier",
+    "en": "Laurus nobilis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lavandula angustifolia": {
+   "qid": "Q42081",
+   "labels": {
+    "nl": "spijklavendel",
+    "en": "Lavandula angustifolia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lavandula × intermedia": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Leucanthemum × superbum": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Levisticum officinale": {
+   "qid": "Q27615",
+   "labels": {
+    "nl": "Lavas",
+    "en": "Levisticum officinale"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ligustrum ovalifolium": {
+   "qid": "Q1938923",
+   "labels": {
+    "nl": "Ligustrum ovalifolium",
+    "en": "Ligustrum ovalifolium"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lilium": {
+   "qid": "Q5194627",
+   "labels": {
+    "nl": "lelie"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lithops": {
+   "qid": "Q133283",
+   "labels": {
+    "nl": "Lithops",
+    "en": "Lithops"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lobelia erinus": {
+   "qid": "Q158858",
+   "labels": {
+    "nl": "Lobelia erinus",
+    "en": "Lobelia erinus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Lonicera periclymenum": {
+   "qid": "Q161584",
+   "labels": {
+    "nl": "wilde kamperfoelie",
+    "en": "Lonicera periclymenum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ludisia discolor": {
+   "qid": "Q135499",
+   "labels": {
+    "nl": "Ludisia discolor",
+    "en": "Ludisia discolor"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Magnolia stellata": {
+   "qid": "Q839507",
+   "labels": {
+    "nl": "Magnolia stellata",
+    "en": "Magnolia stellata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Malus domestica": {
+   "qid": "Q18674606",
+   "labels": {
+    "nl": "Malus domestica",
+    "en": "Malus domestica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Mammillaria elongata": {
+   "qid": "Q134530",
+   "labels": {
+    "nl": "Mammillaria elongata",
+    "en": "Mammillaria elongata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Mandevilla sanderi": {
+   "qid": "Q3018376",
+   "labels": {
+    "nl": "Mandevilla sanderi",
+    "en": "Mandevilla sanderi"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Maranta leuconeura": {
+   "qid": "Q6754829",
+   "labels": {
+    "nl": "Maranta leuconeura",
+    "en": "Maranta leuconeura"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Matteuccia struthiopteris": {
+   "qid": "Q1130386",
+   "labels": {
+    "nl": "Matteuccia struthiopteris",
+    "en": "Matteuccia struthiopteris"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Medinilla magnifica": {
+   "qid": "Q138748",
+   "labels": {
+    "nl": "Medinilla magnifica",
+    "en": "Medinilla magnifica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Melissa officinalis": {
+   "qid": "Q148396",
+   "labels": {
+    "nl": "citroenmelisse",
+    "en": "Melissa officinalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Mentha spicata": {
+   "qid": "Q160114",
+   "labels": {
+    "nl": "aarmunt",
+    "en": "Mentha spicata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Mentha × piperita": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Miscanthus sinensis": {
+   "qid": "Q1073621",
+   "labels": {
+    "nl": "Miscanthus sinensis",
+    "en": "Miscanthus sinensis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Monstera adansonii": {
+   "qid": "Q500991",
+   "labels": {
+    "nl": "Monstera adansonii",
+    "en": "Monstera adansonii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Monstera deliciosa": {
+   "qid": "Q161077",
+   "labels": {
+    "nl": "gatenplant",
+    "en": "Monstera deliciosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Muscari armeniacum": {
+   "qid": "Q159562",
+   "labels": {
+    "nl": "Muscari armeniacum",
+    "en": "Muscari armeniacum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Narcissus pseudonarcissus": {
+   "qid": "Q27498",
+   "labels": {
+    "nl": "wilde narcis",
+    "en": "Narcissus pseudonarcissus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Nepeta × faassenii": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Nephrolepis exaltata": {
+   "qid": "Q136883",
+   "labels": {
+    "nl": "Nephrolepis exaltata",
+    "en": "Nephrolepis exaltata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Nerium oleander": {
+   "qid": "Q155833",
+   "labels": {
+    "nl": "oleander",
+    "en": "Nerium oleander"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ocimum basilicum": {
+   "qid": "Q38859",
+   "labels": {
+    "nl": "basilicum",
+    "en": "basil"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Olea europaea": {
+   "qid": "Q37083",
+   "labels": {
+    "nl": "olijf",
+    "en": "Olea europaea"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Oncidium": {
+   "qid": "Q133754",
+   "labels": {
+    "nl": "Oncidium",
+    "en": "Oncidium"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Opuntia microdasys": {
+   "qid": "Q310523",
+   "labels": {
+    "nl": "Opuntia microdasys",
+    "en": "Opuntia microdasys"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Origanum vulgare": {
+   "qid": "Q134283",
+   "labels": {
+    "nl": "wilde marjolein",
+    "en": "Origanum vulgare"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Osteospermum ecklonis": {
+   "qid": "Q682658",
+   "labels": {
+    "nl": "Osteospermum ecklonis",
+    "en": "Osteospermum ecklonis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Oxalis triangularis": {
+   "qid": "Q935848",
+   "labels": {
+    "nl": "Oxalis triangularis",
+    "en": "Oxalis triangularis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pachira aquatica": {
+   "qid": "Q310500",
+   "labels": {
+    "nl": "watercacao",
+    "en": "Pachira aquatica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pachysandra terminalis": {
+   "qid": "Q159315",
+   "labels": {
+    "nl": "Dikkemanskruid",
+    "en": "Pachysandra terminalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Paeonia lactiflora": {
+   "qid": "Q163076",
+   "labels": {
+    "nl": "Paeonia lactiflora",
+    "en": "Paeonia lactiflora"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Paphiopedilum": {
+   "qid": "Q131523",
+   "labels": {
+    "nl": "Paphiopedilum",
+    "en": "Paphiopedilum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Parthenocissus quinquefolia": {
+   "qid": "Q157968",
+   "labels": {
+    "nl": "Vijfbladige wingerd",
+    "en": "Parthenocissus quinquefolia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Passiflora caerulea": {
+   "qid": "Q161120",
+   "labels": {
+    "nl": "Blauwe passiebloem",
+    "en": "blue passionflower"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pelargonium peltatum": {
+   "qid": "Q160925",
+   "labels": {
+    "nl": "Pelargonium peltatum",
+    "en": "Pelargonium peltatum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pelargonium × hortorum": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Peperomia argyreia": {
+   "qid": "Q11167712",
+   "labels": {
+    "nl": "Peperomia argyreia",
+    "en": "Peperomia argyreia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Peperomia caperata": {
+   "qid": "Q7166267",
+   "labels": {
+    "nl": "Peperomia caperata",
+    "en": "Peperomia caperata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Peperomia obtusifolia": {
+   "ambiguous": [
+    "Q7166271",
+    "Q98593816"
+   ],
+   "retrieved_on": "2026-12-15"
+  },
+  "Peperomia prostrata": {
+   "qid": "Q22108964",
+   "labels": {
+    "nl": "Peperomia prostrata",
+    "en": "Peperomia prostrata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Petroselinum crispum": {
+   "qid": "Q25284",
+   "labels": {
+    "nl": "peterselie",
+    "en": "parsley"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Petunia × atkinsiana": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Phalaenopsis": {
+   "qid": "Q133897",
+   "labels": {
+    "nl": "Phalaenopsis",
+    "en": "Phalaenopsis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Philadelphus coronarius": {
+   "qid": "Q163791",
+   "labels": {
+    "nl": "Philadelphus coronarius",
+    "en": "Philadelphus coronarius"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Philodendron erubescens": {
+   "qid": "Q4484253",
+   "labels": {
+    "nl": "Philodendron erubescens",
+    "en": "Philodendron erubescens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Philodendron hederaceum": {
+   "qid": "Q4484257",
+   "labels": {
+    "nl": "Philodendron hederaceum",
+    "en": "Philodendron hederaceum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Phlebodium aureum": {
+   "qid": "Q1231082",
+   "labels": {
+    "nl": "Phlebodium aureum",
+    "en": "Phlebodium aureum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Phlox paniculata": {
+   "qid": "Q164553",
+   "labels": {
+    "nl": "Phlox paniculata",
+    "en": "Phlox paniculata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Phoenix roebelenii": {
+   "qid": "Q164113",
+   "labels": {
+    "nl": "dwergdadelpalm",
+    "en": "Phoenix roebelenii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Photinia × fraseri": {
+   "qid": "Q30913716",
+   "labels": {
+    "en": "Photinia × fraseri"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pieris japonica": {
+   "qid": "Q2333372",
+   "labels": {
+    "nl": "Rotsheide",
+    "en": "Pieris japonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pilea cadierei": {
+   "qid": "Q1026485",
+   "labels": {
+    "nl": "Pilea cadierei",
+    "en": "Pilea cadierei"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pilea peperomioides": {
+   "qid": "Q311696",
+   "labels": {
+    "nl": "Pilea peperomioides",
+    "en": "Pilea peperomioides"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Platycerium bifurcatum": {
+   "qid": "Q2170121",
+   "labels": {
+    "nl": "hertshoornvaren",
+    "en": "Platycerium bifurcatum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Plectranthus verticillatus": {
+   "qid": "Q2296184",
+   "labels": {
+    "nl": "Plectranthus verticillatus",
+    "en": "Plectranthus verticillatus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Polystichum setiferum": {
+   "qid": "Q2018810",
+   "labels": {
+    "nl": "Polystichum setiferum",
+    "en": "Polystichum setiferum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Primula vulgaris": {
+   "qid": "Q159537",
+   "labels": {
+    "nl": "Primula vulgaris",
+    "en": "Primula vulgaris"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Prunus laurocerasus": {
+   "qid": "Q157508",
+   "labels": {
+    "nl": "Laurierkers",
+    "en": "cherry laurel"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Pteris cretica": {
+   "qid": "Q2050113",
+   "labels": {
+    "nl": "Pteris cretica",
+    "en": "Pteris cretica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Radermachera sinica": {
+   "qid": "Q203625",
+   "labels": {
+    "nl": "Radermachera sinica",
+    "en": "Radermachera sinica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhaphidophora tetrasperma": {
+   "qid": "Q11834848",
+   "labels": {
+    "nl": "Rhaphidophora tetrasperma",
+    "en": "Rhaphidophora tetrasperma"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhapis excelsa": {
+   "qid": "Q164097",
+   "labels": {
+    "nl": "Rhapis excelsa",
+    "en": "Rhapis excelsa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhipsalis baccifera": {
+   "qid": "Q136525",
+   "labels": {
+    "nl": "Rhipsalis baccifera",
+    "en": "Rhipsalis baccifera"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhododendron": {
+   "qid": "Q189393",
+   "labels": {
+    "nl": "rododendron",
+    "en": "Rhododendron"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhododendron japonicum": {
+   "qid": "Q104395995",
+   "labels": {
+    "nl": "Rhododendron japonicum",
+    "en": "Rhododendron japonicum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rhododendron simsii": {
+   "qid": "Q5914721",
+   "labels": {
+    "nl": "Rhododendron simsii",
+    "en": "Rhododendron simsii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Ribes rubrum": {
+   "qid": "Q146661",
+   "labels": {
+    "nl": "aalbes",
+    "en": "Ribes rubrum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rosa": {
+   "qid": "Q34687",
+   "labels": {
+    "nl": "rozen",
+    "en": "Rosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rubus idaeus": {
+   "qid": "Q12252383",
+   "labels": {
+    "nl": "framboos",
+    "en": "Rubus idaeus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Rudbeckia fulgida": {
+   "qid": "Q450250",
+   "labels": {
+    "nl": "Rudbeckia fulgida",
+    "en": "Rudbeckia fulgida"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Salvia nemorosa": {
+   "qid": "Q159121",
+   "labels": {
+    "nl": "Salvia nemorosa",
+    "en": "Salvia nemorosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Salvia officinalis": {
+   "qid": "Q1111359",
+   "labels": {
+    "nl": "Echte salie",
+    "en": "Salvia officinalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Salvia rosmarinus": {
+   "qid": "Q102240169",
+   "labels": {
+    "nl": "rozemarijn",
+    "en": "Salvia rosmarinus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Saxifraga stolonifera": {
+   "qid": "Q159002",
+   "labels": {
+    "nl": "Saxifraga stolonifera",
+    "en": "Saxifraga stolonifera"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Scaevola aemula": {
+   "qid": "Q448069",
+   "labels": {
+    "nl": "Scaevola aemula",
+    "en": "Scaevola aemula"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Schlumbergera gaertneri": {
+   "qid": "Q3153249",
+   "labels": {
+    "nl": "Schlumbergera gaertneri",
+    "en": "Schlumbergera gaertneri"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Schlumbergera truncata": {
+   "qid": "Q312047",
+   "labels": {
+    "nl": "Schlumbergera truncata",
+    "en": "Schlumbergera truncata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Scindapsus pictus": {
+   "qid": "Q9334559",
+   "labels": {
+    "nl": "Scindapsus pictus",
+    "en": "Scindapsus pictus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Sedum morganianum": {
+   "qid": "Q2245759",
+   "labels": {
+    "nl": "Sedum morganianum",
+    "en": "Sedum morganianum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Sempervivum tectorum": {
+   "qid": "Q161724",
+   "labels": {
+    "nl": "Sempervivum tectorum",
+    "en": "Sempervivum tectorum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Sinningia speciosa": {
+   "qid": "Q163267",
+   "labels": {
+    "nl": "Sinningia speciosa",
+    "en": "Sinningia speciosa"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Skimmia japonica": {
+   "qid": "Q159463",
+   "labels": {
+    "nl": "Skimmia japonica",
+    "en": "Skimmia japonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Solanum lycopersicum": {
+   "qid": "Q23501",
+   "labels": {
+    "nl": "tomatenplant",
+    "en": "tomato"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Soleirolia soleirolii": {
+   "qid": "Q997566",
+   "labels": {
+    "nl": "Slaapkamergeluk",
+    "en": "Soleirolia soleirolii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Spathiphyllum wallisii": {
+   "qid": "Q761494",
+   "labels": {
+    "nl": "Spathiphyllum wallisii",
+    "en": "Spathiphyllum wallisii"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Spiraea japonica": {
+   "qid": "Q158201",
+   "labels": {
+    "nl": "Japanse spierstruik",
+    "en": "Spiraea japonica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Strelitzia nicolai": {
+   "qid": "Q149601",
+   "labels": {
+    "nl": "Strelitzia nicolai",
+    "en": "Strelitzia nicolai"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Strelitzia reginae": {
+   "qid": "Q148904",
+   "labels": {
+    "nl": "Paradijsvogelbloem",
+    "en": "Strelitzia reginae"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Streptocarpus": {
+   "qid": "Q159180",
+   "labels": {
+    "nl": "Streptocarpus",
+    "en": "Streptocarpus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Streptocarpus ionanthus": {
+   "qid": "Q50870323",
+   "labels": {
+    "nl": "Streptocarpus ionanthus",
+    "en": "Streptocarpus ionanthus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Stromanthe thalia": {
+   "qid": "Q15338244",
+   "labels": {
+    "nl": "Stromanthe thalia",
+    "en": "Stromanthe thalia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Syngonium podophyllum": {
+   "qid": "Q13403357",
+   "labels": {
+    "nl": "Syngonium podophyllum",
+    "en": "Syngonium podophyllum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Syringa vulgaris": {
+   "qid": "Q6565319",
+   "labels": {
+    "nl": "sering",
+    "en": "Syringa vulgaris"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tagetes patula": {
+   "qid": "Q644934",
+   "labels": {
+    "nl": "Tagetes patula",
+    "en": "Tagetes patula"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Taxus baccata": {
+   "qid": "Q179729",
+   "labels": {
+    "nl": "venijnboom",
+    "en": "Taxus baccata"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Thaumatophyllum bipinnatifidum": {
+   "qid": "Q99929671",
+   "labels": {
+    "nl": "Thaumatophyllum bipinnatifidum",
+    "en": "Thaumatophyllum bipinnatifidum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Thuja occidentalis": {
+   "qid": "Q147468",
+   "labels": {
+    "nl": "Thuja occidentalis",
+    "en": "Thuja occidentalis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Thymus vulgaris": {
+   "qid": "Q148668",
+   "labels": {
+    "nl": "Echte tijm",
+    "en": "Thymus vulgaris"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tillandsia": {
+   "qid": "Q157270",
+   "labels": {
+    "nl": "Tillandsia",
+    "en": "Tillandsia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Trachelospermum jasminoides": {
+   "qid": "Q1207043",
+   "labels": {
+    "nl": "Trachelospermum jasminoides",
+    "en": "Trachelospermum jasminoides"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Trachycarpus fortunei": {
+   "qid": "Q158383",
+   "labels": {
+    "nl": "Trachycarpus fortunei",
+    "en": "Trachycarpus fortunei"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tradescantia spathacea": {
+   "qid": "Q967979",
+   "labels": {
+    "nl": "Tradescantia spathacea",
+    "en": "Tradescantia spathacea"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tradescantia zebrina": {
+   "qid": "Q169381",
+   "labels": {
+    "nl": "Tradescantia zebrina",
+    "en": "Tradescantia zebrina"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tropaeolum majus": {
+   "qid": "Q156288",
+   "labels": {
+    "nl": "Oost-Indische kers",
+    "en": "Tropaeolum majus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Tulipa gesneriana": {
+   "qid": "Q163060",
+   "labels": {
+    "nl": "Tulipa gesneriana",
+    "en": "Tulipa gesneriana"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Vaccinium corymbosum": {
+   "qid": "Q468695",
+   "labels": {
+    "nl": "Vaccinium corymbosum",
+    "en": "Vaccinium corymbosum"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Vanda": {
+   "qid": "Q286061",
+   "labels": {
+    "nl": "Vanda",
+    "en": "Vanda"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Verbena bonariensis": {
+   "qid": "Q2047281",
+   "labels": {
+    "nl": "Verbena bonariensis",
+    "en": "Verbena bonariensis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Viburnum tinus": {
+   "qid": "Q1321268",
+   "labels": {
+    "nl": "Viburnum tinus",
+    "en": "Viburnum tinus"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Vinca minor": {
+   "qid": "Q161777",
+   "labels": {
+    "nl": "kleine maagdenpalm",
+    "en": "Vinca minor"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Viola × wittrockiana": {
+   "missing": true,
+   "retrieved_on": "2026-12-15"
+  },
+  "Vitis vinifera": {
+   "qid": "Q30046",
+   "labels": {
+    "nl": "Vitis vinifera",
+    "en": "Vitis vinifera"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Vriesea splendens": {
+   "qid": "Q5220923",
+   "labels": {
+    "nl": "Vriesea splendens",
+    "en": "Vriesea splendens"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Weigela florida": {
+   "qid": "Q164323",
+   "labels": {
+    "nl": "Weigela florida",
+    "en": "Weigela florida"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Wisteria sinensis": {
+   "qid": "Q159116",
+   "labels": {
+    "nl": "Chinese blauweregen",
+    "en": "Wisteria sinensis"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Yucca gigantea": {
+   "qid": "Q15507520",
+   "labels": {
+    "nl": "Yucca gigantea",
+    "en": "Yucca gigantea"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Zamioculcas zamiifolia": {
+   "qid": "Q15312475",
+   "labels": {
+    "nl": "Zamioculcas zamiifolia",
+    "en": "Zamioculcas zamiifolia"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Zantedeschia aethiopica": {
+   "qid": "Q1945905",
+   "labels": {
+    "nl": "Witte aronskelk",
+    "en": "Zantedeschia aethiopica"
+   },
+   "retrieved_on": "2026-12-15"
+  },
+  "Zinnia elegans": {
+   "qid": "Q15245321",
+   "labels": {
+    "nl": "Zinnia elegans",
+    "en": "Zinnia elegans"
+   },
+   "retrieved_on": "2026-12-15"
+  }
+ }
+}

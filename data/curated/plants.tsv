@@ -1,0 +1,283 @@
+scientific_name	family	category	name_nl	name_en	water_need	soil_moisture	light	temp_min_c	temp_max_c	humidity	repot_interval_months	fertilize_weeks	toxicity_pets	toxicity_children	hardiness	difficulty	confidence
+Monstera deliciosa	Araceae	indoor	Gatenplant|Monstera	Swiss cheese plant|Monstera	medium	dry_between	bright_indirect	15	30	medium	24	4	toxic	mild	tender	easy	high
+Monstera adansonii	Araceae	indoor	Monstera monkey mask|Monstera adansonii	Adanson's monstera|Monkey mask	medium	slightly_moist	bright_indirect	16	30	high	24	4	toxic	mild	tender	medium	high
+Rhaphidophora tetrasperma	Araceae	indoor	Mini monstera|Rhaphidophora	Mini monstera	medium	dry_between	bright_indirect	16	30	medium	24	4	toxic	mild	tender	easy	medium
+Epipremnum aureum	Araceae	indoor	Scindapsus|Epipremnum|Pothos	Golden pothos|Devil's ivy	medium	dry_between	partial_shade	15	30	medium	24	4	toxic	mild	tender	easy	high
+Scindapsus pictus	Araceae	indoor	Satijnpothos|Scindapsus pictus	Satin pothos	medium	dry_between	partial_shade	16	30	medium	24	4	toxic	mild	tender	easy	high
+Philodendron hederaceum	Araceae	indoor	Klimphilodendron|Philodendron scandens	Heartleaf philodendron	medium	dry_between	partial_shade	15	30	medium	24	4	toxic	mild	tender	easy	high
+Philodendron erubescens	Araceae	indoor	Philodendron Birkin|Rode philodendron|Philodendron Pink Princess	Blushing philodendron|Philodendron Birkin	medium	dry_between	bright_indirect	16	30	medium	24	4	toxic	mild	tender	medium	medium
+Thaumatophyllum bipinnatifidum	Araceae	indoor	Philodendron selloum|Splitphilodendron	Lacy tree philodendron	medium	dry_between	bright_indirect	12	30	medium	24	4	toxic	mild	tender	easy	medium
+Zamioculcas zamiifolia	Araceae	indoor	Zamioculcas|ZZ-plant|Kamerpalm ZZ	ZZ plant|Zanzibar gem	low	dry_between	partial_shade	15	30	low	36	8	toxic	mild	tender	easy	high
+Spathiphyllum wallisii	Araceae	indoor	Lepelplant|Spathiphyllum	Peace lily	medium	slightly_moist	partial_shade	16	30	medium	24	4	toxic	mild	tender	easy	high
+Aglaonema commutatum	Araceae	indoor	Aglaonema|Chinese evergreen	Chinese evergreen	medium	slightly_moist	partial_shade	16	30	medium	24	6	toxic	mild	tender	easy	high
+Dieffenbachia seguine	Araceae	indoor	Dieffenbachia	Dumb cane	medium	slightly_moist	partial_shade	16	30	medium	24	4	toxic	toxic	tender	easy	high
+Anthurium andraeanum	Araceae	indoor	Flamingoplant|Anthurium	Flamingo flower|Anthurium	medium	slightly_moist	bright_indirect	16	30	high	24	4	toxic	mild	tender	medium	high
+Alocasia × amazonica	Araceae	indoor	Alocasia Polly|Olifantsoor	African mask plant|Alocasia Polly	medium	slightly_moist	bright_indirect	18	30	high	24	4	toxic	mild	tender	hard	high
+Alocasia zebrina	Araceae	indoor	Alocasia zebrina	Tiger alocasia|Zebra alocasia	medium	slightly_moist	bright_indirect	18	30	high	24	4	toxic	mild	tender	hard	medium
+Syngonium podophyllum	Araceae	indoor	Syngonium|Pijlpuntplant	Arrowhead plant	medium	slightly_moist	bright_indirect	16	30	medium	24	4	toxic	mild	tender	easy	high
+Caladium bicolor	Araceae	indoor	Caladium|Engelenvleugels	Angel wings|Caladium	medium	moist	bright_indirect	18	30	high	12	4	toxic	mild	tender	hard	medium
+Zantedeschia aethiopica	Araceae	both	Calla|Aronskelk	Calla lily|Arum lily	high	moist	bright_indirect	5	28	medium	24	3	toxic	mild	half_hardy	medium	high
+Dracaena trifasciata	Asparagaceae	indoor	Vrouwentong|Sansevieria|Sanseveria	Snake plant|Mother-in-law's tongue	low	dry_between	partial_shade	12	32	low	36	8	toxic	mild	tender	easy	high
+Dracaena angolensis	Asparagaceae	indoor	Sansevieria cylindrica|Speervrouwentong	Cylindrical snake plant|Sansevieria cylindrica	low	dry_between	bright_indirect	12	32	low	36	8	toxic	mild	tender	easy	high
+Dracaena marginata	Asparagaceae	indoor	Drakenboom|Dracaena marginata	Dragon tree|Madagascar dragon tree	low	dry_between	bright_indirect	15	30	medium	36	6	toxic	mild	tender	easy	high
+Dracaena fragrans	Asparagaceae	indoor	Dracaena fragrans|Massangeana|Geluksstam	Corn plant	medium	dry_between	partial_shade	15	30	medium	24	6	toxic	mild	tender	easy	high
+Dracaena sanderiana	Asparagaceae	indoor	Lucky bamboo|Geluksbamboe	Lucky bamboo	medium	moist	partial_shade	16	30	medium	24	8	toxic	mild	tender	easy	medium
+Chlorophytum comosum	Asparagaceae	indoor	Graslelie	Spider plant	medium	slightly_moist	bright_indirect	10	30	medium	12	4	none	none	tender	easy	high
+Beaucarnea recurvata	Asparagaceae	indoor	Olifantspoot|Beaucarnea	Ponytail palm|Elephant's foot	low	dry_between	full_sun	10	32	low	36	8	none	unknown	tender	easy	high
+Yucca gigantea	Asparagaceae	indoor	Yucca|Palmlelie|Yucca elephantipes	Spineless yucca|Yucca	low	dry_between	full_sun	10	32	low	36	8	toxic	mild	tender	easy	high
+Aspidistra elatior	Asparagaceae	indoor	Aspidistra	Cast-iron plant	low	dry_between	shade	5	30	low	36	8	none	unknown	tender	easy	high
+Asparagus setaceus	Asparagaceae	indoor	Asparagusvaren|Sierasperge	Asparagus fern	medium	slightly_moist	bright_indirect	10	28	medium	24	4	toxic	mild	tender	easy	high
+Cordyline fruticosa	Asparagaceae	indoor	Cordyline	Ti plant|Good luck plant	medium	slightly_moist	bright_indirect	13	30	medium	24	4	toxic	mild	tender	medium	high
+Cordyline australis	Asparagaceae	both	Kooltjespalm|Cordyline australis	Cabbage tree|Cabbage palm	medium	dry_between	full_sun	-5	35	medium	36	6	toxic	mild	half_hardy	easy	high
+Agave americana	Asparagaceae	both	Agave|Honderdjarige aloë	Century plant	low	dry_between	full_sun	-5	38	low	36	8	toxic	mild	half_hardy	easy	high
+Hyacinthus orientalis	Asparagaceae	both	Hyacint	Hyacinth	medium	slightly_moist	full_sun	-20	25	medium	12		toxic	mild	hardy	easy	high
+Muscari armeniacum	Asparagaceae	outdoor	Blauwe druifjes	Grape hyacinth	medium	slightly_moist	full_sun	-25	25	medium	36		toxic	mild	hardy	easy	medium
+Hosta sieboldiana	Asparagaceae	outdoor	Hosta|Funkia	Plantain lily|Hosta	medium	moist	shade	-30	30	medium	36	6	toxic	mild	hardy	easy	high
+Convallaria majalis	Asparagaceae	outdoor	Lelietje-van-dalen	Lily of the valley	medium	moist	shade	-30	28	medium	36		toxic	toxic	hardy	easy	high
+Aloe vera	Asphodelaceae	indoor	Aloë vera|Aloe	Aloe vera	low	dry_between	full_sun	10	35	low	24	8	toxic	mild	tender	easy	high
+Haworthiopsis attenuata	Asphodelaceae	indoor	Haworthia|Zebracactus	Zebra haworthia|Zebra plant	low	dry_between	bright_indirect	10	32	low	24	8	none	unknown	tender	easy	high
+Hemerocallis fulva	Asphodelaceae	outdoor	Daglelie	Daylily|Orange daylily	medium	slightly_moist	full_sun	-30	35	medium	36		toxic	unknown	hardy	easy	high
+Kniphofia uvaria	Asphodelaceae	outdoor	Vuurpijl	Red hot poker	medium	slightly_moist	full_sun	-15	35	medium	36		unknown	unknown	hardy	easy	medium
+Schlumbergera truncata	Cactaceae	indoor	Kerstcactus|Lidcactus	Christmas cactus|Holiday cactus	medium	dry_between	bright_indirect	10	28	medium	24	4	none	none	tender	easy	high
+Schlumbergera gaertneri	Cactaceae	indoor	Paascactus|Rhipsalidopsis	Easter cactus	medium	dry_between	bright_indirect	10	28	medium	24	4	none	none	tender	medium	medium
+Rhipsalis baccifera	Cactaceae	indoor	Rhipsalis|Koraalcactus	Mistletoe cactus	medium	dry_between	bright_indirect	12	30	medium	24	6	none	unknown	tender	easy	medium
+Epiphyllum oxypetalum	Cactaceae	indoor	Bladcactus|Koningin van de nacht	Queen of the night|Orchid cactus	medium	dry_between	bright_indirect	10	30	medium	24	4	unknown	unknown	tender	medium	medium
+Mammillaria elongata	Cactaceae	indoor	Mammillaria|Gouden vingercactus	Ladyfinger cactus|Gold lace cactus	low	dry_between	full_sun	5	35	low	24	8	unknown	unknown	tender	easy	medium
+Opuntia microdasys	Cactaceae	indoor	Konijnenoorcactus|Opuntia	Bunny ears cactus	low	dry_between	full_sun	5	35	low	24	8	mild	mild	tender	easy	high
+Cereus repandus	Cactaceae	indoor	Zuilcactus|Cereus	Peruvian apple cactus|Column cactus	low	dry_between	full_sun	5	35	low	36	8	unknown	unknown	tender	easy	medium
+Echinocactus grusonii	Cactaceae	indoor	Schoonmoedersstoel|Gouden bolcactus	Golden barrel cactus|Mother-in-law's cushion	low	dry_between	full_sun	5	35	low	36	8	unknown	unknown	tender	easy	high
+Astrophytum myriostigma	Cactaceae	indoor	Bisschopsmuts	Bishop's cap	low	dry_between	full_sun	5	35	low	36	8	unknown	unknown	tender	easy	medium
+Crassula ovata	Crassulaceae	indoor	Jadeplant|Vetboompje|Geldboompje	Jade plant|Money plant	low	dry_between	full_sun	7	32	low	24	8	toxic	mild	tender	easy	high
+Kalanchoe blossfeldiana	Crassulaceae	indoor	Kalanchoë|Kalanchoe	Flaming Katy|Kalanchoe	low	dry_between	bright_indirect	10	30	low	24	4	toxic	mild	tender	easy	high
+Kalanchoe daigremontiana	Crassulaceae	indoor	Moeder der duizenden	Mother of thousands	low	dry_between	full_sun	10	32	low	24	8	toxic	toxic	tender	easy	high
+Kalanchoe tomentosa	Crassulaceae	indoor	Pandaplant|Kattenoortjes	Panda plant	low	dry_between	bright_indirect	10	30	low	24	8	toxic	mild	tender	easy	medium
+Echeveria elegans	Crassulaceae	indoor	Echeveria|Mexicaanse sneeuwbal	Mexican snowball|Echeveria	low	dry_between	full_sun	5	32	low	24	8	none	unknown	tender	easy	high
+Sedum morganianum	Crassulaceae	indoor	Ezelsstaart	Burro's tail|Donkey's tail	low	dry_between	full_sun	5	32	low	24	8	none	unknown	tender	easy	high
+Sempervivum tectorum	Crassulaceae	outdoor	Huislook	Common houseleek|Hens and chicks	low	dry_between	full_sun	-25	35	low	36		unknown	unknown	hardy	easy	medium
+Hylotelephium spectabile	Crassulaceae	outdoor	Hemelsleutel|Sedum spectabile	Showy stonecrop|Ice plant	low	dry_between	full_sun	-30	35	low	36		unknown	unknown	hardy	easy	high
+Lithops	Aizoaceae	indoor	Levende steentjes|Lithops	Living stones	low	dry_between	full_sun	5	35	low	36		unknown	unknown	tender	medium	medium
+Delosperma cooperi	Aizoaceae	outdoor	IJsbloem|Delosperma	Hardy ice plant	low	dry_between	full_sun	-15	35	low	36		unknown	unknown	hardy	easy	medium
+Euphorbia pulcherrima	Euphorbiaceae	indoor	Kerstster	Poinsettia	medium	slightly_moist	bright_indirect	15	28	medium	12	4	mild	mild	tender	medium	high
+Euphorbia milii	Euphorbiaceae	indoor	Christusdoorn	Crown of thorns	low	dry_between	full_sun	10	35	low	24	4	toxic	toxic	tender	easy	high
+Euphorbia trigona	Euphorbiaceae	indoor	Afrikaanse melkboom|Euphorbia trigona	African milk tree	low	dry_between	full_sun	10	35	low	24	8	toxic	toxic	tender	easy	high
+Codiaeum variegatum	Euphorbiaceae	indoor	Croton|Wonderstruik	Croton	medium	slightly_moist	bright_indirect	16	30	high	24	4	toxic	mild	tender	hard	high
+Goeppertia orbifolia	Marantaceae	indoor	Calathea orbifolia	Calathea orbifolia	medium	slightly_moist	partial_shade	18	28	high	24	4	none	none	tender	hard	high
+Goeppertia makoyana	Marantaceae	indoor	Pauwenplant|Calathea makoyana	Peacock plant	medium	slightly_moist	partial_shade	18	28	high	24	4	none	none	tender	hard	high
+Goeppertia insignis	Marantaceae	indoor	Ratelslangplant|Calathea lancifolia	Rattlesnake plant	medium	slightly_moist	partial_shade	16	28	high	24	4	none	none	tender	medium	high
+Goeppertia roseopicta	Marantaceae	indoor	Calathea roseopicta|Calathea medaillon	Rose-painted calathea	medium	slightly_moist	partial_shade	18	28	high	24	4	none	none	tender	hard	high
+Goeppertia crocata	Marantaceae	indoor	Calathea crocata	Eternal flame	medium	slightly_moist	partial_shade	18	28	high	24	4	none	none	tender	hard	medium
+Maranta leuconeura	Marantaceae	indoor	Gebedsplant|Maranta	Prayer plant	medium	slightly_moist	partial_shade	16	28	high	24	4	none	none	tender	medium	high
+Ctenanthe burle-marxii	Marantaceae	indoor	Ctenanthe|Visgraatplant	Fishbone prayer plant	medium	slightly_moist	partial_shade	16	28	high	24	4	unknown	unknown	tender	medium	medium
+Stromanthe thalia	Marantaceae	indoor	Stromanthe Triostar|Stromanthe	Triostar stromanthe	medium	slightly_moist	partial_shade	18	28	high	24	4	unknown	unknown	tender	hard	medium
+Pilea peperomioides	Urticaceae	indoor	Pannenkoekenplant|Pilea	Chinese money plant|Pancake plant	medium	dry_between	bright_indirect	10	30	medium	12	4	none	unknown	tender	easy	high
+Pilea cadierei	Urticaceae	indoor	Aluminiumplant	Aluminium plant	medium	slightly_moist	bright_indirect	12	28	medium	12	4	none	unknown	tender	easy	medium
+Soleirolia soleirolii	Urticaceae	indoor	Slaapkamergeluk	Baby's tears|Mind-your-own-business	medium	moist	partial_shade	8	26	high	12	4	none	none	tender	easy	high
+Peperomia obtusifolia	Piperaceae	indoor	Peperomia|Rubberpeperomia	Baby rubber plant	medium	dry_between	bright_indirect	12	30	medium	24	6	none	none	tender	easy	high
+Peperomia argyreia	Piperaceae	indoor	Watermeloenpeperomia	Watermelon peperomia	medium	dry_between	bright_indirect	15	28	medium	24	6	none	none	tender	medium	high
+Peperomia prostrata	Piperaceae	indoor	Schildpaddenpeperomia|Peperomia prostrata	String of turtles	medium	dry_between	bright_indirect	15	28	medium	24	6	none	none	tender	medium	medium
+Peperomia caperata	Piperaceae	indoor	Gerimpelde peperomia	Emerald ripple peperomia	medium	dry_between	bright_indirect	15	28	medium	24	6	none	none	tender	easy	high
+Ficus elastica	Moraceae	indoor	Rubberplant|Rubberboom	Rubber plant	medium	dry_between	bright_indirect	12	30	medium	24	4	toxic	mild	tender	easy	high
+Ficus lyrata	Moraceae	indoor	Vioolbladplant|Ficus lyrata	Fiddle-leaf fig	medium	dry_between	bright_indirect	15	30	medium	24	4	toxic	mild	tender	medium	high
+Ficus benjamina	Moraceae	indoor	Treurvijg|Ficus benjamina	Weeping fig	medium	dry_between	bright_indirect	13	30	medium	24	4	toxic	mild	tender	medium	high
+Ficus pumila	Moraceae	indoor	Kruipvijg	Creeping fig	medium	slightly_moist	partial_shade	10	28	high	24	4	toxic	mild	tender	medium	medium
+Ficus microcarpa	Moraceae	indoor	Ficus ginseng	Ginseng ficus|Chinese banyan	medium	dry_between	bright_indirect	15	30	medium	24	4	toxic	mild	tender	easy	high
+Ficus carica	Moraceae	both	Vijgenboom|Vijg	Common fig	medium	slightly_moist	full_sun	-12	35	medium	36	4	toxic	mild	half_hardy	easy	high
+Dypsis lutescens	Arecaceae	indoor	Goudpalm|Arecapalm	Areca palm|Butterfly palm	medium	slightly_moist	bright_indirect	15	30	medium	24	4	none	none	tender	medium	high
+Chamaedorea elegans	Arecaceae	indoor	Bergpalm|Chamaedorea	Parlour palm	medium	slightly_moist	partial_shade	12	30	medium	24	6	none	none	tender	easy	high
+Howea forsteriana	Arecaceae	indoor	Kentiapalm	Kentia palm	medium	slightly_moist	partial_shade	12	30	medium	36	6	none	none	tender	easy	high
+Rhapis excelsa	Arecaceae	indoor	Bamboepalm|Rhapis	Lady palm	medium	slightly_moist	partial_shade	10	30	medium	36	6	none	unknown	tender	easy	high
+Phoenix roebelenii	Arecaceae	indoor	Dwergdadelpalm	Pygmy date palm	medium	slightly_moist	bright_indirect	12	32	medium	36	6	none	unknown	tender	medium	high
+Trachycarpus fortunei	Arecaceae	outdoor	Chinese waaierpalm|Trachycarpus	Chinese windmill palm	medium	slightly_moist	full_sun	-15	35	medium	36	6	unknown	unknown	hardy	easy	high
+Chamaerops humilis	Arecaceae	both	Europese dwergpalm|Chamaerops	European fan palm	low	dry_between	full_sun	-10	38	low	36	6	unknown	unknown	half_hardy	easy	high
+Cycas revoluta	Cycadaceae	both	Palmvaren|Cycas	Sago palm	low	dry_between	bright_indirect	-5	35	low	36	8	toxic	toxic	half_hardy	easy	high
+Nephrolepis exaltata	Nephrolepidaceae	indoor	Zwaardvaren|Bostonvaren	Boston fern	medium	moist	partial_shade	12	28	high	12	4	none	none	tender	medium	high
+Asplenium nidus	Aspleniaceae	indoor	Vogelnestvaren	Bird's-nest fern	medium	slightly_moist	partial_shade	15	28	high	24	4	none	unknown	tender	easy	high
+Adiantum raddianum	Pteridaceae	indoor	Venushaar|Venushaarvaren	Maidenhair fern	high	moist	partial_shade	15	28	high	12	4	none	unknown	tender	hard	high
+Pteris cretica	Pteridaceae	indoor	Lintvaren|Pteris	Cretan brake	medium	slightly_moist	partial_shade	12	28	high	24	6	unknown	unknown	tender	easy	medium
+Platycerium bifurcatum	Polypodiaceae	indoor	Hertshoornvaren	Staghorn fern	medium	slightly_moist	bright_indirect	12	30	high	36	6	none	unknown	tender	medium	high
+Phlebodium aureum	Polypodiaceae	indoor	Blauwe varen|Phlebodium	Blue star fern	medium	slightly_moist	partial_shade	12	28	medium	24	6	unknown	unknown	tender	easy	medium
+Dryopteris filix-mas	Dryopteridaceae	outdoor	Mannetjesvaren	Male fern	medium	slightly_moist	shade	-30	30	medium	36		toxic	toxic	hardy	easy	high
+Polystichum setiferum	Dryopteridaceae	outdoor	Zachte naaldvaren	Soft shield fern	medium	slightly_moist	shade	-25	30	medium	36		unknown	unknown	hardy	easy	medium
+Matteuccia struthiopteris	Onocleaceae	outdoor	Struisvaren	Ostrich fern	high	moist	shade	-35	30	high	36		unknown	unknown	hardy	easy	medium
+Phalaenopsis	Orchidaceae	indoor	Vlinderorchidee|Phalaenopsis	Moth orchid	medium	dry_between	bright_indirect	16	30	medium	24	2	none	none	tender	easy	high
+Dendrobium nobile	Orchidaceae	indoor	Dendrobium	Noble dendrobium	medium	dry_between	bright_indirect	10	30	medium	24	2	none	unknown	tender	medium	medium
+Cymbidium	Orchidaceae	indoor	Cymbidium|Bootorchidee	Boat orchid|Cymbidium	medium	slightly_moist	bright_indirect	8	28	medium	24	2	unknown	unknown	tender	medium	medium
+Paphiopedilum	Orchidaceae	indoor	Venusschoentje|Paphiopedilum	Slipper orchid	medium	slightly_moist	partial_shade	15	28	medium	24	4	unknown	unknown	tender	medium	medium
+Oncidium	Orchidaceae	indoor	Oncidium|Dansend dametje	Dancing lady orchid	medium	dry_between	bright_indirect	12	28	medium	24	4	unknown	unknown	tender	medium	medium
+Vanda	Orchidaceae	indoor	Vanda	Vanda orchid	high	dry_between	bright_indirect	16	30	high	24	2	unknown	unknown	tender	hard	medium
+Ludisia discolor	Orchidaceae	indoor	Juwelenorchidee|Ludisia	Jewel orchid	medium	slightly_moist	partial_shade	16	28	high	24	4	unknown	unknown	tender	medium	medium
+Streptocarpus ionanthus	Gesneriaceae	indoor	Kaaps viooltje|Saintpaulia|Afrikaans viooltje	African violet	medium	slightly_moist	bright_indirect	16	28	medium	12	3	none	none	tender	medium	high
+Streptocarpus	Gesneriaceae	indoor	Kaapse sleutelbloem|Streptocarpus	Cape primrose	medium	slightly_moist	bright_indirect	15	28	medium	12	3	none	none	tender	medium	high
+Aeschynanthus radicans	Gesneriaceae	indoor	Lipstickplant|Aeschynanthus	Lipstick plant	medium	slightly_moist	bright_indirect	16	28	high	24	4	none	unknown	tender	medium	high
+Sinningia speciosa	Gesneriaceae	indoor	Gloxinia	Gloxinia	medium	slightly_moist	bright_indirect	16	28	high	12	3	none	unknown	tender	medium	high
+Hoya carnosa	Apocynaceae	indoor	Wasbloem|Hoya	Wax plant	low	dry_between	bright_indirect	12	30	medium	36	6	none	none	tender	easy	high
+Hoya kerrii	Apocynaceae	indoor	Hartjesplant|Hoya kerrii	Sweetheart hoya|Valentine hoya	low	dry_between	bright_indirect	15	30	medium	36	6	none	none	tender	easy	high
+Ceropegia woodii	Apocynaceae	indoor	Chinees lantaarntje|Ceropegia	String of hearts|Rosary vine	low	dry_between	bright_indirect	10	30	low	24	6	none	unknown	tender	easy	high
+Curio rowleyanus	Asteraceae	indoor	Erwtenplant|Senecio rowleyanus	String of pearls	low	dry_between	bright_indirect	10	30	low	24	6	toxic	mild	tender	medium	high
+Tradescantia zebrina	Commelinaceae	indoor	Vaderplant|Tradescantia zebrina	Inch plant|Wandering dude	medium	slightly_moist	bright_indirect	10	30	medium	12	4	mild	mild	tender	easy	high
+Tradescantia spathacea	Commelinaceae	indoor	Tradescantia spathacea|Mozes in het mandje	Moses-in-the-cradle|Oyster plant	medium	slightly_moist	bright_indirect	12	30	medium	12	4	mild	mild	tender	easy	medium
+Callisia repens	Commelinaceae	indoor	Callisia|Kruipende callisia	Turtle vine|Creeping inch plant	medium	slightly_moist	bright_indirect	12	30	medium	12	4	mild	mild	tender	easy	low
+Fittonia albivenis	Acanthaceae	indoor	Fittonia|Mozaïekplant	Nerve plant	medium	moist	partial_shade	16	28	high	12	4	none	none	tender	medium	high
+Hypoestes phyllostachya	Acanthaceae	indoor	Sproetenplant	Polka dot plant	medium	slightly_moist	bright_indirect	15	28	medium	12	4	none	unknown	tender	medium	high
+Coleus scutellarioides	Lamiaceae	both	Siernetel|Coleus	Coleus|Painted nettle	medium	slightly_moist	bright_indirect	12	30	medium	12	3	toxic	mild	tender	easy	high
+Plectranthus verticillatus	Lamiaceae	indoor	Zweedse klimop|Plectranthus	Swedish ivy	medium	slightly_moist	bright_indirect	10	28	medium	12	4	none	none	tender	easy	high
+Cissus rhombifolia	Vitaceae	indoor	Cissus|Kamerwingerd	Grape ivy	medium	dry_between	partial_shade	10	28	medium	24	4	none	unknown	tender	easy	high
+Hedera helix	Araliaceae	both	Klimop	Common ivy|English ivy	medium	slightly_moist	partial_shade	-20	28	medium	24	6	toxic	mild	hardy	easy	high
+Fatsia japonica	Araliaceae	both	Vingerplant|Fatsia	Japanese aralia	medium	slightly_moist	partial_shade	-10	28	medium	24	6	unknown	unknown	half_hardy	easy	high
+Heptapleurum arboricola	Araliaceae	indoor	Schefflera|Vingerboom	Dwarf umbrella tree|Schefflera	medium	dry_between	bright_indirect	12	30	medium	24	4	toxic	mild	tender	easy	high
+Pachira aquatica	Malvaceae	indoor	Pachira|Watercacao	Money tree|Guiana chestnut	medium	dry_between	bright_indirect	15	30	medium	24	4	none	unknown	tender	easy	high
+Strelitzia reginae	Strelitziaceae	indoor	Paradijsvogelbloem	Bird of paradise	medium	dry_between	full_sun	10	30	medium	24	4	toxic	mild	tender	medium	high
+Strelitzia nicolai	Strelitziaceae	indoor	Witte paradijsvogelbloem|Strelitzia nicolai	Giant white bird of paradise	medium	dry_between	bright_indirect	12	30	medium	24	4	toxic	mild	tender	easy	high
+Oxalis triangularis	Oxalidaceae	indoor	Klaverzuring|Oxalis	Purple shamrock|False shamrock	medium	slightly_moist	bright_indirect	10	28	medium	12	4	toxic	mild	tender	easy	high
+Begonia maculata	Begoniaceae	indoor	Stippelbegonia|Begonia maculata	Polka dot begonia	medium	slightly_moist	bright_indirect	15	28	high	12	4	toxic	mild	tender	medium	high
+Begonia rex	Begoniaceae	indoor	Bladbegonia|Begonia rex	Rex begonia	medium	slightly_moist	partial_shade	15	28	high	12	4	toxic	mild	tender	medium	high
+Begonia cucullata	Begoniaceae	outdoor	Perkbegonia|IJsbegonia	Wax begonia	medium	slightly_moist	partial_shade	5	30	medium	12	3	toxic	mild	tender	easy	high
+Guzmania lingulata	Bromeliaceae	indoor	Guzmania	Scarlet star	medium	slightly_moist	bright_indirect	16	28	medium	24	6	none	unknown	tender	easy	high
+Vriesea splendens	Bromeliaceae	indoor	Vriesea|Zwaardbromelia	Flaming sword	medium	slightly_moist	bright_indirect	16	28	medium	24	6	none	unknown	tender	easy	high
+Aechmea fasciata	Bromeliaceae	indoor	Aechmea|Zilvervaas	Urn plant|Silver vase	medium	slightly_moist	bright_indirect	15	28	medium	24	6	none	unknown	tender	easy	high
+Tillandsia	Bromeliaceae	indoor	Luchtplantje|Tillandsia	Air plant	medium	dry_between	bright_indirect	12	30	medium	120	4	none	unknown	tender	easy	high
+Ananas comosus	Bromeliaceae	indoor	Ananasplant	Pineapple	medium	dry_between	full_sun	15	32	medium	24	6	unknown	unknown	tender	medium	medium
+Cyperus involucratus	Cyperaceae	indoor	Parapluplant|Cyperus	Umbrella papyrus	high	moist	bright_indirect	10	30	high	12	4	unknown	unknown	tender	easy	medium
+Radermachera sinica	Bignoniaceae	indoor	Radermachera|Chinese pop	China doll	medium	slightly_moist	bright_indirect	12	28	medium	24	4	unknown	unknown	tender	medium	medium
+Gynura aurantiaca	Asteraceae	indoor	Fluweelplant|Gynura	Purple passion	medium	slightly_moist	bright_indirect	15	28	medium	12	4	none	unknown	tender	easy	medium
+Saxifraga stolonifera	Saxifragaceae	both	Steenbreek|Moederplant	Strawberry begonia|Creeping saxifrage	medium	slightly_moist	partial_shade	-10	28	medium	24	4	unknown	unknown	half_hardy	easy	low
+Cyclamen persicum	Primulaceae	both	Cyclaam|Alpenviooltje	Florist's cyclamen	medium	slightly_moist	bright_indirect	5	20	medium	12	3	toxic	mild	half_hardy	medium	high
+Hippeastrum	Amaryllidaceae	indoor	Amaryllis|Hippeastrum	Amaryllis	medium	dry_between	bright_indirect	13	28	medium	36	4	toxic	mild	tender	medium	high
+Clivia miniata	Amaryllidaceae	indoor	Clivia	Bush lily|Natal lily	medium	dry_between	bright_indirect	10	28	medium	36	4	toxic	mild	tender	easy	high
+Gardenia jasminoides	Rubiaceae	indoor	Gardenia	Cape jasmine	medium	slightly_moist	bright_indirect	16	26	high	24	3	mild	unknown	tender	hard	high
+Jasminum polyanthum	Oleaceae	indoor	Kamerjasmijn|Jasmijn	Pink jasmine	medium	slightly_moist	bright_indirect	5	25	medium	24	3	none	unknown	tender	medium	medium
+Gerbera jamesonii	Asteraceae	indoor	Gerbera	Barberton daisy|Gerbera	medium	slightly_moist	bright_indirect	12	28	medium	12	3	none	unknown	tender	medium	high
+Chrysanthemum × morifolium	Asteraceae	both	Chrysant	Florist's chrysanthemum|Mum	medium	slightly_moist	full_sun	-5	28	medium	12	3	toxic	mild	half_hardy	easy	high
+Rhododendron simsii	Ericaceae	indoor	Kamerazalea|Azalea	Indian azalea|Indoor azalea	medium	moist	bright_indirect	5	20	medium	24	4	toxic	toxic	tender	medium	high
+Hibiscus rosa-sinensis	Malvaceae	both	Chinese roos|Hibiscus	Chinese hibiscus	medium	slightly_moist	full_sun	10	32	medium	24	3	unknown	unknown	tender	medium	high
+Impatiens walleriana	Balsaminaceae	both	Vlijtig liesje	Busy Lizzie	medium	moist	partial_shade	10	28	medium	12	2	none	none	tender	easy	high
+Impatiens hawkeri	Balsaminaceae	both	Nieuw-Guinea-impatiens	New Guinea impatiens	high	moist	partial_shade	10	28	medium	12	2	none	none	tender	easy	high
+Primula vulgaris	Primulaceae	both	Sleutelbloem|Primula	Primrose	medium	slightly_moist	partial_shade	-20	22	medium	12	4	mild	mild	hardy	easy	high
+Exacum affine	Gentianaceae	indoor	Paarse gentiaan|Exacum	Persian violet	medium	slightly_moist	bright_indirect	15	28	medium	12	3	unknown	unknown	tender	medium	low
+Medinilla magnifica	Melastomataceae	indoor	Medinilla	Rose grape	medium	slightly_moist	bright_indirect	16	28	high	24	4	unknown	unknown	tender	hard	medium
+Pelargonium × hortorum	Geraniaceae	both	Geranium|Staande geranium	Zonal geranium|Geranium	medium	dry_between	full_sun	5	32	low	12	3	toxic	mild	tender	easy	high
+Pelargonium peltatum	Geraniaceae	both	Hanggeranium	Ivy-leaved geranium	medium	dry_between	full_sun	5	32	low	12	3	toxic	mild	tender	easy	high
+Fuchsia	Onagraceae	both	Fuchsia|Hangfuchsia	Fuchsia	medium	slightly_moist	partial_shade	5	28	medium	12	3	none	none	tender	easy	high
+Fuchsia magellanica	Onagraceae	outdoor	Winterharde fuchsia	Hardy fuchsia|Hummingbird fuchsia	medium	slightly_moist	partial_shade	-15	28	medium	36	4	none	none	hardy	easy	high
+Bougainvillea glabra	Nyctaginaceae	both	Bougainvillea	Paper flower|Bougainvillea	medium	dry_between	full_sun	5	35	low	24	3	unknown	unknown	tender	medium	medium
+Mandevilla sanderi	Apocynaceae	both	Mandevilla|Dipladenia	Brazilian jasmine|Mandevilla	medium	dry_between	full_sun	10	35	medium	24	3	unknown	unknown	tender	easy	high
+Nerium oleander	Apocynaceae	both	Oleander	Oleander	medium	slightly_moist	full_sun	-5	38	low	24	3	toxic	toxic	half_hardy	easy	high
+Agapanthus praecox	Amaryllidaceae	both	Afrikaanse lelie|Agapanthus	African lily|Agapanthus	medium	slightly_moist	full_sun	-5	32	medium	36	3	toxic	mild	half_hardy	easy	high
+Citrus × limon	Rutaceae	both	Citroenboom	Lemon tree	medium	dry_between	full_sun	5	35	medium	24	3	toxic	unknown	tender	medium	high
+Citrus × microcarpa	Rutaceae	both	Calamondin|Dwergsinaasappel	Calamondin	medium	dry_between	full_sun	5	35	medium	24	3	toxic	unknown	tender	medium	high
+Olea europaea	Oleaceae	both	Olijfboom	Olive tree	low	dry_between	full_sun	-8	40	low	36	6	none	unknown	half_hardy	easy	high
+Laurus nobilis	Lauraceae	both	Laurier|Echte laurier	Bay laurel|Sweet bay	medium	dry_between	full_sun	-8	35	medium	36	6	toxic	unknown	half_hardy	easy	high
+Lantana camara	Verbenaceae	both	Lantana|Wisselbloem	Lantana	medium	dry_between	full_sun	5	35	medium	12	3	toxic	toxic	tender	easy	high
+Passiflora caerulea	Passifloraceae	both	Passiebloem|Blauwe passiebloem	Blue passionflower	medium	slightly_moist	full_sun	-10	35	medium	24	3	unknown	unknown	half_hardy	easy	high
+Hydrangea macrophylla	Hydrangeaceae	outdoor	Hortensia|Boerenhortensia	Bigleaf hydrangea	high	moist	partial_shade	-15	30	medium	24	4	toxic	mild	hardy	easy	high
+Hydrangea paniculata	Hydrangeaceae	outdoor	Pluimhortensia	Panicle hydrangea	high	moist	partial_shade	-30	32	medium	36	6	toxic	mild	hardy	easy	high
+Hydrangea arborescens	Hydrangeaceae	outdoor	Bolhortensia|Hortensia Annabelle	Smooth hydrangea	high	moist	partial_shade	-30	32	medium	36	6	toxic	mild	hardy	easy	high
+Buxus sempervirens	Buxaceae	outdoor	Buxus|Palmboompje	Common box|Boxwood	medium	slightly_moist	partial_shade	-25	32	medium	36	6	toxic	toxic	hardy	easy	high
+Ilex crenata	Aquifoliaceae	outdoor	Japanse hulst	Japanese holly	medium	slightly_moist	partial_shade	-20	32	medium	36	6	toxic	mild	hardy	easy	high
+Ilex aquifolium	Aquifoliaceae	outdoor	Hulst	Holly	medium	slightly_moist	partial_shade	-20	30	medium	36	6	toxic	mild	hardy	easy	high
+Prunus laurocerasus	Rosaceae	outdoor	Laurierkers	Cherry laurel	medium	slightly_moist	partial_shade	-20	32	medium	36	6	toxic	toxic	hardy	easy	high
+Ligustrum ovalifolium	Oleaceae	outdoor	Liguster	Garden privet	medium	slightly_moist	full_sun	-20	32	medium	36		toxic	mild	hardy	easy	high
+Taxus baccata	Taxaceae	outdoor	Taxus|Venijnboom	Yew	medium	slightly_moist	partial_shade	-25	32	medium	36		toxic	toxic	hardy	easy	high
+Thuja occidentalis	Cupressaceae	outdoor	Thuja|Westerse levensboom	Northern white cedar|Arborvitae	medium	slightly_moist	full_sun	-30	32	medium	36		toxic	mild	hardy	easy	high
+Carpinus betulus	Betulaceae	outdoor	Haagbeuk	Hornbeam	medium	slightly_moist	partial_shade	-30	32	medium	36		unknown	unknown	hardy	easy	high
+Fagus sylvatica	Fagaceae	outdoor	Beuk|Beukenhaag	European beech	medium	slightly_moist	partial_shade	-30	32	medium	36		unknown	unknown	hardy	easy	high
+Photinia × fraseri	Rosaceae	outdoor	Glansmispel|Photinia	Red tip photinia	medium	slightly_moist	full_sun	-15	32	medium	36		toxic	mild	hardy	easy	high
+Euonymus japonicus	Celastraceae	outdoor	Japanse kardinaalsmuts	Japanese spindle	medium	slightly_moist	partial_shade	-15	32	medium	36		toxic	mild	hardy	easy	high
+Euonymus fortunei	Celastraceae	outdoor	Wintergroene kardinaalsmuts	Wintercreeper	medium	slightly_moist	partial_shade	-25	32	medium	36		toxic	mild	hardy	easy	high
+Rhododendron	Ericaceae	outdoor	Rododendron	Rhododendron	medium	moist	partial_shade	-25	28	medium	36	6	toxic	toxic	hardy	medium	high
+Rhododendron japonicum	Ericaceae	outdoor	Japanse azalea	Japanese azalea	medium	moist	partial_shade	-25	28	medium	36	6	toxic	toxic	hardy	medium	medium
+Pieris japonica	Ericaceae	outdoor	Rotsheide|Pieris	Japanese andromeda	medium	moist	partial_shade	-20	28	medium	36	6	toxic	toxic	hardy	easy	high
+Camellia japonica	Theaceae	both	Camelia	Camellia	medium	slightly_moist	partial_shade	-10	28	medium	36	6	none	none	half_hardy	medium	high
+Skimmia japonica	Rutaceae	outdoor	Skimmia	Japanese skimmia	medium	slightly_moist	partial_shade	-20	28	medium	36	6	mild	mild	hardy	easy	high
+Viburnum tinus	Viburnaceae	outdoor	Sneeuwbal|Laurierbladige sneeuwbal	Laurustinus	medium	slightly_moist	partial_shade	-15	32	medium	36	6	mild	mild	hardy	easy	high
+Buddleja davidii	Scrophulariaceae	outdoor	Vlinderstruik	Butterfly bush	medium	dry_between	full_sun	-20	35	medium	36		unknown	unknown	hardy	easy	high
+Forsythia × intermedia	Oleaceae	outdoor	Forsythia|Chinees klokje	Forsythia	medium	slightly_moist	full_sun	-25	32	medium	36		unknown	unknown	hardy	easy	high
+Syringa vulgaris	Oleaceae	outdoor	Sering	Lilac	medium	slightly_moist	full_sun	-30	32	medium	36		none	unknown	hardy	easy	high
+Philadelphus coronarius	Hydrangeaceae	outdoor	Boerenjasmijn	Mock orange	medium	slightly_moist	full_sun	-25	32	medium	36		unknown	unknown	hardy	easy	medium
+Weigela florida	Caprifoliaceae	outdoor	Weigelia	Weigela	medium	slightly_moist	full_sun	-25	32	medium	36		unknown	unknown	hardy	easy	medium
+Spiraea japonica	Rosaceae	outdoor	Spirea|Japanse spirea	Japanese spiraea	medium	slightly_moist	full_sun	-30	32	medium	36		unknown	unknown	hardy	easy	medium
+Cornus alba	Cornaceae	outdoor	Witte kornoelje	Red-barked dogwood	high	moist	full_sun	-35	30	medium	36		unknown	unknown	hardy	easy	medium
+Acer palmatum	Sapindaceae	outdoor	Japanse esdoorn	Japanese maple	medium	slightly_moist	partial_shade	-25	30	medium	36	6	unknown	unknown	hardy	medium	high
+Magnolia stellata	Magnoliaceae	outdoor	Stermagnolia	Star magnolia	medium	slightly_moist	full_sun	-25	30	medium	36		unknown	unknown	hardy	easy	medium
+Hibiscus syriacus	Malvaceae	outdoor	Altheastruik|Tuinhibiscus	Rose of Sharon	medium	slightly_moist	full_sun	-20	35	medium	36	6	unknown	unknown	hardy	easy	high
+Calluna vulgaris	Ericaceae	outdoor	Struikheide|Heide	Heather	medium	slightly_moist	full_sun	-25	28	medium	24		unknown	unknown	hardy	easy	high
+Erica carnea	Ericaceae	outdoor	Winterheide	Winter heath	medium	slightly_moist	full_sun	-25	28	medium	24		unknown	unknown	hardy	easy	high
+Gaultheria procumbens	Ericaceae	outdoor	Bergthee|Gaultheria	Wintergreen|Checkerberry	medium	slightly_moist	partial_shade	-25	28	medium	24		toxic	mild	hardy	easy	medium
+Clematis	Ranunculaceae	outdoor	Clematis|Bosrank	Clematis	medium	moist	full_sun	-25	30	medium	36	4	toxic	mild	hardy	medium	high
+Wisteria sinensis	Fabaceae	outdoor	Blauwe regen	Chinese wisteria	medium	slightly_moist	full_sun	-25	35	medium	36		toxic	toxic	hardy	medium	high
+Lonicera periclymenum	Caprifoliaceae	outdoor	Kamperfoelie|Wilde kamperfoelie	Honeysuckle|Woodbine	medium	slightly_moist	partial_shade	-25	30	medium	36		mild	mild	hardy	easy	high
+Trachelospermum jasminoides	Apocynaceae	both	Toscaanse jasmijn|Sterjasmijn	Star jasmine|Confederate jasmine	medium	slightly_moist	full_sun	-10	35	medium	36	4	unknown	unknown	half_hardy	easy	high
+Parthenocissus quinquefolia	Vitaceae	outdoor	Wilde wingerd	Virginia creeper	medium	slightly_moist	partial_shade	-35	35	medium	36		mild	mild	hardy	easy	high
+Jasminum nudiflorum	Oleaceae	outdoor	Winterjasmijn	Winter jasmine	medium	slightly_moist	full_sun	-20	30	medium	36		none	unknown	hardy	easy	high
+Vitis vinifera	Vitaceae	outdoor	Druif|Wijnstok	Grapevine	medium	slightly_moist	full_sun	-20	35	medium	36	4	toxic	none	hardy	medium	high
+Echinacea purpurea	Asteraceae	outdoor	Rode zonnehoed	Purple coneflower	medium	dry_between	full_sun	-30	35	medium	36		unknown	unknown	hardy	easy	high
+Rudbeckia fulgida	Asteraceae	outdoor	Zonnehoed	Orange coneflower	medium	slightly_moist	full_sun	-30	35	medium	36		unknown	unknown	hardy	easy	high
+Geranium sanguineum	Geraniaceae	outdoor	Ooievaarsbek|Bloedooievaarsbek	Bloody cranesbill|Hardy geranium	medium	slightly_moist	full_sun	-30	32	medium	36		unknown	unknown	hardy	easy	high
+Nepeta × faassenii	Lamiaceae	outdoor	Kattenkruid	Catmint	low	dry_between	full_sun	-30	35	low	36		unknown	unknown	hardy	easy	high
+Salvia nemorosa	Lamiaceae	outdoor	Bossalie|Steppesalie	Balkan clary|Woodland sage	low	dry_between	full_sun	-30	35	low	36		unknown	unknown	hardy	easy	high
+Astilbe × arendsii	Saxifragaceae	outdoor	Pluimspirea|Astilbe	Astilbe|False goat's beard	high	moist	partial_shade	-30	28	high	36		unknown	unknown	hardy	easy	high
+Heuchera	Saxifragaceae	outdoor	Purperklokje|Heuchera	Coral bells	medium	slightly_moist	partial_shade	-30	30	medium	36		unknown	unknown	hardy	easy	high
+Bergenia cordifolia	Saxifragaceae	outdoor	Schoenlappersplant	Heartleaf bergenia	medium	slightly_moist	partial_shade	-35	30	medium	36		unknown	unknown	hardy	easy	high
+Helleborus niger	Ranunculaceae	outdoor	Kerstroos	Christmas rose	medium	slightly_moist	partial_shade	-30	28	medium	36		toxic	toxic	hardy	easy	high
+Helleborus orientalis	Ranunculaceae	outdoor	Lenteroos|Helleborus orientalis	Lenten rose	medium	slightly_moist	partial_shade	-30	28	medium	36		toxic	toxic	hardy	easy	high
+Aquilegia vulgaris	Ranunculaceae	outdoor	Akelei	Columbine	medium	slightly_moist	partial_shade	-30	28	medium	36		toxic	mild	hardy	easy	high
+Anemone × hybrida	Ranunculaceae	outdoor	Herfstanemoon	Japanese anemone	medium	slightly_moist	partial_shade	-25	30	medium	36		toxic	mild	hardy	easy	medium
+Paeonia lactiflora	Paeoniaceae	outdoor	Pioen|Pioenroos	Chinese peony|Peony	medium	slightly_moist	full_sun	-35	30	medium	36		toxic	mild	hardy	easy	high
+Digitalis purpurea	Plantaginaceae	outdoor	Vingerhoedskruid	Foxglove	medium	slightly_moist	partial_shade	-25	28	medium	12		toxic	toxic	hardy	easy	high
+Alchemilla mollis	Rosaceae	outdoor	Vrouwenmantel	Lady's mantle	medium	slightly_moist	partial_shade	-30	30	medium	36		unknown	unknown	hardy	easy	high
+Phlox paniculata	Polemoniaceae	outdoor	Vlambloem|Floks	Garden phlox	medium	slightly_moist	full_sun	-30	32	medium	36		unknown	unknown	hardy	easy	high
+Leucanthemum × superbum	Asteraceae	outdoor	Grote margriet|Margriet	Shasta daisy	medium	slightly_moist	full_sun	-30	32	medium	36		toxic	unknown	hardy	easy	high
+Achillea millefolium	Asteraceae	outdoor	Duizendblad	Yarrow	low	dry_between	full_sun	-35	35	low	36		toxic	unknown	hardy	easy	high
+Verbena bonariensis	Verbenaceae	outdoor	Patagonisch ijzerhard|IJzerhard	Purpletop vervain	low	dry_between	full_sun	-10	35	low	12		unknown	unknown	half_hardy	easy	high
+Vinca minor	Apocynaceae	outdoor	Kleine maagdenpalm	Lesser periwinkle	medium	slightly_moist	shade	-30	30	medium	36		toxic	mild	hardy	easy	high
+Pachysandra terminalis	Buxaceae	outdoor	Pachysandra|Schaduwkruid	Japanese spurge	medium	slightly_moist	shade	-30	30	medium	36		unknown	unknown	hardy	easy	high
+Ajuga reptans	Lamiaceae	outdoor	Kruipend zenegroen	Bugle|Bugleweed	medium	moist	partial_shade	-30	30	medium	36		unknown	unknown	hardy	easy	high
+Hakonechloa macra	Poaceae	outdoor	Japans bosgras|Hakonechloa	Japanese forest grass	medium	slightly_moist	partial_shade	-25	30	medium	36		unknown	unknown	hardy	easy	medium
+Miscanthus sinensis	Poaceae	outdoor	Prachtriet|Chinees riet	Chinese silver grass	medium	slightly_moist	full_sun	-30	35	medium	36		unknown	unknown	hardy	easy	high
+Cenchrus alopecuroides	Poaceae	outdoor	Lampenpoetsersgras|Pennisetum	Fountain grass|Pennisetum	medium	slightly_moist	full_sun	-25	35	medium	36		unknown	unknown	hardy	easy	high
+Festuca glauca	Poaceae	outdoor	Blauw schapengras	Blue fescue	low	dry_between	full_sun	-30	35	low	24		unknown	unknown	hardy	easy	high
+Narcissus pseudonarcissus	Amaryllidaceae	outdoor	Narcis|Wilde narcis	Daffodil	medium	slightly_moist	full_sun	-25	25	medium	36		toxic	toxic	hardy	easy	high
+Tulipa gesneriana	Liliaceae	outdoor	Tulp	Tulip	medium	slightly_moist	full_sun	-25	25	medium	12		toxic	mild	hardy	easy	high
+Lilium	Liliaceae	both	Lelie	Lily	medium	slightly_moist	full_sun	-25	30	medium	24	4	toxic	mild	hardy	easy	high
+Crocus vernus	Iridaceae	outdoor	Krokus|Voorjaarskrokus	Spring crocus	medium	slightly_moist	full_sun	-30	25	medium	36		mild	mild	hardy	easy	high
+Galanthus nivalis	Amaryllidaceae	outdoor	Sneeuwklokje	Snowdrop	medium	slightly_moist	partial_shade	-30	25	medium	36		toxic	mild	hardy	easy	high
+Dahlia	Asteraceae	outdoor	Dahlia	Dahlia	medium	slightly_moist	full_sun	5	32	medium	12	3	mild	unknown	tender	easy	high
+Petunia × atkinsiana	Solanaceae	outdoor	Petunia	Petunia	medium	slightly_moist	full_sun	5	35	medium	12	2	none	none	tender	easy	high
+Calibrachoa	Solanaceae	outdoor	Minipetunia|Calibrachoa	Million bells	medium	slightly_moist	full_sun	5	35	medium	12	2	unknown	unknown	tender	easy	high
+Tagetes patula	Asteraceae	outdoor	Afrikaantje	French marigold	medium	slightly_moist	full_sun	5	35	medium	12	4	mild	unknown	tender	easy	high
+Calendula officinalis	Asteraceae	outdoor	Goudsbloem	Pot marigold	medium	slightly_moist	full_sun	-5	30	medium	12		none	none	half_hardy	easy	high
+Lobelia erinus	Campanulaceae	outdoor	Lobelia|Hanglobelia	Edging lobelia	high	moist	full_sun	5	30	medium	12	2	toxic	mild	tender	easy	medium
+Chaenostoma cordatum	Scrophulariaceae	outdoor	Bacopa|Sutera	Bacopa	high	moist	full_sun	5	30	medium	12	2	unknown	unknown	tender	easy	medium
+Viola × wittrockiana	Violaceae	outdoor	Viooltje|Tuinviool	Garden pansy	medium	slightly_moist	full_sun	-15	25	medium	12	3	none	none	hardy	easy	high
+Bellis perennis	Asteraceae	outdoor	Madeliefje|Tuinmadelief	Common daisy	medium	slightly_moist	full_sun	-25	28	medium	12		unknown	unknown	hardy	easy	high
+Osteospermum ecklonis	Asteraceae	outdoor	Spaanse margriet	African daisy|Cape daisy	medium	dry_between	full_sun	0	32	medium	12	3	unknown	unknown	half_hardy	easy	high
+Argyranthemum frutescens	Asteraceae	outdoor	Struikmargriet	Marguerite daisy	medium	slightly_moist	full_sun	0	32	medium	12	3	unknown	unknown	half_hardy	easy	high
+Zinnia elegans	Asteraceae	outdoor	Zinnia	Zinnia	medium	slightly_moist	full_sun	5	35	medium	12	3	none	unknown	tender	easy	high
+Cosmos bipinnatus	Asteraceae	outdoor	Cosmea	Garden cosmos	medium	dry_between	full_sun	5	35	medium	12		unknown	unknown	tender	easy	high
+Helianthus annuus	Asteraceae	outdoor	Zonnebloem	Sunflower	medium	slightly_moist	full_sun	5	35	medium	12		none	none	tender	easy	high
+Tropaeolum majus	Tropaeolaceae	outdoor	Oost-Indische kers	Nasturtium	medium	dry_between	full_sun	5	30	medium	12		none	none	tender	easy	high
+Scaevola aemula	Goodeniaceae	outdoor	Waaierbloem|Scaevola	Fan flower	medium	slightly_moist	full_sun	5	35	medium	12	2	unknown	unknown	tender	easy	medium
+Dianthus	Caryophyllaceae	outdoor	Anjer	Carnation|Pinks	low	dry_between	full_sun	-20	30	low	24	4	mild	unknown	hardy	easy	high
+Ocimum basilicum	Lamiaceae	both	Basilicum	Basil	medium	slightly_moist	full_sun	12	32	medium	12	4	none	none	tender	medium	high
+Mentha × piperita	Lamiaceae	both	Pepermunt	Peppermint	high	moist	partial_shade	-25	30	medium	12	6	mild	none	hardy	easy	high
+Mentha spicata	Lamiaceae	both	Groene munt|Munt	Spearmint	high	moist	partial_shade	-25	30	medium	12	6	mild	none	hardy	easy	high
+Petroselinum crispum	Apiaceae	both	Peterselie	Parsley	medium	slightly_moist	partial_shade	-10	28	medium	12	4	mild	none	hardy	easy	high
+Thymus vulgaris	Lamiaceae	both	Tijm	Thyme	low	dry_between	full_sun	-20	35	low	24	6	unknown	none	hardy	easy	high
+Salvia rosmarinus	Lamiaceae	both	Rozemarijn	Rosemary	low	dry_between	full_sun	-10	35	low	24	6	unknown	none	half_hardy	easy	high
+Salvia officinalis	Lamiaceae	both	Salie|Echte salie	Common sage	low	dry_between	full_sun	-20	35	low	24	6	unknown	none	hardy	easy	high
+Allium schoenoprasum	Amaryllidaceae	both	Bieslook	Chives	medium	slightly_moist	full_sun	-30	30	medium	12	6	toxic	none	hardy	easy	high
+Coriandrum sativum	Apiaceae	both	Koriander	Coriander|Cilantro	medium	slightly_moist	full_sun	5	28	medium	12		unknown	none	half_hardy	medium	medium
+Anethum graveolens	Apiaceae	both	Dille	Dill	medium	slightly_moist	full_sun	5	28	medium	12		unknown	none	half_hardy	easy	medium
+Origanum vulgare	Lamiaceae	both	Wilde marjolein|Oregano	Oregano	low	dry_between	full_sun	-25	35	low	24		mild	none	hardy	easy	high
+Melissa officinalis	Lamiaceae	both	Citroenmelisse	Lemon balm	medium	slightly_moist	partial_shade	-25	30	medium	24		unknown	none	hardy	easy	high
+Levisticum officinale	Apiaceae	outdoor	Lavas|Maggiplant	Lovage	medium	slightly_moist	partial_shade	-25	30	medium	36		unknown	none	hardy	easy	medium
+Fragaria × ananassa	Rosaceae	outdoor	Aardbei	Strawberry	medium	slightly_moist	full_sun	-20	30	medium	12	3	unknown	none	hardy	easy	high
+Solanum lycopersicum	Solanaceae	outdoor	Tomaat	Tomato	high	moist	full_sun	10	35	medium	12	2	toxic	mild	tender	medium	high
+Capsicum annuum	Solanaceae	both	Paprika|Peper|Chilipeper	Pepper|Chilli pepper	medium	slightly_moist	full_sun	12	35	medium	12	2	unknown	mild	tender	medium	high
+Vaccinium corymbosum	Ericaceae	outdoor	Blauwe bes|Trosbosbes	Highbush blueberry	medium	moist	full_sun	-30	30	medium	24	6	unknown	none	hardy	medium	high
+Rubus idaeus	Rosaceae	outdoor	Framboos	Raspberry	medium	slightly_moist	full_sun	-30	30	medium	36		unknown	none	hardy	easy	high
+Ribes rubrum	Grossulariaceae	outdoor	Rode bes	Redcurrant	medium	slightly_moist	full_sun	-30	30	medium	36		unknown	none	hardy	easy	high
+Malus domestica	Rosaceae	outdoor	Appelboom|Appel	Apple tree	medium	slightly_moist	full_sun	-30	32	medium	36		toxic	mild	hardy	easy	high
+Lavandula angustifolia	Lamiaceae	both	Lavendel|Echte lavendel	English lavender|Lavender	low	dry_between	full_sun	-20	35	low	24		mild	unknown	hardy	easy	high
+Lavandula × intermedia	Lamiaceae	outdoor	Lavandin	Lavandin|Dutch lavender	low	dry_between	full_sun	-15	35	low	24		mild	unknown	hardy	easy	medium
+Rosa	Rosaceae	outdoor	Roos	Rose	medium	slightly_moist	full_sun	-25	32	medium	36	4	none	none	hardy	medium	high

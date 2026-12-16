@@ -32,7 +32,12 @@ CREATE TABLE care_profile (
     humidity              TEXT NOT NULL CHECK (humidity IN ('low', 'medium', 'high')),
     repot_interval_months INTEGER NOT NULL CHECK (repot_interval_months > 0),
     toxicity_pets         TEXT NOT NULL CHECK (toxicity_pets IN ('none', 'mild', 'toxic', 'unknown')),
-    toxicity_children     TEXT NOT NULL CHECK (toxicity_children IN ('none', 'mild', 'toxic', 'unknown'))
+    toxicity_children     TEXT NOT NULL CHECK (toxicity_children IN ('none', 'mild', 'toxic', 'unknown')),
+    category              TEXT NOT NULL CHECK (category IN ('indoor', 'outdoor', 'both')),
+    hardiness             TEXT NOT NULL CHECK (hardiness IN ('hardy', 'half_hardy', 'tender')),
+    difficulty            TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard')),
+    confidence            TEXT NOT NULL CHECK (confidence IN ('high', 'medium', 'low')),
+    fertilize_weeks       INTEGER CHECK (fertilize_weeks IS NULL OR fertilize_weeks > 0)
 ) STRICT;
 
 CREATE TABLE species_alias (
