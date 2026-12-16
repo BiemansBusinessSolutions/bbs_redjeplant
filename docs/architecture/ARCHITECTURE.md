@@ -10,7 +10,8 @@
 ## 1. Intent
 
 Red je plant is a **mobile-first** plant-care product: a **native iPhone app**, which is the main product,
-plus a **full web app** at redjeplant.nl. The web app serves Android and desktop users, account and
+plus a **full web app** at redjeplant.nl. The web app serves Android and desktop users (on Android also
+as a Google Play app: the same PWA in a Trusted Web Activity, [ADR 0013](../adr/0013-android-trusted-web-activity.md)), account and
 subscription management, and launches before the App Store review is done. Both work fully
 **offline and without an account**. An optional paid account adds **end-to-end encrypted sync**.
 
@@ -25,7 +26,7 @@ subscription management, and launches before the App Store review is done. Both 
 ### 1.2 Non-goals
 - Sharing *code* between iOS and web (no cross-compiling, no web view inside the iOS app).
 - Server-side processing of user content. The server stores ciphertext and handles accounts and billing.
-- Android-native app (the web app covers Android; reconsider later).
+- Android-native app (the web app covers Android, in the browser and as a Trusted Web Activity in Google Play; reconsider later).
 
 ### 1.3 Anti-goals (would be a failure even if it "works")
 - The two apps drift apart: different advice for the same plant, or one can't read the other's sync data.
@@ -136,8 +137,9 @@ bbs_redjeplant/
 │   ├── ios/                      # Xcode project (SwiftUI, Swift 6), Swift packages:
 │   │   ├── RedJePlant/           #   app target (UI)
 │   │   └── Packages/             #   RJPCore (care engine), RJPData (GRDB), RJPCrypto, RJPSync, RJPML
-│   └── web/                      # Svelte 5 + SvelteKit (static adapter) + TypeScript, PWA
-│       └── src/lib/              #   core/ (care engine), data/ (SQLite WASM), crypto/, sync/, ml/
+│   ├── web/                      # Svelte 5 + SvelteKit (static adapter) + TypeScript, PWA
+│   │   └── src/lib/              #   core/ (care engine), data/ (SQLite WASM), crypto/, sync/, ml/
+│   └── android/                  # Bubblewrap Trusted Web Activity shell for Google Play (no app logic)
 │
 ├── server/                       # PHP 8.3+, Slim 4, PSR-12
 │   ├── public/index.php          # front controller (only public PHP file)
@@ -439,7 +441,7 @@ sequenceDiagram
 | Server | PHP 8.3+, [Slim 4](https://www.slimframework.com/docs/v4/), Composer, PSR-12, PHPStan | Small, standard, runs on Infomaniak shared hosting |
 | Server DB | MariaDB (Infomaniak) | Provided by the host |
 | Passkeys (server) | [webauthn-framework](https://github.com/web-auth/webauthn-framework) | Maintained, spec-complete PHP library |
-| Payments | [Mollie](https://docs.mollie.com/) (web, iDEAL), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS) | Required/standard in NL and on iOS |
+| Payments | [Mollie](https://docs.mollie.com/) (web, iDEAL), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Google Play Billing via the Digital Goods API](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing) + Google Play Developer API (Play app) | Required/standard in NL, on iOS and in Google Play |
 | Data pipeline + ML | Python 3.12, [coremltools](https://apple.github.io/coremltools/docs-guides/), ONNX | Standard data/ML tooling; coremltools is Python-only |
 | CI/CD | GitHub Actions (macOS runners for iOS) | Free for public repos |
 
@@ -498,10 +500,11 @@ flowchart LR
 | 6 | Svelte 5/SvelteKit (web), Slim 4 (server), GRDB (iOS), Python (pipeline/ML) | 2026-12-15 (proposal) |
 | 7 | Minimum iOS 26 | 2026-12-15 (proposal) |
 | 8 | Launch content: 200–300 most common NL/BE houseplants and garden plants. Care profiles are compiled from the consensus of public sources, with a confidence level, conservative toxicity and an independent automated check in CI. **No per-plant owner review** (charter §8.4, revised 2026-12-15). Corrections come in through user reports | 2026-12-15 |
-| 9 | Release 1 = iOS app + web app, both free and local-only. Release 1.1 = paid account with E2E sync. The web app may go live a few weeks before the App Store release | 2026-12-15 |
-| 10 | One subscription works on all platforms, whether bought via Mollie or Apple (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
+| 9 | Release 1 = iOS app + web app (+ the Google Play app, added 2026-12-16), all free and local-only. Release 1.1 = paid account with E2E sync. The web app may go live a few weeks before the App Store release | 2026-12-15 |
+| 10 | One subscription works on all platforms, whether bought via Mollie, Apple or Google Play (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
 | 11 | **No scraping** of third-party plant sites (database right, terms of service, competitors). Care data comes from open sources (Wikidata, Wikipedia as facts only, USDA PLANTS, GBIF); other sites are used only for manual spot-checks during review. Goal: minimal legal exposure | 2026-12-15 |
 | 12 | **Pull-based deploys:** GitHub builds an immutable, attested release per commit; the site pulls it after verifying a GitHub OIDC token and the archive digest, and switches a `current` symlink. No server credential or deploy secret in GitHub ([design](../superpowers/specs/2026-12-15-deploy-pipeline-design.md)) | 2026-12-15 |
+| 13 | **Google Play app = the PWA as a Trusted Web Activity** (Bubblewrap shell, Digital Asset Links, Play Billing for sync in 1.1); no native Android codebase ([ADR 0013](../adr/0013-android-trusted-web-activity.md)) | 2026-12-16 |
 
 Each decision becomes a short ADR in `docs/adr/` during Phase 0.
 

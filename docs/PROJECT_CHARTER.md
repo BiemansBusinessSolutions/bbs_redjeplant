@@ -11,7 +11,7 @@
 
 ## 1. Mission
 
-**Red je plant** ("save your plant") is a simple but knowledgeable web app, later also an iOS app,
+**Red je plant** ("save your plant") is a simple but knowledgeable web app, later also an iOS app and an Android app in Google Play,
 that helps people take care of their houseplants and garden plants.
 
 Plant-care apps commonly ask high subscription fees for logic that should be free:
@@ -112,13 +112,13 @@ easy to stumble upon.
 
 ## 4. Platforms and delivery
 
-**Requirements:** R2 (web hosting), R3 (App Store).
+**Requirements:** R2 (web hosting), R3 (App Store), R15 (Google Play).
 
 | Phase | Platform | Approach |
 |-------|----------|----------|
 | 1 | **Web (PWA)** at redjeplant.nl | A full, **mobile-first** [Progressive Web App](https://web.dev/explore/progressive-web-apps) (decided 2026-12-15): works offline and can be added to the home screen. It is the app for Android and desktop users and handles account/subscription management. On desktop it nudges people towards their phone. |
 | 2 | **iOS App Store** | A **fully native SwiftUI app**, the main product (decided 2026-12-15): camera, on-device Core ML, local notifications, native storage, on-device language model. It shares *specifications and data* with the web app (plant DB, care rules, sync/crypto spec, API contract, design tokens), not code. See [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §5. |
-| 3 (optional) | Android / Google Play | Covered by the web app for now; a native Android app is a later decision. |
+| 3 | **Google Play** | The web app packaged as a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) (decided 2026-12-16, [ADR 0013](adr/0013-android-trusted-web-activity.md)): the same PWA, full screen, listed in the Play Store. No separate Android codebase. A native Android app stays a later decision. |
 
 ### 4.1 App Store review risks (must be designed for from day one)
 - **Minimum functionality:** Apple rejects apps that are "just a website in a wrapper"
@@ -136,6 +136,19 @@ easy to stumble upon.
   "Data Not Collected" for users without an account. Apple does not count data that is only processed
   in real time and not retained as "collected", so this depends on the identification provider's
   retention terms (D8).
+
+### 4.2 Google Play requirements (must be planned for)
+- **Closed test first:** a *personal* Play developer account created after 13 November 2023 must run a
+  closed test with at least 12 testers, opted in for 14 continuous days, before it can publish
+  ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
+  An organization account (needs a D-U-N-S number) is exempt.
+- **Payments:** selling sync inside a Play-distributed app must use **Google Play Billing**. A Trusted Web
+  Activity does this through the Digital Goods API and Payment Request API
+  ([Chrome docs](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing)).
+  The web app outside the Play app keeps Mollie.
+- **Trader details:** like Apple, Google Play shows a trader's contact details publicly in the EU (D12 applies to both stores).
+- **Digital Asset Links:** `/.well-known/assetlinks.json` on redjeplant.nl ties the Play app to the site;
+  without it the app shows a browser bar.
 
 ---
 
@@ -396,7 +409,7 @@ sources (e.g. garden-centre websites, books).
 
 - No ads, no selling data, no tracking SDKs.
 - Free features are never moved behind the paywall later.
-- Payment: Mollie (iDEAL, cards) on the web; Apple In-App Purchase in the iOS app (§4.1).
+- Payment: Mollie (iDEAL, cards) on the web; Apple In-App Purchase in the iOS app (§4.1); Google Play Billing in the Play Store app (§4.2).
 - Explain the reason in-app, in plain Dutch (see §1).
 
 ---
@@ -468,7 +481,8 @@ sources (e.g. garden-centre websites, books).
 |---|----------|---------|-------|
 | D1 | ~~Code licence~~ | **Decided 2026-12-15:** PolyForm Noncommercial 1.0.0, source-available | `LICENSE` added (§3.2) |
 | D2 | ~~Contributor terms~~ | **Decided 2026-12-15:** limited outside contributions; CLA agreed manually by the owner before merging | §3.3 |
-| D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync | ARCHITECTURE.md §12 |
+| D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync. **Amended 2026-12-16:** the Google Play app joins release 1 | ARCHITECTURE.md §12 |
+| D16 | ~~Android / Google Play~~ | **Decided 2026-12-16:** the PWA as a Trusted Web Activity in Google Play; native Android later, if ever | [ADR 0013](adr/0013-android-trusted-web-activity.md) |
 | D14 | ~~Subscription rules~~ | **Decided 2026-12-15:** one subscription for all platforms; 90-day retention after it ends; ~2 GB fair use | ARCHITECTURE.md §12 |
 | D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4) | ARCHITECTURE.md §12 |
 | D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |
@@ -480,7 +494,7 @@ sources (e.g. garden-centre websites, books).
 | D9 | ~~Local generative model~~ | **Decided 2026-12-15:** whatever the device/browser provides, template fallback; optional user-paid MCP later | §7.3 |
 | D10 | ~~Copyright holder~~ | **Decided 2026-12-15:** Biemans Business Solutions | `LICENSE`, §3.4 |
 | D11 | Where the legal details come from at build/run time | Untracked server config / environment variables / build secret | Keeps them out of the repo (§3.5) |
-| D12 | EU trader contact details on the App Store | Home address / business or virtual-office address | Shown publicly on the EU product page (§3.5) |
+| D12 | EU trader contact details on the App Store and Google Play | Home address / business or virtual-office address | Shown publicly on the EU product page of both stores (§3.5, §4.2) |
 
 ---
 
@@ -505,3 +519,4 @@ The founder's original requirements (2026-12-15), numbered R1–R14, mapped to t
 | R12 | Large, always-available, fast plant DB with semantic search | §8.1, §8.2 |
 | R13 | Continuously updated from external sources | §8.4 |
 | R14 | Challenge expensive apps by offering the logic for free | §1, §9 |
+| R15 | *Added 2026-12-16:* also published in the Google Play Store | §4, §4.2 |

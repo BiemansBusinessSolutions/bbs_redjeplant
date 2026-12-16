@@ -16,3 +16,4 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0010](0010-subscription-rules.md) | One subscription for all platforms | accepted |
 | [0011](0011-no-scraping.md) | No scraping; open data sources only | accepted |
 | [0012](0012-monorepo.md) | One repository (monorepo) | accepted |
+| [0013](0013-android-trusted-web-activity.md) | Google Play app as a Trusted Web Activity | accepted |
