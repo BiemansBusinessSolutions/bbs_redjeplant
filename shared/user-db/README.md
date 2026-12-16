@@ -25,6 +25,27 @@ same migration files**. Rationale: [ARCHITECTURE.md §7.2](../../docs/architectu
   these to UTC.** The care engine uses the date as written to count days
   ([care-rules README](../care-rules/README.md) §1), so `2026-01-30T00:30:00+01:00` is 30 January,
   while its UTC form would wrongly be 29 January. A `CHECK` enforces the shape (date, time, and `Z` or `±HH:MM`).
-- Dates without a time (`acquired_on`): `YYYY-MM-DD`.
+- Dates without a time (`acquired_on`, `reminder.next_due_at`): `YYYY-MM-DD`.
 - Syncable tables carry `created_at`, `updated_at`, `deleted_at` (tombstone) and `hlc`.
 - `setting` and `sync_meta` are device-local and never synced.
+
+## Reminders
+A plant has at most one live reminder per `kind`. Each kind is reset by one care event type:
+`water` by `watered`, `fertilise` by `fertilised`, `repot` by `repotted`.
+
+- `next_due_at` is a **local date**. It equals the local date (the first 10 characters of
+  `occurred_at`) of the latest live event of the matching type, plus `interval_days`.
+- If there is no such event, `next_due_at` is the local date of the moment it was computed. In other words, the reminder is due now.
+- Every write that adds, deletes or restores a matching care event recomputes `next_due_at` in the same transaction, and so does changing the interval. That way, undoing a logged watering also moves the due date back.
+- Deleting a plant tombstones its reminders.
+- A reminder is **due** when `next_due_at <= today` (local date).
+- Suggested intervals when the user turns a reminder on (the user can change every one):
+
+  | Kind | Suggestion |
+  |------|------------|
+  | `water` | `water_need` `low` 14 days, `medium` 7, `high` 4 |
+  | `fertilise` | `fertilize_weeks × 7` days; no suggestion when the profile has none |
+  | `repot` | `repot_interval_months × 30` days |
+
+## Backups
+Export and import use one JSON format, the same on every platform: [EXPORT.md](EXPORT.md).

@@ -1,0 +1,122 @@
+// The export file (shared/user-db/EXPORT.md): its shape and a strict validator for imports.
+// An imported file is untrusted: every row is checked field by field before anything is written.
+
+export const EXPORT_FORMAT = 'redjeplant-export';
+export const EXPORT_VERSION = 1;
+
+export type Cell = string | number | null;
+export type ExportRow = Record<string, Cell>;
+
+export interface ExportV1 {
+  format: typeof EXPORT_FORMAT;
+  version: typeof EXPORT_VERSION;
+  exported_at: string;
+  migrations: string[];
+  plant: ExportRow[];
+  care_event: ExportRow[];
+  reminder: ExportRow[];
+  photo: ExportRow[];
+  observation: ExportRow[];
+}
+
+export class ImportError extends Error {
+  override name = 'ImportError';
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$/;
+const LOCAL = /^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d(\.\d{1,9})?(Z|[+-][0-2]\d:[0-5]\d)$/;
+const DATE = /^\d{4}-[01]\d-[0-3]\d$/;
+const HLC = /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MAX_TEXT = 2000;
+
+type Check = (v: unknown) => boolean;
+const str = (re: RegExp): Check => (v) => typeof v === 'string' && re.test(v);
+const nullable = (c: Check): Check => (v) => v === null || c(v);
+const text: Check = (v) => typeof v === 'string' && v.length <= MAX_TEXT;
+const oneOf = (...values: string[]): Check => (v) => typeof v === 'string' && values.includes(v);
+const positiveInt: Check = (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 36500;
+
+const RECORD = { created_at: str(UTC), updated_at: str(UTC), deleted_at: nullable(str(UTC)), hlc: str(HLC) };
+
+/** Columns per table, in insert order, with their checks. */
+export const TABLES = {
+  plant: {
+    id: str(UUID),
+    species_id: nullable(str(UUID)),
+    nickname: nullable(text),
+    location: nullable(text),
+    light_at_location: nullable(oneOf('full_sun', 'bright_indirect', 'partial_shade', 'shade')),
+    acquired_on: nullable(str(DATE)),
+    ...RECORD
+  },
+  care_event: {
+    id: str(UUID),
+    plant_id: str(UUID),
+    type: oneOf('watered', 'fertilised', 'repotted', 'moved', 'pruned', 'pest_treated', 'note'),
+    occurred_at: str(LOCAL),
+    note: nullable(text),
+    ...RECORD
+  },
+  reminder: {
+    id: str(UUID),
+    plant_id: str(UUID),
+    kind: oneOf('water', 'fertilise', 'repot'),
+    interval_days: positiveInt,
+    next_due_at: str(DATE),
+    ...RECORD
+  }
+} satisfies Record<string, Record<string, Check>>;
+
+export type TableName = keyof typeof TABLES;
+export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder'];
+
+const MAX_ROWS = 100_000;
+
+/** Checks the whole document; throws ImportError with a readable reason, or returns it typed. */
+export function validateExport(doc: unknown, knownMigrations: readonly string[]): ExportV1 {
+  if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) throw new ImportError('not a backup file');
+  const d = doc as Record<string, unknown>;
+  if (d.format !== EXPORT_FORMAT) throw new ImportError('not a backup file');
+  if (d.version !== EXPORT_VERSION) throw new ImportError(`unsupported backup version ${String(d.version)}`);
+  if (!Array.isArray(d.migrations) || !d.migrations.every((m) => typeof m === 'string')) {
+    throw new ImportError('migrations: expected a list of names');
+  }
+  for (const m of d.migrations as string[]) {
+    if (!knownMigrations.includes(m)) throw new ImportError(`made by a newer version of the app (${m})`);
+  }
+  const out: ExportV1 = {
+    format: EXPORT_FORMAT, version: EXPORT_VERSION,
+    exported_at: typeof d.exported_at === 'string' ? d.exported_at : '',
+    migrations: [...(d.migrations as string[])],
+    plant: [], care_event: [], reminder: [], photo: [], observation: []
+  };
+  for (const table of TABLE_ORDER) {
+    const rows = d[table] ?? [];
+    if (!Array.isArray(rows) || rows.length > MAX_ROWS) throw new ImportError(`${table}: expected a list`);
+    const columns = TABLES[table] as Record<string, Check>;
+    out[table] = rows.map((row, i) => {
+      if (typeof row !== 'object' || row === null || Array.isArray(row)) throw new ImportError(`${table}[${i}]: expected an object`);
+      const r = row as Record<string, unknown>;
+      const clean: ExportRow = {};
+      for (const [column, check] of Object.entries(columns)) {
+        const value = r[column] === undefined && column !== 'id' && column !== 'hlc' ? null : r[column];
+        if (!check(value)) throw new ImportError(`${table}[${i}].${column}: invalid value`);
+        clean[column] = value as Cell;
+      }
+      return clean;
+    });
+  }
+  // Photos and observations are not supported on the web yet; they are counted as skipped.
+  for (const table of ['photo', 'observation'] as const) {
+    const rows = d[table] ?? [];
+    if (!Array.isArray(rows)) throw new ImportError(`${table}: expected a list`);
+    out[table] = rows as ExportRow[];
+  }
+  return out;
+}
+
+/** `redjeplant-backup-2026-12-16.json` */
+export function exportFileName(today: string): string {
+  return `redjeplant-backup-${today}.json`;
+}

@@ -10,7 +10,8 @@
   import { asWritten, localToday } from '#lib/plants/format.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { CareEventRow, CareEventType, PlantRow } from '#lib/userdb/repo.ts';
+  import { REMINDER_KINDS, suggestInterval } from '#lib/pwa/reminders.ts';
+  import type { CareEventRow, CareEventType, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
 
   const QUICK: { type: CareEventType; icon: Component }[] = [
@@ -28,6 +29,7 @@
   // undefined while loading, null when the plant does not exist (or was removed).
   let plant = $state.raw<PlantRow | null | undefined>(undefined);
   let events = $state.raw<CareEventRow[]>([]);
+  let reminders = $state.raw<ReminderRow[]>([]);
   let loadFailed = $state(false);
 
   $effect(() => {
@@ -35,11 +37,12 @@
     void userDb.revision;
     const plantId = id;
     let current = true;
-    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId)]).then(
-      ([p, e]) => {
+    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId), userDb.call('listReminders', plantId)]).then(
+      ([p, e, r]) => {
         if (!current) return;
         plant = p ?? null;
         events = e;
+        reminders = r;
         loadFailed = false;
       },
       () => {
@@ -56,7 +59,9 @@
   });
 
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
-  const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
+  const name = $derived(
+    plant?.nickname ?? species?.primaryName ?? (plant?.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species'))
+  );
   const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday()) : undefined);
 
   // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
@@ -130,6 +135,41 @@
     });
   }
 
+  // Reminders: one row per kind; the interval field starts at the stored value or the suggestion.
+  const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
+  let intervals = $state<Partial<Record<ReminderKind, number>>>({});
+  $effect(() => {
+    for (const kind of REMINDER_KINDS) {
+      const stored = reminderOf(kind)?.intervalDays;
+      if (stored !== undefined) intervals[kind] = stored;
+      else if (intervals[kind] === undefined) {
+        const suggested = suggestInterval(kind, species?.care);
+        if (suggested !== null) intervals[kind] = suggested;
+      }
+    }
+  });
+  const validInterval = (n: number | undefined): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 3650;
+
+  const toggleReminder = (kind: ReminderKind, on: boolean) =>
+    attempt(async () => {
+      const days = intervals[kind] ?? 7;
+      if (on) await userDb.call('setReminder', id, kind, validInterval(days) ? days : 7);
+      else await userDb.call('deleteReminder', id, kind);
+    });
+
+  const changeInterval = (kind: ReminderKind) =>
+    attempt(async () => {
+      const days = intervals[kind];
+      if (reminderOf(kind) && validInterval(days)) await userDb.call('setReminder', id, kind, days);
+    });
+
+  const dueFormatter = $derived(new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }));
+  function dueText(nextDueAt: string): string {
+    const today = localToday();
+    if (nextDueAt <= today) return t('reminders.due_now');
+    return t('reminders.next', { date: dueFormatter.format(new Date(`${nextDueAt}T00:00:00Z`)) });
+  }
+
   let confirmingRemove = $state(false);
   const remove = () =>
     attempt(async () => {
@@ -201,6 +241,31 @@
     </div>
   </section>
 
+  <section aria-labelledby="reminders">
+    <h2 id="reminders">{t('reminders.title')}</h2>
+    <div class="card reminders">
+      {#each REMINDER_KINDS as kind (kind)}
+        {@const r = reminderOf(kind)}
+        <div class="reminder">
+          <label class="toggle">
+            <input type="checkbox" checked={!!r} onchange={(e) => toggleReminder(kind, e.currentTarget.checked)} />
+            {t(`reminders.kind.${kind}`)}
+          </label>
+          {#if r}
+            <label class="interval">
+              <span>{t('reminders.every')}</span>
+              <input type="number" inputmode="numeric" min="1" max="3650" step="1" bind:value={intervals[kind]}
+                onchange={() => changeInterval(kind)} />
+              <span>{t('reminders.days')}</span>
+            </label>
+            <span class="muted due">{dueText(r.nextDueAt)}</span>
+          {/if}
+        </div>
+      {/each}
+      <p class="muted small"><a href="/settings">{t('reminders.settings_link')}</a></p>
+    </div>
+  </section>
+
   <section aria-labelledby="history">
     <h2 id="history">{t('plants.history')}</h2>
     {#if events.length === 0}
@@ -269,6 +334,13 @@
   .ok :global(svg) { color: var(--primary); }
   .warn-text :global(svg) { color: var(--warning); }
   .small { font-size: 0.85rem; margin-bottom: 0; }
+  .reminders { display: grid; gap: var(--rjp-spacing-sm); }
+  .reminder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rjp-spacing-xs) var(--rjp-spacing-md); }
+  .toggle { display: flex; flex-direction: row; align-items: center; gap: var(--rjp-spacing-sm); min-height: var(--tap); color: var(--text); font-size: 1rem; flex: 1 1 12rem; }
+  .toggle input { width: 22px; height: 22px; min-height: 0; accent-color: var(--primary); }
+  .interval { display: flex; flex-direction: row; align-items: center; gap: var(--rjp-spacing-xs); }
+  .interval input { width: 5rem; }
+  .due { flex-basis: 100%; font-size: 0.9rem; }
   .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rjp-spacing-sm); }
   .quick button {
     display: grid; justify-items: center; gap: var(--rjp-spacing-xs); min-height: 72px; color: var(--text);
