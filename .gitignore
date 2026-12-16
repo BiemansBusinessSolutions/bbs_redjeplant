@@ -12,3 +12,7 @@ __pycache__/
 .venv/
 shared/design-tokens/dist/
 .superpowers/
+
+# SvelteKit
+.svelte-kit/
+apps/web/build/
