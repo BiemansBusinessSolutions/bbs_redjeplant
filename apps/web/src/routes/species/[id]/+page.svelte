@@ -6,6 +6,7 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
@@ -53,6 +54,7 @@
   <p class="card">{t('species.not_found')}</p>
 {:else}
   <header>
+    {#if species.image}<SpeciesPhoto image={species.image} name={species.primaryName} />{/if}
     <h1>{species.primaryName}</h1>
     <p class="latin"><em>{species.scientificName}</em></p>
     {#if species.care}

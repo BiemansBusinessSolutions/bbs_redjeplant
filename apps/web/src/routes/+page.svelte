@@ -8,6 +8,7 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { daysAgo, localToday } from '#lib/plants/format.ts';
+  import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import type { PlantRow, ReminderRow } from '#lib/userdb/repo.ts';
@@ -57,6 +58,7 @@
         // While the plant DB loads, a species name is coming: don't flash "unknown plant".
         name: p.nickname ?? species?.primaryName ?? (p.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species')),
         latin: species?.scientificName,
+        thumb: species?.image?.thumb,
         attention,
         watered:
           days === null ? t('plants.never_watered')
@@ -114,6 +116,7 @@
     {#each cards as card (card.id)}
       <li>
         <a class="card" href="/plants/{card.id}">
+          <SpeciesThumb src={card.thumb} size={64} />
           <span class="text">
             <strong>{card.name}</strong>
             {#if card.latin}<em>{card.latin}</em>{/if}

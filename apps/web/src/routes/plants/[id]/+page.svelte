@@ -8,6 +8,7 @@
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, localToday } from '#lib/plants/format.ts';
+  import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import { REMINDER_KINDS, suggestInterval } from '#lib/pwa/reminders.ts';
@@ -193,6 +194,7 @@
 {:else}
   {#if page.state.added}<p class="muted" role="status">{t('plants.added')}</p>{/if}
   <header>
+    {#if species?.image}<SpeciesPhoto image={species.image} name={species.primaryName} compact />{/if}
     <h1>{name}</h1>
     {#if species}
       <p class="latin"><em>{species.scientificName}</em> · <a href="/species/{species.id}">{t('plants.species_link')}</a></p>

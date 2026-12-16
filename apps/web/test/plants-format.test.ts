@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asWritten, daysAgo, localToday } from '../src/lib/plants/format.ts';
+import { asWritten, daysAgo, localToday, photoAuthor } from '../src/lib/plants/format.ts';
 
 describe('daysAgo', () => {
   it('counts the local date as written, not the UTC date', () => {
@@ -25,5 +25,20 @@ describe('asWritten', () => {
     const d = asWritten('2026-01-30T00:30:00+01:00');
     expect(d.toISOString()).toBe('2026-01-30T00:30:00.000Z');
     expect(asWritten('2026-07-02T23:15:00-02:30').toISOString()).toBe('2026-07-02T23:15:00.000Z');
+  });
+});
+
+describe('photoAuthor', () => {
+  it('takes the name out of an iNaturalist attribution', () => {
+    expect(photoAuthor('(c) Suvarna Parbhoo Mohan, some rights reserved (CC BY-SA)')).toBe('Suvarna Parbhoo Mohan');
+    expect(photoAuthor('(c) A. Gardener, no rights reserved (CC0)')).toBe('A. Gardener');
+  });
+
+  it('names nobody for an anonymous CC0 photo', () => {
+    expect(photoAuthor('no rights reserved')).toBeUndefined();
+  });
+
+  it('keeps any other text', () => {
+    expect(photoAuthor('Foto: Red je plant')).toBe('Foto: Red je plant');
   });
 });
