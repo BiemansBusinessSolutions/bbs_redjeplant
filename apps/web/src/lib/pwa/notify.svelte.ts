@@ -1,6 +1,7 @@
 // Local reminder notifications. The web has no scheduled local notifications, and push would need a
-// third-party service, so the app checks while it runs (also in the background) and notifies once a
-// day per due reminder. Nothing leaves the device.
+// third-party service, so the app checks while it is open (at start, when it comes back to the
+// foreground, and every 15 minutes) and notifies once a day per due reminder. Phones freeze
+// backgrounded apps, so the Today list on My plants is the reliable place. Nothing leaves the device.
 import { localDate } from '../userdb/time.ts';
 import { dueReminders, toNotify } from './reminders.ts';
 import type { ReminderRow } from '../userdb/repo.ts';
@@ -49,12 +50,19 @@ class Notifier {
     this.#refresh();
   }
 
-  /** Checks now and then every 15 minutes while the app runs. */
+  /** Checks now, when the app becomes visible again, and every 15 minutes while it runs. */
   watch(load: () => Promise<ReminderRow[]>, message: (count: number) => { title: string; body: string }): () => void {
     const check = () => void this.check(load, message).catch(() => {});
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
     check();
     this.#timer = setInterval(check, CHECK_EVERY_MS);
-    return () => clearInterval(this.#timer);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(this.#timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }
 
   async check(load: () => Promise<ReminderRow[]>, message: (count: number) => { title: string; body: string }): Promise<void> {
