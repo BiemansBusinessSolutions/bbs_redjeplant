@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
 # Builds the release archive for one commit, reproducibly: the same tree gives the same bytes.
-#   bash scripts/build-site.sh <40-hex sha> <outdir>
+#   bash scripts/build-site.sh <sha> <outdir> [plant-db dir]
 # Writes <outdir>/site-<sha>.tar.gz and site-<sha>.tar.gz.sha256. The archive holds REVISION,
 # public/ and src/ only, as plain ustar entries (the deploy hook refuses anything else).
+# public/ = server/site/public (PHP endpoints, .htaccess) + the web app build (apps/web/build, built
+# here with RJP_REVISION=<sha>) + the verified plant DB from scripts/fetch-plant-db.sh, if given.
 set -euo pipefail
 
-sha=${1:?usage: build-site.sh <sha> <outdir>}
-out=${2:?usage: build-site.sh <sha> <outdir>}
+sha=${1:?usage: build-site.sh <sha> <outdir> [plant-db dir]}
+out=${2:?usage: build-site.sh <sha> <outdir> [plant-db dir]}
+plantdb=${3:-}
 [[ $sha =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || { echo "not a full commit sha: $sha" >&2; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd)
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp -R "$root/server/site/public" "$root/server/site/src" "$stage/"
+(cd "$root/apps/web" && RJP_REVISION="$sha" pnpm run build >&2)
+mkdir -p "$stage/public" "$stage/src"
+cp -R "$root/apps/web/build/." "$stage/public/"
+cp -R "$root/server/site/public/." "$stage/public/"
+if [ -d "$root/server/site/src" ]; then cp -R "$root/server/site/src/." "$stage/src/"; fi
+if [ -n "$plantdb" ]; then
+  mkdir -p "$stage/public/data/plant-db"
+  cp "$plantdb"/*.db "$plantdb/manifest.json" "$stage/public/data/plant-db/"
+fi
 printf '%s\n' "$sha" > "$stage/REVISION"
 find "$stage" -type d -exec chmod 755 {} +
 find "$stage" -type f -exec chmod 644 {} +

@@ -22,7 +22,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04  # OpenSSL >= 3.5 to verify the plant DB signature
     timeout-minutes: 10
     permissions:
       contents: write      # create the release
@@ -34,6 +34,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # The site archive includes the web app build (scripts/build-site.sh).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
@@ -41,10 +47,15 @@ jobs:
           coverage: none
       - name: Deploy hook tests
         run: php server/deploy/tests/run.php
+      - name: Plant database (newest signed release, verified; fails closed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/fetch-plant-db.sh "$RUNNER_TEMP/plant-db"
       - name: Build
         id: build
         run: |
-          bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/site"
+          bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/site" "$RUNNER_TEMP/plant-db"
           echo "digest=$(cut -d' ' -f1 "$RUNNER_TEMP/site/site-$GITHUB_SHA.tar.gz.sha256")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
