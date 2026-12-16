@@ -75,7 +75,7 @@ flowchart LR
   end
 
   PLANTNET["Pl@ntNet API"]
-  MOLLIE["Mollie"]
+  STRIPE["Stripe"]
   APPLE["App Store Server API"]
 
   IOS --- PDB & UDB & ML
@@ -87,7 +87,7 @@ flowchart LR
   API --> DB
   API --> FILES
   API -- "opt-in, stripped photo" --> PLANTNET
-  API --> MOLLIE
+  API --> STRIPE
   API --> APPLE
 ```
 
@@ -441,7 +441,7 @@ sequenceDiagram
 | Server | PHP 8.3+, [Slim 4](https://www.slimframework.com/docs/v4/), Composer, PSR-12, PHPStan | Small, standard, runs on Infomaniak shared hosting |
 | Server DB | MariaDB (Infomaniak) | Provided by the host |
 | Passkeys (server) | [webauthn-framework](https://github.com/web-auth/webauthn-framework) | Maintained, spec-complete PHP library |
-| Payments | [Mollie](https://docs.mollie.com/) (web, iDEAL), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Google Play Billing via the Digital Goods API](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing) + Google Play Developer API (Play app) | Required/standard in NL, on iOS and in Google Play |
+| Payments | [Stripe Billing](https://docs.stripe.com/billing) (web, iDEAL + cards; Checkout and the customer portal), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Google Play Billing via the Digital Goods API](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing) + Google Play Developer API (Play app) | Required/standard in NL, on iOS and in Google Play |
 | Data pipeline + ML | Python 3.12, [coremltools](https://apple.github.io/coremltools/docs-guides/), ONNX | Standard data/ML tooling; coremltools is Python-only |
 | CI/CD | GitHub Actions (macOS runners for iOS) | Free for public repos |
 
@@ -477,7 +477,7 @@ flowchart LR
   `.deploy/`) and a root `.htaccess` that serves everything from `current/public/`. Releases never change the deployer.
 - **Caching:** hashed assets are `immutable` for a year; HTML, `sw.js` and the manifest are `no-cache`. So no Cloudflare
   purge token is needed.
-- **Server secrets** (database credentials, Pl@ntNet key, Mollie key, Apple keys, legal details)
+- **Server secrets** (database credentials, Pl@ntNet key, Stripe secret key and webhook signing secret, Apple keys, legal details)
   live in **untracked config files on the server**, never in GitHub Actions artifacts.
   Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
   the document root `~/sites/redjeplant.nl`. Artifacts of
@@ -501,7 +501,7 @@ flowchart LR
 | 7 | Minimum iOS 26 | 2026-12-15 (proposal) |
 | 8 | Launch content: 200–300 most common NL/BE houseplants and garden plants. Care profiles are compiled from the consensus of public sources, with a confidence level, conservative toxicity and an independent automated check in CI. **No per-plant owner review** (charter §8.4, revised 2026-12-15). Corrections come in through user reports | 2026-12-15 |
 | 9 | Release 1 = iOS app + web app (+ the Google Play app, added 2026-12-16), all free and local-only. Release 1.1 = paid account with E2E sync. The web app may go live a few weeks before the App Store release | 2026-12-15 |
-| 10 | One subscription works on all platforms, whether bought via Mollie, Apple or Google Play (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
+| 10 | One subscription works on all platforms, whether bought via Stripe (Mollie until 2026-12-16), Apple or Google Play (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
 | 11 | **No scraping** of third-party plant sites (database right, terms of service, competitors). Care data comes from open sources (Wikidata, Wikipedia as facts only, USDA PLANTS, GBIF); other sites are used only for manual spot-checks during review. Goal: minimal legal exposure | 2026-12-15 |
 | 12 | **Pull-based deploys:** GitHub builds an immutable, attested release per commit; the site pulls it after verifying a GitHub OIDC token and the archive digest, and switches a `current` symlink. No server credential or deploy secret in GitHub ([design](../superpowers/specs/2026-12-15-deploy-pipeline-design.md)) | 2026-12-15 |
 | 13 | **Google Play app = the PWA as a Trusted Web Activity** (Bubblewrap shell, Digital Asset Links, Play Billing for sync in 1.1); no native Android codebase ([ADR 0013](../adr/0013-android-trusted-web-activity.md)) | 2026-12-16 |

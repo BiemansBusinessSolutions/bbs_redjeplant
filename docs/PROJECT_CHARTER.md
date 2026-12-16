@@ -129,7 +129,7 @@ easy to stumble upon.
   ([§3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase),
   [StoreKit](https://developer.apple.com/documentation/storekit)). Apple takes a commission
   (reduced rate via the [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/)).
-  The pricing model must account for this. Web payments (e.g. iDEAL via [Mollie](https://docs.mollie.com/))
+  The pricing model must account for this. Web payments (e.g. iDEAL and cards via [Stripe](https://docs.stripe.com/))
   are fine on the website.
 - **Privacy labels:** the App Store listing must declare data collection accurately
   ([App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)). The goal is
@@ -145,7 +145,7 @@ easy to stumble upon.
 - **Payments:** selling sync inside a Play-distributed app must use **Google Play Billing**. A Trusted Web
   Activity does this through the Digital Goods API and Payment Request API
   ([Chrome docs](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing)).
-  The web app outside the Play app keeps Mollie.
+  The web app outside the Play app keeps Stripe.
 - **Trader details:** like Apple, Google Play shows a trader's contact details publicly in the EU (D12 applies to both stores).
 - **Digital Asset Links:** `/.well-known/assetlinks.json` on redjeplant.nl ties the Play app to the site;
   without it the app shows a browser bar.
@@ -409,7 +409,7 @@ sources (e.g. garden-centre websites, books).
 
 - No ads, no selling data, no tracking SDKs.
 - Free features are never moved behind the paywall later.
-- Payment: Mollie (iDEAL, cards) on the web; Apple In-App Purchase in the iOS app (§4.1); Google Play Billing in the Play Store app (§4.2).
+- Payment: [Stripe](https://docs.stripe.com/billing) (iDEAL, cards; decided 2026-12-16, the owner already has a Stripe account) on the web; Apple In-App Purchase in the iOS app (§4.1); Google Play Billing in the Play Store app (§4.2).
 - Explain the reason in-app, in plain Dutch (see §1).
 
 ---

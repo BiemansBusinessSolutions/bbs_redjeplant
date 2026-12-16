@@ -26,9 +26,9 @@
 | Account Data Key (ADK) | Device only | Critical |
 | Passphrase / recovery key | User's head / paper | Critical |
 | E-mail address, passkey public keys, sessions | Server | Personal |
-| Payment status | Server, Mollie, Apple | Personal |
+| Payment status | Server, Stripe, Apple, Google | Personal |
 | Plant DB, models, web code | Server/CDN, devices | Integrity-critical |
-| API keys (Pl@ntNet, Mollie, Apple), DB credentials, legal details | Untracked server config | Secret |
+| API keys (Pl@ntNet, Stripe, Apple, Google), Stripe webhook signing secret, DB credentials, legal details | Untracked server config | Secret |
 
 ### 2.2 Adversaries
 - **Network attacker**, including one recording traffic for later quantum decryption.
@@ -54,7 +54,7 @@ flowchart LR
   end
   subgraph T4["Third parties"]
     PN["Pl@ntNet (stripped photo only)"]
-    PAY["Mollie / Apple"]
+    PAY["Stripe / Apple / Google"]
   end
   APP -- "TLS 1.3 hybrid PQ" --> CF
   CF -- "TLS (PQ if origin supports)" --> API
@@ -217,7 +217,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `key_bundle` | wrapped ADKs, salt, KDF params, format version | Ciphertext |
 | `sync_record` | record id, account id, seq, version, ciphertext, size, updated-at | Ciphertext |
 | `blob` | id, account id, size, SHA-256 of ciphertext, storage path | Ciphertext |
-| `subscription` | provider (`mollie`/`apple`/`google`), external id, status, period end | Yes |
+| `subscription` | provider (`stripe`/`apple`/`google`), external id, status, period end | Yes |
 | `identify_quota` | date, count | No |
 | `app_attest_key` | key ID, public key, counter, last-used (per iOS installation, not linked to an account) | Pseudonymous |
 
@@ -230,8 +230,12 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - **Secrets:** untracked `server/config/*.php` on the server (examples committed as `*.example.php`).
 - **Logs:** no request bodies, no tokens. IPs are kept at most 7 days, for abuse handling only.
 - **Payments:**
-  - Mollie webhooks carry only an ID; the server **re-fetches the payment from the Mollie API**
-    before trusting it ([Mollie webhooks](https://docs.mollie.com/reference/webhooks)).
+  - Stripe webhooks are accepted only with a valid `Stripe-Signature` header, checked with the endpoint's
+    signing secret and a timestamp tolerance ([Stripe webhook signatures](https://docs.stripe.com/webhooks#verify-events)).
+    Events are processed idempotently by event id, and the server **re-fetches the subscription from the
+    Stripe API** before changing an entitlement, so out-of-order events cannot downgrade or upgrade wrongly.
+  - The web app never sees card details: payment runs on Stripe Checkout, and plan changes and
+    cancellation on the Stripe customer portal.
   - Apple purchases are confirmed by calling the
     [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi), not by trusting client claims.
   - [App Store Server Notifications V2](https://developer.apple.com/documentation/appstoreservernotifications)
@@ -315,7 +319,7 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
 - **No account:** no personal data is processed on our servers. Exception: the opt-in identify
   proxy forwards a stripped photo and stores nothing.
 - **With an account:** e-mail address, passkey public keys, sessions, payment status and ciphertext.
-  This is listed in the privacy statement, along with Pl@ntNet, Mollie, Apple, Cloudflare and Infomaniak as processors/recipients.
+  This is listed in the privacy statement, along with Pl@ntNet, Stripe, Apple, Google, Cloudflare and Infomaniak as processors/recipients.
 - **Rights:** export (client-side, decrypted) and deletion (immediate) are self-service.
 - **App Store privacy label:** "Data Not Collected" for users without an account, if Pl@ntNet's
   retention terms allow it; otherwise declare photos as "not linked to the user".

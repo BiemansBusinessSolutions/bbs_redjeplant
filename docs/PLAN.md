@@ -129,7 +129,7 @@ before the iOS app (decision 9).
 - `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
 - Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
 - Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
-- Billing: Mollie (web), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Google Play Billing via the Digital Goods API + Play Developer API + real-time developer notifications (Play app); one entitlement for all.
+- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Google Play Billing via the Digital Goods API + Play Developer API + real-time developer notifications (Play app); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
 **Done when:** two devices (iOS + web) sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.

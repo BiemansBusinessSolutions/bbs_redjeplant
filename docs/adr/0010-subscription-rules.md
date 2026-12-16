@@ -4,7 +4,7 @@
 - Date: 2026-12-15
 
 ## Context and problem statement
-Users may buy via Apple (in the iOS app) or Mollie (on the web).
+Users may buy via Apple (in the iOS app) or Stripe (on the web; Mollie until 2026-12-16).
 
 ## Decision drivers
 - Fairness to users

@@ -38,4 +38,4 @@ identification speed).
 - The Play app needs a recent Chrome (or another browser that supports TWAs) on the device.
 - A personal Play account must run a closed test with at least 12 testers for 14 days before it
   can publish ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
-- The web app must detect the Play context and show Play Billing there instead of Mollie.
+- The web app must detect the Play context and show Play Billing there instead of Stripe.
