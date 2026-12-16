@@ -59,7 +59,9 @@
   });
 
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
-  const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
+  const name = $derived(
+    plant?.nickname ?? species?.primaryName ?? (plant?.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species'))
+  );
   const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday()) : undefined);
 
   // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
