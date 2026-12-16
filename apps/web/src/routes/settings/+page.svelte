@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Bell, BellOff, Download, Upload } from '@lucide/svelte';
   import { i18n, LANGUAGES, type Language } from '#lib/i18n/index.svelte.ts';
+  import LegalDetails from '#lib/legal/LegalDetails.svelte';
+  import { legal } from '#lib/legal/legal.svelte.ts';
   import { notifier } from '#lib/pwa/notify.svelte.ts';
   import { exportFileName } from '#lib/userdb/backup.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
@@ -143,7 +145,16 @@
 </section>
 
 <h2>{t('settings.about')}</h2>
-<section class="card"><p>{t('settings.about.body')}</p></section>
+<section class="card stack">
+  <p>{t('settings.about.body')}</p>
+  {#if legal.details}
+    <div>
+      <p class="muted small">{t('legal.made_by')}</p>
+      <LegalDetails details={legal.details} />
+    </div>
+  {/if}
+  <p class="small"><a href="https://github.com/BiemansBusinessSolutions/bbs_redjeplant">{t('legal.source')}</a> · {t('legal.licence')}</p>
+</section>
 
 <style>
   fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }

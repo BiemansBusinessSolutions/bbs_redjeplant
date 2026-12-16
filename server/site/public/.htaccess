@@ -19,6 +19,12 @@ AddType application/manifest+json .webmanifest
   <If "%{REQUEST_URI} =~ m#(^/$|\.html$|/manifest\.json$|service-worker\.js$|version\.json$)#">
     Header set Cache-Control "no-cache"
   </If>
+  # The service worker must be revalidated on every check, or a new release reaches browsers hours
+  # late (Cloudflare adds a 4-hour TTL to responses without Cache-Control). The rule above does
+  # not take effect for this .js file on the host, so it is named explicitly.
+  <Files "service-worker.js">
+    Header always set Cache-Control "no-cache"
+  </Files>
   # The page's own <meta> CSP (with script hashes) does the rest; these cannot be set by a meta tag.
   Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

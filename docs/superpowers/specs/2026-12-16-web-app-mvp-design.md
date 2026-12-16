@@ -77,7 +77,7 @@ Nothing personal leaves the device (charter P2/P3).
   - The Apache header CSP sets only what a meta CSP cannot or need not: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`. It sets no `default-src` that would block the hashed inline bootstrap.
   - Also set: HSTS (as now), nosniff, Referrer-Policy and Permissions-Policy.
 - **Legal details:**
-  - `GET /v1/legal` is a plain PHP endpoint (`public/v1/legal.php`). It reads an untracked config file outside the release directory (`~/redjeplant-config/legal.php`, next to the deploy config) and returns JSON.
+  - `GET /v1/legal` is a plain PHP endpoint (`public/v1/legal.php`). It reads an untracked config file outside every release directory, `<site root>/.deploy/legal.php`, next to the deploy config. The root `.htaccess` already hides that folder. The endpoint returns JSON. The template is `server/site/legal.example.php`.
   - The footer and the About section fetch it at runtime. Nothing about them is in the repo or the bundle.
   - Slim 4 (ARCHITECTURE §10) arrives with the sync API. One endpoint does not justify it now (ARCHITECTURE decision log entry).
 - **CI:**
