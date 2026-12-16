@@ -16,3 +16,5 @@ shared/design-tokens/dist/
 # SvelteKit
 .svelte-kit/
 apps/web/build/
+.playwright-mcp/
+apps/web/static/data/
