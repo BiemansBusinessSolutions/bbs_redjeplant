@@ -9,14 +9,22 @@
   import type { PlantRow } from '#lib/userdb/repo.ts';
 
   let plants = $state.raw<PlantRow[] | undefined>(undefined);
+  let loadFailed = $state(false);
 
   $effect(() => {
     if (userDb.status !== 'ready') return;
     void userDb.revision;
     let current = true;
-    userDb.call('listPlants').then((rows) => {
-      if (current) plants = rows;
-    });
+    userDb.call('listPlants').then(
+      (rows) => {
+        if (!current) return;
+        plants = rows;
+        loadFailed = false;
+      },
+      () => {
+        if (current) loadFailed = true;
+      }
+    );
     return () => {
       current = false;
     };
@@ -54,6 +62,8 @@
 
 {#if userDb.status !== 'ready'}
   <UserDbNotice />
+{:else if loadFailed}
+  <p class="card" role="alert">{t('userdb.error')}</p>
 {:else if plants === undefined}
   <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
 {:else if cards.length === 0}

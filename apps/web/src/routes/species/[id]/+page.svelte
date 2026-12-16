@@ -23,11 +23,15 @@
     : '');
 
   let adding = $state(false);
+  let addFailed = $state(false);
   async function addToMyPlants(speciesId: string): Promise<void> {
     adding = true;
+    addFailed = false;
     try {
       const id = await userDb.call('addPlant', { speciesId });
       await goto(`/plants/${id}`, { state: { added: true } });
+    } catch {
+      addFailed = true;
     } finally {
       adding = false;
     }
@@ -58,6 +62,7 @@
       <button class="button add" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>
         <Plus size={20} aria-hidden="true" />{t('plants.add')}
       </button>
+      {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
     {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
       <UserDbNotice />
     {/if}

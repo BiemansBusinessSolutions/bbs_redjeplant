@@ -54,7 +54,7 @@ class UserDbState {
 
   async #open(): Promise<void> {
     try {
-      this.#client = await UserDbClient.start();
+      this.#client = await UserDbClient.start({ onFail: (e) => this.#fail(e) });
       this.status = 'ready';
     } catch (e) {
       this.#fail(e);

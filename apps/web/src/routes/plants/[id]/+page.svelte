@@ -27,17 +27,24 @@
   // undefined while loading, null when the plant does not exist (or was removed).
   let plant = $state.raw<PlantRow | null | undefined>(undefined);
   let events = $state.raw<CareEventRow[]>([]);
+  let loadFailed = $state(false);
 
   $effect(() => {
     if (userDb.status !== 'ready') return;
     void userDb.revision;
     const plantId = id;
     let current = true;
-    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId)]).then(([p, e]) => {
-      if (!current) return;
-      plant = p ?? null;
-      events = e;
-    });
+    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId)]).then(
+      ([p, e]) => {
+        if (!current) return;
+        plant = p ?? null;
+        events = e;
+        loadFailed = false;
+      },
+      () => {
+        if (current) loadFailed = true;
+      }
+    );
     return () => {
       current = false;
     };
@@ -50,26 +57,49 @@
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
   const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
 
-  // The last quick log, offered for undo for a few seconds.
-  let logged = $state<{ eventId: string; type: CareEventType } | undefined>(undefined);
-  let loggedTimer: ReturnType<typeof setTimeout> | undefined;
+  // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
+  type Toast =
+    | { kind: 'logged' | 'deleted'; eventId: string; type: CareEventType }
+    | { kind: 'failed' };
+  let toast = $state<Toast | undefined>(undefined);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-  async function log(type: CareEventType): Promise<void> {
-    const eventId = await userDb.call('logCare', id, type, localTimestamp());
-    logged = { eventId, type };
-    clearTimeout(loggedTimer);
-    loggedTimer = setTimeout(() => (logged = undefined), 8000);
+  function show(next: Toast): void {
+    toast = next;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast = undefined), 8000);
   }
 
-  async function undo(): Promise<void> {
-    if (!logged) return;
-    const { eventId } = logged;
-    logged = undefined;
-    clearTimeout(loggedTimer);
-    await userDb.call('deleteCareEvent', eventId);
+  /** Runs a write; a failure shows the "that didn't work" toast instead of an unhandled rejection. */
+  async function attempt(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch {
+      show({ kind: 'failed' });
+    }
   }
 
-  $effect(() => () => clearTimeout(loggedTimer));
+  const log = (type: CareEventType) =>
+    attempt(async () => {
+      const eventId = await userDb.call('logCare', id, type, localTimestamp());
+      show({ kind: 'logged', eventId, type });
+    });
+
+  const deleteEvent = (e: CareEventRow) =>
+    attempt(async () => {
+      await userDb.call('deleteCareEvent', e.id);
+      show({ kind: 'deleted', eventId: e.id, type: e.type });
+    });
+
+  function undo(): Promise<void> {
+    const last = toast;
+    if (!last || last.kind === 'failed') return Promise.resolve();
+    toast = undefined;
+    clearTimeout(toastTimer);
+    return attempt(() => userDb.call(last.kind === 'logged' ? 'deleteCareEvent' : 'restoreCareEvent', last.eventId));
+  }
+
+  $effect(() => () => clearTimeout(toastTimer));
 
   const formatter = $derived(
     new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
@@ -90,17 +120,20 @@
     }
   });
 
-  async function save(event: SubmitEvent): Promise<void> {
+  function save(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    await userDb.call('updatePlant', id, { nickname, location });
-    saved = true;
+    return attempt(async () => {
+      await userDb.call('updatePlant', id, { nickname, location });
+      saved = true;
+    });
   }
 
   let confirmingRemove = $state(false);
-  async function remove(): Promise<void> {
-    await userDb.call('deletePlant', id);
-    await goto('/');
-  }
+  const remove = () =>
+    attempt(async () => {
+      await userDb.call('deletePlant', id);
+      await goto('/');
+    });
 </script>
 
 <svelte:head><title>{plant ? name : t('plants.title')} · {t('app.name')}</title></svelte:head>
@@ -109,6 +142,8 @@
 
 {#if userDb.status !== 'ready'}
   <UserDbNotice />
+{:else if loadFailed}
+  <p class="card" role="alert">{t('userdb.error')}</p>
 {:else if plant === undefined}
   <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
 {:else if plant === null}
@@ -143,7 +178,7 @@
           <li>
             <span class="text"><strong>{t(`care_event.${e.type}`)}</strong><span class="muted">{when(e.occurredAt)}</span>
               {#if e.note}<span>{e.note}</span>{/if}</span>
-            <button type="button" class="icon" onclick={() => userDb.call('deleteCareEvent', e.id)}
+            <button type="button" class="icon" onclick={() => deleteEvent(e)}
               aria-label={t('plants.delete_event', { event: t(`care_event.${e.type}`), date: when(e.occurredAt) })}>
               <Trash2 size={20} aria-hidden="true" />
             </button>
@@ -179,9 +214,11 @@
     {/if}
   </section>
 
-  {#if logged}
+  {#if toast?.kind === 'failed'}
+    <div class="toast" role="alert"><span>{t('plants.action_failed')}</span></div>
+  {:else if toast}
     <div class="toast" role="status">
-      <span>{t('plants.logged', { event: t(`care_event.${logged.type}`) })}</span>
+      <span>{t(toast.kind === 'logged' ? 'plants.logged' : 'plants.event_deleted', { event: t(`care_event.${toast.type}`) })}</span>
       <button type="button" onclick={undo}>{t('plants.undo')}</button>
     </div>
   {/if}

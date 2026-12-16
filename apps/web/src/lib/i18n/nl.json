@@ -19,6 +19,8 @@
   "plants.log_title": "Wat heb je gedaan?",
   "plants.logged": "Opgeslagen: {event}",
   "plants.undo": "Ongedaan maken",
+  "plants.event_deleted": "Verwijderd: {event}",
+  "plants.action_failed": "Dat is niet gelukt. Probeer het opnieuw.",
   "plants.history": "Geschiedenis",
   "plants.history_empty": "Nog niets bijgehouden.",
   "plants.delete_event": "Verwijder {event} van {date}",

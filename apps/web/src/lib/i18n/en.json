@@ -19,6 +19,8 @@
   "plants.log_title": "What did you do?",
   "plants.logged": "Logged: {event}",
   "plants.undo": "Undo",
+  "plants.event_deleted": "Deleted: {event}",
+  "plants.action_failed": "That didn't work. Please try again.",
   "plants.history": "History",
   "plants.history_empty": "Nothing logged yet.",
   "plants.delete_event": "Delete {event} on {date}",

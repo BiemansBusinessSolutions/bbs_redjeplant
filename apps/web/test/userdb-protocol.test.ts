@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleRequest, type Request } from '../src/lib/userdb/protocol.ts';
+import { handleRequest, WRITE_METHODS, type Request } from '../src/lib/userdb/protocol.ts';
 import { UserRepo } from '../src/lib/userdb/repo.ts';
 import { openMemoryUserDb } from './helpers/userdb.ts';
 
@@ -15,6 +15,15 @@ describe('handleRequest', () => {
     expect(res.ok && res.value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     const list = handleRequest(repo, { id: 2, method: 'listPlants', args: [] });
     expect(list.ok && (list.value as unknown[]).length).toBe(1);
+  });
+
+  it('allows restoring a deleted care event and counts it as a write', () => {
+    const plant = repo.addPlant({ speciesId: null });
+    const ev = repo.logCare(plant, 'watered', '2026-01-30T00:30:00+01:00');
+    repo.deleteCareEvent(ev);
+    expect(handleRequest(repo, { id: 6, method: 'restoreCareEvent', args: [ev] })).toMatchObject({ id: 6, ok: true });
+    expect(repo.listCareEvents(plant)).toHaveLength(1);
+    expect(WRITE_METHODS.has('restoreCareEvent')).toBe(true);
   });
 
   it('rejects a method that is not part of the protocol', () => {

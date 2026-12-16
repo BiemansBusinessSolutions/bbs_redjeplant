@@ -9,13 +9,14 @@ export const REPO_METHODS = [
   'getPlant',
   'logCare',
   'listCareEvents',
-  'deleteCareEvent'
+  'deleteCareEvent',
+  'restoreCareEvent'
 ] as const;
 
 export type RepoMethod = (typeof REPO_METHODS)[number];
 
 /** Methods that change data; the page re-queries after them. */
-export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'deletePlant', 'logCare', 'deleteCareEvent']);
+export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'deletePlant', 'logCare', 'deleteCareEvent', 'restoreCareEvent']);
 
 export type Request = { id: number; method: RepoMethod; args: unknown[] };
 export type Response = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };

@@ -90,6 +90,24 @@ describe('care events', () => {
     expect(repo.getPlant(id)!.lastWateredAt).toBe('2026-01-30T00:30:00+01:00');
   });
 
+  it('restoring a deleted event brings it back with its lastWateredAt', () => {
+    const id = repo.addPlant({ speciesId: SPECIES });
+    repo.logCare(id, 'watered', '2026-01-30T00:30:00+01:00');
+    const later = repo.logCare(id, 'watered', '2026-02-03T08:00:00+01:00');
+    repo.deleteCareEvent(later);
+    repo.restoreCareEvent(later);
+    expect(repo.listCareEvents(id).map((e) => e.id)).toContain(later);
+    expect(repo.getPlant(id)!.lastWateredAt).toBe('2026-02-03T08:00:00+01:00');
+  });
+
+  it('refuses to restore an event of a deleted plant', () => {
+    const id = repo.addPlant({ speciesId: SPECIES });
+    const ev = repo.logCare(id, 'watered', '2026-01-30T00:30:00+01:00');
+    repo.deletePlant(id);
+    expect(() => repo.restoreCareEvent(ev)).toThrow();
+    expect(db.selectValue('SELECT count(*) FROM care_event WHERE deleted_at IS NULL')).toBe(0);
+  });
+
   it('refuses care for a deleted or unknown plant', () => {
     const id = repo.addPlant({ speciesId: SPECIES });
     repo.deletePlant(id);
@@ -109,6 +127,9 @@ describe('clock and device', () => {
     expect(hlcAfterLog > plantHlcBefore).toBe(true);
     repo.deleteCareEvent(ev);
     expect((db.selectValue('SELECT hlc FROM care_event WHERE id = ?', [ev]) as string) > hlcAfterLog).toBe(true);
+    const hlcAfterDelete = db.selectValue('SELECT hlc FROM care_event WHERE id = ?', [ev]) as string;
+    repo.restoreCareEvent(ev);
+    expect((db.selectValue('SELECT hlc FROM care_event WHERE id = ?', [ev]) as string) > hlcAfterDelete).toBe(true);
   });
 
   it('keeps the device id and continues the clock after reopening', () => {

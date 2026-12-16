@@ -166,4 +166,20 @@ export class UserRepo {
       })
     );
   }
+
+  /** Brings back a deleted care event (undo of deleteCareEvent); refused when its plant is deleted. */
+  restoreCareEvent(id: string): void {
+    this.#write(({ at, hlc }) => {
+      const live = this.#db.selectValue(
+        `SELECT count(*) FROM care_event e JOIN plant p ON p.id = e.plant_id
+         WHERE e.id = ? AND p.deleted_at IS NULL`,
+        [id]
+      );
+      if (live !== 1) throw new Error(`No care event ${id} on a live plant`);
+      this.#db.exec({
+        sql: 'UPDATE care_event SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL',
+        bind: [at, hlc, id]
+      });
+    });
+  }
 }
