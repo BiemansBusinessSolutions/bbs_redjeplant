@@ -115,7 +115,7 @@ def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinn
 
 def _names(p: Plant, labels: dict) -> list[tuple[str, str, int]]:
     """(lang, name, is_primary): curated names first; Wikidata labels as extras when new."""
-    names = [("la", p.scientific_name, 1)]
+    names = [("la", p.scientific_name, 1)] + [("la", n, 0) for n in p.synonyms_la]
     for lang, curated in (("nl", p.names_nl), ("en", p.names_en)):
         names += [(lang, n, int(i == 0)) for i, n in enumerate(curated)]
         label = labels.get(lang, "").strip()

@@ -12,6 +12,7 @@ GOOD = {
     "soil_moisture": "dry_between", "light": "bright_indirect", "temp_min_c": "15", "temp_max_c": "30",
     "humidity": "medium", "repot_interval_months": "24", "fertilize_weeks": "4", "toxicity_pets": "toxic",
     "toxicity_children": "mild", "hardiness": "tender", "difficulty": "easy", "confidence": "high",
+    "synonyms_la": "Monstera pertusa|Philodendron pertusum",
 }
 
 
@@ -43,6 +44,17 @@ class LoadTest(unittest.TestCase):
         self.assertEqual(15, p.temp_min_c)
         self.assertEqual(4, p.fertilize_weeks)
         self.assertEqual("Monstera", p.genus)
+
+    def test_loads_former_scientific_names(self):
+        p = load(write_tsv([GOOD]))[0]
+        self.assertEqual(("Monstera pertusa", "Philodendron pertusum"), p.synonyms_la)
+
+    def test_synonyms_may_be_empty(self):
+        self.assertEqual((), load(write_tsv([dict(GOOD, synonyms_la="")]))[0].synonyms_la)
+
+    def test_rejects_a_synonym_that_is_not_a_scientific_name(self):
+        with self.assertRaisesRegex(LoadError, r"line 2: synonyms_la"):
+            load(write_tsv([dict(GOOD, synonyms_la="Monstera pertusa|swiss cheese")]))
 
     def test_empty_fertilize_is_none(self):
         self.assertIsNone(load(write_tsv([dict(GOOD, fertilize_weeks="")]))[0].fertilize_weeks)

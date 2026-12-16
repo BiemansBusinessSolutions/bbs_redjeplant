@@ -9,7 +9,7 @@ from pathlib import Path
 HEADER = [
     "scientific_name", "family", "category", "name_nl", "name_en", "water_need", "soil_moisture", "light",
     "temp_min_c", "temp_max_c", "humidity", "repot_interval_months", "fertilize_weeks", "toxicity_pets",
-    "toxicity_children", "hardiness", "difficulty", "confidence",
+    "toxicity_children", "hardiness", "difficulty", "confidence", "synonyms_la",
 ]
 
 ENUMS = {
@@ -54,6 +54,7 @@ class Plant:
     hardiness: str
     difficulty: str
     confidence: str
+    synonyms_la: tuple[str, ...] = ()  # former scientific names people still use (Sansevieria trifasciata)
     line: int = 0
 
     @property
@@ -90,6 +91,11 @@ def _row(r: dict[str, str], line: int, width: int) -> Plant:
             raise fail(field, "needs one or more non-empty names separated by |")
         return parts
 
+    synonyms = tuple(r["synonyms_la"].split("|")) if r["synonyms_la"] else ()
+    for name in synonyms:
+        if not SCIENTIFIC.match(name) or name == r["scientific_name"]:
+            raise fail("synonyms_la", f"not a former scientific name: {name!r}")
+
     def integer(field: str, low: int, high: int, optional: bool = False) -> int | None:
         if optional and r[field] == "":
             return None
@@ -105,5 +111,5 @@ def _row(r: dict[str, str], line: int, width: int) -> Plant:
         repot_interval_months=integer("repot_interval_months", 1, 120),
         fertilize_weeks=integer("fertilize_weeks", 1, 52, optional=True), toxicity_pets=r["toxicity_pets"],
         toxicity_children=r["toxicity_children"], hardiness=r["hardiness"], difficulty=r["difficulty"],
-        confidence=r["confidence"], line=line,
+        confidence=r["confidence"], synonyms_la=synonyms, line=line,
     )
