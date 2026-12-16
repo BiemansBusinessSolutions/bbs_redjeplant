@@ -108,5 +108,22 @@
   "difficulty.hard": "Lastig",
   "confidence.high": "Bronnen zijn het eens",
   "confidence.medium": "Bronnen zijn het grotendeels eens",
-  "confidence.low": "Weinig bronnen, controleer het zelf ook"
+  "confidence.low": "Weinig bronnen, controleer het zelf ook",
+  "advice.title": "Advies",
+  "advice.nothing_urgent": "Op dit moment hoeft er niets dringends te gebeuren.",
+  "advice.no_profile": "Voor een onbekende plant kunnen we nog geen advies geven. Kies de soort om advies te krijgen.",
+  "advice.general_note": "Dit is algemeen advies voor deze soort. Kijk ook naar je eigen plant: voelt de grond nog vochtig, wacht dan nog even.",
+  "advice.how_to_care": "Zo verzorg je hem",
+  "advice.needs_attention": "Heeft aandacht nodig",
+  "advice.water.dry_between": "Geef pas water als de grond bijna helemaal droog is.",
+  "advice.water.slightly_moist": "Geef water als de bovenste paar centimeter grond droog aanvoelt.",
+  "advice.water.moist": "Houd de grond licht vochtig, maar laat hem niet in het water staan.",
+  "advice.water.winter": "In de winter groeit hij langzamer: geef minder vaak water.",
+  "advice.light.full_sun": "Zet hem op een zonnige plek.",
+  "advice.light.bright_indirect": "Zet hem licht, maar niet in de felle middagzon.",
+  "advice.light.partial_shade": "Halfschaduw is prima.",
+  "advice.light.shade": "Hij kan ook op een donkerdere plek staan.",
+  "advice.feed.every_weeks": "Geef in voorjaar en zomer elke {weeks} weken plantenvoeding.",
+  "advice.feed.rest": "In herfst en winter heeft hij geen voeding nodig.",
+  "advice.repot.every_months": "Verpot hem ongeveer elke {months} maanden."
 }

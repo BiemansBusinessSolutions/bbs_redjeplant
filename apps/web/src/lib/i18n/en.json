@@ -108,5 +108,22 @@
   "difficulty.hard": "Tricky",
   "confidence.high": "Sources agree",
   "confidence.medium": "Sources mostly agree",
-  "confidence.low": "Few sources, please double-check"
+  "confidence.low": "Few sources, please double-check",
+  "advice.title": "Advice",
+  "advice.nothing_urgent": "Nothing urgent right now.",
+  "advice.no_profile": "We can't give advice for an unknown plant yet. Pick its species to get advice.",
+  "advice.general_note": "This is general advice for this species. Check your own plant too: if the soil still feels damp, wait a little longer.",
+  "advice.how_to_care": "How to care for it",
+  "advice.needs_attention": "Needs attention",
+  "advice.water.dry_between": "Water only when the soil is almost completely dry.",
+  "advice.water.slightly_moist": "Water when the top few centimetres of soil feel dry.",
+  "advice.water.moist": "Keep the soil slightly moist, but don't let it stand in water.",
+  "advice.water.winter": "It grows more slowly in winter: water less often.",
+  "advice.light.full_sun": "Give it a sunny spot.",
+  "advice.light.bright_indirect": "Give it plenty of light, but not harsh midday sun.",
+  "advice.light.partial_shade": "Partial shade is fine.",
+  "advice.light.shade": "It also does well in a darker spot.",
+  "advice.feed.every_weeks": "Feed every {weeks} weeks in spring and summer.",
+  "advice.feed.rest": "It needs no feeding in autumn and winter.",
+  "advice.repot.every_months": "Repot it about every {months} months."
 }
