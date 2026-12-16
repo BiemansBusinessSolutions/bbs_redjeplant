@@ -2,3 +2,9 @@ packages:
   - "packages/*"
   - "tools/*"
   - "apps/web"
+
+# Security: style-dictionary pins glob 13 (and with it minimatch 10), which have open advisories.
+# Force the patched majors; the token build and its tests cover the API we use.
+overrides:
+  glob: ^15.0.5
+  minimatch: ^11.0.13
