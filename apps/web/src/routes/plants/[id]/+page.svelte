@@ -1,0 +1,265 @@
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import { ArrowLeft, Bug, Droplets, Move, Scissors, Shovel, Sprout, Trash2 } from '@lucide/svelte';
+  import type { Component } from 'svelte';
+  import { i18n } from '#lib/i18n/index.svelte.ts';
+  import { plantDb } from '#lib/plantdb/index.svelte.ts';
+  import { getSpecies } from '#lib/plantdb/query.ts';
+  import { asWritten } from '#lib/plants/format.ts';
+  import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import { userDb } from '#lib/userdb/index.svelte.ts';
+  import type { CareEventRow, CareEventType, PlantRow } from '#lib/userdb/repo.ts';
+  import { localTimestamp } from '#lib/userdb/time.ts';
+
+  const QUICK: { type: CareEventType; icon: Component }[] = [
+    { type: 'watered', icon: Droplets },
+    { type: 'fertilised', icon: Sprout },
+    { type: 'repotted', icon: Shovel },
+    { type: 'pruned', icon: Scissors },
+    { type: 'pest_treated', icon: Bug },
+    { type: 'moved', icon: Move }
+  ];
+
+  const id = $derived(page.params.id ?? '');
+  const t = $derived(i18n.t);
+
+  // undefined while loading, null when the plant does not exist (or was removed).
+  let plant = $state.raw<PlantRow | null | undefined>(undefined);
+  let events = $state.raw<CareEventRow[]>([]);
+  let loadFailed = $state(false);
+
+  $effect(() => {
+    if (userDb.status !== 'ready') return;
+    void userDb.revision;
+    const plantId = id;
+    let current = true;
+    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId)]).then(
+      ([p, e]) => {
+        if (!current) return;
+        plant = p ?? null;
+        events = e;
+        loadFailed = false;
+      },
+      () => {
+        if (current) loadFailed = true;
+      }
+    );
+    return () => {
+      current = false;
+    };
+  });
+
+  $effect(() => {
+    if (plant?.speciesId) void plantDb.load().catch(() => {});
+  });
+
+  const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
+  const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
+
+  // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
+  type Toast =
+    | { kind: 'logged' | 'deleted'; eventId: string; type: CareEventType }
+    | { kind: 'failed' };
+  let toast = $state<Toast | undefined>(undefined);
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function show(next: Toast): void {
+    toast = next;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast = undefined), 8000);
+  }
+
+  /** Runs a write; a failure shows the "that didn't work" toast instead of an unhandled rejection. */
+  async function attempt(action: () => Promise<void>): Promise<void> {
+    try {
+      await action();
+    } catch {
+      show({ kind: 'failed' });
+    }
+  }
+
+  const log = (type: CareEventType) =>
+    attempt(async () => {
+      const eventId = await userDb.call('logCare', id, type, localTimestamp());
+      show({ kind: 'logged', eventId, type });
+    });
+
+  const deleteEvent = (e: CareEventRow) =>
+    attempt(async () => {
+      await userDb.call('deleteCareEvent', e.id);
+      show({ kind: 'deleted', eventId: e.id, type: e.type });
+    });
+
+  function undo(): Promise<void> {
+    const last = toast;
+    if (!last || last.kind === 'failed') return Promise.resolve();
+    toast = undefined;
+    clearTimeout(toastTimer);
+    return attempt(() => userDb.call(last.kind === 'logged' ? 'deleteCareEvent' : 'restoreCareEvent', last.eventId));
+  }
+
+  $effect(() => () => clearTimeout(toastTimer));
+
+  const formatter = $derived(
+    new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+  );
+  /** Date and time as the user experienced them (the offset as written, not the device's zone). */
+  const when = (occurredAt: string) => formatter.format(asWritten(occurredAt));
+
+  // Edit form.
+  let nickname = $state('');
+  let location = $state('');
+  let saved = $state(false);
+  let editedId: string | undefined;
+  $effect(() => {
+    if (plant && plant.id !== editedId) {
+      editedId = plant.id;
+      nickname = plant.nickname ?? '';
+      location = plant.location ?? '';
+    }
+  });
+
+  function save(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    return attempt(async () => {
+      await userDb.call('updatePlant', id, { nickname, location });
+      saved = true;
+    });
+  }
+
+  let confirmingRemove = $state(false);
+  const remove = () =>
+    attempt(async () => {
+      await userDb.call('deletePlant', id);
+      await goto('/');
+    });
+</script>
+
+<svelte:head><title>{plant ? name : t('plants.title')} · {t('app.name')}</title></svelte:head>
+
+<a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+
+{#if userDb.status !== 'ready'}
+  <UserDbNotice />
+{:else if loadFailed}
+  <p class="card" role="alert">{t('userdb.error')}</p>
+{:else if plant === undefined}
+  <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
+{:else if plant === null}
+  <p class="card">{t('plants.not_found')}</p>
+{:else}
+  {#if page.state.added}<p class="muted" role="status">{t('plants.added')}</p>{/if}
+  <header>
+    <h1>{name}</h1>
+    {#if species}
+      <p class="latin"><em>{species.scientificName}</em> · <a href="/species/{species.id}">{t('plants.species_link')}</a></p>
+    {/if}
+  </header>
+
+  <section aria-labelledby="log">
+    <h2 id="log">{t('plants.log_title')}</h2>
+    <div class="quick">
+      {#each QUICK as q (q.type)}
+        <button type="button" class="card" onclick={() => log(q.type)}>
+          <q.icon size={24} aria-hidden="true" /><span>{t(`care_event.${q.type}`)}</span>
+        </button>
+      {/each}
+    </div>
+  </section>
+
+  <section aria-labelledby="history">
+    <h2 id="history">{t('plants.history')}</h2>
+    {#if events.length === 0}
+      <p class="muted">{t('plants.history_empty')}</p>
+    {:else}
+      <ul class="history">
+        {#each events as e (e.id)}
+          <li>
+            <span class="text"><strong>{t(`care_event.${e.type}`)}</strong><span class="muted">{when(e.occurredAt)}</span>
+              {#if e.note}<span>{e.note}</span>{/if}</span>
+            <button type="button" class="icon" onclick={() => deleteEvent(e)}
+              aria-label={t('plants.delete_event', { event: t(`care_event.${e.type}`), date: when(e.occurredAt) })}>
+              <Trash2 size={20} aria-hidden="true" />
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+
+  <section aria-labelledby="edit">
+    <h2 id="edit">{t('plants.edit')}</h2>
+    <form class="card edit" onsubmit={save} oninput={() => (saved = false)}>
+      <label>{t('plants.nickname')}<input bind:value={nickname} autocomplete="off" maxlength="80" /></label>
+      <label>{t('plants.location')}<input bind:value={location} autocomplete="off" maxlength="80" /></label>
+      <div class="actions">
+        <button class="button" type="submit">{t('plants.save')}</button>
+        {#if saved}<span role="status">{t('plants.saved')}</span>{/if}
+      </div>
+    </form>
+  </section>
+
+  <section class="danger">
+    {#if confirmingRemove}
+      <p role="alert">{t('plants.remove_confirm')}</p>
+      <div class="actions">
+        <button class="button warn" type="button" onclick={remove}>{t('plants.remove_yes')}</button>
+        <button class="button secondary" type="button" onclick={() => (confirmingRemove = false)}>{t('plants.cancel')}</button>
+      </div>
+    {:else}
+      <button class="button secondary" type="button" onclick={() => (confirmingRemove = true)}>
+        <Trash2 size={20} aria-hidden="true" />{t('plants.remove')}
+      </button>
+    {/if}
+  </section>
+
+  {#if toast?.kind === 'failed'}
+    <div class="toast" role="alert"><span>{t('plants.action_failed')}</span></div>
+  {:else if toast}
+    <div class="toast" role="status">
+      <span>{t(toast.kind === 'logged' ? 'plants.logged' : 'plants.event_deleted', { event: t(`care_event.${toast.type}`) })}</span>
+      <button type="button" onclick={undo}>{t('plants.undo')}</button>
+    </div>
+  {/if}
+{/if}
+
+<style>
+  .back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); text-decoration: none; }
+  h1 { margin-bottom: 0; }
+  .latin { margin: 0; color: var(--muted); }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rjp-spacing-sm); }
+  .quick button {
+    display: grid; justify-items: center; gap: var(--rjp-spacing-xs); min-height: 72px; color: var(--text);
+    font: inherit; font-size: 0.9rem; cursor: pointer; text-align: center;
+  }
+  .quick button :global(svg) { color: var(--primary); }
+  .history { list-style: none; margin: 0; padding: 0; }
+  .history li { display: flex; align-items: center; gap: var(--rjp-spacing-sm); padding: var(--rjp-spacing-sm) 0; border-bottom: 1px solid var(--line); }
+  .text { display: grid; flex: 1; min-width: 0; }
+  .icon {
+    display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap);
+    border: 0; border-radius: var(--rjp-radius-md); background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .edit { display: grid; gap: var(--rjp-spacing-md); }
+  label { display: grid; gap: var(--rjp-spacing-xs); color: var(--muted); font-size: 0.9rem; }
+  input {
+    min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 1px solid var(--line); border-radius: var(--rjp-radius-md);
+    background: var(--bg); color: var(--text); font: inherit; font-size: 1rem;
+  }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rjp-spacing-sm); }
+  .danger { margin-top: var(--rjp-spacing-xl); }
+  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .warn { background: var(--warning); color: var(--on-primary); }
+  .toast {
+    position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); width: min(92vw, 480px);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-md);
+    padding: var(--rjp-spacing-sm) var(--rjp-spacing-md); border-radius: var(--rjp-radius-md);
+    background: var(--text); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  }
+  .toast button {
+    min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 0; background: transparent;
+    color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
+  }
+  @media (min-width: 760px) { .toast { bottom: var(--rjp-spacing-lg); } }
+</style>
