@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Droplets, Flower2, Info, Repeat, Sun, Thermometer, TriangleAlert, Wind } from '@lucide/svelte';
+  import { ArrowLeft, Droplets, Flower2, Info, Plus, Repeat, Sun, Thermometer, TriangleAlert, Wind } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import { userDb } from '#lib/userdb/index.svelte.ts';
 
   $effect(() => {
     void plantDb.load().catch(() => {});
@@ -18,6 +21,17 @@
   const reportUrl = $derived(species
     ? `https://github.com/BiemansBusinessSolutions/bbs_redjeplant/issues/new?template=plant_data_correction.yml&scientific_name=${encodeURIComponent(species.scientificName)}`
     : '');
+
+  let adding = $state(false);
+  async function addToMyPlants(speciesId: string): Promise<void> {
+    adding = true;
+    try {
+      const id = await userDb.call('addPlant', { speciesId });
+      await goto(`/plants/${id}`, { state: { added: true } });
+    } finally {
+      adding = false;
+    }
+  }
 </script>
 
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
@@ -39,6 +53,13 @@
         <span class="tag">{t(`category.${species.care.category}`)}</span>
         <span class="tag">{t(`difficulty.${species.care.difficulty}`)}</span>
       </p>
+    {/if}
+    {#if userDb.status === 'ready'}
+      <button class="button add" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>
+        <Plus size={20} aria-hidden="true" />{t('plants.add')}
+      </button>
+    {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
+      <UserDbNotice />
     {/if}
   </header>
 
@@ -99,6 +120,7 @@
   .back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); text-decoration: none; }
   h1 { margin-bottom: 0; }
   .latin { margin: 0 0 var(--rjp-spacing-sm); color: var(--muted); }
+  .add { margin-top: var(--rjp-spacing-md); }
   .tags { display: flex; flex-wrap: wrap; gap: var(--rjp-spacing-sm); margin: 0; }
   .tag { padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 0.9rem; }
   .grid { display: grid; gap: var(--rjp-spacing-sm); }
