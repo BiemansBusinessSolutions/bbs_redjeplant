@@ -1,26 +1,30 @@
 <script lang="ts">
-  import { ChevronRight, CircleAlert, Droplets, Sprout } from '@lucide/svelte';
+  import { Bell, ChevronRight, CircleAlert, Droplets, Sprout } from '@lucide/svelte';
   import type { CareEventType } from '@rjp/care-engine';
   import { buildAdvice } from '#lib/advice/advice.ts';
+  import InstallHint from '#lib/pwa/InstallHint.svelte';
+  import { dueReminders } from '#lib/pwa/reminders.ts';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { daysAgo, localToday } from '#lib/plants/format.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { PlantRow } from '#lib/userdb/repo.ts';
+  import type { PlantRow, ReminderRow } from '#lib/userdb/repo.ts';
 
   let plants = $state.raw<PlantRow[] | undefined>(undefined);
+  let reminders = $state.raw<ReminderRow[]>([]);
   let loadFailed = $state(false);
 
   $effect(() => {
     if (userDb.status !== 'ready') return;
     void userDb.revision;
     let current = true;
-    userDb.call('listPlants').then(
-      (rows) => {
+    Promise.all([userDb.call('listPlants'), userDb.call('listReminders')]).then(
+      ([rows, due]) => {
         if (!current) return;
         plants = rows;
+        reminders = due;
         loadFailed = false;
       },
       () => {
@@ -61,6 +65,14 @@
       };
     })
   );
+
+  const dueToday = $derived(
+    dueReminders(reminders, today).map((r) => ({
+      ...r,
+      name: cards.find((c) => c.id === r.plantId)?.name ?? t('plants.unknown_species'),
+      overdue: r.nextDueAt < today
+    }))
+  );
 </script>
 
 <svelte:head><title>{t('plants.title')} · {t('app.name')}</title></svelte:head>
@@ -81,6 +93,22 @@
     <a class="button" href="/search">{t('plants.empty.action')}</a>
   </section>
 {:else}
+  <InstallHint />
+  {#if dueToday.length > 0}
+    <section class="card today" aria-labelledby="today">
+      <h2 id="today"><Bell size={20} aria-hidden="true" />{t('reminders.today')}</h2>
+      <ul>
+        {#each dueToday as r (r.id)}
+          <li>
+            <a href="/plants/{r.plantId}">
+              <span><strong>{t(`reminders.task.${r.kind}`)}</strong> · {r.name}</span>
+              {#if r.overdue}<span class="overdue">{t('reminders.overdue')}</span>{/if}
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
   <ul class="plants">
     {#each cards as card (card.id)}
       <li>
@@ -99,6 +127,12 @@
 {/if}
 
 <style>
+  .today { margin-bottom: var(--rjp-spacing-md); }
+  .today h2 { display: flex; align-items: center; gap: var(--rjp-spacing-sm); margin: 0 0 var(--rjp-spacing-xs); font-size: 1.1rem; }
+  .today h2 :global(svg) { color: var(--primary); }
+  .today ul { list-style: none; margin: 0; padding: 0; }
+  .today a { display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-sm); min-height: var(--tap); color: var(--text); }
+  .overdue { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
   .empty { text-align: center; padding: var(--rjp-spacing-xl) var(--rjp-spacing-lg); color: var(--primary); }
   .empty h2, .empty p { color: var(--text); }
   .empty p { color: var(--muted); }

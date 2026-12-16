@@ -10,7 +10,7 @@
     "build": "pnpm run tokens && vite build",
     "preview": "vite preview",
     "sync": "svelte-kit sync",
-    "check": "pnpm run tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "pnpm run tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p src/service-worker --noEmit",
     "pretest": "svelte-kit sync",
     "test": "vitest run",
     "tokens": "pnpm --filter @rjp/shared-check run tokens"

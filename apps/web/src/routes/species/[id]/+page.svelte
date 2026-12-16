@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { requestPersistence } from '#lib/pwa/install.svelte.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { ArrowLeft, Droplets, Flower2, Info, Plus, Repeat, Sun, Thermometer, TriangleAlert, Wind } from '@lucide/svelte';
@@ -29,6 +30,8 @@
     addFailed = false;
     try {
       const id = await userDb.call('addPlant', { speciesId });
+      // Ask the browser to keep our data now that there is something worth keeping.
+      void requestPersistence();
       await goto(`/plants/${id}`, { state: { added: true } });
     } catch {
       addFailed = true;
