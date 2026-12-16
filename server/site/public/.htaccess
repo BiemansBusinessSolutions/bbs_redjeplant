@@ -16,15 +16,12 @@ AddType application/manifest+json .webmanifest
   <If "%{REQUEST_URI} =~ m#^/(current/public/)?(_app/immutable/|data/plant-db/[0-9a-f]{96}\.db$)#">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </If>
+  # Cloudflare's Browser Cache TTL rewrites no-cache to max-age=14400 on cacheable types (.js), but
+  # its edge still revalidates every request and browsers skip the HTTP cache when they check for
+  # a new service worker, so a release reaches them at once.
   <If "%{REQUEST_URI} =~ m#(^/$|\.html$|/manifest\.json$|service-worker\.js$|version\.json$)#">
     Header set Cache-Control "no-cache"
   </If>
-  # The service worker must be revalidated on every check, or a new release reaches browsers hours
-  # late (Cloudflare adds a 4-hour TTL to responses without Cache-Control). The rule above does
-  # not take effect for this .js file on the host, so it is named explicitly.
-  <Files "service-worker.js">
-    Header always set Cache-Control "no-cache"
-  </Files>
   # The page's own <meta> CSP (with script hashes) does the rest; these cannot be set by a meta tag.
   Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
