@@ -7,12 +7,13 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "pnpm run tokens && vite build",
     "preview": "vite preview",
     "sync": "svelte-kit sync",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "pnpm run tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "pretest": "svelte-kit sync",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tokens": "pnpm --filter @rjp/shared-check run tokens"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
