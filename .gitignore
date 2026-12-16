@@ -18,3 +18,4 @@ shared/design-tokens/dist/
 apps/web/build/
 .playwright-mcp/
 apps/web/static/data/
+data/.cache/

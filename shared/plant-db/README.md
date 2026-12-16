@@ -11,6 +11,11 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
   accent-stripped variants of names.
 - **Embeddings:** `species_embedding.vector` holds float32 or int8 vectors; `model` names the
   embedding model and version, so several can coexist during a migration.
+- **Photos (schema v2):** `species_image` holds one row per reference photo: the detail image (`url_path`,
+  `width` × `height`, long side ≤ 1024 px), a 320 px square thumbnail (`thumb_path`), the licence, the attribution
+  to show, and the source page. `is_primary = 1` marks the photo shown in lists. Only open licences are allowed
+  (CC0, CC BY, CC BY-SA; CC BY-NC-SA for the project's own photos). The image files are not in the database:
+  they are served under `/data/plant-images/` and their SHA-384s are in `images.json`, which the signed manifest pins.
 - **Provenance:** every imported fact has a `provenance` row (source, licence, retrieval date).
 
 ## Care profile fields (v1)

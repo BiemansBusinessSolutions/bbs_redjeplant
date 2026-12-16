@@ -74,9 +74,17 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     plants = load(root / "data/curated/plants.tsv")
     errors = check(plants, Rules.load(root / "data/rules"))
+    # Reference photos: allowed licence, attribution, and a cached candidate for a curated plant.
+    from data.pipeline import images
+    try:
+        chosen = images.load_chosen()
+        errors += images.check(chosen, plants, images.read_cache())
+    except images.ImageError as e:
+        chosen = []
+        errors.append(str(e))
     for e in errors:
         print(e)
-    print(f"{len(plants)} plants, {len(errors)} problems")
+    print(f"{len(plants)} plants, {sum(c.has_photo for c in chosen)} photos, {len(errors)} problems")
     return 1 if errors else 0
 
 

@@ -7,8 +7,22 @@ Builds the read-only plant database (`plant.db`) that both apps ship and downloa
 | `curated/plants.tsv` | One row per plant: names and care profile (CC BY-NC-SA 4.0). |
 | `curated/ids.toml` | Pins a plant's id to a Wikidata or GBIF key (ambiguous or hybrid names). |
 | `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). |
-| `sources/*.json` | Cached answers from Wikidata (CC0) and GBIF (CC BY 4.0), committed. |
-| `pipeline/` | `enrich`, `validate`, `build`, `sign.sh`, `verify.sh`. |
+| `curated/images.tsv` | The reference photo per plant (iNaturalist photo id, detail size, `auto` or `reviewed`). |
+| `sources/*.json` | Cached answers from Wikidata (CC0), GBIF (CC BY 4.0) and iNaturalist (photo candidates with licence and attribution), committed. |
+| `pipeline/` | `enrich`, `images`, `validate`, `build`, `sign.sh`, `verify.sh`. |
+
+## Photos
+One reference photo per plant, chosen for a "garden centre" look: a potted plant or a typical leaf, sharp, evenly lit,
+on a plain background ([ADR 0014](../docs/adr/0014-reference-photos.md)). Only CC0, CC BY and CC BY-SA photos;
+never copied from shops or other commercial sites (charter §8.3).
+- `images candidates` asks iNaturalist; cultivated observations come first.
+- `images verify` checks each candidate's species ID: someone besides the observer agrees, nobody disagrees.
+  Cultivated observations are never "research grade", so this is the ID check; CI refuses unverified picks.
+- `images pick` ranks them (verified ID, plain border, sharp centre) and writes `images.tsv`.
+- `images choose "<name>" <photo id>` sets a photo by hand (`reviewed`); `choose "<name>" none` records that no
+  candidate is good enough (the app shows a placeholder). `pick` never changes `reviewed` or `none` rows.
+- `images render <dir>` writes the WebP files and `images.json`; `build --images <dir>` pins it in the manifest.
+`pick` and `render` need Pillow: `pip install --require-hashes -r data/requirements-images.txt`.
 
 ## Names
 People must find a plant under the name they know, so a row carries every name in use:
@@ -22,7 +36,12 @@ Wikidata's Dutch and English labels are added as extra names when they are new.
 ```sh
 python -m data.pipeline.enrich              # resolve new names (add --refresh to re-ask all)
 python -m data.pipeline.validate            # the rule check CI runs
-python -m data.pipeline.build out --data-version YYYY.MM.DD
+python -m data.pipeline.images candidates   # photo candidates (add --refresh to re-ask all)
+python -m data.pipeline.images verify       # species-ID check of every candidate
+python -m data.pipeline.images pick         # choose one photo per plant (Pillow)
+python -m data.pipeline.images choose "Monstera deliciosa" 135050254   # or: none
+python -m data.pipeline.images render img   # WebP files + images.json (Pillow)
+python -m data.pipeline.build out --data-version YYYY.MM.DD [--images img]
 python -m unittest discover -s data/tests -t .
 ```
 Releases are made by the `data-release` workflow (signed with ML-DSA-65, owner approval).
