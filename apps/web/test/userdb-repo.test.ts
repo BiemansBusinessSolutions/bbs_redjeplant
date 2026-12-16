@@ -71,6 +71,8 @@ describe('care events', () => {
     repo.logCare(id, 'watered', '2026-01-30T00:30:00+01:00');
     repo.logCare(id, 'fertilised', '2026-02-01T09:00:00+01:00');
     expect(repo.getPlant(id)!.lastWateredAt).toBe('2026-01-30T00:30:00+01:00');
+    expect(repo.getPlant(id)!.lastFertilisedAt).toBe('2026-02-01T09:00:00+01:00');
+    expect(repo.getPlant(id)!.lastRepottedAt).toBeNull();
   });
 
   it('lists the newest event first', () => {

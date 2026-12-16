@@ -125,5 +125,7 @@
   "advice.light.shade": "It also does well in a darker spot.",
   "advice.feed.every_weeks": "Feed every {weeks} weeks in spring and summer.",
   "advice.feed.rest": "It needs no feeding in autumn and winter.",
-  "advice.repot.every_months": "Repot it about every {months} months."
+  "advice.repot.every_months": "Repot it about every {months} months.",
+  "advice.repot.every_year": "Repot it about once a year.",
+  "advice.repot.every_years": "Repot it about every {years} years."
 }

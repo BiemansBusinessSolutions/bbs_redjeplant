@@ -49,12 +49,21 @@ describe('buildAdvice', () => {
       .not.toContain('advice.feed.every_weeks');
   });
 
+  it('says repot intervals in years when they are whole years', () => {
+    const repot = (m: number) => buildAdvice({ ...moist, repot_interval_months: m }, [], '2026-12-16').tips.at(-1);
+    expect(repot(12)).toEqual({ key: 'advice.repot.every_year', params: { years: 1 } });
+    expect(repot(36)).toEqual({ key: 'advice.repot.every_years', params: { years: 3 } });
+    expect(repot(18)).toEqual({ key: 'advice.repot.every_months', params: { months: 18 } });
+  });
+
   it('only uses tip keys that exist in nl and en', () => {
     const keys = new Set<string>();
     for (const soil_moisture of ['dry_between', 'slightly_moist', 'moist'] as const) {
       for (const light of ['full_sun', 'bright_indirect', 'partial_shade', 'shade'] as const) {
         for (const today of ['2026-01-15', '2026-07-15']) {
-          for (const t of buildAdvice({ ...moist, soil_moisture, light }, [], today).tips) keys.add(t.key);
+          for (const repot_interval_months of [12, 18, 24]) {
+            for (const t of buildAdvice({ ...moist, soil_moisture, light, repot_interval_months }, [], today).tips) keys.add(t.key);
+          }
         }
       }
     }

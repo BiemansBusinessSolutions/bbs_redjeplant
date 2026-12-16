@@ -125,5 +125,7 @@
   "advice.light.shade": "Hij kan ook op een donkerdere plek staan.",
   "advice.feed.every_weeks": "Geef in voorjaar en zomer elke {weeks} weken plantenvoeding.",
   "advice.feed.rest": "In herfst en winter heeft hij geen voeding nodig.",
-  "advice.repot.every_months": "Verpot hem ongeveer elke {months} maanden."
+  "advice.repot.every_months": "Verpot hem ongeveer elke {months} maanden.",
+  "advice.repot.every_year": "Verpot hem ongeveer elk jaar.",
+  "advice.repot.every_years": "Verpot hem ongeveer elke {years} jaar."
 }

@@ -50,7 +50,12 @@ export function buildAdvice(
         : { key: 'advice.feed.rest' }
     );
   }
-  tips.push({ key: 'advice.repot.every_months', params: { months: profile.repot_interval_months } });
+  const months = profile.repot_interval_months;
+  tips.push(
+    months % 12 === 0
+      ? { key: months === 12 ? 'advice.repot.every_year' : 'advice.repot.every_years', params: { years: months / 12 } }
+      : { key: 'advice.repot.every_months', params: { months } }
+  );
 
   return {
     urgent: evaluateRules(facts, rules),

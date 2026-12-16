@@ -1,12 +1,13 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Bug, Droplets, Move, Scissors, Shovel, Sprout, Trash2 } from '@lucide/svelte';
+  import { ArrowLeft, Bug, CircleAlert, CircleCheck, Droplets, Move, Scissors, Shovel, Sprout, Trash2 } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
-  import { asWritten } from '#lib/plants/format.ts';
+  import { buildAdvice } from '#lib/advice/advice.ts';
+  import { asWritten, localToday } from '#lib/plants/format.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import type { CareEventRow, CareEventType, PlantRow } from '#lib/userdb/repo.ts';
@@ -56,6 +57,7 @@
 
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
   const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
+  const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday()) : undefined);
 
   // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
   type Toast =
@@ -157,6 +159,37 @@
     {/if}
   </header>
 
+  <section aria-labelledby="advice">
+    <h2 id="advice">{t('advice.title')}</h2>
+    {#if plant.speciesId && !plantDb.db && !plantDb.error}
+      <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
+    {:else if !advice || !species?.care}
+      <p class="card">{t('advice.no_profile')}</p>
+    {:else}
+      <div class="card advice">
+        {#if advice.urgent.length === 0}
+          <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
+        {:else}
+          <ul class="urgent">
+            {#each advice.urgent as item (item.rule_id)}
+              <li>
+                <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(item.cause)}</strong></p>
+                <ul>
+                  {#each item.actions as action (action)}<li>{t(action)}</li>{/each}
+                </ul>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        <h3>{t('advice.how_to_care')}</h3>
+        <ul class="tips">
+          {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
+        </ul>
+        <p class="muted small">{t(`confidence.${species.care.confidence}`)}. {t('advice.general_note')}</p>
+      </div>
+    {/if}
+  </section>
+
   <section aria-labelledby="log">
     <h2 id="log">{t('plants.log_title')}</h2>
     <div class="quick">
@@ -228,6 +261,14 @@
   .back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); text-decoration: none; }
   h1 { margin-bottom: 0; }
   .latin { margin: 0; color: var(--muted); }
+  .advice h3 { margin: var(--rjp-spacing-md) 0 var(--rjp-spacing-xs); font-size: 1rem; }
+  .advice ul { margin: 0; padding-left: 1.25rem; }
+  .advice .urgent { list-style: none; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }
+  .status { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); margin: 0; }
+  .status :global(svg) { flex: none; margin-top: 1px; }
+  .ok :global(svg) { color: var(--primary); }
+  .warn-text :global(svg) { color: var(--warning); }
+  .small { font-size: 0.85rem; margin-bottom: 0; }
   .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rjp-spacing-sm); }
   .quick button {
     display: grid; justify-items: center; gap: var(--rjp-spacing-xs); min-height: 72px; color: var(--text);

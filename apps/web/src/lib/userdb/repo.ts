@@ -14,6 +14,8 @@ export interface PlantRow {
   location: string | null;
   createdAt: string;
   lastWateredAt: string | null;
+  lastFertilisedAt: string | null;
+  lastRepottedAt: string | null;
 }
 
 export interface CareEventRow {
@@ -27,10 +29,13 @@ export interface CareEventRow {
 /** Tables that carry an `hlc`; the clock must continue above every value stored in them. */
 const HLC_TABLES = ['plant', 'care_event', 'photo', 'observation', 'reminder'] as const;
 
+const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
+     WHERE e.plant_id = p.id AND e.type = '${type}' AND e.deleted_at IS NULL
+     ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)`;
+
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
-  (SELECT e.occurred_at FROM care_event e
-     WHERE e.plant_id = p.id AND e.type = 'watered' AND e.deleted_at IS NULL
-     ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1) AS last_watered_at
+  ${lastOf('watered')} AS last_watered_at, ${lastOf('fertilised')} AS last_fertilised_at,
+  ${lastOf('repotted')} AS last_repotted_at
   FROM plant p WHERE p.deleted_at IS NULL`;
 
 type Row = Record<string, SqlValue>;
@@ -50,7 +55,9 @@ function toPlant(r: Row): PlantRow {
     nickname: text(r.nickname),
     location: text(r.location),
     createdAt: String(r.created_at),
-    lastWateredAt: text(r.last_watered_at)
+    lastWateredAt: text(r.last_watered_at),
+    lastFertilisedAt: text(r.last_fertilised_at),
+    lastRepottedAt: text(r.last_repotted_at)
   };
 }
 
