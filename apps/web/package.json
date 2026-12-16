@@ -1,0 +1,34 @@
+{
+  "name": "@rjp/web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "pnpm run tokens && vite build",
+    "preview": "vite preview",
+    "sync": "svelte-kit sync",
+    "check": "pnpm run tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "pretest": "svelte-kit sync",
+    "test": "vitest run",
+    "tokens": "pnpm --filter @rjp/shared-check run tokens"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.92.0",
+    "@rjp/care-engine": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+  }
+}

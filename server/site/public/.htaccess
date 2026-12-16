@@ -1,5 +1,28 @@
 # Routing inside a release (reached through the root .htaccess as current/public/).
+# The web app is a single-page app: every path that is not a file is served index.html.
 RewriteEngine On
 RewriteRule ^healthz$ healthz.php [END]
+RewriteRule ^v1/legal$ v1/legal.php [END]
+# Missing API and data files must 404, never fall back to the app.
+RewriteRule ^(v1|data)/ - [END]
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^ index.php [END]
+RewriteRule ^ index.html [END]
+
+AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
+
+<IfModule mod_headers.c>
+  # Vite's content-hashed build output and the hash-named plant database never change.
+  <If "%{REQUEST_URI} =~ m#^/(current/public/)?(_app/immutable/|data/plant-db/[0-9a-f]{96}\.db$)#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <If "%{REQUEST_URI} =~ m#(^/$|\.html$|/manifest\.json$|service-worker\.js$|version\.json$)#">
+    Header set Cache-Control "no-cache"
+  </If>
+  # The page's own <meta> CSP (with script hashes) does the rest; these cannot be set by a meta tag.
+  Header always set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

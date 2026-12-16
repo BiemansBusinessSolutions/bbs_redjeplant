@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Fetch the newest signed plant-DB release and prepare it for the site, failing closed.
+#   bash scripts/fetch-plant-db.sh <outdir> [release tag]
+# Verifies the ML-DSA-65 signature and the SHA-384 (data/pipeline/verify.sh), then writes
+#   <outdir>/<sha384>.db       immutable, content-addressed
+#   <outdir>/manifest.json     the signed manifest plus "url" (the browser checks size and sha384)
+# Needs gh (GH_TOKEN in CI), OpenSSL >= 3.5 and python3.
+set -euo pipefail
+out=${1:?usage: fetch-plant-db.sh <outdir> [tag]}
+tag=${2:-}
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+if [ -z "$tag" ]; then
+  tag=$(gh release list --limit 100 --json tagName,isDraft \
+    --jq '[.[] | select(.isDraft | not) | .tagName | select(startswith("plant-db-"))] | sort | last // empty')
+fi
+[[ "$tag" =~ ^plant-db-[0-9]{4}\.[0-9]{2}\.[0-9]{2}$ ]] || { echo "no plant-db release found (got '$tag')" >&2; exit 1; }
+
+dl=$(mktemp -d)
+trap 'rm -rf "$dl"' EXIT
+gh release download "$tag" --dir "$dl" --pattern plant.db --pattern manifest.json --pattern manifest.sig
+bash "$root/data/pipeline/verify.sh" "$dl" >&2
+
+mkdir -p "$out"
+python3 - "$dl" "$out" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+src, out = Path(sys.argv[1]), Path(sys.argv[2])
+m = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
+name = f"{m['sha384']}.db"
+shutil.copyfile(src / "plant.db", out / name)
+m["url"] = f"/data/plant-db/{name}"
+(out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8", newline="\n")
+print(f"{out}/{name}")
+PY

@@ -36,4 +36,4 @@ jobs:
             || echo '{}' > "$RUNNER_TEMP/base-lock.json"
           node tools/shared-check/src/check-lock.ts "$RUNNER_TEMP/base-lock.json" shared/user-db/migrations.lock.json
       - name: Typecheck
-        run: pnpm -r exec tsc -p .
+        run: pnpm -r --filter '!@rjp/web' exec tsc -p .

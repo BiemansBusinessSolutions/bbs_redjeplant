@@ -1,0 +1,41 @@
+/* Design tokens come from shared/design-tokens (imported in +layout.svelte); this maps them to roles. */
+:root {
+  color-scheme: light dark;
+  --primary: var(--rjp-color-light-primary);
+  --on-primary: var(--rjp-color-light-on-primary);
+  --bg: var(--rjp-color-light-background);
+  --surface: var(--rjp-color-light-surface);
+  --text: var(--rjp-color-light-text);
+  --muted: var(--rjp-color-light-text-muted);
+  --warning: var(--rjp-color-light-warning);
+  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --tap: 44px;
+  font-family: var(--rjp-font-family-base);
+  line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: var(--rjp-color-dark-primary);
+    --on-primary: var(--rjp-color-dark-on-primary);
+    --bg: var(--rjp-color-dark-background);
+    --surface: var(--rjp-color-dark-surface);
+    --text: var(--rjp-color-dark-text);
+    --muted: var(--rjp-color-dark-text-muted);
+    --warning: var(--rjp-color-dark-warning);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 var(--rjp-spacing-md); }
+h2 { font-size: 1.15rem; margin: var(--rjp-spacing-lg) 0 var(--rjp-spacing-sm); }
+a { color: var(--primary); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rjp-radius-md); padding: var(--rjp-spacing-md); }
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--rjp-spacing-sm);
+  min-height: var(--tap); padding: 0 var(--rjp-spacing-lg); border: 0; border-radius: var(--rjp-radius-lg);
+  background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

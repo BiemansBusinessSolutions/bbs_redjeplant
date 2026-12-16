@@ -21,6 +21,12 @@ jobs:
         with:
           persist-credentials: false
       # Infomaniak runs PHP 8.4 for this site.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # The site archive includes the web app build (scripts/build-site.sh).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
