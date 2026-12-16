@@ -166,5 +166,10 @@
   "install.ios_before": "Tik op",
   "install.ios_after": "en kies 'Zet op beginscherm'.",
   "install.share": "Delen",
-  "install.dismiss": "Niet nu"
+  "install.dismiss": "Niet nu",
+  "legal.kvk": "KvK",
+  "legal.vat": "Btw-id",
+  "legal.made_by": "Gemaakt door",
+  "legal.source": "Broncode",
+  "legal.licence": "Licentie: PolyForm Noncommercial 1.0.0"
 }

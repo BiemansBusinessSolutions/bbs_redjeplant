@@ -166,5 +166,10 @@
   "install.ios_before": "Tap",
   "install.ios_after": "and choose 'Add to Home Screen'.",
   "install.share": "Share",
-  "install.dismiss": "Not now"
+  "install.dismiss": "Not now",
+  "legal.kvk": "Chamber of Commerce no.",
+  "legal.vat": "VAT ID",
+  "legal.made_by": "Made by",
+  "legal.source": "Source code",
+  "legal.licence": "Licence: PolyForm Noncommercial 1.0.0"
 }
