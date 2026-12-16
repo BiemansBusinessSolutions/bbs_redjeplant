@@ -16,7 +16,8 @@ GB = {"Monstera deliciosa": {"key": 2868241, "status": "ACCEPTED", "family": "Ar
 
 def plants():
     echeveria = plant(scientific_name="Echeveria elegans", family="Crassulaceae", names_nl=("Mexicaanse sneeuwbal", "Échevéria"),
-                      names_en=("Mexican snowball", "Crème rosette"), toxicity_pets="none", toxicity_children="none")
+                      names_en=("Mexican snowball", "Crème rosette"), toxicity_pets="none", toxicity_children="none",
+                      synonyms_la=())
     return [plant(), echeveria]
 
 
@@ -55,6 +56,12 @@ class BuildTest(unittest.TestCase):
             langs.setdefault(name, set()).add(lang)
         self.assertEqual({"Monstera deliciosa": {"nl", "en", "la"}, "Echeveria elegans": {"nl", "en", "la"}}, langs)
 
+    def test_former_scientific_names_are_secondary_latin_names(self):
+        _, _, db = run()
+        rows = db.execute("SELECT n.name, n.is_primary FROM species_name n JOIN species s ON s.id = n.species_id "
+                          "WHERE s.scientific_name = 'Monstera deliciosa' AND n.lang = 'la' ORDER BY n.name").fetchall()
+        self.assertEqual([("Monstera deliciosa", 1), ("Monstera pertusa", 0), ("Philodendron pertusum", 0)], rows)
+
     def test_wikidata_label_is_an_extra_name_unless_duplicate(self):
         _, _, db = run()
         nl = [n for (n,) in db.execute("SELECT name FROM species_name WHERE lang='nl' ORDER BY name")]
@@ -70,6 +77,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual({"Echeveria elegans"}, find("echeveria"))
         self.assertEqual({"Echeveria elegans"}, find("sneeuwbal"))
         self.assertEqual({"Echeveria elegans"}, find("creme"))
+        self.assertEqual({"Monstera deliciosa"}, find("pertusum"))
 
     def test_care_profile_and_provenance(self):
         _, _, db = run()
