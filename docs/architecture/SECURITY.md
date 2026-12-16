@@ -217,7 +217,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `key_bundle` | wrapped ADKs, salt, KDF params, format version | Ciphertext |
 | `sync_record` | record id, account id, seq, version, ciphertext, size, updated-at | Ciphertext |
 | `blob` | id, account id, size, SHA-256 of ciphertext, storage path | Ciphertext |
-| `subscription` | provider (`mollie`/`apple`), external id, status, period end | Yes |
+| `subscription` | provider (`mollie`/`apple`/`google`), external id, status, period end | Yes |
 | `identify_quota` | date, count | No |
 | `app_attest_key` | key ID, public key, counter, last-used (per iOS installation, not linked to an account) | Pseudonymous |
 

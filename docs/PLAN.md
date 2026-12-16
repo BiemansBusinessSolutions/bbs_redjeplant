@@ -14,7 +14,9 @@ flowchart LR
   P1 --> P3["3 Web app MVP"]
   P1 --> P4["4 iOS app MVP"]
   P2 --> P3 & P4
+  P3 --> P3B["3B Google Play app"]
   P3 & P4 --> P5["5 Identification"]
+  P3B --> P7
   P5 --> P6["6 Advice + search intelligence"]
   P6 --> P7["7 Launch release 1<br/>(free, local-only)"]
   P7 --> P8["8 Release 1.1<br/>accounts + E2E sync + billing"]
@@ -81,6 +83,16 @@ before the iOS app (decision 9).
 
 **Done when:** the web app works offline end-to-end; it is deployed to redjeplant.nl; Lighthouse PWA/performance budgets are met; CSP is enforced without violations.
 
+## Phase 3B — Google Play app (Trusted Web Activity)
+**Decision:** [ADR 0013](adr/0013-android-trusted-web-activity.md). Starts once the web MVP installs as a PWA.
+- Owner: create the Play developer account. Decide first between personal (12 testers × 14 days closed test) and organization (D-U-N-S, exempt), and decide **D12** (public EU trader address) for both stores.
+- `apps/android/`: a Bubblewrap project generated from `manifest.webmanifest` (package id, icons incl. maskable, splash, theme colours); a `ci-android` workflow that builds the app bundle (AAB). Upload key outside the repo; Play App Signing on.
+- `server/site/public/.well-known/assetlinks.json` with the Play signing certificate fingerprint, served as `application/json`; a CI check that it parses.
+- Web app: the manifest and icons meet Play/TWA quality checks; Android back button and notifications behave inside the TWA.
+- Closed test in Play Console (start early: the 14-day clock), store listing (nl/en), Data safety form ("no data collected" without an account).
+
+**Done when:** the AAB builds in CI; the app opens full screen without a browser bar on a physical Android phone; the closed test has run its required period; the app is ready for production review.
+
 ## Phase 4 — iOS app MVP (local-only)
 - An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore, RJPData, RJPML.
 - GRDB running the same migrations; the bundled plant DB with SHA-384 + ML-DSA-65 verification.
@@ -106,18 +118,18 @@ before the iOS app (decision 9).
 **Done when:** the embedding conformance vectors pass (cosine ≥ 0.99); advice works with and without a local model; no user context leaves the device (verified by network test).
 
 ## Phase 7 — Launch release 1 (free, local-only)
-- Privacy statement (nl/en), legal footer/About from config, App Store listing + privacy label.
-- Decide **D12** (EU trader address) before submission.
+- Privacy statement (nl/en), legal footer/About from config, App Store listing + privacy label, Play store listing + Data safety form.
+- Decide **D12** (EU trader address, shown by both stores) before submission.
 - WCAG 2.2 AA audit, MASVS L1 checklist, performance check.
-- Launch the web app first, then submit to the App Store.
+- Launch the web app first, then publish the Play app and submit to the App Store.
 
-**Done when:** the web app is live; the iOS app is approved and live.
+**Done when:** the web app is live; the Play app and the iOS app are approved and live.
 
 ## Phase 8 — Release 1.1: accounts, E2E sync, billing
 - `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
 - Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
 - Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
-- Billing: Mollie (web), StoreKit 2 + App Store Server API + Notifications V2 (iOS); one entitlement for both.
+- Billing: Mollie (web), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Google Play Billing via the Digital Goods API + Play Developer API + real-time developer notifications (Play app); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
 **Done when:** two devices (iOS + web) sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.
