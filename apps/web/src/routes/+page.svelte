@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { ChevronRight, Droplets, Sprout } from '@lucide/svelte';
+  import { ChevronRight, CircleAlert, Droplets, Sprout } from '@lucide/svelte';
+  import type { CareEventType } from '@rjp/care-engine';
+  import { buildAdvice } from '#lib/advice/advice.ts';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
@@ -42,10 +44,15 @@
     (plants ?? []).map((p) => {
       const species = p.speciesId && plantDb.db ? getSpecies(plantDb.db, p.speciesId, i18n.language) : undefined;
       const days = p.lastWateredAt ? daysAgo(p.lastWateredAt, today) : null;
+      // The latest event of each kind is all the care engine looks at.
+      const latest: [CareEventType, string | null][] = [['watered', p.lastWateredAt], ['fertilised', p.lastFertilisedAt], ['repotted', p.lastRepottedAt]];
+      const events = latest.flatMap(([type, occurredAt]) => (occurredAt ? [{ type, occurredAt }] : []));
+      const attention = species?.care ? buildAdvice(species.care, events, today).urgent.length > 0 : false;
       return {
         id: p.id,
         name: p.nickname ?? species?.primaryName ?? t('plants.unknown_species'),
         latin: species?.scientificName,
+        attention,
         watered:
           days === null ? t('plants.never_watered')
           : days <= 0 ? t('plants.watered_today')
@@ -82,6 +89,7 @@
             <strong>{card.name}</strong>
             {#if card.latin}<em>{card.latin}</em>{/if}
             <span class="watered"><Droplets size={16} aria-hidden="true" />{card.watered}</span>
+            {#if card.attention}<span class="attention"><CircleAlert size={16} aria-hidden="true" />{t('advice.needs_attention')}</span>{/if}
           </span>
           <ChevronRight aria-hidden="true" />
         </a>
@@ -101,4 +109,6 @@
   .text em { color: var(--muted); }
   .watered { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); color: var(--muted); font-size: 0.9rem; }
   .watered :global(svg) { color: var(--primary); }
+  .attention { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); font-size: 0.9rem; font-weight: 700; }
+  .attention :global(svg) { color: var(--warning); }
 </style>
