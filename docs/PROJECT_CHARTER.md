@@ -494,7 +494,7 @@ sources (e.g. garden-centre websites, books).
 | D9 | ~~Local generative model~~ | **Decided 2026-12-15:** whatever the device/browser provides, template fallback; optional user-paid MCP later | §7.3 |
 | D10 | ~~Copyright holder~~ | **Decided 2026-12-15:** Biemans Business Solutions | `LICENSE`, §3.4 |
 | D11 | Where the legal details come from at build/run time | Untracked server config / environment variables / build secret | Keeps them out of the repo (§3.5) |
-| D12 | EU trader contact details on the App Store and Google Play | Home address / business or virtual-office address | Shown publicly on the EU product page of both stores (§3.5, §4.2) |
+| D12 | ~~EU trader contact details on the App Store and Google Play~~ | **Decided 2026-12-18:** the company's registered address as it stands; no separate business address is available | Shown publicly on the EU product page of both stores (§3.5, §4.2). The stores take it from the owner's account; it still never goes in this repo |
 
 ---
 
