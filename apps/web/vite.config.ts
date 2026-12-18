@@ -7,6 +7,9 @@ export default defineConfig({
     sveltekit({
       // Single-page app: Apache serves index.html for every app route (server/site/public/.htaccess).
       adapter: adapter({ fallback: 'index.html', strict: true }),
+      // Absolute asset URLs in every page SvelteKit renders. The service worker serves one cached shell for
+      // every route offline; relative ./_app/ paths in it would resolve to /species/_app/... on deep links.
+      paths: { relative: false },
       // A fixed version keeps the build reproducible (the default is a timestamp). The deploy passes the commit.
       version: { name: process.env.RJP_REVISION ?? 'dev', pollInterval: 0 },
       csp: {
