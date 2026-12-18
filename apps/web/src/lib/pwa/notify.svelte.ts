@@ -73,7 +73,7 @@ class Notifier {
     const fresh = toNotify(due, today, readNotified());
     if (fresh.length === 0) return;
     const { title, body } = message(due.length);
-    const options: NotificationOptions = { body, tag: 'rjp-due', icon: '/favicon.svg' };
+    const options: NotificationOptions = { body, tag: 'rjp-due', icon: '/icons/icon-192.png' };
     // Android Chrome (and the Play app) only allow notifications through the service worker.
     const registration = await navigator.serviceWorker?.getRegistration();
     if (registration) await registration.showNotification(title, options);
