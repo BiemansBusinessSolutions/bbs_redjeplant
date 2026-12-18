@@ -1,6 +1,6 @@
 <script lang="ts">
   import { requestPersistence } from '#lib/pwa/install.svelte.ts';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { ArrowLeft, Droplets, Flower2, Info, Plus, Repeat, Sun, Thermometer, TriangleAlert, Wind } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
@@ -8,6 +8,7 @@
   import { getSpecies } from '#lib/plantdb/query.ts';
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   $effect(() => {
@@ -23,6 +24,18 @@
   const reportUrl = $derived(species
     ? `https://github.com/BiemansBusinessSolutions/bbs_redjeplant/issues/new?template=plant_data_correction.yml&scientific_name=${encodeURIComponent(species.scientificName)}`
     : '');
+
+  // Came here from the search results: "back" is a real history Back, so the results and their scroll
+  // position come back exactly as they were. Otherwise (deep link, from a plant) go to the last search.
+  let fromSearch = $state(false);
+  afterNavigate(({ from }) => {
+    fromSearch = from?.route.id === '/search';
+  });
+  function back(event: MouseEvent): void {
+    if (!fromSearch || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.back();
+  }
 
   let adding = $state(false);
   let addFailed = $state(false);
@@ -44,7 +57,7 @@
 
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
-<a class="back" href="/search"><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+<a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
 
 {#if plantDb.error && !plantDb.db}
   <p class="card" role="alert">{t('search.error')}</p>

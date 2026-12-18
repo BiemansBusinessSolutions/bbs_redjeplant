@@ -13,9 +13,11 @@
     "check": "pnpm run tokens && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p src/service-worker --noEmit",
     "pretest": "svelte-kit sync",
     "test": "vitest run",
-    "tokens": "pnpm --filter @rjp/shared-check run tokens"
+    "tokens": "pnpm --filter @rjp/shared-check run tokens",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

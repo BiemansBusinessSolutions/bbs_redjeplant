@@ -1,7 +1,9 @@
 # Push to main = live on redjeplant.nl (Infomaniak), after the checks pass.
 #
 # 1. release: test, build site-<sha>.tar.gz reproducibly, attest its provenance, publish it as a
-#    GitHub Release (immutable, one per commit).
+#    GitHub Release (immutable, one per commit). The build takes the newest plant-db release, so new data
+#    goes live with the next commit to main; re-running this workflow for a commit that already has a
+#    release fails if the rebuild differs, because that release can no longer change.
 # 2. deploy: ask the site to update itself. The request carries only a short-lived GitHub OIDC
 #    token; the site verifies it and pulls exactly the release for the commit named in it.
 #    The body carries the sha256 of the archive built in step 1, which the site checks the
@@ -67,7 +69,17 @@ jobs:
         run: |
           tag="site-$GITHUB_SHA"
           if gh release view "$tag" > /dev/null 2>&1; then
-            echo "Release $tag already exists."
+            # A release is immutable and the site installs each commit once, so a rebuild with
+            # different bytes (typically a newer plant-db release) can never go live under this sha.
+            # Fail instead of reporting a deploy that changed nothing.
+            gh release download "$tag" --dir "$RUNNER_TEMP/published" --pattern "site-$GITHUB_SHA.tar.gz.sha256"
+            published=$(cut -d' ' -f1 "$RUNNER_TEMP/published/site-$GITHUB_SHA.tar.gz.sha256")
+            built=$(cut -d' ' -f1 "$RUNNER_TEMP/site/site-$GITHUB_SHA.tar.gz.sha256")
+            if [ "$published" != "$built" ]; then
+              echo "::error title=Nothing new can go live for this commit::Release $tag was built earlier with different contents (published $published, built now $built), most likely before the newest plant-db release. Push a commit to main to deploy the new data."
+              exit 1
+            fi
+            echo "Release $tag already exists with the same contents."
           else
             gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
               --title "Site $(echo "$GITHUB_SHA" | cut -c1-12)" \
