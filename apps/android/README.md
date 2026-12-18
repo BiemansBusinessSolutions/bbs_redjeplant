@@ -11,6 +11,8 @@ All features come from the web app; there is no app logic here.
   release build is signed with the upload key from `RJP_UPLOAD_KEYSTORE`, `RJP_UPLOAD_KEYSTORE_PASSWORD`,
   `RJP_UPLOAD_KEY_ALIAS` and `RJP_UPLOAD_KEY_PASSWORD` when they are set. `bubblewrap update`
   regenerates that file, so re-apply both after an update.
+- The Gradle wrapper jar is the official one for the Gradle version in `gradle-wrapper.properties`
+  (Bubblewrap ships an older jar); CI checks it against Gradle's published checksum.
 - Play App Signing holds the app signing key. The upload key lives only in GitHub secrets (environment
   `play`) and in the owner's password manager, never in this repo.
 
