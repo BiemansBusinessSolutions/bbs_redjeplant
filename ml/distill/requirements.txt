@@ -1,0 +1,8 @@
+# torch and torchvision come with Kaggle and Colab; install them from pytorch.org elsewhere
+timm>=1.0.9
+open_clip_torch>=2.32
+onnx>=1.16
+onnxruntime>=1.20
+pillow
+huggingface_hub
+numpy
