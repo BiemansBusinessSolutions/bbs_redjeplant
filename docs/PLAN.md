@@ -171,7 +171,7 @@ photos from garden-centre or other commercial sites.
 - Package name: **`nl.redjeplant.app`** (decided 2026-12-18; it can never change).
 - `apps/android/` (generated 2026-12-18 with Bubblewrap 1.28.1, target API 36; signing and version code from CI): a Bubblewrap project generated from `manifest.webmanifest` (package id, icons incl. maskable, splash, theme colours); a `ci-android` workflow that builds the app bundle (AAB). Upload key outside the repo; Play App Signing on.
 - `server/site/public/.well-known/assetlinks.json` with the Play signing certificate fingerprint, served as `application/json`; a CI check that it parses.
-- Web app: the manifest and icons meet Play/TWA quality checks (PNG 192/512 and maskable icons added 2026-12-18); Android back button and notifications behave inside the TWA.
+- Web app: the manifest and icons meet Play/TWA quality checks (PNG 192/512 and maskable icons added 2026-12-18); Android back button and notifications behave inside the TWA. (2026-12-18: the web app detects the Play app by its `android-app://nl.redjeplant.app` referrer and hides the install nudge there; back already follows the app's history and closes the photo dialog; notifications go through Chrome's notification delegation and the Android 13+ permission prompt. Still to check on a physical phone.)
 - Closed test in Play Console (start early: the 14-day clock), store listing (nl/en), Data safety form ("no data collected" without an account).
 
 **Done when:** the AAB builds in CI; the app opens full screen without a browser bar on a physical Android phone; the closed test has run its required period; the app is ready for production review.
