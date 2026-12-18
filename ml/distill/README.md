@@ -1,0 +1,68 @@
+# Identification model: distil BioCLIP 2 into a compact student
+
+Training and evaluation for [ADR 0015](../../docs/adr/0015-on-device-identification-model.md). A small image model
+(`mobilenetv4_conv_medium`, 18.8 MB as fp16 ONNX) learns to reproduce BioCLIP 2's image embedding. It then
+identifies a species by comparing that embedding with one BioCLIP 2 text vector per species, so a new species in
+`plant.db` needs no retraining. The run also exports the fallback (BioCLIP's image encoder, fp16, about 173 MB)
+in case the student misses the go criterion.
+
+**Go criterion:** top-1 ≥ 75%, top-5 ≥ 90% and ≤ 30 MB on the test split of
+[`ml/spike-d5/eval-set.tsv`](../spike-d5/eval-set.tsv). `metrics.json` says `GO` or `NO GO`.
+
+## Start it (one click, free GPU)
+
+**Kaggle (recommended: it keeps running when you close the browser, up to 12 hours).** Needs a Kaggle account
+with a verified phone number, for GPU and internet.
+
+1. Open <https://www.kaggle.com/kernels/welcome?src=https://github.com/BiemansBusinessSolutions/bbs_redjeplant/blob/main/ml/distill/distill.ipynb>.
+2. In the right panel, *Session options*: **Accelerator → GPU T4 x2** (not P100: current PyTorch no longer
+   supports it) and **Internet → on**.
+3. Click **Save Version**, choose **Save & Run All (Commit)**, and **Save**. You can close the tab.
+4. After about 4–5 hours, open the notebook's version, tab **Output**: download `redjeplant-student/`.
+   `metrics.json` holds the result, `run.log` the full log.
+
+**Colab (alternative).** Free sessions can stop after a few hours or when the tab is idle.
+
+1. Open <https://colab.research.google.com/github/BiemansBusinessSolutions/bbs_redjeplant/blob/main/ml/distill/distill.ipynb>.
+2. *Runtime → Change runtime type → T4 GPU*. To survive a disconnect, set `USE_DRIVE = True` in the first
+   code cell (it asks for Drive access); running the cells again then resumes where it stopped.
+3. *Runtime → Run all*. At the end the browser downloads `redjeplant-student.zip`.
+
+To try the notebook first without a GPU, set `SMOKE = True`: a few photos of three species, about 5 minutes.
+
+## What it does
+
+| Step | What | Time on a T4 (estimate) |
+|---|---|---|
+| `pool` | Fetches iNaturalist observations with CC0 or CC BY photos: up to 400 per species (2 photos each) plus 20,000 of any plant, at the API's polite rate of 1 request per second. Stores photos at 320 px. Excludes the test photos, **every photographer in the test split**, and our reference-photo observations. No labels are needed. | 40–60 min |
+| `teacher` | BioCLIP 2 text vectors per species (prompt style chosen on our own non-test photos) and image embeddings for 4 fixed views per photo (centre and 3 random crops). | about 1 h |
+| `train` | Student = ImageNet MobileNetV4-M + linear head to 768-d. Loss: cosine distance to the teacher embedding + KL divergence to the teacher's species scores (τ = 2). 30 epochs, AdamW, one-cycle. Test accuracy is logged every 5 epochs for information; the last epoch is used, nothing is selected on the test set. | 1.5–2.5 h |
+| `export` | `student.fp32.onnx`, `student.fp16.onnx`, `text_vectors.npy` (282 × 768, fp16), `species.json`, `preprocess.json`, `MODEL_CARD.md`, `training-photos.tsv` (attribution list) | 1 min |
+| `fallback` | BioCLIP image encoder as fp16 ONNX with its text vectors, measured the same way | 5 min |
+| `evaluate` | Top-1 / top-5 of the fp16 and fp32 ONNX student (all, cultivated, wild), teacher for reference, go / no-go | 2 min |
+
+Every step can be resumed: API answers are cached, photos and teacher chunks are skipped when present, and
+training continues from the last epoch.
+
+## Run it elsewhere
+
+```sh
+pip install torch torchvision -r ml/distill/requirements.txt
+python ml/distill/distill.py all --work /path/to/work            # GPU
+python ml/distill/distill.py all --work /tmp/smoke --smoke       # CPU check, about 5 minutes
+python ml/distill/distill.py train --work /path/to/work --epochs 40   # one step; see --help for all options
+```
+
+Useful knobs if the student misses the target: `--epochs`, `--per-species`, `--plantae`, `--views`, `--kd`, and a
+larger student such as `--arch mobilenetv4_hybrid_medium.ix_e550_r256_in1k` (check that the fp16 file stays
+under 30 MB).
+
+## Notes
+
+- Licences: BioCLIP 2 and BioCLIP weights are MIT; MobileNetV4 ImageNet weights Apache-2.0. Training photos
+  are CC0 / CC BY only (`--licences`), listed with their attribution in `training-photos.tsv`, which must ship
+  with the model. See the licence table in the [D5 spike report](../../docs/spikes/2026-12-18-d5-identification-model.md).
+- The test numbers come from iNaturalist photos, not from our users' living rooms; expect real use to be
+  somewhat lower.
+- iNaturalist changes over time, so a new run fetches a slightly different pool. The test split is fixed by
+  `eval-set.tsv`; a handful of its photos may have been deleted since, and the log lists those.

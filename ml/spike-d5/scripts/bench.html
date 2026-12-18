@@ -1,0 +1,17 @@
+<!doctype html><script type="module">
+import * as ort from './node_modules/onnxruntime-web/dist/ort.min.mjs';
+ort.env.wasm.wasmPaths = '/node_modules/onnxruntime-web/dist/';
+window.bench = async (file, threads, runs) => {
+  ort.env.wasm.numThreads = threads;
+  const t0 = performance.now();
+  const s = await ort.InferenceSession.create('./models/' + file, { executionProviders: ['wasm'] });
+  const load = performance.now() - t0;
+  const x = new ort.Tensor('float32', new Float32Array(3 * 224 * 224).fill(0.1), [1, 3, 224, 224]);
+  const t1 = performance.now(); await s.run({ pixels: x }); const first = performance.now() - t1;
+  const ts = [];
+  for (let i = 0; i < runs; i++) { const t = performance.now(); await s.run({ pixels: x }); ts.push(performance.now() - t); }
+  ts.sort((a, b) => a - b); await s.release();
+  return { file, threads, isolated: crossOriginIsolated, load: Math.round(load), first: Math.round(first), median: Math.round(ts[ts.length >> 1]) };
+};
+window.ready = true;
+</script>
