@@ -1,0 +1,71 @@
+name: ci-android
+
+# Builds the Google Play app bundle (apps/android, a Bubblewrap Trusted Web Activity, ADR 0013).
+# Pull requests get an unsigned bundle, which is enough to check the build. On main the bundle is
+# signed with the upload key once the `play` environment has its secrets, and kept as an artifact for
+# upload to Play Console.
+
+on:
+  pull_request:
+    paths:
+      - apps/android/**
+      - .github/workflows/ci-android.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/android/**
+      - .github/workflows/ci-android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ github.event_name != 'pull_request' && 'play' || '' }}
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Gradle wrapper matches the official release
+        run: |
+          version=$(sed -n 's#^distributionUrl=.*/gradle-\(.*\)-bin\.zip$#\1#p' gradle/wrapper/gradle-wrapper.properties)
+          expected=$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")
+          echo "${expected}  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+
+      - name: Build the app bundle
+        env:
+          # The runner image ships JDK 17 and the Android SDK; Gradle fetches the missing SDK parts.
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
+          RJP_VERSION_CODE: ${{ github.run_number }}
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          RJP_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          RJP_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          RJP_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
+            export RJP_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+            printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RJP_UPLOAD_KEYSTORE"
+            echo "Signing with the upload key."
+          else
+            echo "No upload key: building an unsigned bundle."
+          fi
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-release-${{ github.run_number }}
+          path: apps/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
