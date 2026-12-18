@@ -1,4 +1,7 @@
-// The install nudge: Chromium's install prompt where it exists, instructions on iOS Safari.
+// The install nudge: Chromium's install prompt where it exists, instructions on iOS Safari. Never inside
+// the Google Play app, which is already installed.
+import { inPlayApp } from './play.ts';
+
 const DISMISSED_KEY = 'rjp.install.dismissed';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -16,7 +19,9 @@ class InstallState {
     if (typeof window === 'undefined') return;
     this.dismissed = localStorage.getItem(DISMISSED_KEY) === '1';
     this.standalone =
-      window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+      inPlayApp ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as { standalone?: boolean }).standalone === true;
     // iPadOS reports itself as a Mac; touch points tell them apart.
     this.ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
     window.addEventListener('beforeinstallprompt', (e) => {
