@@ -169,7 +169,7 @@ photos from garden-centre or other commercial sites.
 **Decision:** [ADR 0013](adr/0013-android-trusted-web-activity.md). Starts once the web MVP installs as a PWA.
 - Owner: create the Play developer account. **Decided 2026-12-18: an organization account** (needs a D-U-N-S number; exempt from the 12 testers × 14 days closed test that personal accounts need), so the app is listed as built by the company. **D12** decided the same day: the stores show the company's registered address (from the D-U-N-S record); no separate address.
 - Package name: **`nl.redjeplant.app`** (decided 2026-12-18; it can never change).
-- `apps/android/`: a Bubblewrap project generated from `manifest.webmanifest` (package id, icons incl. maskable, splash, theme colours); a `ci-android` workflow that builds the app bundle (AAB). Upload key outside the repo; Play App Signing on.
+- `apps/android/` (generated 2026-12-18 with Bubblewrap 1.28.1, target API 36; signing and version code from CI): a Bubblewrap project generated from `manifest.webmanifest` (package id, icons incl. maskable, splash, theme colours); a `ci-android` workflow that builds the app bundle (AAB). Upload key outside the repo; Play App Signing on.
 - `server/site/public/.well-known/assetlinks.json` with the Play signing certificate fingerprint, served as `application/json`; a CI check that it parses.
 - Web app: the manifest and icons meet Play/TWA quality checks (PNG 192/512 and maskable icons added 2026-12-18); Android back button and notifications behave inside the TWA.
 - Closed test in Play Console (start early: the 14-day clock), store listing (nl/en), Data safety form ("no data collected" without an account).
