@@ -6,8 +6,10 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { searchSpecies } from '#lib/plantdb/query.ts';
   import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
+  import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
 
-  const initial = page.url.searchParams.get('q') ?? '';
+  // The URL wins (Back, shared links); otherwise pick up the last query of this session.
+  const initial = page.url.searchParams.get('q') ?? lastQuery.value;
   let query = $state(initial);
   let debounced = $state(initial);
 
@@ -17,6 +19,8 @@
 
   $effect(() => {
     const q = query;
+    // Remember at once, not debounced: a result tapped right after typing must still find its way back.
+    lastQuery.set(q);
     const timer = setTimeout(() => {
       debounced = q;
       // Keep the query in the URL (shallow), so Back from a species page restores the results.
