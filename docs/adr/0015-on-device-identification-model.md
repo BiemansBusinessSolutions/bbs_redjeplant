@@ -1,6 +1,6 @@
 # 0015. On-device identification model: a compact student distilled from BioCLIP 2
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-18
 - Relates to: charter §7.1 and decision D5; [spike report](../spikes/2026-12-18-d5-identification-model.md)
 
@@ -25,7 +25,7 @@ photos by itself. The web budget for the model is ≤ 30 MB, loaded lazily.
   BioCLIP 2 text vectors per species (≤ 30 MB)
 
 ## Decision outcome
-Proposed: option D, with option B as the fallback.
+Chosen option: D, with option B as the fallback (accepted by the owner on 2026-12-18).
 - D keeps the zero-shot property (a new species only needs a text vector, computed by the data pipeline) and fits
   the size budget. Distillation needs plant photos but no labels, which removes the data gap that limits C.
 - Go criterion for D: top-1 ≥ 75% and top-5 ≥ 90% on the shared evaluation set (`ml/spike-d5/eval-set.tsv`).
@@ -36,4 +36,4 @@ Proposed: option D, with option B as the fallback.
 - Phase 5 needs GPU time for distillation, and a pool of open-licensed plant photos for it.
 - We publish a model card with the teacher (BioCLIP 2, MIT) and an attribution list of training photos.
 - The species text vectors (282 × 512) become part of the plant data release.
-- The decision is open until the student has been measured against the go criterion.
+- Whether D or the fallback B ships is settled when the student is measured against the go criterion.
