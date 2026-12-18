@@ -268,6 +268,11 @@ research consortium, has very large flora coverage, and its free plan allows com
   [PlantNet-300K](https://github.com/plantnet/PlantNet-300K) or houseplant-focused data.
 - Model size budget: aim for **≤ 30 MB** on the web; download lazily and cache it. A zero-shot
   model like BioCLIP is much larger and would need quantisation or a distilled version.
+- **Chosen model (D5, decided 2026-12-18):** a compact student distilled from BioCLIP 2 that outputs an
+  embedding, matched against one precomputed vector per species, so new species need no retraining. It ships
+  only if it reaches top-1 ≥ 75% and top-5 ≥ 90% on the shared evaluation set; otherwise BioCLIP's image
+  encoder (~90 MB) becomes an opt-in download, as the one exception to the 30 MB budget. The same model runs
+  on the web and on iOS. See [ADR 0015](adr/0015-on-device-identification-model.md).
 
 ### 7.2 General care information (R9)
 For each species, show a structured care profile, for example:
@@ -487,7 +492,7 @@ sources (e.g. garden-centre websites, books).
 | D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4) | ARCHITECTURE.md §12 |
 | D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |
 | D4 | ~~iOS implementation~~ | **Decided 2026-12-15:** fully native SwiftUI; shares specs and data with the web app, not code | ARCHITECTURE.md §2 |
-| D5 | On-device identification model | BioCLIP zero-shot / fine-tuned compact CNN / both | Licence, size and accuracy trade-off |
+| D5 | ~~On-device identification model~~ | **Decided 2026-12-18:** both: a compact student (≤ 30 MB) distilled from BioCLIP 2, with BioCLIP as an opt-in download if the student misses BioCLIP's accuracy | [ADR 0015](adr/0015-on-device-identification-model.md), [spike](spikes/2026-12-18-d5-identification-model.md) |
 | D6 | Sync price and billing period | — | Must cover hosting plus Apple's commission |
 | D7 | Exact theme colours and logo | — | Design tokens file |
 | D8 | ~~Online identification provider~~ | **Decided 2026-12-15:** Pl@ntNet API, free plan (500/day, commercial use allowed) | Quota shared by all users (§7.1) |
