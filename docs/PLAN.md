@@ -187,7 +187,7 @@ photos from garden-centre or other commercial sites.
 
 ## Phase 5 — Identification
 - A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
-  Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), proposed in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
+  Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
 - `ml/`: training/export to ONNX (web) and Core ML (iOS).
 - Server `POST /v1/identify`: the Pl@ntNet proxy with daily quota counter, Turnstile (web), App Attest (iOS), no storage; "unavailable right now" when the quota is used up.
 - Clients: on-device first, then online when allowed (setting: never / ask / always); EXIF stripping; candidate picker.

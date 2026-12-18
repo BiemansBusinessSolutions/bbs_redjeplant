@@ -1,7 +1,7 @@
 # Spike D5: on-device identification model
 
 - Date: 2026-12-18
-- Decision: [D5 in the charter](../PROJECT_CHARTER.md#14-open-decisions), proposed in [ADR 0015](../adr/0015-on-device-identification-model.md)
+- Decision: [D5 in the charter](../PROJECT_CHARTER.md#14-open-decisions), accepted in [ADR 0015](../adr/0015-on-device-identification-model.md)
 - Code and evaluation set: [`ml/spike-d5/`](../../ml/spike-d5/)
 
 ## Question
