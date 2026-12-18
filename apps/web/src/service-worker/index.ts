@@ -19,7 +19,7 @@ const abs = (path: string) => `/${path.replace(/^\/+/, '')}`;
 const ASSETS = [...immutable, ...assets].map((f) => abs(f.path)).filter((p) => !BYPASS.test(p));
 const PRECACHED = new Set([...ASSETS, SHELL]);
 
-/** The built index.html (absolute asset paths, valid at any depth); `/` where the server has no such file. */
+/** The built index.html; `/` where the server has no such file. Both use absolute asset paths (`paths.relative: false`), so the shell is valid at any depth. */
 async function fetchShell(): Promise<Response> {
   const file = await fetch('/index.html', { cache: 'no-cache' });
   if (file.ok) return file;

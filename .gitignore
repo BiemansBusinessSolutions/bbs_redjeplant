@@ -19,3 +19,5 @@ apps/web/build/
 .playwright-mcp/
 apps/web/static/data/
 data/.cache/
+apps/web/test-results/
+apps/web/playwright-report/
