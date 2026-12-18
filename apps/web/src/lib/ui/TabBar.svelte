@@ -2,18 +2,19 @@
   import { page } from '$app/state';
   import { Leaf, Search, Settings } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
+  import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
 
   const tabs = [
-    { href: '/', key: 'nav.plants', icon: Leaf, match: (p: string) => p === '/' || p.startsWith('/plants') },
-    { href: '/search', key: 'nav.search', icon: Search, match: (p: string) => p.startsWith('/search') || p.startsWith('/species') },
-    { href: '/settings', key: 'nav.settings', icon: Settings, match: (p: string) => p.startsWith('/settings') }
+    { href: () => '/', key: 'nav.plants', icon: Leaf, match: (p: string) => p === '/' || p.startsWith('/plants') },
+    { href: () => lastQuery.href, key: 'nav.search', icon: Search, match: (p: string) => p.startsWith('/search') || p.startsWith('/species') },
+    { href: () => '/settings', key: 'nav.settings', icon: Settings, match: (p: string) => p.startsWith('/settings') }
   ];
 </script>
 
 <nav aria-label={i18n.t('nav.main')}>
-  {#each tabs as tab (tab.href)}
+  {#each tabs as tab (tab.key)}
     {@const active = tab.match(page.url.pathname)}
-    <a href={tab.href} aria-current={active ? 'page' : undefined}>
+    <a href={tab.href()} aria-current={active ? 'page' : undefined}>
       <tab.icon size={24} aria-hidden="true" />
       <span>{i18n.t(tab.key)}</span>
     </a>

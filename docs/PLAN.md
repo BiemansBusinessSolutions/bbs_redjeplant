@@ -137,8 +137,9 @@ photos from garden-centre or other commercial sites.
   the species and plant pages; photos once shown stay available offline.
 - Still open: the first data release with photos (owner approves the `data-release` run); optionally an owner pass
   over the remaining `auto` rows; the iOS part follows in Phase 4.
-- Found while testing (not part of this phase): offline, the app shell renders blank on two-level routes
-  (`/species/<id>`, `/plants/<id>`): it loads route CSS from `/species/_app/...`. Online deep links work.
+- Found while testing (not part of this phase): offline, the app shell rendered blank on two-level routes
+  (`/species/<id>`, `/plants/<id>`) where the server has no `/index.html` (such as `vite preview`): the cached
+  shell used relative `./_app/` paths. Fixed with `paths.relative: false`; `apps/web/e2e/offline.test.ts` covers it.
 
 **Done when:**
 - ≥ 90 % of species have a primary photo that is licence-checked and attributed, and the rest show the placeholder.

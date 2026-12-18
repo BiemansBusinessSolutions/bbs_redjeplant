@@ -480,6 +480,9 @@ flowchart LR
   4. It unpacks the archive with a strict ustar reader (`public/`, `src/`, `REVISION` only; no links, no `..`)
      into `releases/<sha>/`, then switches the relative `current` symlink atomically. The last 5 releases stay on
      the server for rollback (`scripts/rollback.sh`).
+  5. The site archive includes the newest plant-db release (database and photos), so a new data release goes live
+     with the **next push to `main`**. A release is immutable and the hook installs each commit once, so re-running
+     the workflow for a commit that already has a release cannot ship new data; it fails if the rebuild differs.
 - **Document root:** `~/sites/redjeplant.nl` is a real folder. It holds only the stable deployer (`deploy-hook.php`,
   `.deploy/`) and a root `.htaccess` that serves everything from `current/public/`. Releases never change the deployer.
 - **Caching:** hashed assets are `immutable` for a year; HTML, `sw.js` and the manifest are `no-cache`. So no Cloudflare

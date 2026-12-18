@@ -33,7 +33,8 @@ simple care log. No account, no subscription.
 ## Deploying
 
 Every push to `main` that passes the checks goes live on redjeplant.nl on its own. GitHub builds an attested release,
-and the site pulls and verifies it. GitHub holds no login for the server. How it works:
+and the site pulls and verifies it. GitHub holds no login for the server. A new plant-db release (data-release
+workflow) goes live with the next push to `main`; re-running deploy for a commit that is already live changes nothing. How it works:
 [ARCHITECTURE.md §11](docs/architecture/ARCHITECTURE.md#11-deployment). The one-time setup is
 `bash scripts/setup-deploy.sh <user>@<host>`, and an emergency rollback is `bash scripts/rollback.sh <user>@<host>`.
 
