@@ -1,42 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Copyright 2021 Google Inc. All Rights Reserved.
-
-     Licensed under the Apache License, Version 2.0 (the "License");
-     you may not use this file except in compliance with the License.
-     You may obtain a copy of the License at
-
-         http://www.apache.org/licenses/LICENSE-2.0
-
-     Unless required by applicable law or agreed to in writing, software
-     distributed under the License is distributed on an "AS IS" BASIS,
-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-     See the License for the specific language governing permissions and
-     limitations under the License.
--->
+<!-- UI strings; keys follow apps/web/src/lib/i18n (dots become underscores). -->
 <resources>
-  
-
-  <!--
-    The "fullscreen" and "fullscreen-sticky" TWA manifest values correspond to "immersive" and "sticky-immersive"
-    AndroidManifest values.
-  -->
-  
-
-  <!--
-    This variable below expresses the relationship between the app and the site,
-    as documented in the TWA documentation at
-    https://developers.google.com/web/updates/2017/10/using-twa#set_up_digital_asset_links_in_an_android_app
-    and is injected into the AndroidManifest.xml
-  -->
-  <string name="assetStatements">
-    [{
-        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-        \"target\": {
-            \"namespace\": \"web\",
-            \"site\": \"https://redjeplant.nl\"
-        }
-    }]
-    
-  </string>  
+    <string name="app_name" translatable="false">Red je plant</string>
+    <string name="nav_plants">Mijn planten</string>
+    <string name="nav_search">Zoeken</string>
+    <string name="plants_title">Mijn planten</string>
+    <string name="plants_empty_title">Nog geen planten</string>
+    <string name="plants_empty_body">Zoek je plant op naam en voeg hem toe. Dan houden we samen bij wat hij nodig heeft.</string>
+    <string name="plants_empty_action">Plant zoeken</string>
+    <string name="search_title">Plant zoeken</string>
+    <string name="search_label">Naam van de plant</string>
+    <string name="search_placeholder">Bijvoorbeeld vrouwentong of monstera</string>
+    <string name="search_hint">Zoek op de Nederlandse, Engelse of Latijnse naam.</string>
+    <string name="search_none">Niets gevonden voor “%1$s”.</string>
+    <string name="search_error">De plantengids kon niet worden geladen. Probeer het later opnieuw.</string>
+    <string name="search_also_known">ook: %1$s</string>
+    <string name="species_back">Terug naar zoeken</string>
+    <string name="species_not_found">Deze plant staat niet in de plantengids.</string>
+    <string name="species_care">Verzorging</string>
+    <string name="species_safety">Giftigheid</string>
+    <string name="species_about">Over deze plant</string>
+    <string name="species_names">Ook bekend als</string>
+    <string name="species_family">Familie: %1$s</string>
+    <string name="species_water">Water</string>
+    <string name="species_light">Licht</string>
+    <string name="species_temperature">Temperatuur</string>
+    <string name="species_humidity">Luchtvochtigheid</string>
+    <string name="species_repot">Verpotten</string>
+    <string name="species_feed">Voeding</string>
+    <string name="species_pets">Huisdieren</string>
+    <string name="species_children">Kinderen</string>
+    <string name="species_temp_range">%1$s tot %2$s °C</string>
+    <string name="species_repot_every">Ongeveer elke %1$s maanden</string>
+    <string name="species_repot_rarely">Zelden nodig</string>
+    <string name="species_feed_every">Elke %1$s weken in voorjaar en zomer</string>
+    <string name="species_feed_none">Niet nodig</string>
+    <string name="species_disclosure">Deze informatie is samengesteld uit openbare bronnen en automatisch gecontroleerd. Heeft een kind of huisdier van de plant gegeten? Bel de huisarts of dierenarts.</string>
+    <string name="species_sources">Bronnen</string>
+    <string name="water_need_low">Weinig water</string>
+    <string name="water_need_medium">Gemiddeld water</string>
+    <string name="water_need_high">Veel water</string>
+    <string name="soil_moisture_dry_between">Laat de grond tussendoor opdrogen</string>
+    <string name="soil_moisture_slightly_moist">Houd de grond licht vochtig</string>
+    <string name="soil_moisture_moist">Houd de grond vochtig</string>
+    <string name="light_full_sun">Volle zon</string>
+    <string name="light_bright_indirect">Veel licht, geen felle middagzon</string>
+    <string name="light_partial_shade">Halfschaduw</string>
+    <string name="light_shade">Schaduw</string>
+    <string name="humidity_low">Droge lucht is prima</string>
+    <string name="humidity_medium">Normale luchtvochtigheid</string>
+    <string name="humidity_high">Houdt van vochtige lucht</string>
+    <string name="toxicity_none">Niet giftig</string>
+    <string name="toxicity_mild">Licht giftig</string>
+    <string name="toxicity_toxic">Giftig</string>
+    <string name="toxicity_unknown">Onbekend, wees voorzichtig</string>
+    <string name="category_indoor">Kamerplant</string>
+    <string name="category_outdoor">Buitenplant</string>
+    <string name="category_both">Binnen en buiten</string>
+    <string name="hardiness_hardy">Winterhard</string>
+    <string name="hardiness_half_hardy">Matig winterhard: bescherm tegen strenge vorst</string>
+    <string name="hardiness_tender">Niet winterhard: vorstvrij houden</string>
+    <string name="difficulty_easy">Makkelijk</string>
+    <string name="difficulty_medium">Gemiddeld</string>
+    <string name="difficulty_hard">Lastig</string>
+    <string name="confidence_high">Bronnen zijn het eens</string>
+    <string name="confidence_medium">Bronnen zijn het grotendeels eens</string>
+    <string name="confidence_low">Weinig bronnen, controleer het zelf ook</string>
+    <string name="plantdb_error">De plantengids kon niet worden geopend. Installeer de app opnieuw als dit blijft gebeuren.</string>
+    <string name="plants_coming_soon">Planten toevoegen en bijhouden komt in de volgende versie van deze app.</string>
+    <string name="species_scientific">Wetenschappelijke naam</string>
+    <string name="species_open">Open %1$s</string>
+    <string name="search_clear">Wissen</string>
 </resources>

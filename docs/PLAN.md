@@ -16,15 +16,17 @@ flowchart LR
   P2 --> P3 & P4
   P2 --> P2B["2B Reference photos"]
   P2B --> P3 & P4 & P5
-  P3 --> P3B["3B Google Play app"]
+  P1 --> P3B["3B Android app"]
+  P2 --> P3B
   P3 & P4 --> P5["5 Identification"]
+  P3B --> P5
   P3B --> P7
   P5 --> P6["6 Advice + search intelligence"]
   P6 --> P7["7 Launch release 1<br/>(free, local-only)"]
   P7 --> P8["8 Release 1.1<br/>accounts + E2E sync + billing"]
 ```
 
-Phases 3 and 4 can run in parallel once Phases 1 and 2 are done. The web app may launch a few weeks
+Phases 3, 3B and 4 can run in parallel once Phases 1 and 2 are done. The web app may launch a few weeks
 before the iOS app (decision 9).
 
 ---
@@ -165,16 +167,39 @@ photos from garden-centre or other commercial sites.
   - **Owner action:** create `~/sites/redjeplant.nl/.deploy/legal.php` from `server/site/legal.example.php`. Until then, the footer shows only the source link.
   - A Lighthouse run against the live site to check the budgets.
 
-## Phase 3B — Google Play app (Trusted Web Activity)
-**Decision:** [ADR 0013](adr/0013-android-trusted-web-activity.md). Starts once the web MVP installs as a PWA.
+## Phase 3B — Native Android app (Google Play)
+**Decision:** [ADR 0016](adr/0016-native-android-app.md) (2026-12-21), which supersedes the Trusted Web Activity
+of [ADR 0013](adr/0013-android-trusted-web-activity.md). The TWA shell was built (PRs #21, #22, #24) but never
+published; the native app replaces it in `apps/android/` under the same package name.
+
+Unchanged from the TWA plan:
 - Owner: create the Play developer account. **Decided 2026-12-18: an organization account** (needs a D-U-N-S number; exempt from the 12 testers × 14 days closed test that personal accounts need), so the app is listed as built by the company. **D12** decided the same day: the stores show the company's registered address (from the D-U-N-S record); no separate address.
 - Package name: **`nl.redjeplant.app`** (decided 2026-12-18; it can never change).
-- `apps/android/` (generated 2026-12-18 with Bubblewrap 1.28.1, target API 36; signing and version code from CI): a Bubblewrap project generated from `manifest.webmanifest` (package id, icons incl. maskable, splash, theme colours); a `ci-android` workflow that builds the app bundle (AAB). Upload key outside the repo; Play App Signing on.
-- `server/site/public/.well-known/assetlinks.json` with the Play signing certificate fingerprint, served as `application/json`; a CI check that it parses.
-- Web app: the manifest and icons meet Play/TWA quality checks (PNG 192/512 and maskable icons added 2026-12-18); Android back button and notifications behave inside the TWA. (2026-12-18: the web app detects the Play app by its `android-app://nl.redjeplant.app` referrer and hides the install nudge there; back already follows the app's history and closes the photo dialog; notifications go through Chrome's notification delegation and the Android 13+ permission prompt. Still to check on a physical phone.)
-- Closed test in Play Console (start early: the 14-day clock), store listing (nl/en), Data safety form ("no data collected" without an account).
+- Upload key outside the repo (GitHub environment `play`); Play App Signing on; `ci-android` builds the AAB.
 
-**Done when:** the AAB builds in CI; the app opens full screen without a browser bar on a physical Android phone; the closed test has run its required period; the app is ready for production review.
+Slices, each its own pull request:
+1. **Scaffold and shared core.** Gradle project (Kotlin, Jetpack Compose, Material 3, min API 29); a JVM `core`
+   module with UUIDv5/v7, the care engine (facts + JsonLogic subset) passing every vector in
+   `shared/conformance/`, the user-DB migration runner over `shared/user-db/migrations/` (bundled SQLite), and
+   plant-DB verification (ML-DSA-65 over `manifest.json`, then size and SHA-384). The build bundles the latest
+   signed plant DB. A first screen: encyclopedia search (FTS5) and the species page. `ci-android` runs the unit
+   tests and builds the AAB.
+2. **My plants and care log:** add a plant (from a species or free), one-tap care log with undo, plant detail.
+3. **Care advice and reminders:** advice from the care engine with the i18n texts; reminders per the user-DB
+   README, scheduled with WorkManager and shown as notifications (Android 13+ permission prompt).
+4. **Reference photos:** thumbnails bundled or fetched and verified against `images.json`; detail image with
+   attribution.
+5. **Backup and About:** JSON export/import ([EXPORT.md](../shared/user-db/EXPORT.md)), About screen with `/v1/legal`.
+6. **Plant DB updates:** background download of newer signed releases. Needs the site (or GitHub Releases) to
+   serve the signed `manifest.json` + `manifest.sig` as published, because the site's manifest adds `url`.
+7. **Store readiness:** store listing (nl/en), Data safety form ("no data collected" without an account),
+   screenshots, accessibility pass (TalkBack, font scaling).
+
+Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
+the Play Billing Library.
+
+**Done when:** feature parity with the web MVP; all conformance vectors pass in Kotlin in CI; the signed AAB
+builds in CI; the app runs on a physical Android phone; the app is ready for production review.
 
 ## Phase 4 — iOS app MVP (local-only)
 - An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore, RJPData, RJPML.
@@ -188,7 +213,7 @@ photos from garden-centre or other commercial sites.
 ## Phase 5 — Identification
 - A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
   Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
-- `ml/`: training/export to ONNX (web) and Core ML (iOS).
+- `ml/`: training/export to ONNX (web), Core ML (iOS) and LiteRT (Android).
 - Server `POST /v1/identify`: the Pl@ntNet proxy with daily quota counter, Turnstile (web), App Attest (iOS), no storage; "unavailable right now" when the quota is used up.
 - Clients: on-device first, then online when allowed (setting: never / ask / always); EXIF stripping; candidate picker.
 
@@ -213,10 +238,10 @@ photos from garden-centre or other commercial sites.
 - `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
 - Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
 - Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
-- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Google Play Billing via the Digital Goods API + Play Developer API + real-time developer notifications (Play app); one entitlement for all.
+- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API + real-time developer notifications (Android); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
-**Done when:** two devices (iOS + web) sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.
+**Done when:** devices on iOS, Android and the web sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.
 
 ## Ongoing
 - Plant data releases (scheduled pipeline run + owner review).

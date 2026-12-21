@@ -1,9 +1,10 @@
 .gradle/
+.kotlin/
 build/
-app/build/
 local.properties
 *.keystore
 *.jks
 *.apk
 *.aab
 *.idsig
+plant-db/

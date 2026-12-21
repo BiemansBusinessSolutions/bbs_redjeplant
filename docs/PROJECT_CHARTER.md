@@ -116,9 +116,9 @@ easy to stumble upon.
 
 | Phase | Platform | Approach |
 |-------|----------|----------|
-| 1 | **Web (PWA)** at redjeplant.nl | A full, **mobile-first** [Progressive Web App](https://web.dev/explore/progressive-web-apps) (decided 2026-12-15): works offline and can be added to the home screen. It is the app for Android and desktop users and handles account/subscription management. On desktop it nudges people towards their phone. |
+| 1 | **Web (PWA)** at redjeplant.nl | A full, **mobile-first** [Progressive Web App](https://web.dev/explore/progressive-web-apps) (decided 2026-12-15): works offline and can be added to the home screen. It is the app for desktop users and for Android users outside Google Play, and handles account/subscription management. On desktop it nudges people towards their phone. |
 | 2 | **iOS App Store** | A **fully native SwiftUI app**, the main product (decided 2026-12-15): camera, on-device Core ML, local notifications, native storage, on-device language model. It shares *specifications and data* with the web app (plant DB, care rules, sync/crypto spec, API contract, design tokens), not code. See [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §5. |
-| 3 | **Google Play** | The web app packaged as a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) (decided 2026-12-16, [ADR 0013](adr/0013-android-trusted-web-activity.md)): the same PWA, full screen, listed in the Play Store. No separate Android codebase. A native Android app stays a later decision. |
+| 3 | **Google Play** | A **fully native Android app** in Kotlin and Jetpack Compose (decided 2026-12-21, [ADR 0016](adr/0016-native-android-app.md), replacing the Trusted Web Activity of ADR 0013): local notifications, camera, on-device identification, native storage. Like the iOS app, it shares *specifications and data* with the other apps, not code. |
 
 ### 4.1 App Store review risks (must be designed for from day one)
 - **Minimum functionality:** Apple rejects apps that are "just a website in a wrapper"
@@ -142,13 +142,10 @@ easy to stumble upon.
   closed test with at least 12 testers, opted in for 14 continuous days, before it can publish
   ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
   An organization account (needs a D-U-N-S number) is exempt.
-- **Payments:** selling sync inside a Play-distributed app must use **Google Play Billing**. A Trusted Web
-  Activity does this through the Digital Goods API and Payment Request API
-  ([Chrome docs](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing)).
-  The web app outside the Play app keeps Stripe.
+- **Payments:** selling sync inside a Play-distributed app must use **Google Play Billing**. The native
+  app uses the [Play Billing Library](https://developer.android.com/google/play/billing).
+  The web app keeps Stripe.
 - **Trader details:** like Apple, Google Play shows a trader's contact details publicly in the EU (D12 applies to both stores).
-- **Digital Asset Links:** `/.well-known/assetlinks.json` on redjeplant.nl ties the Play app to the site;
-  without it the app shows a browser bar.
 
 ---
 
@@ -487,7 +484,7 @@ sources (e.g. garden-centre websites, books).
 | D1 | ~~Code licence~~ | **Decided 2026-12-15:** PolyForm Noncommercial 1.0.0, source-available | `LICENSE` added (§3.2) |
 | D2 | ~~Contributor terms~~ | **Decided 2026-12-15:** limited outside contributions; CLA agreed manually by the owner before merging | §3.3 |
 | D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync. **Amended 2026-12-16:** the Google Play app joins release 1 | ARCHITECTURE.md §12 |
-| D16 | ~~Android / Google Play~~ | **Decided 2026-12-16:** the PWA as a Trusted Web Activity in Google Play; native Android later, if ever | [ADR 0013](adr/0013-android-trusted-web-activity.md) |
+| D16 | ~~Android / Google Play~~ | **Decided 2026-12-16:** the PWA as a Trusted Web Activity in Google Play. **Revised 2026-12-21:** a native Kotlin + Jetpack Compose app instead | [ADR 0016](adr/0016-native-android-app.md) (supersedes [0013](adr/0013-android-trusted-web-activity.md)) |
 | D14 | ~~Subscription rules~~ | **Decided 2026-12-15:** one subscription for all platforms; 90-day retention after it ends; ~2 GB fair use | ARCHITECTURE.md §12 |
 | D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4) | ARCHITECTURE.md §12 |
 | D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |

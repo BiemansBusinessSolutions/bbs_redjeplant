@@ -16,6 +16,7 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0010](0010-subscription-rules.md) | One subscription for all platforms | accepted |
 | [0011](0011-no-scraping.md) | No scraping; open data sources only | accepted |
 | [0012](0012-monorepo.md) | One repository (monorepo) | accepted |
-| [0013](0013-android-trusted-web-activity.md) | Google Play app as a Trusted Web Activity | accepted |
+| [0013](0013-android-trusted-web-activity.md) | Google Play app as a Trusted Web Activity | superseded by 0016 |
 | [0014](0014-reference-photos.md) | Reference photos: open-licensed, garden-centre look, self-hosted WebP | accepted |
 | [0015](0015-on-device-identification-model.md) | On-device identification: a compact student distilled from BioCLIP 2 | accepted |
+| [0016](0016-native-android-app.md) | A native Android app (Kotlin + Jetpack Compose) replaces the Trusted Web Activity | accepted |

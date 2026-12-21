@@ -1,6 +1,6 @@
 # 0013. Google Play app as a Trusted Web Activity
 
-- Status: accepted
+- Status: superseded by [0016](0016-native-android-app.md) (2026-12-21)
 - Date: 2026-12-16
 - Amends: [0009](0009-release-order.md) (release 1 adds the Play app), [0010](0010-subscription-rules.md) (Play Billing joins the single subscription)
 
