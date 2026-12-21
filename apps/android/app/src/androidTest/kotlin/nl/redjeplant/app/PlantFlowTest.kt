@@ -66,8 +66,8 @@ class PlantFlowTest {
         // Remove, confirm, and land on My plants without it.
         compose.onNodeWithText(string(R.string.plants_remove)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.plants_remove_yes)).performClick()
+        // Back on My plants (its title and tab label share one text, so don't look it up by text).
         waitGone(string(R.string.plants_log_title))
-        compose.onNodeWithText(string(R.string.nav_plants)).performClick()
         waitGone("Testplant")
     }
 }
