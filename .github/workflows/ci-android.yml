@@ -90,10 +90,15 @@ jobs:
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-35;google_apis;x86_64"
-          yes | "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "$image" | tail -n 3
+          ls "$ANDROID_HOME/emulator/emulator" "$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
           echo no | "$sdk/avdmanager" create avd --force -n ci -k "$image" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/emulator.pid"
+          sleep 20
+          # Fail fast, with the emulator's own output, if it did not start.
+          kill -0 "$(cat "$RUNNER_TEMP/emulator.pid")" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
 
       - name: Build the app and its device tests
         run: |
@@ -104,8 +109,9 @@ jobs:
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
           adb="$ANDROID_HOME/platform-tools/adb"
-          timeout 600 "$adb" wait-for-device
-          timeout 600 bash -c "until [ \"\$($adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 5; done"
+          booted() { [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+          for _ in $(seq 120); do booted && break; sleep 5; done
+          booted || { echo "The emulator did not boot in 10 minutes:"; cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global "$s" 0; done
           ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
