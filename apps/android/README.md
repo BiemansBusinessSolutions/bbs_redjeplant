@@ -1,31 +1,57 @@
-# Red je plant for Google Play
+# Red je plant for Android
 
-A thin Android shell that opens https://redjeplant.nl full screen as a
-[Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity) (ADR 0013).
-All features come from the web app; there is no app logic here.
+The native Android app for Google Play: Kotlin, Jetpack Compose and Material 3
+([ADR 0016](../../docs/adr/0016-native-android-app.md), which replaced the Trusted Web Activity of ADR 0013).
+Like the iOS app, it shares specifications and data with the other apps through [`shared/`](../../shared), not code.
 
-- Package name: `nl.redjeplant.app` (permanent).
-- Generated with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) 1.28.1 from
-  `apps/web/static/manifest.webmanifest`; the settings are in `twa-manifest.json`. Targets API 36.
-- Two changes by hand in `app/build.gradle`: the version code comes from `RJP_VERSION_CODE`, and the
-  release build is signed with the upload key from `RJP_UPLOAD_KEYSTORE`, `RJP_UPLOAD_KEYSTORE_PASSWORD`,
-  `RJP_UPLOAD_KEY_ALIAS` and `RJP_UPLOAD_KEY_PASSWORD` when they are set. `bubblewrap update`
-  regenerates that file, so re-apply both after an update.
-- The Gradle wrapper jar is the official one for the Gradle version in `gradle-wrapper.properties`
-  (Bubblewrap ships an older jar); CI checks it against Gradle's published checksum.
-- Play App Signing holds the app signing key. The upload key lives only in GitHub secrets (environment
-  `play`) and in the owner's password manager, never in this repo.
+- Package name: `nl.redjeplant.app` (permanent). Minimum Android 10 (API 29), target API 37.
+- Status and the remaining slices: [docs/PLAN.md, Phase 3B](../../docs/PLAN.md).
+
+## Layout
+
+| Module | What | Tests |
+|---|---|---|
+| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), the user-DB migration runner (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
+| `app/` | The Android app: Compose UI, storage, and later notifications and the camera | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
+
+`core` reads `shared/` directly in its tests, and the app build copies the care rules, the user-DB migrations
+(with `migrations.lock.json`) and the plant-DB public key from `shared/` into the app's assets. Nothing from
+`shared/` is copied into this folder, so there is one source of truth.
+
+## Data
+
+- **SQLite:** the bundled SQLite driver (`androidx.sqlite:sqlite-bundled`) for both databases, so every
+  Android version (and the JVM tests) gets the same SQLite with `STRICT` tables and FTS5 trigram search.
+- **Plant DB:** the build bundles the newest signed release from GitHub Releases
+  (`scripts/fetch-plant-db.sh`, into the git-ignored `plant-db/`). On first use the app checks the ML-DSA-65
+  signature over `manifest.json`, copies `plant.db` into no-backup storage under its SHA-384, and checks the
+  size and SHA-384 of the copy; it checks the copy again on every start.
+- **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
+  `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
+- **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
+  Users move their data with the app's export (slice 5) or, from release 1.1, with encrypted sync.
+
+## Strings
+
+Dutch is the default (`res/values/`), English in `res/values-en/`. Keys follow the web app's i18n keys
+(dots become underscores) so translations stay recognisable across apps.
 
 ## Build
 
-CI (`.github/workflows/ci-android.yml`) builds `app-release.aab` on every pull request that touches this
-folder (unsigned) and on `main` (signed with the upload key once the secrets exist), and keeps it as a
-workflow artifact for upload to Play Console.
+With JDK 17 or 21, the Android SDK (`sdk.dir` in `local.properties` or `ANDROID_HOME`) and `gh`:
 
-Locally, with JDK 17+ and the Android SDK (`ANDROID_HOME`): `./gradlew bundleRelease`.
+```sh
+bash scripts/fetch-plant-db.sh   # once, and again for a newer plant-DB release
+./gradlew :core:test             # fast, no emulator
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:bundleRelease     # app/build/outputs/bundle/release/app-release.aab
+```
 
-## Digital Asset Links
+CI (`.github/workflows/ci-android.yml`) runs the core tests, a smoke test on an emulator, and builds the AAB.
+On `main` the bundle is signed with the upload key from the GitHub environment `play`
+(`PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_ALIAS`,
+`PLAY_UPLOAD_KEY_PASSWORD`) once those secrets exist. Play App Signing holds the app signing key; the upload key
+never enters this repo. The version code is the CI run number.
 
-The app runs without a browser bar only when https://redjeplant.nl/.well-known/assetlinks.json lists
-`nl.redjeplant.app` with the SHA-256 fingerprints of the Play app signing key and the upload key.
-That file is added once Play Console shows the fingerprints.
+The Gradle wrapper jar is the official one for the Gradle version in `gradle-wrapper.properties`; CI checks
+it against Gradle's published checksum.

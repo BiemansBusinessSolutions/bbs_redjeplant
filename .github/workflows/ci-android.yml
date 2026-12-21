@@ -1,19 +1,24 @@
 name: ci-android
 
-# Builds the Google Play app bundle (apps/android, a Bubblewrap Trusted Web Activity, ADR 0013).
-# Pull requests get an unsigned bundle, which is enough to check the build. On main the bundle is
-# signed with the upload key once the `play` environment has its secrets, and kept as an artifact for
-# upload to Play Console.
+# The native Android app (apps/android, Kotlin + Jetpack Compose, ADR 0016).
+# - core-tests: the core unit tests, which include every shared conformance vector (IDs, care engine), the user-DB
+#   migrations on the bundled SQLite, and ML-DSA-65 verification of the bundled plant DB.
+# - device-tests: an end-to-end smoke test on an Android emulator (search, then a species page).
+# - bundle: the app bundle (AAB). Pull requests get an unsigned bundle, which is enough to check the build. On
+#   main the bundle is signed with the upload key once the `play` environment has its secrets, and kept as an
+#   artifact for upload to Play Console.
 
 on:
   pull_request:
     paths:
       - apps/android/**
+      - shared/**
       - .github/workflows/ci-android.yml
   push:
     branches: [main]
     paths:
       - apps/android/**
+      - shared/**
       - .github/workflows/ci-android.yml
   workflow_dispatch:
 
@@ -25,10 +30,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  core-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ github.event_name != 'pull_request' && 'play' || '' }}
     defaults:
       run:
         working-directory: apps/android
@@ -43,6 +47,95 @@ jobs:
           expected=$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")
           echo "${expected}  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
 
+      - name: Fetch the signed plant DB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-plant-db.sh
+
+      - name: Unit and conformance tests
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
+          ./gradlew --no-daemon :core:test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: core-test-reports
+          path: apps/android/core/build/reports/tests/
+          retention-days: 7
+
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the signed plant DB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-plant-db.sh
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start an emulator
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-35;google_apis;x86_64"
+          yes | "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$sdk/avdmanager" create avd --force -n ci -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+
+      - name: Build the app and its device tests
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Device tests
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 600 "$adb" wait-for-device
+          timeout 600 bash -c "until [ \"\$($adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 5; done"
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global "$s" 0; done
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: device-test-reports
+          path: |
+            apps/android/app/build/reports/androidTests/
+            ${{ runner.temp }}/emulator.log
+          retention-days: 7
+
+  bundle:
+    needs: core-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ github.event_name != 'pull_request' && 'play' || '' }}
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the signed plant DB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-plant-db.sh
+
       - name: Build the app bundle
         env:
           RJP_VERSION_CODE: ${{ github.run_number }}
@@ -51,10 +144,7 @@ jobs:
           RJP_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           RJP_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
-          # The runner image ships several JDKs and the Android SDK; Gradle 8.11 runs on JDK 17 or 21
-          # (not the image's default), and fetches the missing SDK parts itself.
-          export JAVA_HOME="${JAVA_HOME_17_X64:-${JAVA_HOME_21_X64:?no JDK 17 or 21 on this runner}}"
-          "$JAVA_HOME/bin/java" -version
+          export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
           if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
             export RJP_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.keystore"
             printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RJP_UPLOAD_KEYSTORE"
@@ -62,7 +152,7 @@ jobs:
           else
             echo "No upload key: building an unsigned bundle."
           fi
-          ./gradlew --no-daemon bundleRelease
+          ./gradlew --no-daemon :app:bundleRelease
           rm -f "$RUNNER_TEMP/upload.keystore"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
