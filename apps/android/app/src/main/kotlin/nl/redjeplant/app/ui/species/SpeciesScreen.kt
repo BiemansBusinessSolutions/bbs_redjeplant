@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,18 +27,18 @@ import nl.redjeplant.core.plantdb.CareProfile
 import nl.redjeplant.core.plantdb.Species
 
 @Composable
-fun SpeciesScreen(model: SpeciesViewModel, modifier: Modifier = Modifier) {
+fun SpeciesScreen(model: SpeciesViewModel, onAdded: (String) -> Unit, modifier: Modifier = Modifier) {
     val state by model.state.collectAsStateWithLifecycle()
     when (val s = state) {
         SpeciesState.Loading -> CircularProgressIndicator(modifier.padding(24.dp))
         SpeciesState.NotFound -> Text(stringResource(R.string.species_not_found), modifier.padding(16.dp))
         SpeciesState.Error -> Text(stringResource(R.string.plantdb_error), modifier.padding(16.dp))
-        is SpeciesState.Loaded -> SpeciesDetail(s.species, modifier)
+        is SpeciesState.Loaded -> SpeciesDetail(s.species, { model.addToMyPlants(onAdded) }, modifier)
     }
 }
 
 @Composable
-private fun SpeciesDetail(species: Species, modifier: Modifier) {
+private fun SpeciesDetail(species: Species, onAdd: () -> Unit, modifier: Modifier) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -45,6 +46,7 @@ private fun SpeciesDetail(species: Species, modifier: Modifier) {
         Text(species.primaryName, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         Text(species.scientificName, style = MaterialTheme.typography.titleMedium, fontStyle = FontStyle.Italic)
         species.family?.let { Text(stringResource(R.string.species_family, it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Button(onClick = onAdd) { Text(stringResource(R.string.plants_add)) }
 
         species.care?.let { care ->
             Section(stringResource(R.string.species_care)) { CareRows(care) }
