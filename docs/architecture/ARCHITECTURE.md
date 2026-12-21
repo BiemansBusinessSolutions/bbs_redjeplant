@@ -10,26 +10,25 @@
 ## 1. Intent
 
 Red je plant is a **mobile-first** plant-care product: a **native iPhone app**, which is the main product,
-plus a **full web app** at redjeplant.nl. The web app serves Android and desktop users (on Android also
-as a Google Play app: the same PWA in a Trusted Web Activity, [ADR 0013](../adr/0013-android-trusted-web-activity.md)), account and
-subscription management, and launches before the App Store review is done. Both work fully
+a **native Android app** in Google Play ([ADR 0016](../adr/0016-native-android-app.md)), plus a **full web app**
+at redjeplant.nl. The web app serves desktop users and Android users outside Play, account and
+subscription management, and launches before the store reviews are done. Both work fully
 **offline and without an account**. An optional paid account adds **end-to-end encrypted sync**.
 
 ### 1.1 Goals
-- Two first-class clients (SwiftUI and web) that **behave identically**, because they share
-  specifications and data, not code.
+- Three first-class clients (SwiftUI, Kotlin/Compose and web) that **behave identically**, because they
+  share specifications and data, not code.
 - A security design that is **post-quantum resistant where it matters** (stored and synced user data)
   and built from **proven, standard primitives and libraries**.
 - **Client-generated GUIDs** (UUIDs) for every entity, so offline creation and sync never collide.
 - A repository layout that makes the shared parts obvious and enforces them with **conformance tests**.
 
 ### 1.2 Non-goals
-- Sharing *code* between iOS and web (no cross-compiling, no web view inside the iOS app).
+- Sharing *code* between iOS, Android and web (no cross-compiling, no web view inside the native apps).
 - Server-side processing of user content. The server stores ciphertext and handles accounts and billing.
-- Android-native app (the web app covers Android, in the browser and as a Trusted Web Activity in Google Play; reconsider later).
 
 ### 1.3 Anti-goals (would be a failure even if it "works")
-- The two apps drift apart: different advice for the same plant, or one can't read the other's sync data.
+- The apps drift apart: different advice for the same plant, or one can't read the other's sync data.
 - The server, a hosting provider or a database leak can read users' plants, notes or photos.
 - Home-grown cryptography or a custom protocol where a standard one exists.
 - Company registration details ending up in the repository (charter §3.5).
@@ -139,7 +138,8 @@ bbs_redjeplant/
 │   │   └── Packages/             #   RJPCore (care engine), RJPData (GRDB), RJPCrypto, RJPSync, RJPML
 │   ├── web/                      # Svelte 5 + SvelteKit (static adapter) + TypeScript, PWA
 │   │   └── src/lib/              #   core/ (care engine), data/ (SQLite WASM), crypto/, sync/, ml/
-│   └── android/                  # Bubblewrap Trusted Web Activity shell for Google Play (no app logic)
+│   └── android/                  # Kotlin + Jetpack Compose app for Google Play (ADR 0016):
+│                                 #   core/ (JVM: IDs, care engine, plant DB, user DB), app/ (UI)
 │
 ├── server/                       # PHP 8.3+, Slim 4, PSR-12
 │   ├── public/index.php          # front controller (only public PHP file)
@@ -164,7 +164,7 @@ bbs_redjeplant/
 │   └── shared-check/             # CI tests for everything in shared/ (IDs, schemas, rules, i18n,
 │                                 # tokens build); later: OpenAPI → TS/Swift client generators
 └── .github/
-    ├── workflows/                # ci-web, ci-ios (macOS), ci-server, ci-shared, data-release, deploy
+    ├── workflows/                # ci-web, ci-ios (macOS), ci-android, ci-server, ci-shared, data-release, deploy
     ├── ISSUE_TEMPLATE/
     └── dependabot.yml
 ```
@@ -441,14 +441,17 @@ sequenceDiagram
 | iOS | Swift 6, SwiftUI, **minimum iOS 26** | Needed for Foundation Models, CryptoKit ML-DSA/ML-KEM, and current SwiftUI |
 | iOS storage | [GRDB.swift](https://github.com/groue/GRDB.swift) (SQLite, FTS5) | Mature; runs the shared `.sql` migrations as-is |
 | iOS ML | [Core ML](https://developer.apple.com/documentation/coreml) + [Vision](https://developer.apple.com/documentation/vision); [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Native, on-device |
+| Android | Kotlin, [Jetpack Compose](https://developer.android.com/compose) + Material 3, **minimum Android 10 (API 29)** | Native app for Google Play ([ADR 0016](../adr/0016-native-android-app.md)) |
+| Android storage | [Bundled SQLite driver](https://developer.android.com/kotlin/multiplatform/sqlite) (`androidx.sqlite:sqlite-bundled`) | Same SQLite (STRICT, FTS5 trigram) on every Android version; runs the shared `.sql` migrations as-is |
+| Android ML | [LiteRT](https://ai.google.dev/edge/litert) (TFLite) with GPU/NNAPI delegates | On-device identification |
 | Web | [Svelte 5 + SvelteKit static adapter](https://svelte.dev/docs/kit/adapter-static), TypeScript, Vite | Small bundles, static output served by Apache |
 | Web storage | [SQLite WASM](https://sqlite.org/wasm) with [OPFS persistence](https://sqlite.org/wasm/doc/trunk/persistence.md) | Same SQL engine and schema as iOS |
 | Web ML | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) (WebGPU, WASM fallback) | Runs the same exported models |
-| Crypto (all) | [libsodium](https://doc.libsodium.org/) (+ CryptoKit for ML-DSA on iOS) | Audited, widely used, one implementation everywhere |
+| Crypto (all) | [libsodium](https://doc.libsodium.org/) (+ CryptoKit for ML-DSA on iOS, Bouncy Castle on Android) | Audited, widely used, one implementation everywhere |
 | Server | PHP 8.3+, [Slim 4](https://www.slimframework.com/docs/v4/), Composer, PSR-12, PHPStan | Small, standard, runs on Infomaniak shared hosting |
 | Server DB | MariaDB (Infomaniak) | Provided by the host |
 | Passkeys (server) | [webauthn-framework](https://github.com/web-auth/webauthn-framework) | Maintained, spec-complete PHP library |
-| Payments | [Stripe Billing](https://docs.stripe.com/billing) (web, iDEAL + cards; Checkout and the customer portal), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Google Play Billing via the Digital Goods API](https://developer.chrome.com/docs/android/trusted-web-activity/receive-payments-play-billing) + Google Play Developer API (Play app) | Required/standard in NL, on iOS and in Google Play |
+| Payments | [Stripe Billing](https://docs.stripe.com/billing) (web, iDEAL + cards; Checkout and the customer portal), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Play Billing Library](https://developer.android.com/google/play/billing) + Google Play Developer API (Android) | Required/standard in NL, on iOS and in Google Play |
 | Data pipeline + ML | Python 3.12, [coremltools](https://apple.github.io/coremltools/docs-guides/), ONNX | Standard data/ML tooling; coremltools is Python-only |
 | CI/CD | GitHub Actions (macOS runners for iOS) | Free for public repos |
 
@@ -514,8 +517,9 @@ flowchart LR
 | 10 | One subscription works on all platforms, whether bought via Stripe (Mollie until 2026-12-16), Apple or Google Play (the iOS app always offers In-App Purchase, per [App Review §3.1.3(b)](https://developer.apple.com/app-store/review/guidelines/#multiplatform-services)). When it ends, device data is untouched; server ciphertext is kept 90 days with reminder e-mails, then deleted. Photos are downscaled before sync; fair-use limit about 2 GB per account | 2026-12-15 |
 | 11 | **No scraping** of third-party plant sites (database right, terms of service, competitors). Care data comes from open sources (Wikidata, Wikipedia as facts only, USDA PLANTS, GBIF); other sites are used only for manual spot-checks during review. Goal: minimal legal exposure | 2026-12-15 |
 | 12 | **Pull-based deploys:** GitHub builds an immutable, attested release per commit; the site pulls it after verifying a GitHub OIDC token and the archive digest, and switches a `current` symlink. No server credential or deploy secret in GitHub ([design](../superpowers/specs/2026-12-15-deploy-pipeline-design.md)) | 2026-12-15 |
-| 13 | **Google Play app = the PWA as a Trusted Web Activity** (Bubblewrap shell, Digital Asset Links, Play Billing for sync in 1.1); no native Android codebase ([ADR 0013](../adr/0013-android-trusted-web-activity.md)) | 2026-12-16 |
+| 13 | ~~Google Play app = the PWA as a Trusted Web Activity~~ ([ADR 0013](../adr/0013-android-trusted-web-activity.md)), superseded by 15 | 2026-12-16 |
 | 14 | **Reference photos:** open-licensed (CC0/CC BY/CC BY-SA) iNaturalist photos, ranked for a garden-centre look, self-hosted as WebP with attribution ([ADR 0014](../adr/0014-reference-photos.md)) | 2026-12-16 |
+| 15 | **Native Android app** (Kotlin, Jetpack Compose, bundled SQLite, Kotlin care engine against the shared vectors, Play Billing Library in 1.1) replaces the TWA in Google Play ([ADR 0016](../adr/0016-native-android-app.md)) | 2026-12-21 |
 
 Each decision becomes a short ADR in `docs/adr/` during Phase 0.
 
