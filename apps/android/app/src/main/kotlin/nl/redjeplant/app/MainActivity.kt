@@ -31,7 +31,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.plant.PlantScreen
+import nl.redjeplant.app.ui.plant.PlantViewModel
 import nl.redjeplant.app.ui.plants.PlantsScreen
+import nl.redjeplant.app.ui.plants.PlantsViewModel
 import nl.redjeplant.app.ui.search.SearchScreen
 import nl.redjeplant.app.ui.search.SearchViewModel
 import nl.redjeplant.app.ui.species.SpeciesScreen
@@ -51,7 +54,9 @@ private object Routes {
     const val PLANTS = "plants"
     const val SEARCH = "search"
     const val SPECIES = "species/{id}"
+    const val PLANT = "plant/{id}"
     fun species(id: String) = "species/$id"
+    fun plant(id: String) = "plant/$id"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,15 +73,16 @@ private fun AppNav(app: RedJePlantApp) {
                     Text(
                         when (route) {
                             Routes.SEARCH -> stringResource(R.string.search_title)
-                            Routes.SPECIES -> ""
+                            Routes.SPECIES, Routes.PLANT -> ""
                             else -> stringResource(R.string.plants_title)
                         },
                     )
                 },
                 navigationIcon = {
-                    if (route == Routes.SPECIES) {
+                    if (route == Routes.SPECIES || route == Routes.PLANT) {
                         IconButton(onClick = { nav.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.species_back))
+                            val back = if (route == Routes.PLANT) R.string.plants_back else R.string.species_back
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(back))
                         }
                     }
                 },
@@ -85,7 +91,7 @@ private fun AppNav(app: RedJePlantApp) {
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
-                    selected = route == Routes.PLANTS,
+                    selected = route == Routes.PLANTS || route == Routes.PLANT,
                     onClick = { nav.goTo(Routes.PLANTS) },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_plants)) },
@@ -101,7 +107,8 @@ private fun AppNav(app: RedJePlantApp) {
     ) { padding ->
         NavHost(nav, startDestination = Routes.PLANTS, modifier = Modifier.padding(padding)) {
             composable(Routes.PLANTS) {
-                PlantsScreen(onFindPlant = { nav.goTo(Routes.SEARCH) })
+                val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, lang) } })
+                PlantsScreen(model, onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) })
             }
             composable(Routes.SEARCH) {
                 val model: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, lang) } })
@@ -109,8 +116,17 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.SPECIES) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
-                val model: SpeciesViewModel = viewModel(factory = viewModelFactory { initializer { SpeciesViewModel(app.plantDb, id, lang) } })
-                SpeciesScreen(model)
+                val model: SpeciesViewModel = viewModel(factory = viewModelFactory { initializer { SpeciesViewModel(app.plantDb, app.userDb, id, lang) } })
+                SpeciesScreen(model, onAdded = { plantId ->
+                    // Show the new plant under the My plants tab, with that tab's list below it.
+                    nav.goTo(Routes.PLANTS)
+                    nav.navigate(Routes.plant(plantId))
+                })
+            }
+            composable(Routes.PLANT) { backStack ->
+                val id = backStack.arguments?.getString("id").orEmpty()
+                val model: PlantViewModel = viewModel(factory = viewModelFactory { initializer { PlantViewModel(app.userDb, app.plantDb, id, lang) } })
+                PlantScreen(model, onOpenSpecies = { nav.navigate(Routes.species(it)) }, onRemoved = { nav.popBackStack() })
             }
         }
     }

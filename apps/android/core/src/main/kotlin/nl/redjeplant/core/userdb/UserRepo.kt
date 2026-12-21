@@ -1,0 +1,255 @@
+package nl.redjeplant.core.userdb
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.execSQL
+import nl.redjeplant.core.ids.Uuids
+import java.time.Clock
+import java.time.LocalDate
+
+data class PlantRow(
+    val id: String,
+    val speciesId: String?,
+    val nickname: String?,
+    val location: String?,
+    val createdAt: String,
+    val lastWateredAt: String?,
+    val lastFertilisedAt: String?,
+    val lastRepottedAt: String?,
+)
+
+data class CareEventRow(val id: String, val plantId: String, val type: String, val occurredAt: String, val note: String?)
+
+enum class ReminderKind(val eventType: String) {
+    water("watered"),
+    fertilise("fertilised"),
+    repot("repotted"),
+    ;
+
+    companion object {
+        fun ofEvent(type: String): ReminderKind? = entries.firstOrNull { it.eventType == type }
+    }
+}
+
+data class ReminderRow(val id: String, val plantId: String, val kind: ReminderKind, val intervalDays: Int, val nextDueAt: LocalDate)
+
+/**
+ * Reads and writes My plants, the care log and reminders in the user DB (shared/user-db/migrations).
+ * A port of apps/web/src/lib/userdb/repo.ts; keep the two in step. Not thread-safe: use one thread.
+ */
+class UserRepo private constructor(
+    private val db: SQLiteConnection,
+    private val clock: HlcClock,
+    private val time: Clock,
+) {
+    companion object {
+        /** The care event types, in the order the log buttons show them. */
+        val QUICK_EVENTS = listOf("watered", "fertilised", "repotted", "pruned", "pest_treated", "moved")
+        val EVENT_TYPES = QUICK_EVENTS + "note"
+        const val MAX_INTERVAL_DAYS = 3650
+
+        private val HLC_TABLES = listOf("plant", "care_event", "photo", "observation", "reminder")
+
+        /** Reads or creates this device's id and continues the clock above every stored `hlc`. */
+        fun open(db: SQLiteConnection, time: Clock = Clock.systemDefaultZone()): UserRepo {
+            var deviceId = db.prepare("SELECT value FROM setting WHERE key = 'device_id'").use { if (it.step()) it.getText(0) else null }
+            if (deviceId == null) {
+                deviceId = Uuids.v7(time.millis())
+                db.prepare("INSERT INTO setting (key, value) VALUES ('device_id', ?)").use { it.bindText(1, deviceId); it.step() }
+            }
+            val sql = "SELECT max(hlc) FROM (" + HLC_TABLES.joinToString(" UNION ALL ") { "SELECT max(hlc) AS hlc FROM $it" } + ")"
+            val last = db.prepare(sql).use { if (it.step() && !it.isNull(0)) it.getText(0) else null }
+            return UserRepo(db, HlcClock(deviceId, last, time::millis), time)
+        }
+
+        private fun lastOf(type: String) = """(SELECT e.occurred_at FROM care_event e
+             WHERE e.plant_id = p.id AND e.type = '$type' AND e.deleted_at IS NULL
+             ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)"""
+
+        private val PLANT_SELECT = """SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
+            ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")}
+            FROM plant p WHERE p.deleted_at IS NULL"""
+
+        /** Trimmed text, with an empty result stored as null. */
+        private fun clean(v: String?): String? = v?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    private data class Stamp(val at: String, val hlc: String)
+
+    /** Runs a write in a transaction with one record timestamp and a fresh hlc. */
+    private fun <T> write(block: (Stamp) -> T): T {
+        db.execSQL("BEGIN IMMEDIATE")
+        try {
+            val result = block(Stamp(LocalTime.utc(time.instant()), clock.tick()))
+            db.execSQL("COMMIT")
+            return result
+        } catch (e: Throwable) {
+            db.execSQL("ROLLBACK")
+            throw e
+        }
+    }
+
+    private fun exec(sql: String, vararg args: Any?) {
+        db.prepare(sql).use { st ->
+            bind(st, args)
+            st.step()
+        }
+    }
+
+    private fun bind(st: SQLiteStatement, args: Array<out Any?>) {
+        args.forEachIndexed { i, a ->
+            when (a) {
+                null -> st.bindNull(i + 1)
+                is String -> st.bindText(i + 1, a)
+                is Int -> st.bindLong(i + 1, a.toLong())
+                is Long -> st.bindLong(i + 1, a)
+                else -> error("cannot bind ${a::class}")
+            }
+        }
+    }
+
+    private fun <T> query(sql: String, vararg args: Any?, row: (SQLiteStatement) -> T): List<T> =
+        db.prepare(sql).use { st ->
+            bind(st, args)
+            buildList { while (st.step()) add(row(st)) }
+        }
+
+    private fun count(sql: String, vararg args: Any?): Long = query(sql, *args) { it.getLong(0) }.first()
+
+    private fun SQLiteStatement.text(i: Int): String? = if (isNull(i)) null else getText(i)
+
+    private fun toPlant(st: SQLiteStatement) = PlantRow(
+        st.getText(0), st.text(1), st.text(2), st.text(3), st.getText(4), st.text(5), st.text(6), st.text(7),
+    )
+
+    fun addPlant(speciesId: String?, nickname: String? = null, location: String? = null): String {
+        val id = Uuids.v7(time.millis())
+        write { (at, hlc) ->
+            exec(
+                "INSERT INTO plant (id, species_id, nickname, location, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                id, speciesId, clean(nickname), clean(location), at, at, hlc,
+            )
+        }
+        return id
+    }
+
+    fun updatePlant(id: String, nickname: String?, location: String?) = write { (at, hlc) ->
+        exec(
+            "UPDATE plant SET nickname = ?, location = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL",
+            clean(nickname), clean(location), at, hlc, id,
+        )
+    }
+
+    /** Tombstones the plant with its care events and reminders. */
+    fun deletePlant(id: String) = write { (at, hlc) ->
+        exec("UPDATE plant SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", at, at, hlc, id)
+        for (table in listOf("care_event", "reminder")) {
+            exec("UPDATE $table SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL", at, at, hlc, id)
+        }
+    }
+
+    fun listPlants(): List<PlantRow> = query("$PLANT_SELECT ORDER BY p.created_at DESC, p.hlc DESC", row = ::toPlant)
+
+    fun getPlant(id: String): PlantRow? = query("$PLANT_SELECT AND p.id = ?", id, row = ::toPlant).firstOrNull()
+
+    /** Logs a care event at [occurredAt] (RFC 3339 with the local offset), and moves the matching reminder. */
+    fun logCare(plantId: String, type: String, occurredAt: String, note: String? = null): String {
+        require(type in EVENT_TYPES) { "unknown care event type $type" }
+        val id = Uuids.v7(time.millis())
+        write { (at, hlc) ->
+            check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
+            exec(
+                "INSERT INTO care_event (id, plant_id, type, occurred_at, note, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                id, plantId, type, occurredAt, clean(note), at, at, hlc,
+            )
+            recompute(plantId, type, at, hlc)
+        }
+        return id
+    }
+
+    fun listCareEvents(plantId: String): List<CareEventRow> = query(
+        """SELECT id, plant_id, type, occurred_at, note FROM care_event
+           WHERE plant_id = ? AND deleted_at IS NULL ORDER BY occurred_at DESC, hlc DESC""",
+        plantId,
+    ) { CareEventRow(it.getText(0), it.getText(1), it.getText(2), it.getText(3), it.text(4)) }
+
+    fun deleteCareEvent(id: String) = write { (at, hlc) ->
+        exec("UPDATE care_event SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", at, at, hlc, id)
+        recomputeForEvent(id, at, hlc)
+    }
+
+    /** Brings back a deleted care event (undo of [deleteCareEvent]); refused when its plant is deleted. */
+    fun restoreCareEvent(id: String) = write { (at, hlc) ->
+        check(
+            count("SELECT count(*) FROM care_event e JOIN plant p ON p.id = e.plant_id WHERE e.id = ? AND p.deleted_at IS NULL", id) == 1L,
+        ) { "no care event $id on a live plant" }
+        exec("UPDATE care_event SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL", at, hlc, id)
+        recomputeForEvent(id, at, hlc)
+    }
+
+    // --- Reminders (next_due_at rule: shared/user-db/README.md) ---
+
+    /** The last matching event's local date + interval, else today. */
+    private fun dueDate(plantId: String, kind: ReminderKind, intervalDays: Int): LocalDate {
+        val last = query(
+            "SELECT max(substr(occurred_at, 1, 10)) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL",
+            plantId, kind.eventType,
+        ) { it.text(0) }.first()
+        return last?.let { LocalDate.parse(it).plusDays(intervalDays.toLong()) } ?: LocalDate.now(time)
+    }
+
+    private fun recompute(plantId: String, type: String, at: String, hlc: String) {
+        val kind = ReminderKind.ofEvent(type) ?: return
+        val row = query(
+            "SELECT id, interval_days, next_due_at FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL",
+            plantId, kind.name,
+        ) { Triple(it.getText(0), it.getLong(1).toInt(), it.getText(2)) }.firstOrNull() ?: return
+        val due = dueDate(plantId, kind, row.second).toString()
+        if (due == row.third) return
+        exec("UPDATE reminder SET next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?", due, at, hlc, row.first)
+    }
+
+    private fun recomputeForEvent(eventId: String, at: String, hlc: String) {
+        query("SELECT plant_id, type FROM care_event WHERE id = ?", eventId) { it.getText(0) to it.getText(1) }
+            .firstOrNull()?.let { (plantId, type) -> recompute(plantId, type, at, hlc) }
+    }
+
+    /** Sets (or changes) the plant's reminder of this kind; returns its id. */
+    fun setReminder(plantId: String, kind: ReminderKind, intervalDays: Int): String {
+        require(intervalDays in 1..MAX_INTERVAL_DAYS) { "invalid interval $intervalDays" }
+        return write { (at, hlc) ->
+            check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
+            val due = dueDate(plantId, kind, intervalDays).toString()
+            val existing = query("SELECT id FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL", plantId, kind.name) {
+                it.getText(0)
+            }.firstOrNull()
+            if (existing != null) {
+                exec("UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?", intervalDays, due, at, hlc, existing)
+                existing
+            } else {
+                val id = Uuids.v7(time.millis())
+                exec(
+                    "INSERT INTO reminder (id, plant_id, kind, interval_days, next_due_at, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    id, plantId, kind.name, intervalDays, due, at, at, hlc,
+                )
+                id
+            }
+        }
+    }
+
+    fun deleteReminder(plantId: String, kind: ReminderKind) = write { (at, hlc) ->
+        exec(
+            "UPDATE reminder SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL",
+            at, at, hlc, plantId, kind.name,
+        )
+    }
+
+    /** Live reminders of live plants (one plant, or all), soonest first. */
+    fun listReminders(plantId: String? = null): List<ReminderRow> = query(
+        """SELECT r.id, r.plant_id, r.kind, r.interval_days, r.next_due_at FROM reminder r
+           JOIN plant p ON p.id = r.plant_id AND p.deleted_at IS NULL
+           WHERE r.deleted_at IS NULL AND (?1 IS NULL OR r.plant_id = ?1)
+           ORDER BY r.next_due_at, r.kind""",
+        plantId,
+    ) { ReminderRow(it.getText(0), it.getText(1), ReminderKind.valueOf(it.getText(2)), it.getLong(3).toInt(), LocalDate.parse(it.getText(4))) }
+}

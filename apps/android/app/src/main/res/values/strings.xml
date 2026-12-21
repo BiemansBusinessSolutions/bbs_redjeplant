@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- UI strings; keys follow apps/web/src/lib/i18n (dots become underscores). -->
+<!-- UI strings; keys follow apps/web/src/lib/i18n (dots become underscores). The care vocabulary
+     (care_event_*, cause_*, action_*, symptom_*) is generated from shared/i18n at build time. -->
 <resources>
     <string name="app_name" translatable="false">Red je plant</string>
     <string name="nav_plants">Mijn planten</string>
@@ -8,6 +9,34 @@
     <string name="plants_empty_title">Nog geen planten</string>
     <string name="plants_empty_body">Zoek je plant op naam en voeg hem toe. Dan houden we samen bij wat hij nodig heeft.</string>
     <string name="plants_empty_action">Plant zoeken</string>
+    <string name="plants_add">Toevoegen aan Mijn planten</string>
+    <string name="plants_added">Toegevoegd aan Mijn planten</string>
+    <string name="plants_unknown_species">Onbekende plant</string>
+    <string name="plants_species_link">Over deze soort</string>
+    <string name="plants_watered_days_ago">%1$s dagen geleden water gegeven</string>
+    <string name="plants_watered_yesterday">Gisteren water gegeven</string>
+    <string name="plants_watered_today">Vandaag water gegeven</string>
+    <string name="plants_never_watered">Nog geen water gegeven</string>
+    <string name="plants_log_title">Wat heb je gedaan?</string>
+    <string name="plants_logged">Opgeslagen: %1$s</string>
+    <string name="plants_undo">Ongedaan maken</string>
+    <string name="plants_event_deleted">Verwijderd: %1$s</string>
+    <string name="plants_action_failed">Dat is niet gelukt. Probeer het opnieuw.</string>
+    <string name="plants_history">Geschiedenis</string>
+    <string name="plants_history_empty">Nog niets bijgehouden.</string>
+    <string name="plants_delete_event">Verwijder %1$s van %2$s</string>
+    <string name="plants_edit">Gegevens aanpassen</string>
+    <string name="plants_nickname">Bijnaam</string>
+    <string name="plants_location">Plek</string>
+    <string name="plants_save">Opslaan</string>
+    <string name="plants_saved">Opgeslagen</string>
+    <string name="plants_remove">Plant verwijderen</string>
+    <string name="plants_remove_confirm">Weet je het zeker? De plant en zijn geschiedenis worden verwijderd.</string>
+    <string name="plants_remove_yes">Ja, verwijderen</string>
+    <string name="plants_cancel">Annuleren</string>
+    <string name="plants_not_found">Deze plant staat niet (meer) in Mijn planten.</string>
+    <string name="plants_back">Terug naar Mijn planten</string>
+    <string name="userdb_error">Je planten konden niet worden geopend. Laad de pagina opnieuw.</string>
     <string name="search_title">Plant zoeken</string>
     <string name="search_label">Naam van de plant</string>
     <string name="search_placeholder">Bijvoorbeeld vrouwentong of monstera</string>
@@ -67,8 +96,8 @@
     <string name="confidence_medium">Bronnen zijn het grotendeels eens</string>
     <string name="confidence_low">Weinig bronnen, controleer het zelf ook</string>
     <string name="plantdb_error">De plantengids kon niet worden geopend. Installeer de app opnieuw als dit blijft gebeuren.</string>
-    <string name="plants_coming_soon">Planten toevoegen en bijhouden komt in de volgende versie van deze app.</string>
     <string name="species_scientific">Wetenschappelijke naam</string>
     <string name="species_open">Open %1$s</string>
     <string name="search_clear">Wissen</string>
+    <string name="plants_open">Open %1$s</string>
 </resources>

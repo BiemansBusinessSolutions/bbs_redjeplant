@@ -24,6 +24,37 @@ val sharedAssets = tasks.register<Sync>("sharedAssets") {
     }
 }
 
+// The care vocabulary (care events, causes, actions, symptoms) as string resources, generated from
+// shared/i18n/domain.<lang>.json so all apps use the same words. Keys: dots become underscores.
+val domainStrings = tasks.register("domainStrings") {
+    val input = sharedDir.dir("i18n")
+    val output = layout.buildDirectory.dir("generated/rjp-res")
+    inputs.dir(input).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        for ((lang, dir) in listOf("nl" to "values", "en" to "values-en")) {
+            @Suppress("UNCHECKED_CAST")
+            val entries = groovy.json.JsonSlurper().parse(input.file("domain.$lang.json").asFile) as Map<String, String>
+            val xml = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<!-- Generated from shared/i18n/domain.$lang.json. Do not edit. -->")
+                appendLine("<resources>")
+                for ((key, value) in entries.toSortedMap()) {
+                    require(Regex("^[a-z0-9_.]+$").matches(key)) { "bad i18n key $key" }
+                    val text = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                        .replace("'", "\\'").replace("\"", "\\\"")
+                    appendLine("    <string name=\"${key.replace('.', '_')}\">$text</string>")
+                }
+                appendLine("</resources>")
+            }
+            out.resolve(dir).mkdirs()
+            out.resolve("$dir/domain_strings.xml").writeText(xml)
+        }
+    }
+}
+
 android {
     namespace = "nl.redjeplant.app"
     // Compose 1.13 (BOM 2026.12) needs the 37.1+ APIs. The target stays on API level 37.
@@ -78,9 +109,10 @@ android {
     }
 
     sourceSets["main"].assets.directories += sharedAssets.map { it.destinationDir.path }.get()
+    sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
 }
 
-tasks.named("preBuild") { dependsOn(sharedAssets) }
+tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings) }
 
 dependencies {
     implementation(project(":core"))

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- UI strings; keys follow apps/web/src/lib/i18n (dots become underscores). -->
+<!-- UI strings; keys follow apps/web/src/lib/i18n (dots become underscores). The care vocabulary
+     (care_event_*, cause_*, action_*, symptom_*) is generated from shared/i18n at build time. -->
 <resources>
     <string name="nav_plants">My plants</string>
     <string name="nav_search">Search</string>
@@ -7,6 +8,34 @@
     <string name="plants_empty_title">No plants yet</string>
     <string name="plants_empty_body">Search for your plant by name and add it. Then we keep track of what it needs, together.</string>
     <string name="plants_empty_action">Find a plant</string>
+    <string name="plants_add">Add to My plants</string>
+    <string name="plants_added">Added to My plants</string>
+    <string name="plants_unknown_species">Unknown plant</string>
+    <string name="plants_species_link">About this species</string>
+    <string name="plants_watered_days_ago">Watered %1$s days ago</string>
+    <string name="plants_watered_yesterday">Watered yesterday</string>
+    <string name="plants_watered_today">Watered today</string>
+    <string name="plants_never_watered">Not watered yet</string>
+    <string name="plants_log_title">What did you do?</string>
+    <string name="plants_logged">Logged: %1$s</string>
+    <string name="plants_undo">Undo</string>
+    <string name="plants_event_deleted">Deleted: %1$s</string>
+    <string name="plants_action_failed">That didn\'t work. Please try again.</string>
+    <string name="plants_history">History</string>
+    <string name="plants_history_empty">Nothing logged yet.</string>
+    <string name="plants_delete_event">Delete %1$s on %2$s</string>
+    <string name="plants_edit">Edit details</string>
+    <string name="plants_nickname">Nickname</string>
+    <string name="plants_location">Location</string>
+    <string name="plants_save">Save</string>
+    <string name="plants_saved">Saved</string>
+    <string name="plants_remove">Remove plant</string>
+    <string name="plants_remove_confirm">Are you sure? The plant and its history will be removed.</string>
+    <string name="plants_remove_yes">Yes, remove</string>
+    <string name="plants_cancel">Cancel</string>
+    <string name="plants_not_found">This plant is not (or no longer) in My plants.</string>
+    <string name="plants_back">Back to My plants</string>
+    <string name="userdb_error">Your plants could not be opened. Please reload the page.</string>
     <string name="search_title">Find a plant</string>
     <string name="search_label">Plant name</string>
     <string name="search_placeholder">For example snake plant or monstera</string>
@@ -66,8 +95,8 @@
     <string name="confidence_medium">Sources mostly agree</string>
     <string name="confidence_low">Few sources, please double-check</string>
     <string name="plantdb_error">The plant guide could not be opened. Reinstall the app if this keeps happening.</string>
-    <string name="plants_coming_soon">Adding and tracking plants comes in the next version of this app.</string>
     <string name="species_scientific">Scientific name</string>
     <string name="species_open">Open %1$s</string>
     <string name="search_clear">Clear</string>
+    <string name="plants_open">Open %1$s</string>
 </resources>

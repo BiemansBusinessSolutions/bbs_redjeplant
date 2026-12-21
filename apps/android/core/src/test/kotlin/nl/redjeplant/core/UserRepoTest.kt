@@ -1,0 +1,200 @@
+package nl.redjeplant.core
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import nl.redjeplant.core.userdb.HlcClock
+import nl.redjeplant.core.userdb.LocalTime
+import nl.redjeplant.core.userdb.Migration
+import nl.redjeplant.core.userdb.Migrator
+import nl.redjeplant.core.userdb.ReminderKind
+import nl.redjeplant.core.userdb.UserRepo
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Mirrors apps/web/test/userdb-repo.test.ts and userdb-reminders.test.ts (without backup, which is slice 5). */
+class UserRepoTest {
+    private val species = "01a27998-d2ba-76e8-a28f-e7d152df59ba"
+    private val zone = ZoneId.of("Europe/Amsterdam")
+    // A fixed local "now": 1 February 2026, 12:00 in Amsterdam.
+    private val now = Clock.fixed(Instant.parse("2026-02-01T11:00:00Z"), zone)
+
+    private lateinit var file: File
+    private lateinit var db: SQLiteConnection
+    private lateinit var repo: UserRepo
+
+    private fun openDb(path: String): SQLiteConnection {
+        val conn = BundledSQLiteDriver().open(path)
+        val migrations = Shared.dir.resolve("user-db/migrations").listFiles { f -> f.name.endsWith(".sql") }!!
+            .map { Migration(it.name, it.readText()) }
+        val lock = Shared.json("user-db/migrations.lock.json").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        Migrator.migrate(conn, migrations, lock)
+        return conn
+    }
+
+    @Before
+    fun setUp() {
+        file = File.createTempFile("user", ".db").also { it.delete() }
+        db = openDb(file.path)
+        repo = UserRepo.open(db, now)
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        file.delete()
+    }
+
+    @Test
+    fun addsAndListsPlantsNewestFirst() {
+        val a = repo.addPlant(species, nickname = "  Fred ", location = " ")
+        val b = repo.addPlant(null)
+        assertEquals(listOf(b, a), repo.listPlants().map { it.id })
+        val fred = repo.getPlant(a)!!
+        assertEquals("Fred", fred.nickname)
+        assertNull(fred.location)
+        assertEquals(species, fred.speciesId)
+        assertNull(repo.getPlant(b)!!.speciesId)
+    }
+
+    @Test
+    fun updatesNicknameAndLocation() {
+        val p = repo.addPlant(species)
+        repo.updatePlant(p, "Bob", "Woonkamer")
+        assertEquals("Bob" to "Woonkamer", repo.getPlant(p)!!.let { it.nickname to it.location })
+        repo.updatePlant(p, "", null)
+        assertEquals(null to null, repo.getPlant(p)!!.let { it.nickname to it.location })
+    }
+
+    @Test
+    fun tombstonesAPlantAndItsCareEvents() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-30T00:30:00+01:00")
+        repo.setReminder(p, ReminderKind.water, 7)
+        repo.deletePlant(p)
+        assertNull(repo.getPlant(p))
+        assertTrue(repo.listPlants().isEmpty())
+        assertTrue(repo.listCareEvents(p).isEmpty())
+        assertTrue(repo.listReminders().isEmpty())
+        val tombstones = db.prepare("SELECT count(*) FROM care_event WHERE deleted_at IS NOT NULL").use { it.step(); it.getLong(0) }
+        assertEquals(1L, tombstones)
+    }
+
+    @Test
+    fun keepsTheLocalOffsetAsWritten() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-30T00:30:00+01:00")
+        repo.logCare(p, "fertilised", "2026-07-01T23:30:00+02:00")
+        val plant = repo.getPlant(p)!!
+        assertEquals("2026-01-30T00:30:00+01:00", plant.lastWateredAt)
+        assertEquals("2026-07-01T23:30:00+02:00", plant.lastFertilisedAt)
+        assertNull(plant.lastRepottedAt)
+    }
+
+    @Test
+    fun deletingAndRestoringAnEventMovesLastWatered() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-28T08:00:00+01:00")
+        val e = repo.logCare(p, "watered", "2026-01-30T08:00:00+01:00")
+        assertEquals(listOf("2026-01-30T08:00:00+01:00", "2026-01-28T08:00:00+01:00"), repo.listCareEvents(p).map { it.occurredAt })
+        repo.deleteCareEvent(e)
+        assertEquals("2026-01-28T08:00:00+01:00", repo.getPlant(p)!!.lastWateredAt)
+        repo.restoreCareEvent(e)
+        assertEquals("2026-01-30T08:00:00+01:00", repo.getPlant(p)!!.lastWateredAt)
+    }
+
+    @Test
+    fun refusesCareForADeletedOrUnknownPlant() {
+        val p = repo.addPlant(species)
+        val e = repo.logCare(p, "watered", "2026-01-30T08:00:00+01:00")
+        repo.deleteCareEvent(e)
+        repo.deletePlant(p)
+        assertThrows(IllegalStateException::class.java) { repo.restoreCareEvent(e) }
+        assertThrows(IllegalStateException::class.java) { repo.logCare(p, "watered", "2026-01-30T08:00:00+01:00") }
+        assertThrows(IllegalStateException::class.java) { repo.logCare("01a27998-d2ba-76e8-a28f-e7d152df5900", "watered", "2026-01-30T08:00:00+01:00") }
+        assertThrows(IllegalArgumentException::class.java) { repo.logCare(p, "sang_to_it", "2026-01-30T08:00:00+01:00") }
+    }
+
+    @Test
+    fun everyWriteGetsALargerHlcAndTheClockContinuesAfterReopening() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-30T08:00:00+01:00")
+        repo.updatePlant(p, "x", null)
+        val hlcs = db.prepare("SELECT hlc FROM plant UNION ALL SELECT hlc FROM care_event").use { st ->
+            buildList { while (st.step()) add(st.getText(0)) }
+        }
+        val device = db.prepare("SELECT value FROM setting WHERE key = 'device_id'").use { it.step(); it.getText(0) }
+        assertTrue(hlcs.all { it.endsWith(device) })
+        db.close()
+        db = openDb(file.path)
+        repo = UserRepo.open(db, now)
+        repo.updatePlant(p, "y", null)
+        val after = db.prepare("SELECT hlc FROM plant").use { it.step(); it.getText(0) }
+        assertTrue(after > hlcs.max())
+        assertTrue(after.endsWith(device))
+    }
+
+    @Test
+    fun reminderIsDueTodayWithoutCare() {
+        val p = repo.addPlant(species)
+        repo.setReminder(p, ReminderKind.water, 7)
+        assertEquals(LocalDate.parse("2026-02-01"), repo.listReminders(p).single().nextDueAt)
+    }
+
+    @Test
+    fun reminderFollowsTheCareLogAndUndoMovesItBack() {
+        val p = repo.addPlant(species)
+        repo.setReminder(p, ReminderKind.water, 7)
+        val e = repo.logCare(p, "watered", "2026-01-30T00:30:00+01:00")
+        assertEquals(LocalDate.parse("2026-02-06"), repo.listReminders(p).single().nextDueAt)
+        repo.logCare(p, "fertilised", "2026-01-31T09:00:00+01:00")
+        assertEquals(LocalDate.parse("2026-02-06"), repo.listReminders(p).single().nextDueAt)
+        repo.deleteCareEvent(e)
+        assertEquals(LocalDate.parse("2026-02-01"), repo.listReminders(p).single().nextDueAt)
+        repo.setReminder(p, ReminderKind.water, 14)
+        repo.restoreCareEvent(e)
+        assertEquals(1, repo.listReminders(p).size)
+        assertEquals(LocalDate.parse("2026-02-13"), repo.listReminders(p).single().nextDueAt)
+        repo.deleteReminder(p, ReminderKind.water)
+        assertTrue(repo.listReminders(p).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { repo.setReminder(p, ReminderKind.repot, 0) }
+        assertThrows(IllegalArgumentException::class.java) { repo.setReminder(p, ReminderKind.repot, 3651) }
+    }
+
+    @Test
+    fun hlcClock() {
+        var t = 1_000L
+        val c = HlcClock("dev", now = { t })
+        val a = c.tick()
+        val b = c.tick()
+        t = 900 // the clock goes back
+        val d = c.tick()
+        t = 2_000
+        val e = c.tick()
+        assertEquals("0000000001000-0000-dev", a)
+        assertEquals("0000000001000-0001-dev", b)
+        assertEquals("0000000001000-0002-dev", d)
+        assertEquals("0000000002000-0000-dev", e)
+        c.observe("0000000005000-00ff-other")
+        assertEquals("0000000005000-0100-dev", c.tick())
+    }
+
+    @Test
+    fun localTimestamps() {
+        assertEquals("2026-01-30T00:30:00+01:00", LocalTime.local(Instant.parse("2026-01-29T23:30:00.123Z"), zone))
+        assertEquals("2026-07-01T23:30:00+02:00", LocalTime.local(Instant.parse("2026-07-01T21:30:00Z"), zone))
+        assertEquals("2026-12-15T10:33:00.000Z", LocalTime.utc(Instant.parse("2026-12-15T10:33:00Z")))
+        assertEquals(LocalDate.parse("2026-01-30"), LocalTime.dateOf("2026-01-30T00:30:00+01:00"))
+    }
+}

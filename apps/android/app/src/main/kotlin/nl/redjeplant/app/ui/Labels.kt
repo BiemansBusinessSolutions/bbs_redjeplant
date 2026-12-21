@@ -37,6 +37,13 @@ object Labels {
         "confidence.high" to R.string.confidence_high,
         "confidence.medium" to R.string.confidence_medium,
         "confidence.low" to R.string.confidence_low,
+        "care_event.watered" to R.string.care_event_watered,
+        "care_event.fertilised" to R.string.care_event_fertilised,
+        "care_event.repotted" to R.string.care_event_repotted,
+        "care_event.moved" to R.string.care_event_moved,
+        "care_event.pruned" to R.string.care_event_pruned,
+        "care_event.pest_treated" to R.string.care_event_pest_treated,
+        "care_event.note" to R.string.care_event_note,
     )
 
     @StringRes

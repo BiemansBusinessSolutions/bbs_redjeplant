@@ -195,6 +195,11 @@ Slices, each its own pull request:
 7. **Store readiness:** store listing (nl/en), Data safety form ("no data collected" without an account),
    screenshots, accessibility pass (TalkBack, font scaling).
 
+**Status (2026-12-21):** slice 1 merged (PR #27): ADR 0016, the scaffold, search and species page; CI runs the
+conformance vectors and an emulator smoke test. Slice 2 (My plants and care log) built: `UserRepo` in `core` is a port
+of the web app's repository (with reminder due dates, ahead of slice 3), and the care vocabulary strings are generated
+from `shared/i18n` at build time.
+
 Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
 the Play Billing Library.
 
