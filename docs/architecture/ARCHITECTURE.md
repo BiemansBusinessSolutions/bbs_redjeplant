@@ -300,8 +300,8 @@ holds their paths, size, licence and attribution. The files themselves are WebP 
 detail image of at most 1024 px) from open-licensed iNaturalist photos. They are published with each data
 release as `plant-images.tar` plus `images.json` (SHA-384 per file, pinned by the signed manifest), verified at
 deploy, and served from `/data/plant-images/` as immutable files. They are never hotlinked, so no third party
-sees what users look at. Photos load when shown and are then kept on the device. Optional photo packs (houseplants,
-garden) download them in one go for offline use ([ADR 0017](../adr/0017-on-device-identification-only.md)).
+sees what users look at. Thumbnails of all plants come with the app. Detail images load when shown and are then kept
+on the device; optional photo packs (houseplants, garden) download them in one go for offline use ([ADR 0017](../adr/0017-on-device-identification-only.md)).
 
 **Recognition vectors:** `species_embedding` also holds one 768-dimensional vector per species for the identification
 model (1.5 KB each as fp16), for all plants. The model file is a separate release asset, pinned by the signed manifest.
