@@ -1,0 +1,57 @@
+# Drawn plants: visual direction
+
+**Date:** 2026-12-22 · Applies to the web app; the native apps follow it with their own platform's controls.
+
+Every plant is a drawing in flat shapes, and the drawing tells you something. It hangs when the plant wants water, and
+on a plant's page the care facts point at the part they are about. Around the drawings the screens stay plain: one
+ground colour, one typeface, few lines.
+
+## The drawings
+
+They are made in the browser from a short recipe per species; there are no image files.
+
+| File (`apps/web/src/lib/draw/`) | What it does |
+|---|---|
+| `species.ts` | One recipe per scientific name: how it grows (`stalks`, `blades`, `crown`, `trail`, …), its leaf, its flower or fruit, and its colours. Also picks the pot. |
+| `shapes.ts` | The leaf, flower and fruit shapes. |
+| `plant.ts` | Turns a recipe into SVG, scaled to fit 300 × 400. `droop` runs from 0 (upright) to 1 (hangs over the pot). |
+| `Plant.svelte` | Puts a drawing on the page. It is hidden from screen readers, so the plant's name always stands next to it. |
+
+- A species without a recipe borrows the one of its genus, or else a plain leafy plant. New species can go live before
+  they have a drawing.
+- Make a plant recognisable by one or two things people know it by (the holes in a monstera, the yellow edge of a snake
+  plant), not by detail.
+- The same species always looks the same. The pot depends on the species, or on the plant itself in *My plants*.
+- A drawing does not replace a photo for telling plants apart: the photo stays on the plant's page.
+
+## Screens
+
+- **Start and guide:** the question "Hoe heet je plant?", three plants to press at once, and below them every plant on
+  shelves. While you type, the best match is drawn. The three plants change every day (`frontRow.ts`).
+- **A plant's page:** the drawing on peach, with water, light, soil and toxicity pointing at it. The photo is below.
+- **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
+  Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
+  (`thirst.ts`).
+
+## Colour and type
+
+Tokens are in `shared/design-tokens/tokens.json`; `apps/web/src/lib/ui/app.css` gives them roles.
+
+- `background` (lilac) for most screens, `stage` (peach) for a plant's page, `shelf` (aubergine) for *My plants*. Lilac
+  and peach have a darker `floor` that the pots stand on.
+- `accent` (sun yellow): what is due today. `brand` (red-orange): the page you are on. `warning`: toxic or needs
+  attention. Never colour alone: the words say it too.
+- Rethink Sans (OFL, self-hosted) for everything, headings at 800. Scientific names in italics.
+- Controls are at least 44 px high.
+
+## Behaviour
+
+- Back from a plant returns to the same spot in the guide.
+- "Not toxic to pets" lists only plants known to be safe. Unknown is never shown as safe.
+- Plants grow in once on the start page. With reduced motion they are simply there.
+
+## Texts
+
+- Write what someone would say: "Deze heb ik", not "Toevoegen aan Mijn planten".
+- Do not explain or praise the app, and do not reassure people about things they did not ask.
+- Give no introduction above something that speaks for itself.

@@ -1,23 +1,19 @@
 <script lang="ts">
-  // The plant guide as a nursery bench: every plant stands as a label in the soil, from full sun down to shade.
-  // Typing a name leaves only the plants that match. It is both the guide and the start screen.
-  import { flip } from 'svelte/animate';
-  import { replaceState } from '$app/navigation';
+  // The plant guide. Type a name and the plant is drawn next to it; below stand all plants, on shelves.
+  // It is both the guide and the start screen.
+  import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, ArrowRight } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
+  import Plant from '#lib/draw/Plant.svelte';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
-  import { browseSpecies, searchSpecies, SPECIES_FILTERS, type CareProfile, type SpeciesFilter } from '#lib/plantdb/query.ts';
-  import PlantLabel from '#lib/plants/PlantLabel.svelte';
-  import { benchView } from '#lib/search/benchView.svelte.ts';
-  import { frontRowFirst } from '#lib/search/frontRow.ts';
+  import { browseSpecies, searchSpecies, SPECIES_FILTERS, type SpeciesFilter } from '#lib/plantdb/query.ts';
+  import { frontRowFirst, TRIOS } from '#lib/search/frontRow.ts';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { parseFilters, searchHref } from '#lib/search/url.ts';
 
   /** `restore`: without a search in the URL, pick up the last one of this session (the guide, not the start screen). */
   let { restore = false }: { restore?: boolean } = $props();
 
-  const LIGHT: CareProfile['light'][] = ['full_sun', 'bright_indirect', 'partial_shade', 'shade'];
   const t = $derived(i18n.t);
 
   // The URL wins (Back, shared links). Read once: afterwards this screen writes the URL.
@@ -31,7 +27,6 @@
   let filters = $state.raw<SpeciesFilter[]>(start().f);
 
   function toggle(filter: SpeciesFilter): void {
-    benchView.reset();
     filters = SPECIES_FILTERS.filter((f) => (f === filter) !== filters.includes(f));
   }
 
@@ -49,7 +44,7 @@
       // Keep the search in the URL (shallow), so Back from a species page restores the results.
       const url = new URL(searchHref(q, f).replace('/search', path), page.url.href);
       if (url.href !== page.url.href) replaceState(url, {});
-    }, 150);
+    }, 120);
     return () => clearTimeout(timer);
   });
 
@@ -59,137 +54,151 @@
     : words ? searchSpecies(plantDb.db, words, i18n.language, filters)
     : frontRowFirst(browseSpecies(plantDb.db, filters, i18n.language))
   );
-  const benches = $derived.by(() => {
-    const filled = LIGHT.map((light) => ({ light, hits: results.filter((h) => h.care?.light === light) })).filter((b) => b.hits.length > 0);
-    // With a search, the bench with the best match comes first.
-    return words ? filled.sort((a, b) => results.indexOf(a.hits[0]!) - results.indexOf(b.hits[0]!)) : filled;
+  const best = $derived(words ? results[0] : undefined);
+  const trio = $derived.by(() => {
+    const all = plantDb.db ? browseSpecies(plantDb.db, [], i18n.language) : [];
+    return TRIOS[new Date().getDate() % TRIOS.length]!.map((scientificName) => {
+      const hit = all.find((h) => h.scientificName === scientificName);
+      return { scientificName, id: hit?.id, primaryName: hit?.primaryName };
+    });
+  });
+  /** The rest of the best match's name, shown behind what was typed. */
+  const rest = $derived.by(() => {
+    const name = best?.matchedName ?? '';
+    return query && query.length < 20 && name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : '';
   });
 
-  /** How far a label sticks out of the soil: uneven, as planted by hand, but the same on every visit. */
-  const depth = (id: string) => 34 + (parseInt(id.slice(0, 4), 16) % 5) * 13;
-
-  function slide(event: MouseEvent, direction: 1 | -1): void {
-    const row = (event.currentTarget as HTMLElement).closest('section')?.querySelector('ul');
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    row?.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: smooth ? 'smooth' : 'auto' });
+  function submit(event: SubmitEvent): void {
+    event.preventDefault();
+    // Not from the debounced results: Enter can come right after the last letter.
+    const hit = query.trim() && plantDb.db ? searchSpecies(plantDb.db, query, i18n.language, filters)[0] : undefined;
+    if (hit) void goto(`/species/${hit.id}`);
   }
-  const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 </script>
 
-<div class="ask bleed on-field">
-  <h1><label for="finder">{t('finder.title')}</label></h1>
-  <input id="finder" type="search" bind:value={query} placeholder={t('finder.placeholder')} autocomplete="off"
-    autocapitalize="off" spellcheck="false" enterkeyhint="search" />
-  {#if !restore}<p class="explain">{t('finder.explain')}</p>{/if}
+<section class="stage bleed">
+  <form class="ask" onsubmit={submit} role="search">
+    <h1><label for="finder">{t('finder.title')}</label></h1>
+    <div class="field">
+      <input id="finder" type="search" bind:value={query} placeholder={t('finder.placeholder')} autocomplete="off"
+        autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+      {#if rest}<span class="rest" aria-hidden="true"><i>{query}</i>{rest}</span>{/if}
+    </div>
+    {#if words}
+      <ul class="names">
+        {#each results.slice(0, 4) as hit (hit.id)}
+          <li><a href="/species/{hit.id}">{hit.primaryName}{#if hit.matchedName !== hit.primaryName}<span>{hit.matchedName === hit.scientificName ? hit.scientificName : t('search.also_known', { name: hit.matchedName })}</span>{/if}</a></li>
+        {/each}
+      </ul>
+    {/if}
+  </form>
+  <div class="drawn">
+    {#if best}
+      {#key best.id}<a href="/species/{best.id}" tabindex="-1" aria-hidden="true"><Plant species={best.scientificName} grow /></a>{/key}
+    {:else if !words}
+      <!-- Plants to press before you have typed anything. They are there at once; the links follow with the guide. -->
+      {#each trio as plant, i (plant.scientificName)}
+        <a class="t{i}" href={plant.id && `/species/${plant.id}`}><Plant species={plant.scientificName} grow /><span>{plant.primaryName ?? ''}</span></a>
+      {/each}
+    {/if}
+  </div>
+</section>
+
+<section class="guide" aria-labelledby="browse">
+  <h2 id="browse" aria-live="polite">
+    {#if plantDb.error && !plantDb.db}{t('search.title')}
+    {:else if !words && !filters.length}{t('finder.browse')}
+    {:else if !plantDb.db}{t('search.loading')}
+    {:else if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
+    {:else if !filters.length}{t('search.none', { query: words })}
+    {:else}{t('search.none_filtered')}{/if}
+  </h2>
   <div class="filters" role="group" aria-label={t('filter.title')}>
     {#each SPECIES_FILTERS as f (f)}
       <button type="button" aria-pressed={filters.includes(f)} onclick={() => toggle(f)}>{t(`filter.${f}`)}</button>
     {/each}
+    {#if plantDb.db && results.length === 0 && filters.length > 0}
+      <button type="button" class="clear" onclick={() => (filters = [])}>{t('filter.clear')}</button>
+    {/if}
   </div>
-</div>
-
-{#if plantDb.error && !plantDb.db}
-  <p class="message" role="alert">{t('search.error')}</p>
-{:else if !plantDb.db}
-  <!-- The empty benches are there from the start, so the labels arrive in place and nothing jumps. -->
-  <p class="sr-only" aria-live="polite">{t('search.loading')}</p>
-  {#each LIGHT as light (light)}
-    <div class="bench light-{light}" aria-hidden="true">
-      <div class="head"><p class="name">{t(`light.${light}`)}</p></div>
-      <div class="empty"></div>
-    </div>
-  {/each}
-{:else}
-  <p class={results.length ? 'sr-only' : 'message'} aria-live="polite">
-    {#if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
-    {:else if words && !filters.length}{t('search.none', { query: words })}
-    {:else}{t('search.none_filtered')}{/if}
-  </p>
-  {#if results.length === 0 && filters.length > 0}
-    <button type="button" class="button" onclick={() => { benchView.reset(); filters = []; }}>{t('filter.clear')}</button>
+  {#if plantDb.error && !plantDb.db}
+    <p role="alert">{t('search.error')}</p>
+  {:else}
+    <ul class="shelves">
+      {#each results as hit, i (hit.id)}
+        <li>
+          <a href="/species/{hit.id}">
+            <Plant species={hit.scientificName} lazy={i > 11} />
+            <span class="caption"><strong>{hit.primaryName}</strong>
+              <em>{hit.scientificName}</em></span>
+          </a>
+        </li>
+      {/each}
+    </ul>
   {/if}
-  {#each benches as bench, b (bench.light)}
-    {const unfolded = $derived(benchView.unfolded.includes(bench.light))}
-    <section class={['bench', `light-${bench.light}`, { wrap: !!words || unfolded }]} aria-labelledby="bench-{bench.light}">
-      <header class="head">
-        <h2 class="name" id="bench-{bench.light}">{t(`light.${bench.light}`)} <span>{bench.hits.length}</span></h2>
-        {#if !words && bench.hits.length > 6}
-          <button type="button" class="all" aria-expanded={unfolded} aria-describedby="bench-{bench.light}" onclick={() => benchView.toggle(bench.light)}>
-            {t(unfolded ? 'finder.show_row' : 'finder.show_all')}
-          </button>
-        {/if}
-        {#if !words && !unfolded}
-          <div class="arrows">
-            <button type="button" onclick={(e) => slide(e, -1)} aria-label={t('finder.earlier')}><ArrowLeft size={26} aria-hidden="true" /></button>
-            <button type="button" onclick={(e) => slide(e, 1)} aria-label={t('finder.later')}><ArrowRight size={26} aria-hidden="true" /></button>
-          </div>
-        {/if}
-      </header>
-      <ul {@attach benchView.remember(bench.light)}>
-        {#each bench.hits as hit, i (hit.id)}
-          <li style:--depth="{depth(hit.id)}px" style:--i={Math.min(i, 9)} animate:flip={{ duration: still ? 0 : 260 }}>
-            <PlantLabel {hit} eager={b === 0 && i < 8} />
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/each}
-{/if}
-
-{#if plantDb.stale}<p class="message small">{t('species.stale')}</p>{/if}
+  {#if plantDb.stale}<p class="small">{t('species.stale')}</p>{/if}
+</section>
 
 <style>
-  .ask { margin-top: calc(-1 * var(--main-top)); padding-block: 8px 20px; background: var(--field); color: var(--on-field); }
-  h1 { margin: 0; font-size: clamp(2.5rem, 1.4rem + 5vw, 5.6rem); line-height: 0.95; }
+  .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: calc(-1 * var(--main-top)); overflow: clip; background: linear-gradient(to top, var(--floor) var(--floor-h), transparent 0); --floor-h: 110px; }
+  h1 { margin: 0 0 clamp(18px, 3vw, 32px); font-size: clamp(3.2rem, 1.6rem + 6.4vw, 6.8rem); }
+  .ask { position: relative; z-index: 1; padding-top: 12px; }
+  .field { position: relative; border-radius: var(--rjp-radius-lg); background: var(--surface); }
+  input, .rest { padding: 0 24px; font: inherit; font-weight: 600; font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.8rem); letter-spacing: -0.01em; line-height: 72px; white-space: pre; }
   input {
-    display: block; width: 100%; margin: 0; padding: 0 0 0.06em; border: 0; border-bottom: 4px solid var(--brand); border-radius: 0; background: none; appearance: none;
-    color: var(--brand); caret-color: var(--brand); font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 1.6rem + 9vw, 9rem); line-height: 1;
+    display: block; width: 100%; height: 72px; margin: 0; border: 0; border-radius: inherit; background: none; appearance: none; color: var(--text); caret-color: var(--brand);
   }
-  input::placeholder { color: color-mix(in srgb, var(--on-field) 48%, var(--field)); opacity: 1; }
+  input::placeholder { color: var(--muted); opacity: 0.8; }
   input::-webkit-search-cancel-button { appearance: none; }
-  input:focus { outline: none; border-bottom-color: var(--on-field); }
-  .explain { margin: 14px 0 0; font-size: 1.12rem; }
-  .filters { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 10px; }
+  .rest { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--muted); }
+  .rest i { visibility: hidden; font-style: normal; }
+  .names { list-style: none; margin: 10px 0 0; padding: 0; }
+  .names a { display: block; min-height: var(--tap); padding: 7px 24px; border-radius: var(--rjp-radius-sm); color: var(--text); font-size: 1.2rem; font-weight: 600; text-decoration: none; }
+  .names a:hover { background: var(--floor); }
+  .names span { display: block; color: var(--muted); font-size: 1rem; font-weight: 400; }
+
+  .drawn { display: flex; align-items: flex-end; justify-content: center; min-height: 250px; margin-top: 14px; }
+  .drawn a { position: relative; width: 200px; padding-bottom: 14px; color: var(--text); text-align: center; text-decoration: none; }
+  .drawn :is(.t0, .t1, .t2) { flex: 1 1 0; min-width: 0; }
+  .drawn .t1 { z-index: 1; }
+  .drawn :is(.t0, .t1, .t2) :global(svg) { width: 130%; margin-inline: -15%; }
+  .drawn :is(.t0, .t1, .t2) span { font-size: 0.8rem; }
+  .drawn span { display: block; min-height: 1.3em; margin-top: 8px; hyphens: auto; overflow-wrap: anywhere; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+  .drawn a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .drawn :global(svg) { transform-origin: 50% 100%; transition: transform 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+  .drawn a:hover :global(svg) { transform: scale(1.04); }
+
+  .guide { padding-top: 28px; }
+  h2 { margin: 0; font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.8rem); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
   .filters button {
-    min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--on-field); font: inherit; font-size: 1.06rem; cursor: pointer;
-    text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--on-field) 40%, transparent); text-underline-offset: 6px;
+    min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
   }
-  .filters button:hover { text-decoration-color: var(--brand); }
-  .filters button[aria-pressed='true'] { color: var(--brand); font-weight: 800; text-decoration-color: var(--brand); text-decoration-thickness: 3px; }
+  .filters button:hover { background: var(--floor); }
+  .filters button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+  .filters .clear { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
 
-  .message { margin: 40px 0 20px; font-size: 1.2rem; }
+  /* No gaps between the plants, so the shelf runs on along the row. */
+  .shelves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, 19%), 1fr)); }
+  .shelves li { display: flex; min-width: 0; }
+  .shelves a { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 22px; color: var(--text); text-decoration: none; }
+  .shelves :global(svg) { width: 80%; margin: 0 auto; transform-origin: 50% 100%; transition: transform 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+  .shelves a:hover :global(svg) { transform: scale(1.05); }
+  .caption { flex: 1; padding: 9px 8px 14px; border-top: 6px solid var(--text); text-align: center; line-height: 1.2; }
+  .caption strong { display: block; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto; }
+  .caption em { color: var(--muted); font-size: 0.86rem; font-style: normal; }
+  .shelves a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 
-  .bench { --edge: max(var(--gutter), calc(50vw - var(--page) / 2)); margin-inline: calc(50% - 50vw); padding-top: 22px; }
-  .head { display: flex; align-items: center; gap: 20px; min-height: 48px; padding: 0 var(--edge); }
-  .name { flex: 1; margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 1.5rem + 2vw, 3.2rem); line-height: 1; }
-  .name span { font-weight: 400; }
-  .all {
-    min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.06rem; white-space: nowrap; cursor: pointer;
-    text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 6px;
+  @media (min-width: 860px) {
+    /* Low enough that the first shelf of the guide shows below it. */
+    .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 6.4fr); min-height: clamp(460px, 100svh - 300px, 640px); align-items: end; }
+    .ask { align-self: center; padding: 0 0 60px; }
+    .names span { display: inline-block; margin-left: 10px; }
+    .drawn { margin-left: 40px; }
+    .drawn a { width: min(78%, 340px, 100svh * 0.46); padding-bottom: 20px; }
+    .drawn .t1 { flex-grow: 1.35; }
+    .drawn .t1 :global(svg) { width: 100%; margin: 0; }
+    .drawn :is(.t0, .t2) :global(svg) { width: 118%; margin-inline: -9%; }
+    .drawn span, .drawn :is(.t0, .t1, .t2) span { font-size: 1.05rem; }
   }
-  .all:hover { text-decoration-color: currentColor; }
-  .empty { height: 402px; border-bottom: 26px solid var(--soil); }
-  .arrows { display: none; }
-  @media (hover: hover) and (min-width: 760px) { .arrows { display: flex; gap: 6px; } }
-  .arrows button { display: grid; place-items: center; width: 48px; height: 48px; border: 0; background: none; color: inherit; cursor: pointer; }
-  .arrows button:hover { translate: 0 -2px; }
-  .bench:last-child { margin-bottom: -48px; }
-  .bench :focus-visible { outline-color: var(--on-ground); }
-
-  ul {
-    list-style: none; margin: 0; padding: 14px var(--edge) 0; display: flex; align-items: flex-end; gap: 14px; overflow: auto hidden;
-    scroll-padding-inline: var(--edge); scrollbar-width: none; border-bottom: 26px solid var(--soil);
-  }
-  /* As many columns as fit, and at least two on the narrowest phone. */
-  .wrap ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 50% - 7px), 1fr)); overflow: hidden; row-gap: 0; }
-  /* Every plant stands on its own stake; the row's soil hides the end of it. */
-  li { --stick: calc(var(--depth) * 0.62); position: relative; flex: none; width: 156px; padding-bottom: var(--stick); animation: rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
-  li::before { content: ''; position: absolute; left: 50%; bottom: -14px; width: 30px; height: calc(var(--stick) + 14px); margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
-  /* When the matches wrap, each line gets its own soil. */
-  .wrap li::before { bottom: 0; height: var(--stick); }
-  .wrap li::after { content: ''; position: absolute; left: -100vw; right: -100vw; bottom: 0; height: 18px; background: var(--soil); }
-  .wrap li { width: auto; padding-top: 14px; }
-  .wrap ul { border-bottom-width: 0; padding-bottom: 0; }
-  @keyframes rise { from { transform: translateY(100%); } }
-  @media (min-width: 760px) { .empty { height: 448px; } li { --stick: var(--depth); width: 188px; } ul { gap: 20px; } .wrap ul { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); } .wrap li { width: auto; } }
 </style>

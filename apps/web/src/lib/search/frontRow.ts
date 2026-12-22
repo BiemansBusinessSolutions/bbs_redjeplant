@@ -1,14 +1,23 @@
-// The plants at the front of each bench. Alphabetical order opened the guide with whatever starts with an A;
-// these are plants many people own, with a photo that shows them well. The rest follows by name.
-// Scientific names, because they are the same in every language. Light need decides the bench, not this list.
+// The plants the guide opens with. By name alone it would open with whatever starts with an A; these are plants many
+// people own, and they look different from each other. The rest follows by name.
+// Scientific names, because they are the same in every language.
 export const FRONT_ROW: readonly string[] = [
-  'Helianthus annuus', 'Lavandula angustifolia', 'Aloe vera', 'Rosa', 'Pelargonium × hortorum', 'Strelitzia reginae',
-  'Echinacea purpurea', 'Tropaeolum majus',
-  'Monstera deliciosa', 'Pilea peperomioides', 'Phalaenopsis', 'Peperomia argyreia', 'Streptocarpus ionanthus',
-  'Hoya carnosa', 'Tradescantia zebrina',
-  'Dracaena trifasciata', 'Epipremnum aureum', 'Hydrangea macrophylla', 'Zamioculcas zamiifolia', 'Goeppertia orbifolia',
-  'Aquilegia vulgaris', 'Nephrolepis exaltata',
-  'Hosta sieboldiana', 'Convallaria majalis'
+  'Monstera deliciosa', 'Dracaena trifasciata', 'Phalaenopsis', 'Pilea peperomioides', 'Strelitzia reginae',
+  'Tradescantia zebrina', 'Aloe vera', 'Hydrangea macrophylla', 'Citrus × limon', 'Peperomia argyreia',
+  'Lavandula angustifolia', 'Zamioculcas zamiifolia', 'Pelargonium × hortorum', 'Ficus elastica', 'Opuntia microdasys',
+  'Helianthus annuus', 'Epipremnum aureum', 'Spathiphyllum wallisii', 'Nephrolepis exaltata', 'Chlorophytum comosum',
+  'Rosa', 'Goeppertia orbifolia', 'Curio rowleyanus', 'Tulipa gesneriana', 'Anthurium andraeanum'
+];
+
+/** Three plants for the empty start screen, another trio every day: tall, large, hanging or small. */
+export const TRIOS: readonly (readonly [string, string, string])[] = [
+  ['Dracaena trifasciata', 'Monstera deliciosa', 'Tradescantia zebrina'],
+  ['Opuntia microdasys', 'Strelitzia reginae', 'Curio rowleyanus'],
+  ['Phalaenopsis', 'Ficus elastica', 'Peperomia argyreia'],
+  ['Citrus × limon', 'Hydrangea macrophylla', 'Epipremnum aureum'],
+  ['Helianthus annuus', 'Pelargonium × hortorum', 'Aloe vera'],
+  ['Zamioculcas zamiifolia', 'Goeppertia orbifolia', 'Schlumbergera truncata'],
+  ['Pilea peperomioides', 'Pachira aquatica', 'Echinocactus grusonii']
 ];
 
 /** Puts the front row first, in the order above, and keeps the order of everything else. */

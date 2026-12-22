@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Check, CircleAlert, Droplet, Plus } from '@lucide/svelte';
+  import { flip } from 'svelte/animate';
+  import { Check, CircleAlert, Plus } from '@lucide/svelte';
   import type { CareEventType } from '@rjp/care-engine';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import InstallHint from '#lib/pwa/InstallHint.svelte';
@@ -7,8 +8,9 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import Plant from '#lib/draw/Plant.svelte';
   import { daysAgo, localToday } from '#lib/plants/format.ts';
-  import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
+  import { thirst, thirstText } from '#lib/plants/thirst.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import Finder from '#lib/search/Finder.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
@@ -65,13 +67,14 @@
       const latest: [CareEventType, string | null][] = [['watered', p.lastWateredAt], ['fertilised', p.lastFertilisedAt], ['repotted', p.lastRepottedAt]];
       const events = latest.flatMap(([type, occurredAt]) => (occurredAt ? [{ type, occurredAt }] : []));
       const attention = species?.care ? buildAdvice(species.care, events, today).urgent.length > 0 : false;
+      const need = thirst(p.lastWateredAt, species?.care, reminders.find((r) => r.plantId === p.id && r.kind === 'water'), today);
       return {
         id: p.id,
-        light: species?.care?.light,
+        species: species?.scientificName ?? '',
+        need,
+        next: thirstText(need),
         // While the plant DB loads, a species name is coming: don't flash "unknown plant".
         name: p.nickname ?? species?.primaryName ?? (p.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species')),
-        latin: species?.scientificName,
-        thumb: species?.image?.thumb,
         attention,
         wateredToday: days !== null && days <= 0,
         watered:
@@ -83,12 +86,12 @@
     })
   );
 
-  // Plants that want the same light stand together, so the colours of the bench do too.
-  const LIGHT = ['full_sun', 'bright_indirect', 'partial_shade', 'shade', undefined];
-  const bench = $derived(cards.toSorted((a, b) => LIGHT.indexOf(a.light) - LIGHT.indexOf(b.light)));
+  // Whatever wants water first stands in front; without a rhythm it goes to the back.
+  const shelf = $derived(cards.toSorted((a, b) => (a.need.days ?? 9999) - (b.need.days ?? 9999)));
 
+  // Water is not in this list: the plants show it themselves.
   const dueToday = $derived(
-    dueReminders(reminders, today).map((r) => ({
+    dueReminders(reminders, today).filter((r) => r.kind !== 'water').map((r) => ({
       ...r,
       name: cards.find((c) => c.id === r.plantId)?.name ?? t('plants.unknown_species'),
       overdue: r.nextDueAt < today
@@ -99,6 +102,7 @@
     plants ? plants.length === 0 : userDb.status === 'unsupported' || (!hadPlants && (userDb.status === 'idle' || userDb.status === 'loading' || (userDb.status === 'ready' && !loadFailed)))
   );
 
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const toast = new Toast();
   const DONE: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
 
@@ -161,25 +165,22 @@
       </section>
     {/if}
     <ul class="plants">
-      {#each bench as card (card.id)}
-        <li class={card.light ? `light-${card.light}` : undefined}>
-          <div class="label">
-            <a href="/plants/{card.id}">
-              <SpeciesThumb src={card.thumb} />
-              <span class="text">
-                <strong>{card.name}</strong>
-                {#if card.latin}<em>{card.latin}</em>{/if}
-                {#if !card.wateredToday}<span class="watered">{card.watered}</span>{/if}
-                {#if card.attention}<span class="attention"><CircleAlert size={18} aria-hidden="true" />{t('advice.needs_attention')}</span>{/if}
-              </span>
-            </a>
+      {#each shelf as card (card.id)}
+        <li animate:flip={{ duration: still ? 0 : 500, delay: still ? 0 : 900 }}>
+          <a href="/plants/{card.id}">
+            <Plant species={card.species} seed={card.id} droop={card.need.droop} />
+            <span class="caption">
+              <strong>{card.name}</strong>
+              <span>{card.next ? t(card.next.key, card.next.params) : card.watered}</span>
+              {#if card.attention && card.need.droop === 0}<span class="attention"><CircleAlert size={18} aria-hidden="true" />{t('advice.needs_attention')}</span>{/if}
+            </span>
+          </a>
+          <div class="act">
             {#if card.wateredToday}
               <!-- Still a button, so keyboard focus stays put after logging. A second time can be logged on the plant's page. -->
-              <button type="button" class="done" aria-disabled="true"><Check size={20} aria-hidden="true" />{t('plants.watered_today_short')}</button>
+              <button type="button" class="done" aria-disabled="true"><Check size={18} aria-hidden="true" />{t('plants.watered_today_short')}</button>
             {:else}
-              <button type="button" onclick={() => log(card.id, card.name, 'watered')} aria-label={t('plants.water_now_for', { name: card.name })}>
-                <Droplet size={18} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}
-              </button>
+              <button type="button" class={{ due: card.need.droop > 0 }} onclick={() => log(card.id, card.name, 'watered')} aria-label={t('plants.water_now_for', { name: card.name })}>{t('plants.water_now')}</button>
             {/if}
           </div>
         </li>
@@ -196,40 +197,34 @@
   header h1 { margin: 0; }
   .notice { margin-top: 32px; }
 
-  .today { margin-bottom: 32px; padding: 20px 20px 8px; border-radius: var(--rjp-radius-sm); background: var(--brand); color: var(--on-brand); }
-  .today h2 { margin-bottom: 8px; }
+  .today { margin-bottom: 20px; padding: 20px 22px 8px; border-radius: var(--rjp-radius-lg); background: var(--surface); }
+  .today h2 { margin-bottom: 8px; font-size: 1.5rem; }
   .today ul { list-style: none; margin: 0; padding: 0; }
-  .today li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--on-brand) 25%, transparent); }
+  .today li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
   .today a { flex: 1; min-width: 0; display: grid; align-content: center; min-height: var(--tap); color: inherit; text-decoration: none; line-height: 1.25; }
   .today a:hover strong { text-decoration: underline; }
-  .today .button { background: var(--on-brand); border-color: var(--on-brand); color: var(--brand); padding: 0 16px; }
-  .today :focus-visible { outline-color: var(--on-brand); }
+  .today .button { padding: 0 16px; }
 
-  /* One bench: every plant stands on the colour of the light it wants, all in the same strip of soil. */
-  .plants { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(160px, 24%), 1fr)); overflow: clip; }
-  .plants li { position: relative; display: flex; padding: 16px 8px 56px; }
-  .plants li::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 34px; height: 56px; margin-left: -17px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
-  .plants li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: var(--soil); }
-  /* The last plant's ground runs on to the end of the row. */
-  .plants li:last-child { border-image: linear-gradient(var(--ground, transparent) 0 0) fill 0 / 0 / 0 100vw 0 0; }
-  .plants li:last-child::after { right: -100vw; }
-  @media (min-width: 760px) { .plants { margin: 0; } .plants li { padding-inline: 14px; } }
-  .label { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--rjp-radius-sm); background: var(--surface); overflow: hidden; }
-  .label a { flex: 1; color: var(--text); text-decoration: none; }
-  .text { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; }
-  .text strong { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 0.98; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-  .label a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  .text em { margin-top: 3px; color: var(--muted); font-size: 0.88rem; line-height: 1.25; }
-  .watered { margin-top: 10px; font-size: 0.94rem; line-height: 1.3; }
-  .attention { display: flex; gap: 6px; margin-top: 6px; color: var(--warning); font-size: 0.94rem; font-weight: 700; line-height: 1.3; }
-  .attention :global(svg) { flex: none; }
-  .label button {
-    display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0 8px 8px; padding: 0 4px; border: 0; border-radius: 4px;
-    background: var(--primary); color: var(--on-primary); font-family: var(--display); font-size: 1.2rem; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer;
+  /* The plants stand on one dark shelf that runs from edge to edge; a new row is a new shelf. */
+  .plants { list-style: none; margin: 0 calc(50% - 50vw); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(160px, 19%), 1fr)); overflow: clip; }
+  .plants li { position: relative; min-width: 0; display: flex; flex-direction: column; }
+  .plants a { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; color: var(--on-shelf); text-decoration: none; }
+  .plants :global(svg[viewBox='0 0 300 400']) { position: relative; z-index: 1; width: min(86%, 230px); margin: 18px auto -14px; color: var(--text); }
+  .caption, .act { position: relative; background: var(--shelf); text-align: center; }
+  .caption { flex: 1; display: block; padding: 24px 8px 0; line-height: 1.25; }
+  .act { padding: 12px 8px 30px; min-height: 90px; }
+  /* The last shelf runs on past its last plant. */
+  .plants li:last-child :is(.caption, .act) { box-shadow: 100vw 0 var(--shelf); }
+  .caption strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; font-size: 1.16rem; letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto; }
+  .plants a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .attention { display: flex; justify-content: center; gap: 6px; color: var(--accent); }
+  .act button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 2px solid color-mix(in srgb, var(--on-shelf) 55%, transparent); border-radius: var(--rjp-radius-md);
+    background: none; color: var(--on-shelf); font: inherit; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer;
   }
-  .label button:not(.done):hover { background: color-mix(in srgb, var(--primary) 86%, var(--text)); }
-  .label button :global(svg) { flex: none; }
-  .label button.done { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); cursor: default; }
-  @media (max-width: 480px) { header .button { padding: 0 12px 0 8px; } header { gap: 8px; } header h1 { font-size: 2.5rem; } }
-  @media (max-width: 370px) { .label button { gap: 4px; padding-inline: 4px; font-size: 1.05rem; } }
+  .act button:not(.done):hover { border-color: var(--on-shelf); }
+  .act .due { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .act .done { border-color: transparent; cursor: default; }
+  .act :focus-visible, .plants a:focus-visible { outline-color: var(--accent); }
+  @media (max-width: 480px) { header .button { min-height: var(--tap); padding: 0 14px 0 10px; } header h1 { font-size: 2.5rem; } .act button { padding: 0 12px; } }
 </style>

@@ -27,7 +27,8 @@ function contrast(a: string, b: string): number {
 const PAIRS: [string, string][] = [
   ['text', 'background'], ['text-muted', 'background'], ['on-primary', 'primary'],
   ['primary', 'background'], ['primary', 'surface'], ['warning', 'surface'], ['warning', 'background'],
-  ['on-brand', 'brand'], ['on-field', 'field'], ['on-field-muted', 'field'], ['brand', 'field'],
+  ['on-brand', 'brand'], ['on-accent', 'accent'], ['on-shelf', 'shelf'], ['text', 'stage'], ['text', 'stage-floor'], ['text', 'floor'],
+  ['text-muted', 'surface'], ['text-muted', 'stage'],
 ];
 
 describe('design tokens', () => {
@@ -50,8 +51,8 @@ describe('design tokens', () => {
 
   it('css output contains primary', () => {
     const css = readFileSync(`${distDir}/tokens.css`, 'utf8');
-    expect(css).toMatch(/--rjp-color-light-primary:\s*#17512f/i);
-    expect(css).toMatch(/--rjp-color-dark-primary:\s*#8bd3a0/i);
+    expect(css).toMatch(/--rjp-color-light-primary:\s*#2a1240/i);
+    expect(css).toMatch(/--rjp-color-dark-primary:\s*#e4dafa/i);
   });
 
   it('swift output declares RJPTokens', () => {
@@ -62,7 +63,7 @@ describe('design tokens', () => {
   it('swift dimensions keep their pixel values', () => {
     const swift = readFileSync(`${distDir}/Tokens.swift`, 'utf8');
     expect(swift).toMatch(/spacingLg = CGFloat\(24(\.0+)?\)/);
-    expect(swift).toMatch(/radiusMd = CGFloat\(12(\.0+)?\)/);
+    expect(swift).toMatch(/radiusMd = CGFloat\(16(\.0+)?\)/);
   });
 
   it('css dimensions keep px', () => {

@@ -1,14 +1,15 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Bug, CircleAlert, CircleCheck, Droplet, FlaskConical, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
+  import { ArrowLeft, Bug, CircleAlert, CircleCheck, FlaskConical, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
-  import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
+  import Plant from '#lib/draw/Plant.svelte';
+  import { thirst, thirstText } from '#lib/plants/thirst.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
@@ -73,6 +74,11 @@
     const days = daysAgo(last.occurredAt, localToday());
     return days <= 0 ? t('plants.watered_today') : days === 1 ? t('plants.watered_yesterday') : t('plants.watered_days_ago', { days });
   });
+
+  const thirsty = $derived(
+    thirst(events.find((e) => e.type === 'watered')?.occurredAt ?? null, species?.care, reminders.find((r) => r.kind === 'water'), localToday())
+  );
+  const next = $derived(thirstText(thirsty));
 
   // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
   const toast = new Toast();
@@ -192,27 +198,30 @@
 {:else if plant === null}
   <p class="card">{t('plants.not_found')}</p>
 {:else}
-  <div class="sign bleed light-{species?.care?.light ?? 'none'}">
+  <div class="plantstage bleed">
     <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
-    <h1 class={{ long: name.length > 30 }}>{name}</h1>
     <div class="cols">
-      <div class="needs">
+      <div class="now">
         {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
+        <h1 class={{ long: name.length > 14 }}>{name}</h1>
         {#if species}
-          <p class="latin"><em>{species.scientificName}</em>{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
+          <p class="latin">{species.scientificName}{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
         {/if}
-        <p class="since">{watered}</p>
-        <button type="button" class="button big" onclick={() => log('watered')}><Droplet size={26} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}</button>
-        <h2 class="other">{t('plants.log_other')}</h2>
-        <div class="quick">
-          {#each QUICK as q (q.type)}
-            <button type="button" onclick={() => log(q.type)}><q.icon size={20} aria-hidden="true" />{t(`care_event.${q.type}`)}</button>
-          {/each}
-        </div>
+        <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
+        <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
       </div>
-      {#if species?.image}<div class="photo"><SpeciesPhoto image={species.image} name={species.primaryName} compact /></div>{/if}
+      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} droop={thirsty.droop} /></div>
     </div>
   </div>
+
+  <section class="else" aria-labelledby="else">
+    <h2 id="else">{t('plants.log_other')}</h2>
+    <div class="quick">
+      {#each QUICK as q (q.type)}
+        <button type="button" onclick={() => log(q.type)}><q.icon size={20} aria-hidden="true" />{t(`care_event.${q.type}`)}</button>
+      {/each}
+    </div>
+  </section>
 
   <div class="rest">
     <div>
@@ -253,8 +262,7 @@
       <section aria-labelledby="reminders">
         <h2 id="reminders">{t('reminders.title')}</h2>
         <div class="reminders">
-          {#each REMINDER_KINDS as kind (kind)}
-            {const r = $derived(reminderOf(kind))}
+          {#each REMINDER_KINDS.map((kind) => ({ kind, r: reminderOf(kind) })) as { kind, r } (kind)}
             <div class="reminder">
               <label class="toggle">
                 <input type="checkbox" checked={!!r} onchange={(e) => toggleReminder(kind, e.currentTarget.checked)} />
@@ -329,16 +337,27 @@
 <UndoToast message={toast.message} />
 
 <style>
-  .added { margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; }
-  .since { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.6rem); line-height: 1; }
-  .sign .big { margin-top: 12px; }
-  .other { margin: 28px 0 4px; font-size: 1.4rem; }
-  .quick { display: flex; flex-wrap: wrap; gap: 0 22px; }
-  .quick button {
-    display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.04rem; cursor: pointer;
-    text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 5px;
+  .cols { display: grid; }
+  .added { margin: 8px 0 14px; font-weight: 700; }
+  .drawing { width: min(66%, 270px); margin: 0 auto -8px; }
+  .next { margin: 20px 0 16px; }
+  .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+  .now .button { width: 100%; }
+  @media (min-width: 860px) {
+    .cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+    .now { align-self: center; padding: 10px 0 150px; }
+    .now .button { width: auto; }
+    .next { margin: 34px 0 20px; }
+    .next strong { font-size: 2.3rem; }
+    .drawing { width: min(440px, 66svh); margin: 0 auto -14px; }
   }
-  .quick button:hover { text-decoration-color: currentColor; }
+  .else { margin-top: 32px; }
+  .else h2 { font-size: 1.25rem; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quick button {
+    display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .quick button:hover { background: var(--floor); }
 
   .rest { display: grid; gap: 0 64px; }
   .rest > div { min-width: 0; }
