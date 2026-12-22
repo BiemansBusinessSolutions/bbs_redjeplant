@@ -58,6 +58,7 @@ import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.columnsFor
+import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.plantdb.SpeciesFilter
@@ -138,7 +139,7 @@ private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) 
                         BoxWithConstraints(contentAlignment = Alignment.Center) {
                             Plant(hit.scientificName, Modifier.requiredWidth(maxWidth * 1.24f), grow = true)
                         }
-                        Text(hit.primaryName, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                        Text(hit.primaryName, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall.hyphenated(), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -202,7 +203,7 @@ private fun OnShelf(hit: SpeciesHit, modifier: Modifier, onClick: () -> Unit) {
         Plant(hit.scientificName, Modifier.fillMaxWidth(0.8f))
         HorizontalDivider(thickness = 6.dp, color = Rjp.colours.text)
         Column(Modifier.fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 9.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(hit.primaryName, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text, textAlign = TextAlign.Center)
+            Text(hit.primaryName, style = MaterialTheme.typography.titleMedium.hyphenated(), color = Rjp.colours.text, textAlign = TextAlign.Center)
             Text(hit.scientificName, style = MaterialTheme.typography.bodySmall, color = Rjp.colours.muted, textAlign = TextAlign.Center)
         }
     }

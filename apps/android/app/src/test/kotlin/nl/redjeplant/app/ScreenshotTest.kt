@@ -28,7 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** Pictures of the whole app with a few plants in it, per language and theme, in build/screenshots/. */
+/** Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -36,7 +36,7 @@ class ScreenshotTest(private val qualifiers: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight").map { arrayOf(it) }
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "nl-notnight-large").map { arrayOf(it) }
     }
 
     private val compose = createAndroidComposeRule<MainActivity>()
@@ -48,6 +48,7 @@ class ScreenshotTest(private val qualifiers: String) {
             object : org.junit.runners.model.Statement() {
                 override fun evaluate() {
                     val (lang, night) = qualifiers.split("-")
+                    if (qualifiers.endsWith("-large")) RuntimeEnvironment.setFontScale(2f)
                     RuntimeEnvironment.setQualifiers("$lang-w411dp-h891dp-$night-420dpi")
                     base.evaluate()
                 }

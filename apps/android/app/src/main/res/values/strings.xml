@@ -166,5 +166,6 @@
     <string name="backup_saved">Back-up opgeslagen</string>
     <string name="settings_language_now">Nederlands</string>
     <string name="settings_version">Versie %1$s</string>
+    <string name="settings_privacy">Privacy</string>
     <string name="settings_software">Gebruikte software</string>
 </resources>

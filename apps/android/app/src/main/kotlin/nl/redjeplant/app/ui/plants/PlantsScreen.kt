@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -57,6 +58,7 @@ import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.columnsFor
+import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
@@ -159,7 +161,7 @@ private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onLog: (S
                     Text(task, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text)
                     Text(
                         if (reminder.nextDueAt < state.today) "$name, ${stringResource(R.string.reminders_overdue)}" else name,
-                        color = Rjp.colours.text,
+                        color = Rjp.colours.text, style = LocalTextStyle.current.hyphenated(),
                     )
                 }
                 MainButton(

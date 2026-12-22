@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.redjeplant.app.ui.theme.Rjp
@@ -116,7 +117,7 @@ fun Section(title: String, modifier: Modifier = Modifier, content: @Composable C
 fun FactRow(label: String, value: String) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(label, Modifier.weight(0.42f), color = Rjp.colours.muted, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto))
+            Text(label, Modifier.weight(0.42f), color = Rjp.colours.muted, style = LocalTextStyle.current.hyphenated())
             Text(value, Modifier.weight(0.58f))
         }
         HorizontalDivider()
@@ -137,6 +138,9 @@ fun <T> ShelfRow(items: List<T>, columns: Int, empty: @Composable RowScope.(Int)
         if (items.size < columns) Row(Modifier.weight((columns - items.size).toFloat()).fillMaxHeight()) { empty(columns - items.size) }
     }
 }
+
+/** For plant names in a narrow place: a long word gets a hyphen where it breaks. */
+fun TextStyle.hyphenated(): TextStyle = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Heading)
 
 /** A long name must not push the plant itself off the screen. */
 @Composable

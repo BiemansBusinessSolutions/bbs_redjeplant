@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -62,6 +63,7 @@ import nl.redjeplant.core.legal.LegalDetails
 import java.time.LocalDate
 
 private const val JSON = "application/json"
+private const val PRIVACY = "https://redjeplant.nl/privacy.html"
 
 /** Backup, language and who makes the app. */
 @Composable
@@ -172,6 +174,8 @@ private fun About(legal: LegalDetails?) {
             }
         }
     }
+    val links = LocalUriHandler.current
+    Link(stringResource(R.string.settings_privacy)) { links.openUri(PRIVACY) }
     Text(stringResource(R.string.settings_version, version))
     Text(stringResource(R.string.legal_licence))
     Software()
