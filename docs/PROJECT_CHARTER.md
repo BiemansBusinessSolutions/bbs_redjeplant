@@ -418,9 +418,12 @@ sources (e.g. garden-centre websites, books).
 
 ## 10. Design and UX
 
-- **Theme:** dark green as the primary colour (proposal: `#1F4D2B`, final value to be set in a
-  design tokens file), with soft neutrals and one warm accent for warnings (e.g. a "thirsty" state).
-  Support dark mode.
+- **Theme:** dark green as the primary colour, on a pale green-white page, with **pink** as the one brand accent
+  (the search button, what is due today, the logo) and a warm rust orange reserved for warnings (toxic, thirsty).
+  Values live in `shared/design-tokens/tokens.json`. Support dark mode.
+- **Visual idea:** the **plant label** from a garden-centre pot: a photo, a large name, a few pictograms, on a stake
+  in the soil. It gives the product its own look and is useful in itself. See
+  [design/plant-label.md](design/plant-label.md).
 - **Icons:** one consistent open-licence icon set, e.g. [Lucide](https://lucide.dev/) (ISC) or
   [Phosphor](https://phosphoricons.com/) (MIT), plus custom plant/status icons in the same style.
 - **Simplicity:** three main screens: *My plants*, *Add plant (camera)*, *Search/Encyclopedia*.
