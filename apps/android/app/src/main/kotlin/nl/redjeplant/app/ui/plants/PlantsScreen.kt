@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.Gutter
@@ -67,13 +71,18 @@ import nl.redjeplant.core.userdb.LocalTime
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** Your plants on a dark shelf, thirstiest first. [start] is what someone without plants sees. */
+/**
+ * Your plants on a dark shelf, thirstiest first. [start] is what someone without plants sees.
+ * [again] is a press on the tab that is already open: back to the top.
+ */
 @Composable
-fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (String) -> Unit, start: @Composable () -> Unit) {
+fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> Unit, onOpen: (String) -> Unit, start: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val list = rememberLazyListState()
 
+    LaunchedEffect(again) { again.collectLatest { list.animateScrollToItem(0) } }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose {}
@@ -103,7 +112,7 @@ fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (Strin
                 PlantsState.Loading -> CircularProgressIndicator(Modifier.statusBarsPadding().padding(24.dp))
                 PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.statusBarsPadding().padding(Gutter), color = Rjp.colours.text)
                 is PlantsState.Loaded ->
-                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, model::log)
+                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, model::log, list)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
@@ -112,10 +121,16 @@ fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (Strin
 
 /** [onLog] gets the plant's id, its name and the care event. */
 @Composable
-fun PlantsContent(state: PlantsState.Loaded, onFindPlant: () -> Unit, onOpen: (String) -> Unit, onLog: (String, String?, String) -> Unit) {
+fun PlantsContent(
+    state: PlantsState.Loaded,
+    onFindPlant: () -> Unit,
+    onOpen: (String) -> Unit,
+    onLog: (String, String?, String) -> Unit,
+    list: LazyListState = rememberLazyListState(),
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = columnsFor(maxWidth)
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), list) {
             item(key = "title") {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Gutter).padding(top = 20.dp, bottom = 16.dp),

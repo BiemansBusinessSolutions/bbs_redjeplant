@@ -74,5 +74,7 @@ class SearchViewModel(private val plantDb: PlantDbStore, private val drawings: P
 
     fun toggle(filter: SpeciesFilter) = _state.update { it.copy(filters = if (filter in it.filters) it.filters - filter else it.filters + filter) }
 
+    fun clear() = _state.update { it.copy(query = "", filters = emptySet()) }
+
     fun clearFilters() = _state.update { it.copy(filters = emptySet()) }
 }

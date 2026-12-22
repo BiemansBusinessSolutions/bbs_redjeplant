@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +54,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.Gutter
@@ -67,11 +72,16 @@ import nl.redjeplant.core.plantdb.SpeciesHit
 /**
  * The plant guide. Type a name and the plant is drawn below it; under that stand all plants, on shelves.
  * It is also what My plants shows to someone without plants.
+ * [again] is a press on the tab that is already open: first back to the top, and at the top a clean start.
  */
 @Composable
-fun SearchScreen(model: SearchViewModel, onOpen: (String) -> Unit) {
+fun SearchScreen(model: SearchViewModel, again: Flow<Unit>, onOpen: (String) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    SearchContent(state, model::onQuery, model::toggle, model::clearFilters, onOpen)
+    val list = rememberLazyListState()
+    LaunchedEffect(model, again) {
+        again.collectLatest { if (list.canScrollBackward) list.animateScrollToItem(0) else model.clear() }
+    }
+    SearchContent(state, model::onQuery, model::toggle, model::clearFilters, onOpen, list)
 }
 
 @Composable
@@ -81,10 +91,11 @@ fun SearchContent(
     onFilter: (SpeciesFilter) -> Unit,
     onClearFilters: () -> Unit,
     onOpen: (String) -> Unit,
+    list: LazyListState = rememberLazyListState(),
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         val columns = columnsFor(maxWidth)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 32.dp)) {
             item(key = "ask") { Ask(state, onQuery, onOpen) }
             item(key = "filters") { Filters(state, onFilter, onClearFilters) }
             items(state.hits.chunked(columns), key = { it.first().id }) { row ->

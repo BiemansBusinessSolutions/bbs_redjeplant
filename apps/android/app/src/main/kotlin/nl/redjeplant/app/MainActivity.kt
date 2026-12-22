@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -35,6 +36,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
@@ -78,7 +83,16 @@ private object Routes {
 private fun AppNav(app: RedJePlantApp) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    val route = entry?.destination?.route
+    // Reads the entry so that the menu follows every move.
+    val tab = entry.let { nav.tab() }
+    val again = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
+    val onTab = { route: String ->
+        when {
+            route != tab -> nav.goTo(route)
+            nav.currentDestination?.route == route -> again.tryEmit(route)
+            else -> nav.popBackStack(route, inclusive = false)
+        }
+    }
     val lang = Labels.lang()
     // The screens draw their own ground up to and behind the status bar; only the menu takes space here.
     Scaffold(
@@ -87,20 +101,20 @@ private fun AppNav(app: RedJePlantApp) {
         bottomBar = {
             NavigationBar(containerColor = Rjp.colours.surface) {
                 NavigationBarItem(
-                    selected = route == Routes.PLANTS || route == Routes.PLANT,
-                    onClick = { nav.goTo(Routes.PLANTS) },
+                    selected = tab == Routes.PLANTS,
+                    onClick = { onTab(Routes.PLANTS) },
                     icon = { Icon(painterResource(R.drawable.ic_notification), contentDescription = null) },
                     label = { MenuLabel(R.string.nav_plants) },
                 )
                 NavigationBarItem(
-                    selected = route == Routes.SEARCH || route == Routes.SPECIES,
-                    onClick = { nav.goTo(Routes.SEARCH) },
+                    selected = tab == Routes.SEARCH,
+                    onClick = { onTab(Routes.SEARCH) },
                     icon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     label = { MenuLabel(R.string.nav_search) },
                 )
                 NavigationBarItem(
-                    selected = route == Routes.SETTINGS,
-                    onClick = { nav.goTo(Routes.SETTINGS) },
+                    selected = tab == Routes.SETTINGS,
+                    onClick = { onTab(Routes.SETTINGS) },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { MenuLabel(R.string.nav_settings) },
                 )
@@ -110,21 +124,21 @@ private fun AppNav(app: RedJePlantApp) {
         NavHost(nav, startDestination = Routes.PLANTS, modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             composable(Routes.PLANTS) {
                 val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, app.careRules, lang) } })
-                PlantsScreen(model, onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }) {
+                PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }) {
                     // Without plants, My plants opens with the question what yours is called.
                     val search: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
-                    SearchScreen(search, onOpen = { nav.navigate(Routes.species(it)) })
+                    SearchScreen(search, again.of(Routes.PLANTS), onOpen = { nav.navigate(Routes.species(it)) })
                 }
             }
             composable(Routes.SEARCH) {
                 val model: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
-                SearchScreen(model, onOpen = { nav.navigate(Routes.species(it)) })
+                SearchScreen(model, again.of(Routes.SEARCH), onOpen = { nav.navigate(Routes.species(it)) })
             }
             composable(Routes.SETTINGS) {
                 val model: SettingsViewModel = viewModel(factory = viewModelFactory {
                     initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, onReminders = { ReminderWorker.start(app) }) }
                 })
-                SettingsScreen(model)
+                SettingsScreen(model, again.of(Routes.SETTINGS))
             }
             composable(Routes.SPECIES) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
@@ -156,6 +170,14 @@ private fun MenuLabel(@StringRes text: Int) {
         Text(stringResource(text), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
+
+/** The tab that the current screen was opened from. My plants is always at the bottom of the stack. */
+private fun NavHostController.tab(): String =
+    listOf(Routes.SEARCH, Routes.SETTINGS).find { runCatching { getBackStackEntry(it) }.isSuccess } ?: Routes.PLANTS
+
+/** Presses on the tab whose main page is already open. */
+@Composable
+private fun Flow<String>.of(tab: String): Flow<Unit> = remember(this, tab) { filter { it == tab }.map {} }
 
 /** Switches tabs, keeping each tab's state (such as the search query). */
 private fun NavHostController.goTo(route: String) = navigate(route) {
