@@ -224,8 +224,8 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
   [on-device identification](superpowers/specs/2026-12-22-on-device-identification-design.md).
   1. Add the 130 garden plants to the plant data, with care profiles, toxicity rules and reference photos.
   2. Extend the evaluation set with them and train the model again, in one GPU run.
-  3. Ship model, vectors and care information for all plants with the apps; candidate picker with "none of these".
-  4. Optional photo packs (houseplants, garden) for offline use.
+  3. Ship model, vectors, care information and thumbnails for all plants with the apps; candidate picker with "none of these".
+  4. Optional packs of large photos (houseplants, garden) for offline use.
   5. Remove the unused text `error.identify_unavailable` from `shared/i18n` and its test.
 
 **Done when:** top-1 ≥ 75% and top-5 ≥ 90%, for the 282 existing plants and for the added plants separately; identification
