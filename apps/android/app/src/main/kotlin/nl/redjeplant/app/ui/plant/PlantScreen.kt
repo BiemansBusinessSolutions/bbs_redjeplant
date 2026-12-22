@@ -79,14 +79,17 @@ fun PlantScreen(model: PlantViewModel, onOpenSpecies: (String) -> Unit, onRemove
         }
     }
 
-    Box(modifier.fillMaxSize()) {
-        when (val s = state) {
-            PlantState.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-            PlantState.NotFound -> Text(stringResource(R.string.plants_not_found), Modifier.padding(16.dp))
-            PlantState.Error -> Text(stringResource(R.string.userdb_error), Modifier.padding(16.dp))
-            is PlantState.Loaded -> PlantDetail(s, model, onOpenSpecies, onRemoved)
+    // The snackbar sits below the page, not on top of it: over the page it covered "Remove plant" for ten seconds.
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (val s = state) {
+                PlantState.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
+                PlantState.NotFound -> Text(stringResource(R.string.plants_not_found), Modifier.padding(16.dp))
+                PlantState.Error -> Text(stringResource(R.string.userdb_error), Modifier.padding(16.dp))
+                is PlantState.Loaded -> PlantDetail(s, model, onOpenSpecies, onRemoved)
+            }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 

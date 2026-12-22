@@ -1,33 +1,44 @@
-// The last search query of this browser session. Leaving the search screen (a species, another tab, a reload)
-// must not throw the query away: a wrong tap should cost one Back, not a retyped search.
+// The last search (words and filters) of this browser session. Leaving the search screen (a species, another tab,
+// a reload) must not throw it away: a wrong tap should cost one Back, not a retyped search.
 // Kept in sessionStorage so it survives full page loads but starts empty in a new session.
-const KEY = 'rjp.search.lastQuery';
+import type { SpeciesFilter } from '../plantdb/query.ts';
+import { parseFilters, searchHref } from './url.ts';
 
-function read(): string {
+const KEY = 'rjp.search.lastQuery';
+const FILTERS_KEY = 'rjp.search.lastFilters';
+
+function read(key: string): string {
+  if (typeof sessionStorage === 'undefined') return '';
   try {
-    return sessionStorage.getItem(KEY) ?? '';
+    return sessionStorage.getItem(key) ?? '';
   } catch {
     return '';
   }
 }
 
-class LastQuery {
-  value = $state(typeof sessionStorage === 'undefined' ? '' : read());
+function write(key: string, value: string): void {
+  try {
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
+  } catch {
+    // Storage can be unavailable (private mode, quota); the in-memory value still works.
+  }
+}
 
-  set(q: string): void {
+class LastQuery {
+  value = $state(read(KEY));
+  filters = $state.raw<SpeciesFilter[]>(parseFilters(read(FILTERS_KEY)));
+
+  set(q: string, filters: SpeciesFilter[]): void {
     this.value = q;
-    try {
-      if (q) sessionStorage.setItem(KEY, q);
-      else sessionStorage.removeItem(KEY);
-    } catch {
-      // Storage can be unavailable (private mode, quota); the in-memory value still works.
-    }
+    this.filters = filters;
+    write(KEY, q);
+    write(FILTERS_KEY, filters.join(','));
   }
 
-  /** The search screen's URL for the last query. */
+  /** The search screen's URL for the last search. */
   get href(): string {
-    const q = this.value.trim();
-    return q ? `/search?q=${encodeURIComponent(q)}` : '/search';
+    return searchHref(this.value.trim(), this.filters);
   }
 }
 

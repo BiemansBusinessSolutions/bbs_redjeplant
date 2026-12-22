@@ -79,9 +79,10 @@
 
 <svelte:head><title>{t('settings.title')} · {t('app.name')}</title></svelte:head>
 
+<div class="narrow">
 <h1>{t('settings.title')}</h1>
 
-<section class="card">
+<section>
   <fieldset>
     <legend>{t('settings.language')}</legend>
     {#each LANGUAGES as lang (lang)}
@@ -95,7 +96,7 @@
 </section>
 
 <h2>{t('notify.title')}</h2>
-<section class="card stack">
+<section class="stack">
   {#if notifier.status === 'unsupported'}
     <p>{t('notify.unsupported')}</p>
   {:else if notifier.status === 'denied'}
@@ -107,12 +108,12 @@
       {#if notifier.status === 'on'}<Bell size={20} aria-hidden="true" />{:else}<BellOff size={20} aria-hidden="true" />{/if}
       {t('notify.toggle')}
     </label>
+    <p class="muted small">{t('notify.how')}</p>
   {/if}
-  <p class="muted small">{t('notify.how')}</p>
 </section>
 
 <h2>{t('backup.title')}</h2>
-<section class="card stack">
+<section class="stack">
   <p>{t('backup.body')}</p>
   {#if userDb.status !== 'ready'}
     <p class="muted">{t('backup.unavailable')}</p>
@@ -139,13 +140,11 @@
     {/if}
     {#if restoreError}<p role="alert">{restoreError}</p>{/if}
   {/if}
-  <p class="muted small">
-    {persisted === true ? t('storage.persisted') : t('storage.not_persisted')}
-  </p>
+  {#if persisted !== true}<p class="muted small">{t('storage.not_persisted')}</p>{/if}
 </section>
 
 <h2>{t('settings.about')}</h2>
-<section class="card stack">
+<section class="stack">
   <p>{t('settings.about.body')}</p>
   {#if legal.details}
     <div>
@@ -153,18 +152,20 @@
       <LegalDetails details={legal.details} />
     </div>
   {/if}
-  <p class="small"><a href="https://github.com/BiemansBusinessSolutions/bbs_redjeplant">{t('legal.source')}</a> · {t('legal.licence')}</p>
+  <p class="small">{t('legal.licence')}</p>
 </section>
+</div>
 
 <style>
-  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }
-  legend { font-weight: 700; margin-bottom: var(--rjp-spacing-sm); }
-  label { display: flex; align-items: center; gap: var(--rjp-spacing-sm); min-height: var(--tap); }
-  input[type='radio'], input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--primary); }
-  .stack { display: grid; gap: var(--rjp-spacing-sm); }
+  h1 { margin-bottom: 28px; }
+  h2 { margin: 44px 0 0; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
+  section { padding-top: 12px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { width: 100%; padding: 0 0 10px; margin-bottom: 8px; border-bottom: 2px solid var(--text); font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+  label { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
+  input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+  .stack { display: grid; gap: 12px; }
   .stack p { margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--rjp-spacing-sm); }
-  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-  .confirm { display: grid; gap: var(--rjp-spacing-sm); padding-top: var(--rjp-spacing-sm); border-top: 1px solid var(--line); }
-  .small { font-size: 0.85rem; }
+  .confirm { display: grid; gap: 12px; padding: 16px; border-radius: var(--rjp-radius-sm); background: var(--surface); }
 </style>

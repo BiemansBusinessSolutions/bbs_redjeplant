@@ -7,7 +7,7 @@
 </script>
 
 {#if installState.offer}
-  <aside class="card hint" aria-labelledby="install-title">
+  <aside class="hint" aria-labelledby="install-title">
     <div class="text">
       <strong id="install-title">{t('install.title')}</strong>
       {#if installState.offer === 'ios'}
@@ -26,11 +26,12 @@
 {/if}
 
 <style>
-  .hint { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); margin-bottom: var(--rjp-spacing-md); }
+  .hint { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); max-width: 680px; margin-top: 40px; padding-top: 16px; border-top: 2px solid var(--text); }
+  strong { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1; }
   .text { flex: 1; display: grid; gap: var(--rjp-spacing-xs); }
   .text p { margin: 0; }
   .text :global(svg) { vertical-align: text-bottom; }
-  .button { justify-self: start; }
+  .button { justify-self: start; margin-top: 8px; }
   .close {
     display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); flex: none;
     border: 0; border-radius: var(--rjp-radius-md); background: transparent; color: var(--muted); cursor: pointer;

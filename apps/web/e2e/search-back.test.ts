@@ -49,3 +49,33 @@ test('the back link after an in-app visit from search is a history Back', async 
   // Went back rather than pushing a new entry.
   expect(await page.evaluate(() => history.length)).toBe(length);
 });
+
+test('filters are part of the search that Back and the Search tab restore', async ({ page }) => {
+  await page.goto('/search');
+  const filter = page.locator('.filters button').first();
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\/search\?f=indoor$/);
+
+  await page.goto('/species/1');
+  await expect(page.locator('nav a').nth(1)).toHaveAttribute('href', '/search?f=indoor');
+  await page.locator('a.back').click();
+  await expect(page.locator('.filters button').first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the back link returns to what was typed on the start screen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('hortensia');
+  await expect(page).toHaveURL(/\/\?q=hortensia$/);
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.href = '/species/1';
+    document.body.append(a);
+    a.click();
+  });
+  await expect(page).toHaveURL(/\/species\/1$/);
+
+  await page.locator('a.back').click();
+  await expect(page).toHaveURL(/\/\?q=hortensia$/);
+  await expect(page.getByRole('searchbox')).toHaveValue('hortensia');
+});
