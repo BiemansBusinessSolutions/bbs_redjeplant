@@ -12,7 +12,7 @@ Like the iOS app, it shares specifications and data with the other apps through 
 | Module | What | Tests |
 |---|---|---|
 | `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
-| `app/` | The Android app: Compose UI, storage, and later notifications and the camera | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
+| `app/` | The Android app: Compose UI, storage, reminder notifications (`reminders`), and later the camera | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
 
 `core` reads `shared/` directly in its tests, and the app build copies the care rules, the user-DB migrations
 (with `migrations.lock.json`) and the plant-DB public key from `shared/` into the app's assets. Nothing from
@@ -30,6 +30,13 @@ Like the iOS app, it shares specifications and data with the other apps through 
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
 - **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
   Users move their data with the app's export (slice 5) or, from release 1.1, with encrypted sync.
+
+## Reminders
+
+Switching on a reminder starts a daily WorkManager check around 9:00 local time (`ReminderWorker`). It reads the
+reminders from the user DB, shows one notification with everything that is due, and plans the next check; without
+reminders it stops. Code that adds reminders another way (such as an import) must call `ReminderWorker.start` too.
+Android 13+ asks for permission when the first reminder goes on.
 
 ## Strings
 

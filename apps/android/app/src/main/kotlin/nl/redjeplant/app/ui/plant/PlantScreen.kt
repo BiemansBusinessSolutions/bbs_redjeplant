@@ -43,14 +43,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.UserRepo
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -60,6 +61,10 @@ fun PlantScreen(model: PlantViewModel, onOpenSpecies: (String) -> Unit, onRemove
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
 
+    LifecycleResumeEffect(model) {
+        model.refresh()
+        onPauseOrDispose {}
+    }
     LaunchedEffect(model) {
         model.messages.collect { message ->
             val res = context.resources
@@ -114,7 +119,8 @@ private fun PlantDetail(state: PlantState.Loaded, model: PlantViewModel, onOpenS
                 Text(species.scientificName, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = { onOpenSpecies(species.id) }) { Text(stringResource(R.string.plants_species_link)) }
             }
-            Text(wateredText(plant.lastWateredAt, LocalDate.now()))
+            thirstText(state.thirst)?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            Text(wateredText(plant.lastWateredAt, state.today))
         }
 
         Section(stringResource(R.string.plants_log_title)) {
@@ -124,6 +130,10 @@ private fun PlantDetail(state: PlantState.Loaded, model: PlantViewModel, onOpenS
                 }
             }
         }
+
+        Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
+
+        Section(stringResource(R.string.reminders_title)) { RemindersContent(state, model) }
 
         Section(stringResource(R.string.plants_history)) {
             if (state.events.isEmpty()) {

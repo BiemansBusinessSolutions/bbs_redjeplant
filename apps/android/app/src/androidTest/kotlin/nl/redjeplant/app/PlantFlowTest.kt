@@ -1,5 +1,6 @@
 package nl.redjeplant.app
 
+import android.os.Build
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,12 +9,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * My plants end to end: add a species, log watering, undo it, log it again, rename the plant and remove it.
+ * My plants end to end: add a species, log watering, undo it, log it again, set a reminder, rename the plant and remove it.
  * Leaves the user DB as it found it, so tests can run in any order.
  */
 @RunWith(AndroidJUnit4::class)
@@ -28,6 +31,15 @@ class PlantFlowTest {
 
     private fun waitGone(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
+
+    @Before
+    fun allowNotifications() {
+        // Otherwise Android's permission dialog covers the app when the reminder goes on.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(compose.activity.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     @Test
     fun addLogUndoRenameAndRemove() {
@@ -57,6 +69,13 @@ class PlantFlowTest {
         compose.onNodeWithText(watered).performClick()
         waitFor(string(R.string.plants_watered_today))
         waitGone(string(R.string.plants_history_empty))
+
+        // Turn on the watering reminder and see its interval, then turn it off.
+        val reminder = string(R.string.reminders_kind_water)
+        compose.onNodeWithText(reminder).performScrollTo().performClick()
+        waitFor(string(R.string.reminders_every))
+        compose.onNodeWithText(reminder).performScrollTo().performClick()
+        waitGone(string(R.string.reminders_every))
 
         // Rename.
         compose.onNode(hasSetTextAction() and hasText(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")

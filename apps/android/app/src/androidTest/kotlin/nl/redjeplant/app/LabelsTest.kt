@@ -1,0 +1,48 @@
+package nl.redjeplant.app
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.core.care.PlantAdvice
+import nl.redjeplant.core.plantdb.CareProfile
+import nl.redjeplant.core.userdb.ReminderKind
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+/** Every key the care advice can produce has a text. */
+@RunWith(AndroidJUnit4::class)
+class LabelsTest {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as RedJePlantApp
+
+    @Test
+    fun adviceKeysHaveTexts() {
+        val keys = buildSet {
+            for (rule in app.careRules.all) {
+                add(rule.cause)
+                addAll(rule.actions)
+            }
+            for (kind in ReminderKind.entries) {
+                add("reminders.kind.${kind.name}")
+                add("reminders.task.${kind.name}")
+            }
+            for (soil in listOf("dry_between", "slightly_moist", "moist")) {
+                for (light in listOf("full_sun", "bright_indirect", "partial_shade", "shade")) {
+                    for (months in listOf(12, 18, 24)) {
+                        for (day in listOf("2026-01-15", "2026-07-15")) {
+                            addAll(PlantAdvice.of(profile(soil, light, months), emptyList(), LocalDate.parse(day), emptyList()).tips.map { it.key })
+                        }
+                    }
+                }
+            }
+        }
+        for (key in keys) assertTrue(key, app.getString(Labels.of(key)).isNotEmpty())
+    }
+
+    private fun profile(soil: String, light: String, months: Int) = CareProfile(
+        waterNeed = "medium", soilMoisture = soil, light = light, tempMinC = null, tempMaxC = null, humidity = "medium",
+        repotIntervalMonths = months, fertilizeWeeks = 4, toxicityPets = "none", toxicityChildren = "none",
+        category = "indoor", hardiness = "tender", difficulty = "easy", confidence = "high",
+    )
+}

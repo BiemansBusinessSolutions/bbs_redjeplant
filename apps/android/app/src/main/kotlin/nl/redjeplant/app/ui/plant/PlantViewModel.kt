@@ -6,23 +6,41 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
+import nl.redjeplant.core.care.CareEventInput
+import nl.redjeplant.core.care.PlantAdvice
+import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantRow
+import nl.redjeplant.core.userdb.ReminderKind
+import nl.redjeplant.core.userdb.ReminderRow
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 sealed interface PlantState {
     data object Loading : PlantState
     data object NotFound : PlantState
     data object Error : PlantState
-    data class Loaded(val plant: PlantRow, val species: Species?, val events: List<CareEventRow>) : PlantState
+    data class Loaded(
+        val plant: PlantRow,
+        val species: Species?,
+        val events: List<CareEventRow>,
+        val reminders: List<ReminderRow>,
+        /** Null when the species is unknown or has no care profile. */
+        val advice: PlantAdvice?,
+        val thirst: Thirst,
+        val today: LocalDate,
+    ) : PlantState
 }
 
 /** Messages for the snackbar; [eventId] is set when the action can be undone. */
@@ -36,8 +54,11 @@ sealed interface PlantMessage {
 class PlantViewModel(
     private val userDb: UserDbStore,
     private val plantDb: PlantDbStore,
+    private val rules: CareRules,
     private val plantId: String,
     private val lang: Lang,
+    /** Called after a reminder is switched on, to start the daily check. */
+    private val onReminderSet: () -> Unit,
 ) : ViewModel() {
     private val _state = MutableStateFlow<PlantState>(PlantState.Loading)
     val state: StateFlow<PlantState> = _state.asStateFlow()
@@ -47,19 +68,31 @@ class PlantViewModel(
 
     private var species: Species? = null
 
+    private val resumed = MutableStateFlow(0)
+
     init {
-        viewModelScope.launch { userDb.revision.collect { load() } }
+        viewModelScope.launch { combine(userDb.revision, resumed) { _, _ -> }.collect { load() } }
     }
+
+    /** Loads again when the screen comes back: it may be another day by then. */
+    fun refresh() = resumed.update { it + 1 }
 
     private suspend fun load() {
         _state.value = runCatching {
-            val (plant, events) = userDb.read { it.getPlant(plantId) to it.listCareEvents(plantId) }
+            val (plant, events, reminders) = userDb.read { Triple(it.getPlant(plantId), it.listCareEvents(plantId), it.listReminders(plantId)) }
             if (plant == null) return@runCatching PlantState.NotFound
             val speciesId = plant.speciesId
             if (speciesId != null && species?.id != speciesId) {
                 species = runCatching { plantDb.use { it.species(speciesId, lang) } }.getOrNull()
             }
-            PlantState.Loaded(plant, species, events)
+            val today = LocalDate.now()
+            val care = species?.care
+            PlantState.Loaded(
+                plant, species, events, reminders,
+                advice = care?.let { c -> PlantAdvice.of(c, events.map { CareEventInput(it.type, it.occurredAt) }, today, rules.all) },
+                thirst = Thirst.of(plant.lastWateredAt, care, reminders.find { it.kind == ReminderKind.water }, today),
+                today = today,
+            )
         }.getOrElse { PlantState.Error }
     }
 
@@ -87,6 +120,17 @@ class PlantViewModel(
             is PlantMessage.Deleted -> userDb.write { it.restoreCareEvent(message.eventId) }
             else -> Unit
         }
+        null
+    }
+
+    fun setReminder(kind: ReminderKind, intervalDays: Int) = attempt {
+        userDb.write { it.setReminder(plantId, kind, intervalDays) }
+        onReminderSet()
+        null
+    }
+
+    fun deleteReminder(kind: ReminderKind) = attempt {
+        userDb.write { it.deleteReminder(plantId, kind) }
         null
     }
 
