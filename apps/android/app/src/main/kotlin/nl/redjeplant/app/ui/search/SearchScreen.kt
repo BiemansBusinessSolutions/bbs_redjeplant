@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -129,7 +128,7 @@ private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) 
             Plant(
                 best.scientificName,
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 14.dp).width(200.dp)
-                    .clickable { onOpen(best.id) }.clearAndSetSemantics {},
+                    .clickable { onOpen(best.id) }.spokenAs(best.primaryName),
                 grow = true,
             )
         } else if (state.query.isBlank()) {
