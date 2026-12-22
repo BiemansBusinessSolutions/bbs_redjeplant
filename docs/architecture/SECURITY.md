@@ -28,13 +28,13 @@
 | E-mail address, passkey public keys, sessions | Server | Personal |
 | Payment status | Server, Stripe, Apple, Google | Personal |
 | Plant DB, models, web code | Server/CDN, devices | Integrity-critical |
-| API keys (Pl@ntNet, Stripe, Apple, Google), Stripe webhook signing secret, DB credentials, legal details | Untracked server config | Secret |
+| API keys (Stripe, Apple, Google), Stripe webhook signing secret, DB credentials, legal details | Untracked server config | Secret |
 
 ### 2.2 Adversaries
 - **Network attacker**, including one recording traffic for later quantum decryption.
 - **Server-side attacker:** a compromised Infomaniak account, SQL injection, a leaked backup, a rogue insider.
 - **Malicious web content:** XSS or a compromised npm dependency.
-- **Abusive clients:** quota draining on the identification proxy, credential stuffing, spam sign-ups.
+- **Abusive clients:** credential stuffing, spam sign-ups.
 - **Device thief** (a locked or unlocked phone).
 - **Supply chain:** a compromised dependency or CI workflow in this public repo.
 
@@ -53,13 +53,11 @@ flowchart LR
     DB[("MariaDB: ciphertext,<br/>accounts, billing")]
   end
   subgraph T4["Third parties"]
-    PN["Pl@ntNet (stripped photo only)"]
     PAY["Stripe / Apple / Google"]
   end
   APP -- "TLS 1.3 hybrid PQ" --> CF
   CF -- "TLS (PQ if origin supports)" --> API
   API --> DB
-  API --> PN
   API --> PAY
 ```
 
@@ -116,13 +114,13 @@ PQ support. Algorithms are **versioned** in every stored format (§5.4), so they
 - **CSRF:** `SameSite=Strict` plus an `Origin` header check on every state-changing request.
 - **Abuse protection:**
   - Cloudflare WAF and rate-limiting rules, plus per-account and per-IP limits in PHP (using `CF-Connecting-IP`).
-  - [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on web sign-up and on the
-    identify endpoint. Turnstile loads a script and iframe from `challenges.cloudflare.com`; this is
+  - [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on web sign-up.
+    Turnstile loads a script and iframe from `challenges.cloudflare.com`; this is
     the **only** allowed third party, permitted by the CSP **only on the pages that need it** (§7).
   - [App Attest](https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity)
-    for the same endpoints from iOS. App Attest requires the server to store, per app installation,
+    for sign-up from iOS. App Attest requires the server to store, per app installation,
     the attested key ID, its public key and a counter (table `app_attest_key`). This record is **not
-    linked to an account or to photos**, and is deleted after 180 days of inactivity. It is a
+    linked to an account**, and is deleted after 180 days of inactivity. It is a
     pseudonymous per-installation identifier and must be considered for the App Store privacy label (§9).
 
 ---
@@ -218,7 +216,6 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `sync_record` | record id, account id, seq, version, ciphertext, size, updated-at | Ciphertext |
 | `blob` | id, account id, size, SHA-256 of ciphertext, storage path | Ciphertext |
 | `subscription` | provider (`stripe`/`apple`/`google`), external id, status, period end | Yes |
-| `identify_quota` | date, count | No |
 | `app_attest_key` | key ID, public key, counter, last-used (per iOS installation, not linked to an account) | Pseudonymous |
 
 ### 6.2 Controls
@@ -240,7 +237,6 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
     [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi), not by trusting client claims.
   - [App Store Server Notifications V2](https://developer.apple.com/documentation/appstoreservernotifications)
     trigger such a re-check.
-- **Identify proxy:** stores nothing and does not log photos; it counts the daily quota; the request size is capped (e.g. 2 MB).
 - **Backups:** Infomaniak backups contain only ciphertext for user content; access to the hosting
   account is protected by MFA.
 
@@ -251,18 +247,18 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - **Web:**
   - A strict [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP): `default-src 'self'`,
     no inline scripts, `connect-src` limited to our own origin, `wasm-unsafe-eval` only where SQLite/ONNX need it.
-    The sign-up and identify pages additionally allow `https://challenges.cloudflare.com` in
+    The sign-up page additionally allows `https://challenges.cloudflare.com` in
     `script-src` and `frame-src` for Turnstile.
-  - No third-party scripts other than Turnstile on those pages; no analytics SDKs.
+  - No third-party scripts other than Turnstile on that page; no analytics SDKs.
   - Cross-origin isolation (COOP/COEP) is used **only if** SQLite WASM or ONNX needs threads. If it
-    clashes with Turnstile, those pages run without isolation, using the single-threaded builds.
+    clashes with Turnstile, the sign-up page runs without isolation.
   - Further headers: HSTS (with preload), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`,
     `Permissions-Policy` (camera only on the identify page), COOP/COEP where OPFS/WASM threads need them.
   - Dependencies pinned with a lockfile; `npm audit` in CI.
 - **iOS:**
   - App Transport Security on, no exceptions; no third-party SDKs.
   - Photos are taken in-app and stripped of metadata before any upload.
-  - App Attest for proxy calls.
+  - App Attest for sign-up.
 - **Downloaded data:** the plant DB and models are verified (SHA-384 always; on iOS also the ML-DSA-65
   manifest signature) *before* use. A failed check keeps the previous version.
 
@@ -316,13 +312,12 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
 
 ## 9. Privacy
 
-- **No account:** no personal data is processed on our servers. Exception: the opt-in identify
-  proxy forwards a stripped photo and stores nothing.
+- **No account:** no feature sends a user's content to our servers. Identification runs on the device
+  ([ADR 0017](../adr/0017-on-device-identification-only.md)).
 - **With an account:** e-mail address, passkey public keys, sessions, payment status and ciphertext.
-  This is listed in the privacy statement, along with Pl@ntNet, Stripe, Apple, Google, Cloudflare and Infomaniak as processors/recipients.
+  This is listed in the privacy statement, along with Stripe, Apple, Google, Cloudflare and Infomaniak as processors/recipients.
 - **Rights:** export (client-side, decrypted) and deletion (immediate) are self-service.
-- **App Store privacy label:** "Data Not Collected" for users without an account, if Pl@ntNet's
-  retention terms allow it; otherwise declare photos as "not linked to the user".
+- **App Store privacy label:** "Data Not Collected" for users without an account.
 
 ---
 

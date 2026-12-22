@@ -220,10 +220,16 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
   Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
 - `ml/`: training/export to ONNX (web), Core ML (iOS) and LiteRT (Android).
   Student trained 2026-12-22 with `ml/distill/`: 79.3% top-1 / 92.5% top-5 at 18.8 MB (fp16 ONNX), go per [ADR 0015](adr/0015-on-device-identification-model.md#result-2026-12-22-go).
-- Server `POST /v1/identify`: the Pl@ntNet proxy with daily quota counter, Turnstile (web), App Attest (iOS), no storage; "unavailable right now" when the quota is used up.
-- Clients: on-device first, then online when allowed (setting: never / ask / always); EXIF stripping; candidate picker.
+- **Only on the device** ([ADR 0017](adr/0017-on-device-identification-only.md), 2026-12-22): no server part. Design and steps:
+  [on-device identification](superpowers/specs/2026-12-22-on-device-identification-design.md).
+  1. Add the 130 garden plants to the plant data, with care profiles, toxicity rules and reference photos.
+  2. Extend the evaluation set with them and train the model again, in one GPU run.
+  3. Ship model, vectors and care information for all plants with the apps; candidate picker with "none of these".
+  4. Optional photo packs (houseplants, garden) for offline use.
+  5. Remove the unused text `error.identify_unavailable` from `shared/i18n` and its test.
 
-**Done when:** top-5 accuracy on the evaluation set is recorded for both paths; the quota fallback is tested; no photo is stored server-side (verified by test).
+**Done when:** top-1 ≥ 75% and top-5 ≥ 90%, for the 282 existing plants and for the added plants separately; identification
+works in airplane mode on a phone; a network test shows that no photo is sent.
 
 ## Phase 6 — Advice and search intelligence
 - Symptom vocabulary + observations UI; a photo symptom classifier (on-device).
