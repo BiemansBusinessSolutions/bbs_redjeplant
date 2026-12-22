@@ -10,8 +10,13 @@ Steps (each resumable; `all` runs them in order):
 
 Test photographers are excluded from the pool, so the student never sees a test photo or its author's other photos.
 Run `python distill.py all --work DIR` on a GPU, or add `--smoke` for a CPU check with a handful of photos.
+
+Reuse between runs: `--save-state DIR` packs the photos, API cache, teacher embeddings and training checkpoint into
+DIR after each step; `--restore-from DIR` (a saved state, or a results folder with pool.tsv and test.tsv) puts them
+back before the run. A later run then skips what it already has: the photo search and downloads, the teacher views it
+already computed (more `--views` only adds the new ones), and the training if its settings are unchanged.
 """
-import argparse, csv, hashlib, io, json, math, random, time, urllib.parse, urllib.request
+import argparse, csv, hashlib, io, json, math, random, shutil, tarfile, time, urllib.parse, urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -129,7 +134,12 @@ def photo_url(p, size="medium"):
 
 
 def cmd_pool(a):
-    W = Path(a.work); inat = INat(W / "cache/inat")
+    W = Path(a.work)
+    if (W / "pool.tsv").exists() and (W / "test.tsv").exists() and not a.refetch:
+        log("pool.tsv and test.tsv exist: reusing that photo list (use --refetch to search again)")
+        download(W, {"test": read_tsv(W / "test.tsv"), "pool": read_tsv(W / "pool.tsv")}, a.threads)
+        return
+    inat = INat(W / "cache/inat")
     sp = species(); names = list(sp)
     if a.smoke:
         names = names[: a.smoke_species]
@@ -192,6 +202,12 @@ def cmd_pool(a):
             add(o, "plantae", 1)
         log(f"other plants: +{len(pool) - before} photos")
 
+    download(W, {"test": test, "pool": pool}, a.threads)
+    json.dump(names, open(W / "names.json", "w"))
+
+
+def download(W, parts, threads):
+    """Download missing photos (stored with a short side of STORE_SHORT) and write <part>.tsv with the ones present."""
     img = W / "img"; img.mkdir(parents=True, exist_ok=True)
 
     def dl(row):
@@ -210,14 +226,16 @@ def cmd_pool(a):
                 err = e
         log("download failed", row["photo_id"], err); return False
 
-    for name, rows in (("test", test), ("pool", pool)):
-        with ThreadPoolExecutor(a.threads) as ex:
+    for name, rows in parts.items():
+        missing = sum(not (img / f"{r['photo_id']}.jpg").exists() for r in rows)
+        log(f"{name}: {len(rows)} photos, {missing} to download")
+        with ThreadPoolExecutor(threads) as ex:
             ok = list(ex.map(dl, rows))
-        rows[:] = [r for r, k in zip(rows, ok) if k]
-        with open(W / f"{name}.tsv", "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t"); w.writeheader(); w.writerows(rows)
-        log(f"{name}: {len(rows)} photos")
-    json.dump(names, open(W / "names.json", "w"))
+        kept = [r for r, k in zip(rows, ok) if k]
+        if len(kept) != len(rows) or not (W / f"{name}.tsv").exists():
+            with open(W / f"{name}.tsv", "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t"); w.writeheader(); w.writerows(kept)
+        log(f"{name}: {len(kept)} photos")
 
 
 def read_tsv(p):
@@ -306,14 +324,21 @@ def cmd_teacher(a):
         log("prompt style top-1 on pool photos of our species:", scores, "->", best)
         np.save(T / "text.npy", tv[best].astype(np.float32))
         json.dump({"prompt_style": best, "scores": scores, "logit_scale": model.logit_scale.exp().item()}, open(T / "text.json", "w"))
-    views = list(range(a.views))
-    for part, rows, vs in (("test", read_tsv(W / "test.tsv"), [0]), ("pool", read_tsv(W / "pool.tsv"), views)):
-        for c in range(0, len(rows), a.chunk):
-            f = T / f"{part}_{c // a.chunk:04d}.npy"
-            if f.exists():
+    chunk = json.load(open(T / "chunks.json"))["chunk"] if (T / "chunks.json").exists() else a.chunk  # keep the old chunking
+    json.dump({"chunk": chunk}, open(T / "chunks.json", "w"))
+    for part, rows, nv in (("test", read_tsv(W / "test.tsv"), 1), ("pool", read_tsv(W / "pool.tsv"), a.views)):
+        for c in range(0, len(rows), chunk):
+            f = T / f"{part}_{c // chunk:04d}.npy"
+            rs = rows[c:c + chunk]
+            have = np.load(f) if f.exists() else None
+            if have is not None and len(have) != len(rs):
+                raise SystemExit(f"{f} does not match {part}.tsv; delete the teacher directory and rerun")
+            done = 0 if have is None else have.shape[1]
+            if done >= nv:
                 continue
-            log(f"teacher {part} photos {c}..{min(c + a.chunk, len(rows))} of {len(rows)}")
-            np.save(f, embed(model.encode_image, ViewSet(W / "img", rows[c:c + a.chunk], vs, size, mean, std), a.batch // len(vs) or 1, a.workers))
+            log(f"teacher {part} photos {c}..{c + len(rs)} of {len(rows)}, views {done}..{nv - 1}")
+            new = embed(model.encode_image, ViewSet(W / "img", rs, list(range(done, nv)), size, mean, std), a.batch // (nv - done) or 1, a.workers)
+            np.save(f, new if have is None else np.concatenate([have, new], axis=1))
     Tx = np.load(T / "text.npy"); X = load_chunks(T, "test")[:, 0].astype(np.float32)
     test = read_tsv(W / "test.tsv"); y = np.array([idx[r["source"]] for r in test])
     t1, t5 = topk(X @ Tx.T, y)
@@ -370,8 +395,10 @@ def cmd_train(a):
     W = Path(a.work); R = W / "student"; R.mkdir(exist_ok=True); dev = device()
     torch.manual_seed(0)
     rows = read_tsv(W / "pool.tsv")
-    target = torch.from_numpy(load_chunks(W / "teacher", "pool"))  # photos x views x dim, fp16 (normalised per batch)
+    target = torch.from_numpy(load_chunks(W / "teacher", "pool")[:, :a.views])  # photos x views x dim, fp16 (normalised per batch)
     assert len(target) == len(rows), "teacher embeddings do not match pool.tsv; delete teacher/pool_*.npy and rerun"
+    assert target.shape[1] == a.views, f"teacher has {target.shape[1]} views, --views is {a.views}; run the teacher step"
+    setting = {k: getattr(a, k) for k in ("arch", "size", "epochs", "batch", "lr", "kd", "tau", "views")} | {"pool": len(rows)}
     text = torch.from_numpy(np.load(W / "teacher/text.npy")).to(dev)
     scale = json.load(open(W / "teacher/text.json"))["logit_scale"]
     model = student(a.arch, target.shape[-1]).to(dev)
@@ -382,8 +409,10 @@ def cmd_train(a):
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=min(0.1, 1 / a.epochs), anneal_strategy="cos")
     scaler = torch.amp.GradScaler(enabled=dev == "cuda")
     start, hist = 0, []
-    if (R / "last.pt").exists():
-        ck = torch.load(R / "last.pt", map_location=dev)
+    ck = torch.load(R / "last.pt", map_location=dev) if (R / "last.pt").exists() else None
+    if ck and ck.get("setting") != setting:
+        log("checkpoint is from other settings, starting fresh:", ck.get("setting")); ck = None
+    if ck:
         model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"]); scaler.load_state_dict(ck["scaler"])
         start, hist = ck["epoch"], ck["hist"]; log(f"resuming after epoch {start}")
     tau = a.tau
@@ -405,7 +434,8 @@ def cmd_train(a):
             h["test_top1"], h["test_top5"] = student_eval(model, W, a.size, a)  # for information only: no checkpoint selection
         hist.append(h); log(json.dumps(h))
         torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "scaler": scaler.state_dict(),
-                    "epoch": ep + 1, "hist": hist}, R / "last.pt")
+                    "epoch": ep + 1, "hist": hist, "setting": setting}, R / "last.pt")
+        save_state(a, "train")
     torch.save(model.state_dict(), R / "student.pt")
     json.dump({"arch": a.arch, "size": a.size, "dim": target.shape[-1], "history": hist, "args": vars(a) | {"func": None}},
               open(R / "train.json", "w"), indent=1, default=str)
@@ -530,6 +560,72 @@ def cmd_fallback(a):
     log("fallback BioCLIP fp16", json.dumps(res))
 
 
+# ---------------------------------------------------------------- reuse between runs
+
+STATE_FILES = ["pool.tsv", "test.tsv", "names.json", "teacher", "student/last.pt", "student/student.pt", "student/train.json"]
+
+
+def copy_if_changed(src, dst):
+    if not src.is_file():
+        return
+    st = src.stat()
+    if dst.exists() and dst.stat().st_size == st.st_size and int(dst.stat().st_mtime) == int(st.st_mtime):
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst)
+
+
+def save_state(a, after):
+    """Pack what a later run can reuse into a.save_state: img.tar and cache.tar (rebuilt when they changed), the rest copied."""
+    if not a.save_state:
+        return
+    W, S = Path(a.work), Path(a.save_state); S.mkdir(parents=True, exist_ok=True)
+    man = json.load(open(S / "manifest.json")) if (S / "manifest.json").exists() else {}
+    t0 = time.time()
+    for d in ("img", "cache"):
+        files = sorted((W / d).rglob("*")) if (W / d).exists() else []
+        files = [f for f in files if f.is_file()]
+        if not files or man.get(d) == len(files):
+            continue
+        with tarfile.open(S / f"{d}.tar.part", "w") as t:
+            for f in files:
+                t.add(f, arcname=str(f.relative_to(W)))
+        (S / f"{d}.tar.part").replace(S / f"{d}.tar"); man[d] = len(files)
+    for name in STATE_FILES:
+        for src in sorted((W / name).rglob("*")) if (W / name).is_dir() else [W / name]:
+            copy_if_changed(src, S / src.relative_to(W))
+    man |= {"after": after, "saved": time.strftime("%Y-%m-%d %H:%M:%S")}
+    json.dump(man, open(S / "manifest.json", "w"), indent=1)
+    log(f"state saved to {S} after {after} ({time.time() - t0:.0f}s)")
+
+
+def restore_state(a):
+    """Copy a saved state (or the photo lists of a results folder) into the work directory; never overwrite newer files."""
+    W = Path(a.work)
+    for src in [Path(p) for p in a.restore_from.split(",") if p]:
+        if (src / "manifest.json").exists():
+            for d in ("img", "cache"):
+                if (src / f"{d}.tar").exists():
+                    with tarfile.open(src / f"{d}.tar") as t:
+                        members = [m for m in t.getmembers() if m.isfile() and not (W / m.name).exists()]
+                        try:
+                            t.extractall(W, members=members, filter="data")
+                        except TypeError:  # Python without tarfile filters; the archive is our own
+                            t.extractall(W, members=members)
+                    log(f"restored {len(members)} files of {d} from {src}")
+            for name in STATE_FILES:
+                for f in sorted((src / name).rglob("*")) if (src / name).is_dir() else [src / name]:
+                    if not (W / f.relative_to(src)).exists():
+                        copy_if_changed(f, W / f.relative_to(src))
+            log(f"restored state from {src} (saved {json.load(open(src / 'manifest.json')).get('saved')})")
+        elif (src / "pool.tsv").exists() and (src / "test.tsv").exists():
+            for name in ("pool.tsv", "test.tsv"):
+                if not (W / name).exists():
+                    shutil.copy2(src / name, W / name)
+            log(f"reusing the photo list of {src} (photos are downloaded again)")
+        else:
+            log(f"nothing to restore in {src}")
+
+
 # ---------------------------------------------------------------- CLI
 
 def main():
@@ -557,14 +653,21 @@ def main():
     p.add_argument("--eval-every", type=int, default=5)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--no-fallback", action="store_true", help="skip the BioCLIP fallback export in `all`")
+    p.add_argument("--save-state", default="", help="directory to pack reusable work into after each step")
+    p.add_argument("--restore-from", default="", help="comma-separated saved states or results folders to reuse")
+    p.add_argument("--refetch", action="store_true", help="search iNaturalist again even if pool.tsv exists")
     a = p.parse_args()
     if a.smoke:
         a.views, a.epochs, a.batch, a.eval_every = min(a.views, 2), min(a.epochs, 1), min(a.batch, 8), 1
     Path(a.work).mkdir(parents=True, exist_ok=True)
     steps = {"pool": cmd_pool, "teacher": cmd_teacher, "train": cmd_train, "fallback": cmd_fallback, "export": cmd_export, "evaluate": cmd_evaluate}
     order = ["pool", "teacher", "train", "export"] + ([] if a.no_fallback else ["fallback"]) + ["evaluate"]
+    if a.restore_from:
+        restore_state(a)
     for s in (order if a.step == "all" else [a.step]):
         log(f"== {s}"); steps[s](a)
+        if s in ("pool", "teacher"):
+            save_state(a, s)
 
 
 if __name__ == "__main__":
