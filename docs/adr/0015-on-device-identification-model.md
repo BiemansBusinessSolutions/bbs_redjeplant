@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-18
+- Amended by: [0017](0017-on-device-identification-only.md) (no online service; new species do need a training run)
 - Relates to: charter §7.1 and decision D5; [spike report](../spikes/2026-12-18-d5-identification-model.md)
 
 ## Context and problem statement
@@ -55,4 +56,6 @@ The student passes the go criterion, so option D ships and the fallback B is not
 - Phase 5 needs GPU time for distillation, and a pool of open-licensed plant photos for it.
 - We publish a model card with the teacher (BioCLIP 2, MIT) and an attribution list of training photos.
 - The species text vectors (282 × 768) become part of the plant data release.
+- **Correction (2026-12-22):** the zero-shot property holds for the teacher, not for the student. On 130 species it was
+  not trained on, the student reaches 15.5% top-1 / 55.7% top-5 (ADR 0017). New species need a training run.
 - D ships (see Result). The opt-in BioCLIP download and the amendment of the 30 MB budget are not needed.

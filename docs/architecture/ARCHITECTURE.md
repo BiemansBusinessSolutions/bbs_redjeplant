@@ -68,12 +68,11 @@ flowchart LR
 
   subgraph Origin["Infomaniak (Apache + PHP + MariaDB)"]
     STATIC["Static files<br/>web app, plant DB releases, models"]
-    API["PHP API<br/>identify proxy, auth, sync, billing"]
+    API["PHP API<br/>auth, sync, billing"]
     DB[("MariaDB<br/>accounts, ciphertext, billing")]
     FILES[("Encrypted photo blobs")]
   end
 
-  PLANTNET["Pl@ntNet API"]
   STRIPE["Stripe"]
   APPLE["App Store Server API"]
 
@@ -85,7 +84,6 @@ flowchart LR
   CF --> API
   API --> DB
   API --> FILES
-  API -- "opt-in, stripped photo" --> PLANTNET
   API --> STRIPE
   API --> APPLE
 ```
@@ -93,7 +91,7 @@ flowchart LR
 **Key points**
 - Everything personal is processed **on the device**. The server never sees plaintext user data.
 - The web app, plant DB releases and ML models are **static files** served from Infomaniak and cached by Cloudflare.
-- The PHP API is small: an identification proxy (no storage), accounts (passkeys/e-mail), encrypted
+- The PHP API is small: accounts (passkeys/e-mail), encrypted
   sync storage, and billing webhooks.
 
 ---
@@ -302,7 +300,11 @@ holds their paths, size, licence and attribution. The files themselves are WebP 
 detail image of at most 1024 px) from open-licensed iNaturalist photos. They are published with each data
 release as `plant-images.tar` plus `images.json` (SHA-384 per file, pinned by the signed manifest), verified at
 deploy, and served from `/data/plant-images/` as immutable files. They are never hotlinked, so no third party
-sees what users look at.
+sees what users look at. Photos load when shown and are then kept on the device. Optional photo packs (houseplants,
+garden) download them in one go for offline use ([ADR 0017](../adr/0017-on-device-identification-only.md)).
+
+**Recognition vectors:** `species_embedding` also holds one 768-dimensional vector per species for the identification
+model (1.5 KB each as fp16), for all plants. The model file is a separate release asset, pinned by the signed manifest.
 
 **Semantic search** uses 384-dimensional embeddings stored as BLOBs. The multilingual query-embedding
 model (e.g. multilingual-e5-small) is about 120 MB even quantised, which is too large for the web
@@ -324,7 +326,7 @@ system SQLite can't load anyway. Results are merged with FTS5 results by
 | `observation` | `id`, `plant_id`, `symptoms` (JSON array of vocabulary keys), `source` (`user`/`photo`), `photo_id`, `occurred_at` |
 | `photo` | `id`, `plant_id`, `local_path`, `sha256`, `width`, `height`, `blob_key` (sync only) |
 | `reminder` | `id`, `plant_id`, `kind`, `interval_days`, `next_due_at` |
-| `setting` | `key`, `value` (e.g. online identification mode) |
+| `setting` | `key`, `value` (e.g. downloaded photo packs) |
 | `sync_meta` | `record_id`, `server_version`, `dirty`, `hlc` |
 
 Every syncable row carries `created_at`, `updated_at`, `deleted_at` (tombstone) and `hlc` (a hybrid
@@ -333,7 +335,7 @@ logical clock for conflict resolution; see [sync spec §9](#9-sync)).
 ### 7.3 Server DB (MariaDB)
 
 `account`, `passkey_credential`, `session`, `email_code`, `key_bundle`, `sync_record`, `blob`,
-`subscription`, `identify_quota`. All IDs are `BINARY(16)` UUIDs. Details are in [SECURITY.md](SECURITY.md) §6.
+`subscription`. All IDs are `BINARY(16)` UUIDs. Details are in [SECURITY.md](SECURITY.md) §6.
 
 ---
 
@@ -344,34 +346,24 @@ logical clock for conflict resolution; see [sync spec §9](#9-sync)).
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant App as App (iOS / web)
+  participant App as App
   participant Local as On-device model
-  participant API as ID proxy (PHP)
-  participant PN as Pl@ntNet
+  participant DB as Plant DB (on device)
 
   U->>App: Take photo
-  App->>Local: Classify
-  Local-->>App: Top-N + confidence
+  App->>Local: Photo
+  Local->>DB: Compare with the vector of every plant
+  DB-->>App: Top-N + confidence
   alt Confident
     App-->>U: Suggest top match, confirm
-  else Unsure and online mode allowed
-    App->>App: Re-encode, strip EXIF/GPS, downscale
-    App->>API: POST /v1/identify (photo only)
-    API->>API: Verify App Attest / Turnstile, rate limit, daily quota
-    alt Quota left
-      API->>PN: Identify
-      PN-->>API: Candidates
-      API-->>App: Candidates mapped to species UUIDs
-    else Quota used up
-      API-->>App: 503 unavailable
-      App-->>U: "Online herkenning is nu niet beschikbaar"
-    end
-    App-->>U: List of likely plants, user picks
-  else Offline or online mode off
-    App-->>U: Local top-N list, user picks or searches
+  else Unsure
+    App-->>U: List of likely plants, or "none of these"
+    U->>App: Pick one, search, or add under an own name
   end
   App->>App: Save plant + photo in local DB
 ```
+
+There is no online recognition service ([ADR 0017](../adr/0017-on-device-identification-only.md)).
 
 ### 8.2 Care advice
 
@@ -490,7 +482,7 @@ flowchart LR
   `.deploy/`) and a root `.htaccess` that serves everything from `current/public/`. Releases never change the deployer.
 - **Caching:** hashed assets are `immutable` for a year; HTML, `sw.js` and the manifest are `no-cache`. So no Cloudflare
   purge token is needed.
-- **Server secrets** (database credentials, Pl@ntNet key, Stripe secret key and webhook signing secret, Apple keys, legal details)
+- **Server secrets** (database credentials, Stripe secret key and webhook signing secret, Apple keys, legal details)
   live in **untracked config files on the server**, never in GitHub Actions artifacts.
   Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
   the document root `~/sites/redjeplant.nl`. Artifacts of
@@ -520,6 +512,7 @@ flowchart LR
 | 13 | ~~Google Play app = the PWA as a Trusted Web Activity~~ ([ADR 0013](../adr/0013-android-trusted-web-activity.md)), superseded by 15 | 2026-12-16 |
 | 14 | **Reference photos:** open-licensed (CC0/CC BY/CC BY-SA) iNaturalist photos, ranked for a garden-centre look, self-hosted as WebP with attribution ([ADR 0014](../adr/0014-reference-photos.md)) | 2026-12-16 |
 | 15 | **Native Android app** (Kotlin, Jetpack Compose, bundled SQLite, Kotlin care engine against the shared vectors, Play Billing Library in 1.1) replaces the TWA in Google Play ([ADR 0016](../adr/0016-native-android-app.md)) | 2026-12-21 |
+| 16 | **Identification only on the device**, without Pl@ntNet; recognition data for all plants ships to everyone; optional photo packs for offline use; about 130 garden plants added ([ADR 0017](../adr/0017-on-device-identification-only.md)) | 2026-12-22 |
 
 Each decision becomes a short ADR in `docs/adr/` during Phase 0.
 
