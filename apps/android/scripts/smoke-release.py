@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings.
+"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings, identify a photo.
 
 The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
 an app that passes every other check. Run after `./gradlew :app:assembleRelease` without an upload key; this script signs
@@ -103,6 +103,15 @@ def main() -> None:
     tap(STRINGS["nav_settings"])
     find(STRINGS["backup_save"])
     find(STRINGS["legal_details"], scroll=True)
+
+    # The library that runs the model is native code that calls back into Java, which R8 could break.
+    adb("push", str(ROOT.parent.parent / "shared/conformance/identification/monstera.jpg"), "/sdcard/Pictures/monstera.jpg")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    tap(STRINGS["nav_search"])
+    tap(STRINGS["identify_choose"])
+    tap("Photo taken", seconds=60)  # What Android's photo picker calls a photo.
+    find(STRINGS["identify_sure"], seconds=60)
+    find("Monstera deliciosa")
     if APP in crashes():
         sys.exit(crashes())
     print("The release build works.")

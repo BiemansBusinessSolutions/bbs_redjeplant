@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-21
 - Supersedes: [0013](0013-android-trusted-web-activity.md)
+- Amended by: [0018](0018-onnx-runtime-on-android.md) (ONNX Runtime instead of LiteRT)
 - Amends: [0001](0001-two-native-clients.md) (three clients share specs and data), [0006](0006-technology-stack.md) (Android stack), [0010](0010-subscription-rules.md) (Play Billing Library instead of the Digital Goods API)
 
 ## Context and problem statement

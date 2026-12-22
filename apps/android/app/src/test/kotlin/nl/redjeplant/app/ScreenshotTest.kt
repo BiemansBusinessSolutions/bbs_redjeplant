@@ -1,16 +1,20 @@
 package nl.redjeplant.app
 
+import android.app.Activity
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -25,7 +29,9 @@ import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.LocalDate
 
 /** Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/. */
@@ -52,6 +58,8 @@ class ScreenshotTest(private val qualifiers: String) {
                     // Google Play wants 9:16; 432 by 768 dp at 400 dpi is 1080 by 1920.
                     val size = if (qualifiers.endsWith("-store")) "w432dp-h768dp-$night-400dpi" else "w411dp-h891dp-$night-420dpi"
                     RuntimeEnvironment.setQualifiers("$lang-$size")
+                    // It remembers the cache folder of the previous run of the app, which is gone.
+                    FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }
                     base.evaluate()
                 }
             }
@@ -68,6 +76,17 @@ class ScreenshotTest(private val qualifiers: String) {
 
     private fun waitFor(text: String) =
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Presses "take a photo" and answers like the camera app. */
+    private fun photograph(name: String) {
+        compose.onNodeWithText(string(R.string.identify_take)).performScrollTo().performClick()
+        compose.waitForIdle()
+        val activity = shadowOf(compose.activity)
+        val request = activity.nextStartedActivityForResult
+        val photo = File(System.getProperty("rjp.shared"), "conformance/identification/$name.jpg")
+        File(compose.activity.cacheDir, "photo/new.jpg").writeBytes(photo.readBytes())
+        compose.runOnUiThread { activity.receiveResult(request.intent, Activity.RESULT_OK, null) }
+    }
 
     private fun addPlants() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
@@ -110,6 +129,19 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("4-species")
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
         shot("5-species-care")
+        // Once to close the plant's page, and once to clear the search.
+        repeat(2) {
+            compose.onNode(hasText(string(R.string.nav_search)) and isSelectable()).performClick()
+            compose.waitForIdle()
+        }
+        waitFor(string(R.string.identify_take))
+        for ((name, title) in listOf("monstera" to R.string.identify_sure, "spathiphyllum" to R.string.identify_unsure)) {
+            photograph(name)
+            waitFor(string(title))
+            shot("b-photo-$name")
+            compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.1f, durationMillis = 2000) }
+            shot("b-photo-$name-more")
+        }
 
         addPlants()
         compose.onNodeWithText(string(R.string.nav_plants)).performClick()

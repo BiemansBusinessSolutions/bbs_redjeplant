@@ -1,0 +1,14 @@
+{
+  "release": "id-model-2026.12.22",
+  "model": "student.fp16.onnx",
+  "files": {
+    "student.fp16.onnx": "19fc751f13fec39d9b2f5eeea77f21da4297d6ec4b71ca528a153cf0d9d2c6037ca1bf590b0df973e1084898ff50ce63",
+    "text_vectors.npy": "903f0b30850f6974bbcbf7de78f16cc706a25815bd17b615f5c4bac9afb8c32a16ff0f97e35628dc38ca5ec2d9cfbf33",
+    "species.json": "f6984e364970d697d2e088767765ef187613c734345cae397789a2d64186b98cec56cc2b031b575f3a1b68f8f8afdf0e",
+    "preprocess.json": "f18a13338280343392f25b0962ac1d30a4ecffc6c0f6225bc3b895e00f473099266860cc3fa4740804b03e179dbe3c71"
+  },
+  "sure": {
+    "probability": 0.9,
+    "similarity": 0.765
+  }
+}
