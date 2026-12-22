@@ -3,7 +3,7 @@
 **Date:** 2026-12-22 · Applies to the web app; the native apps follow it with their own platform's controls.
 
 Every plant is a drawing in flat shapes, and the drawing tells you something. It hangs when the plant wants water, and
-on a plant's page the care facts point at the part they are about. Around the drawings the screens stay plain: one
+on a plant's page the care facts stand beside it, and on a wide screen they point at the part they are about. Around the drawings the screens stay plain: one
 ground colour, one typeface, few lines.
 
 ## The drawings
@@ -32,7 +32,10 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 
 - **Start and guide:** the question "Hoe heet je plant?", three plants to press at once, and below them every plant on
   shelves. While you type, the best match is drawn. The three plants change every day (`frontRow.ts`).
-- **A plant's page:** the drawing on peach, with water, light, soil and toxicity pointing at it. The photo is below.
+- **A plant's page:** the drawing on peach, with water, light, soil and toxicity beside it. The photo is below.
+  From 1024 px wide the facts stand around the plant and a line runs from each to its part of the drawing. Below that
+  there is no room for lines: the plant stands on the left and the facts are one column on the right. Phone apps use the
+  same layout.
   Each fact starts with a coloured icon: sun and cloud for light, a drop that is more or less full for water, a paw and
   a person for toxicity. The set and its rules are in [shared/icons](../../shared/icons/README.md), for all apps.
 - **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
