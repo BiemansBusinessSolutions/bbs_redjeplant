@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -166,3 +167,9 @@ fun fieldColours() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Rjp.colours.surface, unfocusedContainerColor = Rjp.colours.surface, errorContainerColor = Rjp.colours.surface,
     focusedBorderColor = Rjp.colours.text, unfocusedBorderColor = Rjp.colours.muted,
 )
+
+/**
+ * What a screen reader says for a drawing with its texts below it. Without this, such an item has no name while its texts
+ * are still below the edge of the screen.
+ */
+fun Modifier.spokenAs(vararg texts: String?): Modifier = semantics { contentDescription = texts.filterNotNull().joinToString() }
