@@ -2,12 +2,33 @@
  "source": "https://www.gbif.org/ (GBIF Backbone Taxonomy)",
  "licence": "CC-BY-4.0",
  "taxa": {
+  "Acanthus mollis": {
+   "key": 5415455,
+   "status": "ACCEPTED",
+   "family": "Acanthaceae",
+   "canonical": "Acanthus mollis",
+   "retrieved_on": "2026-12-22"
+  },
+  "Acer campestre": {
+   "key": 3189863,
+   "status": "ACCEPTED",
+   "family": "Sapindaceae",
+   "canonical": "Acer campestre",
+   "retrieved_on": "2026-12-22"
+  },
   "Acer palmatum": {
    "key": 3189882,
    "status": "ACCEPTED",
    "family": "Sapindaceae",
    "canonical": "Acer palmatum",
    "retrieved_on": "2026-12-15"
+  },
+  "Acer platanoides": {
+   "key": 3189846,
+   "status": "ACCEPTED",
+   "family": "Sapindaceae",
+   "canonical": "Acer platanoides",
+   "retrieved_on": "2026-12-22"
   },
   "Achillea millefolium": {
    "key": 3120060,
@@ -65,12 +86,33 @@
    "canonical": "Ajuga reptans",
    "retrieved_on": "2026-12-15"
   },
+  "Alcea rosea": {
+   "key": 5406789,
+   "status": "ACCEPTED",
+   "family": "Malvaceae",
+   "canonical": "Alcea rosea",
+   "retrieved_on": "2026-12-22"
+  },
   "Alchemilla mollis": {
    "key": 3028528,
    "status": "ACCEPTED",
    "family": "Rosaceae",
    "canonical": "Alchemilla mollis",
    "retrieved_on": "2026-12-15"
+  },
+  "Allium cepa": {
+   "key": 2857697,
+   "status": "ACCEPTED",
+   "family": "Amaryllidaceae",
+   "canonical": "Allium cepa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Allium hollandicum": {
+   "key": 2856920,
+   "status": "ACCEPTED",
+   "family": "Amaryllidaceae",
+   "canonical": "Allium hollandicum",
+   "retrieved_on": "2026-12-22"
   },
   "Allium schoenoprasum": {
    "key": 2855860,
@@ -100,6 +142,13 @@
    "canonical": "Aloe vera",
    "retrieved_on": "2026-12-15"
   },
+  "Amelanchier × lamarckii": {
+   "key": 3024109,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Amelanchier lamarckii",
+   "retrieved_on": "2026-12-22"
+  },
   "Ananas comosus": {
    "key": 5288819,
    "status": "ACCEPTED",
@@ -113,6 +162,13 @@
    "family": "Ranunculaceae",
    "canonical": "Anemone hybrida",
    "retrieved_on": "2026-12-15"
+  },
+  "Anemonoides blanda": {
+   "key": 3922048,
+   "status": "SYNONYM",
+   "family": "Ranunculaceae",
+   "canonical": "Anemonoides blanda",
+   "retrieved_on": "2026-12-22"
   },
   "Anethum graveolens": {
    "key": 3034646,
@@ -128,12 +184,26 @@
    "canonical": "Anthurium andraeanum",
    "retrieved_on": "2026-12-15"
   },
+  "Antirrhinum majus": {
+   "key": 3172001,
+   "status": "ACCEPTED",
+   "family": "Plantaginaceae",
+   "canonical": "Antirrhinum majus",
+   "retrieved_on": "2026-12-22"
+  },
   "Aquilegia vulgaris": {
    "key": 3033191,
    "status": "ACCEPTED",
    "family": "Ranunculaceae",
    "canonical": "Aquilegia vulgaris",
    "retrieved_on": "2026-12-15"
+  },
+  "Araucaria araucana": {
+   "key": 2684984,
+   "status": "ACCEPTED",
+   "family": "Araucariaceae",
+   "canonical": "Araucaria araucana",
+   "retrieved_on": "2026-12-22"
   },
   "Argyranthemum frutescens": {
    "key": 3104491,
@@ -170,12 +240,33 @@
    "canonical": "Astilbe arendsii",
    "retrieved_on": "2026-12-15"
   },
+  "Astrantia major": {
+   "key": 3034915,
+   "status": "ACCEPTED",
+   "family": "Apiaceae",
+   "canonical": "Astrantia major",
+   "retrieved_on": "2026-12-22"
+  },
   "Astrophytum myriostigma": {
    "key": 7282451,
    "status": "ACCEPTED",
    "family": "Cactaceae",
    "canonical": "Astrophytum myriostigma",
    "retrieved_on": "2026-12-15"
+  },
+  "Aubrieta deltoidea": {
+   "key": 3054117,
+   "status": "ACCEPTED",
+   "family": "Brassicaceae",
+   "canonical": "Aubrieta deltoidea",
+   "retrieved_on": "2026-12-22"
+  },
+  "Aucuba japonica": {
+   "key": 3033077,
+   "status": "ACCEPTED",
+   "family": "Garryaceae",
+   "canonical": "Aucuba japonica",
+   "retrieved_on": "2026-12-22"
   },
   "Beaucarnea recurvata": {
    "key": 2768035,
@@ -205,12 +296,33 @@
    "canonical": "Begonia rex",
    "retrieved_on": "2026-12-15"
   },
+  "Begonia × tuberhybrida": {
+   "key": 8374675,
+   "status": "ACCEPTED",
+   "family": "Begoniaceae",
+   "canonical": "Begonia tuberhybrida",
+   "retrieved_on": "2026-12-22"
+  },
   "Bellis perennis": {
    "key": 3117424,
    "status": "ACCEPTED",
    "family": "Asteraceae",
    "canonical": "Bellis perennis",
    "retrieved_on": "2026-12-15"
+  },
+  "Berberis aquifolium": {
+   "key": 3033868,
+   "status": "SYNONYM",
+   "family": "Berberidaceae",
+   "canonical": "Berberis aquifolium",
+   "retrieved_on": "2026-12-22"
+  },
+  "Berberis thunbergii": {
+   "key": 3033896,
+   "status": "ACCEPTED",
+   "family": "Berberidaceae",
+   "canonical": "Berberis thunbergii",
+   "retrieved_on": "2026-12-22"
   },
   "Bergenia cordifolia": {
    "key": 5567698,
@@ -219,12 +331,54 @@
    "canonical": "Bergenia cordifolia",
    "retrieved_on": "2026-12-15"
   },
+  "Beta vulgaris": {
+   "key": 8971274,
+   "status": "ACCEPTED",
+   "family": "Amaranthaceae",
+   "canonical": "Beta vulgaris",
+   "retrieved_on": "2026-12-22"
+  },
+  "Betula pendula": {
+   "key": 5331916,
+   "status": "ACCEPTED",
+   "family": "Betulaceae",
+   "canonical": "Betula pendula",
+   "retrieved_on": "2026-12-22"
+  },
+  "Bistorta amplexicaulis": {
+   "key": 7291264,
+   "status": "ACCEPTED",
+   "family": "Polygonaceae",
+   "canonical": "Bistorta amplexicaulis",
+   "retrieved_on": "2026-12-22"
+  },
+  "Borago officinalis": {
+   "key": 2926110,
+   "status": "ACCEPTED",
+   "family": "Boraginaceae",
+   "canonical": "Borago officinalis",
+   "retrieved_on": "2026-12-22"
+  },
   "Bougainvillea glabra": {
    "key": 5384862,
    "status": "ACCEPTED",
    "family": "Nyctaginaceae",
    "canonical": "Bougainvillea glabra",
    "retrieved_on": "2026-12-15"
+  },
+  "Brassica oleracea": {
+   "key": 3042845,
+   "status": "ACCEPTED",
+   "family": "Brassicaceae",
+   "canonical": "Brassica oleracea",
+   "retrieved_on": "2026-12-22"
+  },
+  "Brunnera macrophylla": {
+   "key": 2926045,
+   "status": "ACCEPTED",
+   "family": "Boraginaceae",
+   "canonical": "Brunnera macrophylla",
+   "retrieved_on": "2026-12-22"
   },
   "Buddleja davidii": {
    "key": 3173338,
@@ -246,6 +400,13 @@
    "family": "Araceae",
    "canonical": "Caladium bicolor",
    "retrieved_on": "2026-12-15"
+  },
+  "Calamagrostis × acutiflora": {
+   "key": 4127011,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Calamagrostis acutiflora",
+   "retrieved_on": "2026-12-22"
   },
   "Calendula officinalis": {
    "key": 5391480,
@@ -282,6 +443,34 @@
    "canonical": "Camellia japonica",
    "retrieved_on": "2026-12-15"
   },
+  "Campanula portenschlagiana": {
+   "key": 5410411,
+   "status": "ACCEPTED",
+   "family": "Campanulaceae",
+   "canonical": "Campanula portenschlagiana",
+   "retrieved_on": "2026-12-22"
+  },
+  "Campanula poscharskyana": {
+   "key": 5410151,
+   "status": "ACCEPTED",
+   "family": "Campanulaceae",
+   "canonical": "Campanula poscharskyana",
+   "retrieved_on": "2026-12-22"
+  },
+  "Campsis radicans": {
+   "key": 3172549,
+   "status": "ACCEPTED",
+   "family": "Bignoniaceae",
+   "canonical": "Campsis radicans",
+   "retrieved_on": "2026-12-22"
+  },
+  "Canna indica": {
+   "key": 8034409,
+   "status": "ACCEPTED",
+   "family": "Cannaceae",
+   "canonical": "Canna indica",
+   "retrieved_on": "2026-12-22"
+  },
   "Capsicum annuum": {
    "key": 2932944,
    "status": "ACCEPTED",
@@ -296,12 +485,40 @@
    "canonical": "Carpinus betulus",
    "retrieved_on": "2026-12-15"
   },
+  "Catalpa bignonioides": {
+   "key": 3172615,
+   "status": "ACCEPTED",
+   "family": "Bignoniaceae",
+   "canonical": "Catalpa bignonioides",
+   "retrieved_on": "2026-12-22"
+  },
+  "Ceanothus thyrsiflorus": {
+   "key": 3039379,
+   "status": "ACCEPTED",
+   "family": "Rhamnaceae",
+   "canonical": "Ceanothus thyrsiflorus",
+   "retrieved_on": "2026-12-22"
+  },
   "Cenchrus alopecuroides": {
    "key": 5671747,
    "status": "ACCEPTED",
    "family": "Poaceae",
    "canonical": "Cenchrus alopecuroides",
    "retrieved_on": "2026-12-15"
+  },
+  "Centaurea cyanus": {
+   "key": 3089561,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Centaurea cyanus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Centranthus ruber": {
+   "key": 2888740,
+   "status": "ACCEPTED",
+   "family": "Caprifoliaceae",
+   "canonical": "Centranthus ruber",
+   "retrieved_on": "2026-12-22"
   },
   "Cereus repandus": {
    "key": 8429062,
@@ -317,12 +534,26 @@
    "canonical": "Ceropegia woodii",
    "retrieved_on": "2026-12-15"
   },
+  "Chaenomeles japonica": {
+   "key": 3000610,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Chaenomeles japonica",
+   "retrieved_on": "2026-12-22"
+  },
   "Chaenostoma cordatum": {
    "key": 5561475,
    "status": "ACCEPTED",
    "family": "Scrophulariaceae",
    "canonical": "Chaenostoma cordatum",
    "retrieved_on": "2026-12-15"
+  },
+  "Chamaecyparis lawsoniana": {
+   "key": 2683866,
+   "status": "ACCEPTED",
+   "family": "Cupressaceae",
+   "canonical": "Chamaecyparis lawsoniana",
+   "retrieved_on": "2026-12-22"
   },
   "Chamaedorea elegans": {
    "key": 2734661,
@@ -344,6 +575,13 @@
    "family": "Asparagaceae",
    "canonical": "Chlorophytum comosum",
    "retrieved_on": "2026-12-15"
+  },
+  "Choisya ternata": {
+   "key": 3833284,
+   "status": "ACCEPTED",
+   "family": "Rutaceae",
+   "canonical": "Choisya ternata",
+   "retrieved_on": "2026-12-22"
   },
   "Chrysanthemum × morifolium": {
    "key": 3150767,
@@ -433,6 +671,27 @@
    "canonical": "Cornus alba",
    "retrieved_on": "2026-12-15"
   },
+  "Cornus kousa": {
+   "key": 3082274,
+   "status": "ACCEPTED",
+   "family": "Cornaceae",
+   "canonical": "Cornus kousa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Cortaderia selloana": {
+   "key": 2704523,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Cortaderia selloana",
+   "retrieved_on": "2026-12-22"
+  },
+  "Corylus avellana": {
+   "key": 2875979,
+   "status": "ACCEPTED",
+   "family": "Betulaceae",
+   "canonical": "Corylus avellana",
+   "retrieved_on": "2026-12-22"
+  },
   "Cosmos bipinnatus": {
    "key": 3098912,
    "status": "ACCEPTED",
@@ -440,12 +699,40 @@
    "canonical": "Cosmos bipinnatus",
    "retrieved_on": "2026-12-15"
   },
+  "Cotinus coggygria": {
+   "key": 3190522,
+   "status": "ACCEPTED",
+   "family": "Anacardiaceae",
+   "canonical": "Cotinus coggygria",
+   "retrieved_on": "2026-12-22"
+  },
+  "Cotoneaster horizontalis": {
+   "key": 3025617,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Cotoneaster horizontalis",
+   "retrieved_on": "2026-12-22"
+  },
   "Crassula ovata": {
    "key": 5362063,
    "status": "ACCEPTED",
    "family": "Crassulaceae",
    "canonical": "Crassula ovata",
    "retrieved_on": "2026-12-15"
+  },
+  "Crataegus monogyna": {
+   "key": 9220780,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Crataegus monogyna",
+   "retrieved_on": "2026-12-22"
+  },
+  "Crocosmia × crocosmiiflora": {
+   "key": 2747939,
+   "status": "ACCEPTED",
+   "family": "Iridaceae",
+   "canonical": "Crocosmia crocosmiiflora",
+   "retrieved_on": "2026-12-22"
   },
   "Crocus vernus": {
    "key": 2747567,
@@ -460,6 +747,34 @@
    "family": "Marantaceae",
    "canonical": "Ctenanthe burle-marxii",
    "retrieved_on": "2026-12-15"
+  },
+  "Cucumis sativus": {
+   "key": 2874569,
+   "status": "ACCEPTED",
+   "family": "Cucurbitaceae",
+   "canonical": "Cucumis sativus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Cucurbita pepo": {
+   "key": 2874508,
+   "status": "ACCEPTED",
+   "family": "Cucurbitaceae",
+   "canonical": "Cucurbita pepo",
+   "retrieved_on": "2026-12-22"
+  },
+  "Cupressus sempervirens": {
+   "key": 2684030,
+   "status": "ACCEPTED",
+   "family": "Cupressaceae",
+   "canonical": "Cupressus sempervirens",
+   "retrieved_on": "2026-12-22"
+  },
+  "Cupressus × leylandii": {
+   "key": 3611465,
+   "status": "ACCEPTED",
+   "family": "Cupressaceae",
+   "canonical": "Cupressus leylandii",
+   "retrieved_on": "2026-12-22"
   },
   "Curio rowleyanus": {
    "key": 3149649,
@@ -482,12 +797,26 @@
    "canonical": "Cyclamen persicum",
    "retrieved_on": "2026-12-15"
   },
+  "Cydonia oblonga": {
+   "key": 5362215,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Cydonia oblonga",
+   "retrieved_on": "2026-12-22"
+  },
   "Cymbidium": {
    "key": 2782293,
    "status": "ACCEPTED",
    "family": "Orchidaceae",
    "canonical": "Cymbidium",
    "retrieved_on": "2026-12-15"
+  },
+  "Cynara cardunculus": {
+   "key": 3112364,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Cynara cardunculus",
+   "retrieved_on": "2026-12-22"
   },
   "Cyperus involucratus": {
    "missing": true,
@@ -500,12 +829,33 @@
    "canonical": "Dahlia",
    "retrieved_on": "2026-12-15"
   },
+  "Dasiphora fruticosa": {
+   "key": 5370380,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Dasiphora fruticosa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Daucus carota": {
+   "key": 3034742,
+   "status": "ACCEPTED",
+   "family": "Apiaceae",
+   "canonical": "Daucus carota",
+   "retrieved_on": "2026-12-22"
+  },
   "Delosperma cooperi": {
    "key": 9376410,
    "status": "ACCEPTED",
    "family": "Aizoaceae",
    "canonical": "Delosperma cooperi",
    "retrieved_on": "2026-12-15"
+  },
+  "Delphinium elatum": {
+   "key": 3033757,
+   "status": "ACCEPTED",
+   "family": "Ranunculaceae",
+   "canonical": "Delphinium elatum",
+   "retrieved_on": "2026-12-22"
   },
   "Dendrobium nobile": {
    "key": 5317489,
@@ -605,6 +955,20 @@
    "canonical": "Echinocactus grusonii",
    "retrieved_on": "2026-12-15"
   },
+  "Echinops ritro": {
+   "key": 5392950,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Echinops ritro",
+   "retrieved_on": "2026-12-22"
+  },
+  "Elaeagnus × submacrophylla": {
+   "key": 4048240,
+   "status": "ACCEPTED",
+   "family": "Elaeagnaceae",
+   "canonical": "Elaeagnus submacrophylla",
+   "retrieved_on": "2026-12-22"
+  },
   "Epiphyllum oxypetalum": {
    "key": 5384031,
    "status": "ACCEPTED",
@@ -626,6 +990,20 @@
    "canonical": "Erica carnea",
    "retrieved_on": "2026-12-15"
   },
+  "Erigeron karvinskianus": {
+   "key": 3147168,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Erigeron karvinskianus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Eschscholzia californica": {
+   "key": 2888380,
+   "status": "ACCEPTED",
+   "family": "Papaveraceae",
+   "canonical": "Eschscholzia californica",
+   "retrieved_on": "2026-12-22"
+  },
   "Euonymus fortunei": {
    "key": 3169137,
    "status": "ACCEPTED",
@@ -639,6 +1017,13 @@
    "family": "Celastraceae",
    "canonical": "Euonymus japonicus",
    "retrieved_on": "2026-12-15"
+  },
+  "Euphorbia characias": {
+   "key": 3067353,
+   "status": "ACCEPTED",
+   "family": "Euphorbiaceae",
+   "canonical": "Euphorbia characias",
+   "retrieved_on": "2026-12-22"
   },
   "Euphorbia milii": {
    "key": 3067157,
@@ -674,6 +1059,13 @@
    "family": "Fagaceae",
    "canonical": "Fagus sylvatica",
    "retrieved_on": "2026-12-15"
+  },
+  "Fargesia murielae": {
+   "key": 5676092,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Fargesia murielae",
+   "retrieved_on": "2026-12-22"
   },
   "Fatsia japonica": {
    "key": 3039046,
@@ -752,6 +1144,20 @@
    "canonical": "Fragaria ananassa",
    "retrieved_on": "2026-12-15"
   },
+  "Fritillaria imperialis": {
+   "key": 5300716,
+   "status": "ACCEPTED",
+   "family": "Liliaceae",
+   "canonical": "Fritillaria imperialis",
+   "retrieved_on": "2026-12-22"
+  },
+  "Fritillaria meleagris": {
+   "key": 5300535,
+   "status": "ACCEPTED",
+   "family": "Liliaceae",
+   "canonical": "Fritillaria meleagris",
+   "retrieved_on": "2026-12-22"
+  },
   "Fuchsia": {
    "key": 5938221,
    "status": "ACCEPTED",
@@ -787,6 +1193,13 @@
    "canonical": "Gaultheria procumbens",
    "retrieved_on": "2026-12-15"
   },
+  "Geranium macrorrhizum": {
+   "key": 2891079,
+   "status": "ACCEPTED",
+   "family": "Geraniaceae",
+   "canonical": "Geranium macrorrhizum",
+   "retrieved_on": "2026-12-22"
+  },
   "Geranium sanguineum": {
    "key": 2890920,
    "status": "ACCEPTED",
@@ -800,6 +1213,27 @@
    "family": "Asteraceae",
    "canonical": "Gerbera jamesonii",
    "retrieved_on": "2026-12-15"
+  },
+  "Ginkgo biloba": {
+   "key": 2687885,
+   "status": "ACCEPTED",
+   "family": "Ginkgoaceae",
+   "canonical": "Ginkgo biloba",
+   "retrieved_on": "2026-12-22"
+  },
+  "Gladiolus × hortulanus": {
+   "key": 11235408,
+   "status": "ACCEPTED",
+   "family": "Iridaceae",
+   "canonical": "Gladiolus hortulanus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Glandularia × hybrida": {
+   "key": 5341154,
+   "status": "SYNONYM",
+   "family": "Verbenaceae",
+   "canonical": "Glandularia hybrida",
+   "retrieved_on": "2026-12-22"
   },
   "Goeppertia crocata": {
    "key": 7401775,
@@ -857,6 +1291,13 @@
    "canonical": "Hakonechloa macra",
    "retrieved_on": "2026-12-15"
   },
+  "Hamamelis × intermedia": {
+   "key": 3702531,
+   "status": "ACCEPTED",
+   "family": "Hamamelidaceae",
+   "canonical": "Hamamelis intermedia",
+   "retrieved_on": "2026-12-22"
+  },
   "Haworthiopsis attenuata": {
    "key": 9388529,
    "status": "ACCEPTED",
@@ -870,6 +1311,13 @@
    "family": "Araliaceae",
    "canonical": "Hedera helix",
    "retrieved_on": "2026-12-15"
+  },
+  "Helenium autumnale": {
+   "key": 5401877,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Helenium autumnale",
+   "retrieved_on": "2026-12-22"
   },
   "Helianthus annuus": {
    "key": 9206251,
@@ -959,6 +1407,13 @@
    "canonical": "Hoya kerrii",
    "retrieved_on": "2026-12-15"
   },
+  "Hyacinthoides hispanica": {
+   "key": 5304257,
+   "status": "ACCEPTED",
+   "family": "Asparagaceae",
+   "canonical": "Hyacinthoides hispanica",
+   "retrieved_on": "2026-12-22"
+  },
   "Hyacinthus orientalis": {
    "key": 2772666,
    "status": "ACCEPTED",
@@ -987,6 +1442,20 @@
    "canonical": "Hydrangea paniculata",
    "retrieved_on": "2026-12-15"
   },
+  "Hydrangea petiolaris": {
+   "key": 3645181,
+   "status": "ACCEPTED",
+   "family": "Hydrangeaceae",
+   "canonical": "Hydrangea petiolaris",
+   "retrieved_on": "2026-12-22"
+  },
+  "Hydrangea quercifolia": {
+   "key": 2985993,
+   "status": "ACCEPTED",
+   "family": "Hydrangeaceae",
+   "canonical": "Hydrangea quercifolia",
+   "retrieved_on": "2026-12-22"
+  },
   "Hylotelephium spectabile": {
    "key": 2985863,
    "status": "ACCEPTED",
@@ -994,12 +1463,26 @@
    "canonical": "Hylotelephium spectabile",
    "retrieved_on": "2026-12-15"
   },
+  "Hypericum calycinum": {
+   "key": 3189497,
+   "status": "ACCEPTED",
+   "family": "Hypericaceae",
+   "canonical": "Hypericum calycinum",
+   "retrieved_on": "2026-12-22"
+  },
   "Hypoestes phyllostachya": {
    "key": 3173196,
    "status": "ACCEPTED",
    "family": "Acanthaceae",
    "canonical": "Hypoestes phyllostachya",
    "retrieved_on": "2026-12-15"
+  },
+  "Iberis sempervirens": {
+   "key": 5551241,
+   "status": "ACCEPTED",
+   "family": "Brassicaceae",
+   "canonical": "Iberis sempervirens",
+   "retrieved_on": "2026-12-22"
   },
   "Ilex aquifolium": {
    "key": 5414222,
@@ -1029,6 +1512,20 @@
    "canonical": "Impatiens walleriana",
    "retrieved_on": "2026-12-15"
   },
+  "Iris × germanica": {
+   "key": 5298069,
+   "status": "ACCEPTED",
+   "family": "Iridaceae",
+   "canonical": "Iris germanica",
+   "retrieved_on": "2026-12-22"
+  },
+  "Jacobaea maritima": {
+   "key": 5388595,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Jacobaea maritima",
+   "retrieved_on": "2026-12-22"
+  },
   "Jasminum nudiflorum": {
    "key": 3172266,
    "status": "ACCEPTED",
@@ -1042,6 +1539,13 @@
    "family": "Oleaceae",
    "canonical": "Jasminum polyanthum",
    "retrieved_on": "2026-12-15"
+  },
+  "Juglans regia": {
+   "key": 3054368,
+   "status": "ACCEPTED",
+   "family": "Juglandaceae",
+   "canonical": "Juglans regia",
+   "retrieved_on": "2026-12-22"
   },
   "Kalanchoe blossfeldiana": {
    "key": 2985944,
@@ -1071,12 +1575,40 @@
    "canonical": "Kniphofia uvaria",
    "retrieved_on": "2026-12-15"
   },
+  "Kolkwitzia amabilis": {
+   "key": 2888706,
+   "status": "ACCEPTED",
+   "family": "Caprifoliaceae",
+   "canonical": "Kolkwitzia amabilis",
+   "retrieved_on": "2026-12-22"
+  },
+  "Lactuca sativa": {
+   "key": 7403263,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Lactuca sativa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Lamprocapnos spectabilis": {
+   "key": 2888564,
+   "status": "ACCEPTED",
+   "family": "Papaveraceae",
+   "canonical": "Lamprocapnos spectabilis",
+   "retrieved_on": "2026-12-22"
+  },
   "Lantana camara": {
    "key": 2925303,
    "status": "ACCEPTED",
    "family": "Verbenaceae",
    "canonical": "Lantana camara",
    "retrieved_on": "2026-12-15"
+  },
+  "Lathyrus odoratus": {
+   "key": 5356514,
+   "status": "ACCEPTED",
+   "family": "Fabaceae",
+   "canonical": "Lathyrus odoratus",
+   "retrieved_on": "2026-12-22"
   },
   "Laurus nobilis": {
    "key": 3034015,
@@ -1091,6 +1623,13 @@
    "family": "Lamiaceae",
    "canonical": "Lavandula angustifolia",
    "retrieved_on": "2026-12-15"
+  },
+  "Lavandula stoechas": {
+   "key": 2927303,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Lavandula stoechas",
+   "retrieved_on": "2026-12-22"
   },
   "Lavandula × intermedia": {
    "key": 12021612,
@@ -1127,6 +1666,13 @@
    "canonical": "Lilium",
    "retrieved_on": "2026-12-15"
   },
+  "Liquidambar styraciflua": {
+   "key": 3152824,
+   "status": "ACCEPTED",
+   "family": "Altingiaceae",
+   "canonical": "Liquidambar styraciflua",
+   "retrieved_on": "2026-12-22"
+  },
   "Lithops": {
    "key": 3231652,
    "status": "ACCEPTED",
@@ -1140,6 +1686,27 @@
    "family": "Campanulaceae",
    "canonical": "Lobelia erinus",
    "retrieved_on": "2026-12-15"
+  },
+  "Lobularia maritima": {
+   "key": 5373358,
+   "status": "ACCEPTED",
+   "family": "Brassicaceae",
+   "canonical": "Lobularia maritima",
+   "retrieved_on": "2026-12-22"
+  },
+  "Lonicera japonica": {
+   "key": 5334240,
+   "status": "ACCEPTED",
+   "family": "Caprifoliaceae",
+   "canonical": "Lonicera japonica",
+   "retrieved_on": "2026-12-22"
+  },
+  "Lonicera ligustrina": {
+   "key": 7272588,
+   "status": "ACCEPTED",
+   "family": "Caprifoliaceae",
+   "canonical": "Lonicera ligustrina",
+   "retrieved_on": "2026-12-22"
   },
   "Lonicera periclymenum": {
    "key": 5334277,
@@ -1155,12 +1722,40 @@
    "canonical": "Ludisia discolor",
    "retrieved_on": "2026-12-15"
   },
+  "Lunaria annua": {
+   "key": 5373324,
+   "status": "ACCEPTED",
+   "family": "Brassicaceae",
+   "canonical": "Lunaria annua",
+   "retrieved_on": "2026-12-22"
+  },
+  "Lupinus polyphyllus": {
+   "key": 2964355,
+   "status": "ACCEPTED",
+   "family": "Fabaceae",
+   "canonical": "Lupinus polyphyllus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Magnolia grandiflora": {
+   "key": 9605163,
+   "status": "ACCEPTED",
+   "family": "Magnoliaceae",
+   "canonical": "Magnolia grandiflora",
+   "retrieved_on": "2026-12-22"
+  },
   "Magnolia stellata": {
    "key": 3153912,
    "status": "ACCEPTED",
    "family": "Magnoliaceae",
    "canonical": "Magnolia stellata",
    "retrieved_on": "2026-12-15"
+  },
+  "Magnolia × soulangeana": {
+   "key": 7925303,
+   "status": "ACCEPTED",
+   "family": "Magnoliaceae",
+   "canonical": "Magnolia soulangeana",
+   "retrieved_on": "2026-12-22"
   },
   "Malus domestica": {
    "key": 3001244,
@@ -1232,6 +1827,13 @@
    "canonical": "Miscanthus sinensis",
    "retrieved_on": "2026-12-15"
   },
+  "Monarda didyma": {
+   "key": 5341407,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Monarda didyma",
+   "retrieved_on": "2026-12-22"
+  },
   "Monstera adansonii": {
    "key": 2868136,
    "status": "ACCEPTED",
@@ -1253,12 +1855,33 @@
    "canonical": "Muscari armeniacum",
    "retrieved_on": "2026-12-15"
   },
+  "Myosotis sylvatica": {
+   "key": 5341175,
+   "status": "ACCEPTED",
+   "family": "Boraginaceae",
+   "canonical": "Myosotis sylvatica",
+   "retrieved_on": "2026-12-22"
+  },
+  "Nandina domestica": {
+   "key": 5371712,
+   "status": "ACCEPTED",
+   "family": "Berberidaceae",
+   "canonical": "Nandina domestica",
+   "retrieved_on": "2026-12-22"
+  },
   "Narcissus pseudonarcissus": {
    "key": 2858244,
    "status": "ACCEPTED",
    "family": "Amaryllidaceae",
    "canonical": "Narcissus pseudonarcissus",
    "retrieved_on": "2026-12-15"
+  },
+  "Nassella tenuissima": {
+   "key": 5289833,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Nassella tenuissima",
+   "retrieved_on": "2026-12-22"
   },
   "Nepeta × faassenii": {
    "key": 7350989,
@@ -1281,12 +1904,26 @@
    "canonical": "Nerium oleander",
    "retrieved_on": "2026-12-15"
   },
+  "Nigella damascena": {
+   "key": 5371702,
+   "status": "ACCEPTED",
+   "family": "Ranunculaceae",
+   "canonical": "Nigella damascena",
+   "retrieved_on": "2026-12-22"
+  },
   "Ocimum basilicum": {
    "key": 2927096,
    "status": "ACCEPTED",
    "family": "Lamiaceae",
    "canonical": "Ocimum basilicum",
    "retrieved_on": "2026-12-15"
+  },
+  "Oenothera lindheimeri": {
+   "key": 3664589,
+   "status": "ACCEPTED",
+   "family": "Onagraceae",
+   "canonical": "Oenothera lindheimeri",
+   "retrieved_on": "2026-12-22"
   },
   "Olea europaea": {
    "key": 5415040,
@@ -1351,6 +1988,20 @@
    "canonical": "Paeonia lactiflora",
    "retrieved_on": "2026-12-15"
   },
+  "Papaver orientale": {
+   "key": 2888437,
+   "status": "ACCEPTED",
+   "family": "Papaveraceae",
+   "canonical": "Papaver orientale",
+   "retrieved_on": "2026-12-22"
+  },
+  "Papaver rhoeas": {
+   "key": 2888443,
+   "status": "ACCEPTED",
+   "family": "Papaveraceae",
+   "canonical": "Papaver rhoeas",
+   "retrieved_on": "2026-12-22"
+  },
   "Paphiopedilum": {
    "key": 2825152,
    "status": "ACCEPTED",
@@ -1364,6 +2015,13 @@
    "family": "Vitaceae",
    "canonical": "Parthenocissus quinquefolia",
    "retrieved_on": "2026-12-15"
+  },
+  "Parthenocissus tricuspidata": {
+   "key": 3039209,
+   "status": "ACCEPTED",
+   "family": "Vitaceae",
+   "canonical": "Parthenocissus tricuspidata",
+   "retrieved_on": "2026-12-22"
   },
   "Passiflora caerulea": {
    "key": 2874199,
@@ -1435,6 +2093,13 @@
    "canonical": "Phalaenopsis",
    "retrieved_on": "2026-12-15"
   },
+  "Phaseolus vulgaris": {
+   "key": 5350452,
+   "status": "ACCEPTED",
+   "family": "Fabaceae",
+   "canonical": "Phaseolus vulgaris",
+   "retrieved_on": "2026-12-22"
+  },
   "Philadelphus coronarius": {
    "key": 2986045,
    "status": "ACCEPTED",
@@ -1463,12 +2128,26 @@
    "canonical": "Phlebodium aureum",
    "retrieved_on": "2026-12-15"
   },
+  "Phlomis russeliana": {
+   "key": 3886505,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Phlomis russeliana",
+   "retrieved_on": "2026-12-22"
+  },
   "Phlox paniculata": {
    "key": 2927744,
    "status": "ACCEPTED",
    "family": "Polemoniaceae",
    "canonical": "Phlox paniculata",
    "retrieved_on": "2026-12-15"
+  },
+  "Phlox subulata": {
+   "key": 2927727,
+   "status": "ACCEPTED",
+   "family": "Polemoniaceae",
+   "canonical": "Phlox subulata",
+   "retrieved_on": "2026-12-22"
   },
   "Phoenix roebelenii": {
    "key": 5293153,
@@ -1483,6 +2162,20 @@
    "family": "Rosaceae",
    "canonical": "Photinia fraseri",
    "retrieved_on": "2026-12-15"
+  },
+  "Phyllostachys aurea": {
+   "key": 5290167,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Phyllostachys aurea",
+   "retrieved_on": "2026-12-22"
+  },
+  "Picea abies": {
+   "key": 5284884,
+   "status": "ACCEPTED",
+   "family": "Pinaceae",
+   "canonical": "Picea abies",
+   "retrieved_on": "2026-12-22"
   },
   "Pieris japonica": {
    "key": 2882631,
@@ -1504,6 +2197,27 @@
    "family": "Urticaceae",
    "canonical": "Pilea peperomioides",
    "retrieved_on": "2026-12-15"
+  },
+  "Pinus mugo": {
+   "key": 5285385,
+   "status": "ACCEPTED",
+   "family": "Pinaceae",
+   "canonical": "Pinus mugo",
+   "retrieved_on": "2026-12-22"
+  },
+  "Pisum sativum": {
+   "key": 5347845,
+   "status": "SYNONYM",
+   "family": "Fabaceae",
+   "canonical": "Pisum sativum",
+   "retrieved_on": "2026-12-22"
+  },
+  "Platanus × hispanica": {
+   "key": 7400250,
+   "status": "ACCEPTED",
+   "family": "Platanaceae",
+   "canonical": "Platanus hispanica",
+   "retrieved_on": "2026-12-22"
   },
   "Platycerium bifurcatum": {
    "key": 7126767,
@@ -1533,6 +2247,27 @@
    "canonical": "Primula vulgaris",
    "retrieved_on": "2026-12-15"
   },
+  "Prunus avium": {
+   "key": 3020791,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Prunus avium",
+   "retrieved_on": "2026-12-22"
+  },
+  "Prunus cerasifera": {
+   "key": 3021730,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Prunus cerasifera",
+   "retrieved_on": "2026-12-22"
+  },
+  "Prunus domestica": {
+   "key": 7931731,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Prunus domestica",
+   "retrieved_on": "2026-12-22"
+  },
   "Prunus laurocerasus": {
    "key": 3021496,
    "status": "ACCEPTED",
@@ -1540,12 +2275,40 @@
    "canonical": "Prunus laurocerasus",
    "retrieved_on": "2026-12-15"
   },
+  "Prunus lusitanica": {
+   "key": 3020871,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Prunus lusitanica",
+   "retrieved_on": "2026-12-22"
+  },
+  "Prunus serrulata": {
+   "key": 3022609,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Prunus serrulata",
+   "retrieved_on": "2026-12-22"
+  },
   "Pteris cretica": {
    "key": 5275404,
    "status": "ACCEPTED",
    "family": "Pteridaceae",
    "canonical": "Pteris cretica",
    "retrieved_on": "2026-12-15"
+  },
+  "Pyracantha coccinea": {
+   "key": 2988188,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Pyracantha coccinea",
+   "retrieved_on": "2026-12-22"
+  },
+  "Pyrus communis": {
+   "key": 5362573,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Pyrus communis",
+   "retrieved_on": "2026-12-22"
   },
   "Radermachera sinica": {
    "key": 4092178,
@@ -1567,6 +2330,13 @@
    "family": "Arecaceae",
    "canonical": "Rhapis excelsa",
    "retrieved_on": "2026-12-15"
+  },
+  "Rheum rhabarbarum": {
+   "key": 2888867,
+   "status": "ACCEPTED",
+   "family": "Polygonaceae",
+   "canonical": "Rheum rhabarbarum",
+   "retrieved_on": "2026-12-22"
   },
   "Rhipsalis baccifera": {
    "key": 3084036,
@@ -1593,6 +2363,13 @@
    "canonical": "Rhododendron simsii",
    "retrieved_on": "2026-12-15"
   },
+  "Ribes nigrum": {
+   "key": 2986192,
+   "status": "ACCEPTED",
+   "family": "Grossulariaceae",
+   "canonical": "Ribes nigrum",
+   "retrieved_on": "2026-12-22"
+  },
   "Ribes rubrum": {
    "key": 2986097,
    "status": "ACCEPTED",
@@ -1600,12 +2377,40 @@
    "canonical": "Ribes rubrum",
    "retrieved_on": "2026-12-15"
   },
+  "Ribes sanguineum": {
+   "key": 2986130,
+   "status": "ACCEPTED",
+   "family": "Grossulariaceae",
+   "canonical": "Ribes sanguineum",
+   "retrieved_on": "2026-12-22"
+  },
+  "Ribes uva-crispa": {
+   "key": 2986185,
+   "status": "ACCEPTED",
+   "family": "Grossulariaceae",
+   "canonical": "Ribes uva-crispa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Robinia pseudoacacia": {
+   "key": 5352251,
+   "status": "ACCEPTED",
+   "family": "Fabaceae",
+   "canonical": "Robinia pseudoacacia",
+   "retrieved_on": "2026-12-22"
+  },
   "Rosa": {
    "key": 8395064,
    "status": "ACCEPTED",
    "family": "Rosaceae",
    "canonical": "Rosa",
    "retrieved_on": "2026-12-15"
+  },
+  "Rubus fruticosus": {
+   "key": 8436459,
+   "status": "ACCEPTED",
+   "family": "Rosaceae",
+   "canonical": "Rubus fruticosus",
+   "retrieved_on": "2026-12-22"
   },
   "Rubus idaeus": {
    "key": 2993094,
@@ -1620,6 +2425,20 @@
    "family": "Asteraceae",
    "canonical": "Rudbeckia fulgida",
    "retrieved_on": "2026-12-15"
+  },
+  "Salix babylonica": {
+   "key": 5372639,
+   "status": "ACCEPTED",
+   "family": "Salicaceae",
+   "canonical": "Salix babylonica",
+   "retrieved_on": "2026-12-22"
+  },
+  "Salvia microphylla": {
+   "key": 2927045,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Salvia microphylla",
+   "retrieved_on": "2026-12-22"
   },
   "Salvia nemorosa": {
    "key": 2927028,
@@ -1641,6 +2460,20 @@
    "family": "Lamiaceae",
    "canonical": "Salvia rosmarinus",
    "retrieved_on": "2026-12-15"
+  },
+  "Salvia yangii": {
+   "key": 10801424,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Salvia yangii",
+   "retrieved_on": "2026-12-22"
+  },
+  "Sambucus nigra": {
+   "key": 2888728,
+   "status": "ACCEPTED",
+   "family": "Viburnaceae",
+   "canonical": "Sambucus nigra",
+   "retrieved_on": "2026-12-22"
   },
   "Saxifraga stolonifera": {
    "key": 3032762,
@@ -1712,6 +2545,13 @@
    "canonical": "Solanum lycopersicum",
    "retrieved_on": "2026-12-15"
   },
+  "Solanum tuberosum": {
+   "key": 2930262,
+   "status": "ACCEPTED",
+   "family": "Solanaceae",
+   "canonical": "Solanum tuberosum",
+   "retrieved_on": "2026-12-22"
+  },
   "Soleirolia soleirolii": {
    "key": 2984366,
    "status": "ACCEPTED",
@@ -1732,6 +2572,13 @@
    "family": "Rosaceae",
    "canonical": "Spiraea japonica",
    "retrieved_on": "2026-12-15"
+  },
+  "Stachys byzantina": {
+   "key": 2927230,
+   "status": "ACCEPTED",
+   "family": "Lamiaceae",
+   "canonical": "Stachys byzantina",
+   "retrieved_on": "2026-12-22"
   },
   "Strelitzia nicolai": {
    "key": 2763112,
@@ -1765,6 +2612,20 @@
    "canonical": "Stromanthe thalia",
    "retrieved_on": "2026-12-15"
   },
+  "Symphoricarpos albus": {
+   "key": 8012439,
+   "status": "ACCEPTED",
+   "family": "Caprifoliaceae",
+   "canonical": "Symphoricarpos albus",
+   "retrieved_on": "2026-12-22"
+  },
+  "Symphyotrichum novi-belgii": {
+   "key": 3151558,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Symphyotrichum novi-belgii",
+   "retrieved_on": "2026-12-22"
+  },
   "Syngonium podophyllum": {
    "key": 2867866,
    "status": "ACCEPTED",
@@ -1778,6 +2639,13 @@
    "family": "Oleaceae",
    "canonical": "Syringa vulgaris",
    "retrieved_on": "2026-12-15"
+  },
+  "Tagetes erecta": {
+   "key": 3088488,
+   "status": "ACCEPTED",
+   "family": "Asteraceae",
+   "canonical": "Tagetes erecta",
+   "retrieved_on": "2026-12-22"
   },
   "Tagetes patula": {
    "key": 3088492,
@@ -1807,12 +2675,26 @@
    "canonical": "Thuja occidentalis",
    "retrieved_on": "2026-12-15"
   },
+  "Thuja plicata": {
+   "key": 2684171,
+   "status": "ACCEPTED",
+   "family": "Cupressaceae",
+   "canonical": "Thuja plicata",
+   "retrieved_on": "2026-12-22"
+  },
   "Thymus vulgaris": {
    "key": 5341442,
    "status": "ACCEPTED",
    "family": "Lamiaceae",
    "canonical": "Thymus vulgaris",
    "retrieved_on": "2026-12-15"
+  },
+  "Tiarella cordifolia": {
+   "key": 5371610,
+   "status": "ACCEPTED",
+   "family": "Saxifragaceae",
+   "canonical": "Tiarella cordifolia",
+   "retrieved_on": "2026-12-22"
   },
   "Tillandsia": {
    "key": 8279994,
@@ -1884,6 +2766,20 @@
    "canonical": "Verbena bonariensis",
    "retrieved_on": "2026-12-15"
   },
+  "Veronica speciosa": {
+   "key": 3172028,
+   "status": "ACCEPTED",
+   "family": "Plantaginaceae",
+   "canonical": "Veronica speciosa",
+   "retrieved_on": "2026-12-22"
+  },
+  "Viburnum opulus": {
+   "key": 2888605,
+   "status": "ACCEPTED",
+   "family": "Viburnaceae",
+   "canonical": "Viburnum opulus",
+   "retrieved_on": "2026-12-22"
+  },
   "Viburnum tinus": {
    "key": 2888585,
    "status": "ACCEPTED",
@@ -1897,6 +2793,13 @@
    "family": "Apocynaceae",
    "canonical": "Vinca minor",
    "retrieved_on": "2026-12-15"
+  },
+  "Viola cornuta": {
+   "key": 7628663,
+   "status": "ACCEPTED",
+   "family": "Violaceae",
+   "canonical": "Viola cornuta",
+   "retrieved_on": "2026-12-22"
   },
   "Viola × wittrockiana": {
    "key": 5331389,
@@ -1953,6 +2856,13 @@
    "family": "Araceae",
    "canonical": "Zantedeschia aethiopica",
    "retrieved_on": "2026-12-15"
+  },
+  "Zea mays": {
+   "key": 5290052,
+   "status": "ACCEPTED",
+   "family": "Poaceae",
+   "canonical": "Zea mays",
+   "retrieved_on": "2026-12-22"
   },
   "Zinnia elegans": {
    "key": 3111754,

@@ -22,3 +22,17 @@
 "Pelargonium × hortorum" = "gbif:2891604"
 "Petunia × atkinsiana" = "gbif:2928859"
 "Viola × wittrockiana" = "gbif:5331389"
+# Two Wikidata items carry this name; GBIF has one accepted species.
+"Rubus fruticosus" = "gbif:8436459"
+# Garden plants added 2026-12-22, also hybrids without a Wikidata item under this exact name.
+"Amelanchier × lamarckii" = "gbif:3024109"
+"Begonia × tuberhybrida" = "gbif:8374675"
+"Calamagrostis × acutiflora" = "gbif:4127011"
+"Crocosmia × crocosmiiflora" = "gbif:2747939"
+"Cupressus × leylandii" = "gbif:3611465"
+"Elaeagnus × submacrophylla" = "gbif:4048240"
+"Gladiolus × hortulanus" = "gbif:11235408"
+"Glandularia × hybrida" = "gbif:5341154"
+"Hamamelis × intermedia" = "gbif:3702531"
+"Magnolia × soulangeana" = "gbif:7925303"
+"Platanus × hispanica" = "gbif:7400250"

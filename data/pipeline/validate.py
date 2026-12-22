@@ -20,14 +20,14 @@ MAX_LOW_CONFIDENCE = 0.15
 
 @dataclass(frozen=True)
 class Rules:
-    toxicity: dict  # genus -> {"pets": level, "children": level, "source": str}
+    toxicity: dict  # genus or full species name -> {"pets": level, "children": level, "source": str}
     care: dict  # "family:X" or "genus:X" -> {field: [allowed values]}
 
     @staticmethod
     def load(directory: Path) -> "Rules":
         tox = tomllib.loads((directory / "toxicity.toml").read_text(encoding="utf-8"))
         care = tomllib.loads((directory / "care.toml").read_text(encoding="utf-8"))
-        return Rules(toxicity=tox.get("genus", {}), care=care.get("rule", {}))
+        return Rules(toxicity={**tox.get("genus", {}), **tox.get("species", {})}, care=care.get("rule", {}))
 
 
 def check(plants: list[Plant], rules: Rules) -> list[str]:
@@ -58,7 +58,7 @@ def check(plants: list[Plant], rules: Rules) -> list[str]:
 
 
 def _toxicity(p: Plant, rules: Rules) -> list[str]:
-    rule = rules.toxicity.get(p.genus)
+    rule = rules.toxicity.get(p.scientific_name) or rules.toxicity.get(p.genus)  # a species rule replaces its genus's
     errors = []
     for who in ("pets", "children"):
         value = getattr(p, f"toxicity_{who}")
