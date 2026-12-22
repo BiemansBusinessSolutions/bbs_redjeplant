@@ -22,6 +22,7 @@ import nl.redjeplant.core.userdb.RestoreResult
 import nl.redjeplant.core.userdb.UserRepo
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue

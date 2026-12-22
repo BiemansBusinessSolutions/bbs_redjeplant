@@ -228,7 +228,7 @@
     <string name="rhythm_light_shade">It stands in the shade, so the soil stays wet for longer.</string>
     <string name="rhythm_size_large">It is large for its pot, so the soil dries out sooner.</string>
     <string name="rhythm_size_small">It is small for its pot, so the soil stays wet for longer.</string>
-    <string name="rhythm_own">You chose every %1$s days yourself.</string>
+    <string name="rhythm_own">It is now set to every %1$s days.</string>
     <string name="rhythm_back">Back to every %1$s days</string>
     <string name="rhythm_fill_in">Fill in the size of the pot and how much light the plant gets. That makes it fit your plant better.</string>
     <string name="advice_too_dark">This plant needs a lot of light. Move it to a lighter spot.</string>

@@ -229,7 +229,7 @@
     <string name="rhythm_light_shade">Hij staat in de schaduw, dus de grond blijft langer nat.</string>
     <string name="rhythm_size_large">Hij is groot voor zijn pot, dus de grond is eerder droog.</string>
     <string name="rhythm_size_small">Hij is klein voor zijn pot, dus de grond blijft langer nat.</string>
-    <string name="rhythm_own">Je koos zelf voor om de %1$s dagen.</string>
+    <string name="rhythm_own">Nu staat het op om de %1$s dagen.</string>
     <string name="rhythm_back">Toch om de %1$s dagen</string>
     <string name="rhythm_fill_in">Vul in hoe groot de pot is en hoe licht de plant staat. Dan klopt het beter voor jouw plant.</string>
     <string name="advice_too_dark">Deze plant heeft veel licht nodig. Zet hem op een lichtere plek.</string>

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -101,11 +102,11 @@ class ScreenshotTest(private val qualifiers: String) {
                 repo.logCare(id, "watered", "${today.minusDays(wateredDaysAgo)}T09:00:00+01:00")
                 return id
             }
-            val monstera = plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
-            plant("Dracaena trifasciata", null, null, 6)
-            // The soil was still wet at the last watering, and it is today.
-            repo.logCare(monstera, "soil_wet", "${today.minusDays(2)}T09:00:00+01:00")
-            repo.logCare(monstera, "soil_wet", "${today}T00:00:01+01:00")
+            plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
+            val frits = plant("Dracaena trifasciata", "Frits", null, 16)
+            // The soil was still wet when it wanted water, and it is today.
+            repo.logCare(frits, "soil_wet", "${today.minusDays(2)}T09:00:00+01:00")
+            repo.logCare(frits, "soil_wet", "${today}T00:00:01+01:00")
             val fern = plant("Spathiphyllum wallisii", "Greet", null, 14)
             repo.setReminder(fern, ReminderKind.water, 7)
             val pilea = plant("Pilea peperomioides", null, null, 2)
@@ -167,6 +168,8 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-1-pot")
         compose.onNodeWithText(string(R.string.look_tab_size)).performClick()
         shot("8-look-2-size")
+        compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo()
+        shot("8-look-2-size-more")
         compose.onNodeWithText(string(R.string.look_tab_drawing)).performClick()
         shot("8-look-3-drawing", wait = 14)
         compose.onNodeWithText("Greet").performClick()
@@ -177,7 +180,8 @@ class ScreenshotTest(private val qualifiers: String) {
         }
         compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
-        compose.onAllNodes(hasText("Monstera", substring = true)).onFirst().performScrollTo().performClick()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Frits"))
+        compose.onNodeWithText("Frits").performClick()
         waitFor(string(R.string.rhythm_title))
         shot("9-rhythm-1")
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.3f, durationMillis = 2000) }
