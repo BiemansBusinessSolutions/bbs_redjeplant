@@ -19,6 +19,5 @@
 
 <style>
   address { display: grid; font-style: normal; gap: 2px; }
-  .compact { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--rjp-spacing-sm); }
-  .compact span::before { content: '·'; margin-right: var(--rjp-spacing-sm); }
+  .compact { display: flex; flex-wrap: wrap; gap: 0 var(--rjp-spacing-md); }
 </style>

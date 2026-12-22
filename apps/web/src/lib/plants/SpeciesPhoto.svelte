@@ -52,16 +52,17 @@
 {/if}
 
 <style>
-  figure { margin: var(--rjp-spacing-md) 0; }
+  figure { margin: 0; }
   .open {
     position: relative; display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
-    border-radius: var(--rjp-radius-lg); overflow: hidden; background: var(--surface);
+    border-radius: var(--rjp-radius-sm); overflow: hidden; background: var(--surface);
   }
-  .open img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: cover; }
-  .compact .open img { max-height: 240px; }
+  .open img { display: block; width: 100%; height: auto; max-height: 38vh; object-fit: cover; }
+  .compact .open img { max-height: 30vh; }
+  @media (min-width: 860px) { .open img, .compact .open img { max-height: 78vh; } }
   .hint {
     position: absolute; right: var(--rjp-spacing-sm); bottom: var(--rjp-spacing-sm); display: grid; place-items: center;
-    width: 36px; height: 36px; border-radius: 999px; background: rgb(0 0 0 / 0.55); color: #fff;
+    width: 40px; height: 40px; border-radius: 4px; background: rgb(0 0 0 / 0.6); color: #fff;
   }
   figcaption, .credit { font-size: 0.8rem; color: var(--muted); margin-top: var(--rjp-spacing-xs); overflow-wrap: anywhere; }
   figcaption a, .credit a { color: inherit; }
@@ -75,6 +76,6 @@
   dialog .credit { color: #ccc; text-align: center; }
   .close {
     position: absolute; top: var(--rjp-spacing-sm); right: var(--rjp-spacing-sm); width: var(--tap); height: var(--tap);
-    display: grid; place-items: center; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.15); color: #fff; cursor: pointer;
+    display: grid; place-items: center; border: 0; border-radius: 4px; background: rgb(255 255 255 / 0.18); color: #fff; cursor: pointer;
   }
 </style>

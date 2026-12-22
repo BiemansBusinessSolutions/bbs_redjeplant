@@ -1,23 +1,25 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Bug, CircleAlert, CircleCheck, Droplets, Move, Scissors, Shovel, Sprout, Trash2 } from '@lucide/svelte';
+  import { ArrowLeft, Bug, CircleAlert, CircleCheck, Droplet, FlaskConical, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
-  import { asWritten, localToday } from '#lib/plants/format.ts';
+  import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import { Toast } from '#lib/ui/toast.svelte.ts';
+  import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import { REMINDER_KINDS, suggestInterval } from '#lib/pwa/reminders.ts';
   import type { CareEventRow, CareEventType, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
 
+  // Watering has its own, larger button: it is what people log most.
   const QUICK: { type: CareEventType; icon: Component }[] = [
-    { type: 'watered', icon: Droplets },
-    { type: 'fertilised', icon: Sprout },
+    { type: 'fertilised', icon: FlaskConical },
     { type: 'repotted', icon: Shovel },
     { type: 'pruned', icon: Scissors },
     { type: 'pest_treated', icon: Bug },
@@ -65,49 +67,43 @@
   );
   const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday()) : undefined);
 
-  // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
-  type Toast =
-    | { kind: 'logged' | 'deleted'; eventId: string; type: CareEventType }
-    | { kind: 'failed' };
-  let toast = $state<Toast | undefined>(undefined);
-  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  const watered = $derived.by(() => {
+    const last = events.find((e) => e.type === 'watered');
+    if (!last) return t('plants.never_watered');
+    const days = daysAgo(last.occurredAt, localToday());
+    return days <= 0 ? t('plants.watered_today') : days === 1 ? t('plants.watered_yesterday') : t('plants.watered_days_ago', { days });
+  });
 
-  function show(next: Toast): void {
-    toast = next;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast = undefined), 8000);
-  }
+  // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
+  const toast = new Toast();
 
   /** Runs a write; a failure shows the "that didn't work" toast instead of an unhandled rejection. */
   async function attempt(action: () => Promise<void>): Promise<void> {
     try {
       await action();
     } catch {
-      show({ kind: 'failed' });
+      toast.show({ text: t('plants.action_failed') });
     }
   }
 
   const log = (type: CareEventType) =>
     attempt(async () => {
       const eventId = await userDb.call('logCare', id, type, localTimestamp());
-      show({ kind: 'logged', eventId, type });
+      toast.show({ text: t('plants.logged', { event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo('deleteCareEvent', eventId) });
     });
 
   const deleteEvent = (e: CareEventRow) =>
     attempt(async () => {
       await userDb.call('deleteCareEvent', e.id);
-      show({ kind: 'deleted', eventId: e.id, type: e.type });
+      toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`).toLowerCase() }), undo: () => void undo('restoreCareEvent', e.id) });
     });
 
-  function undo(): Promise<void> {
-    const last = toast;
-    if (!last || last.kind === 'failed') return Promise.resolve();
-    toast = undefined;
-    clearTimeout(toastTimer);
-    return attempt(() => userDb.call(last.kind === 'logged' ? 'deleteCareEvent' : 'restoreCareEvent', last.eventId));
+  function undo(method: 'deleteCareEvent' | 'restoreCareEvent', eventId: string): Promise<void> {
+    toast.clear();
+    return attempt(() => userDb.call(method, eventId));
   }
 
-  $effect(() => () => clearTimeout(toastTimer));
+  $effect(() => () => toast.clear());
 
   const formatter = $derived(
     new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
@@ -138,6 +134,8 @@
 
   // Reminders: one row per kind; the interval field starts at the stored value or the suggestion.
   const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
+  // What a reminder asks for today belongs in the advice, or the page would say there is nothing to do.
+  const due = $derived(reminders.filter((r) => r.nextDueAt <= localToday()));
   let intervals = $state<Partial<Record<ReminderKind, number>>>({});
   $effect(() => {
     for (const kind of REMINDER_KINDS) {
@@ -181,7 +179,9 @@
 
 <svelte:head><title>{plant ? name : t('plants.title')} · {t('app.name')}</title></svelte:head>
 
-<a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+{#if !plant}
+  <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+{/if}
 
 {#if userDb.status !== 'ready'}
   <UserDbNotice />
@@ -192,189 +192,194 @@
 {:else if plant === null}
   <p class="card">{t('plants.not_found')}</p>
 {:else}
-  {#if page.state.added}<p class="muted" role="status">{t('plants.added')}</p>{/if}
-  <header>
-    {#if species?.image}<SpeciesPhoto image={species.image} name={species.primaryName} compact />{/if}
-    <h1>{name}</h1>
-    {#if species}
-      <p class="latin"><em>{species.scientificName}</em> · <a href="/species/{species.id}">{t('plants.species_link')}</a></p>
-    {/if}
-  </header>
+  <div class="sign bleed light-{species?.care?.light ?? 'none'}">
+    <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+    <h1 class:long={name.length > 30}>{name}</h1>
+    <div class="cols">
+      <div class="needs">
+        {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
+        {#if species}
+          <p class="latin"><em>{species.scientificName}</em>{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
+        {/if}
+        <p class="since">{watered}</p>
+        <button type="button" class="button big" onclick={() => log('watered')}><Droplet size={26} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}</button>
+        <h2 class="other">{t('plants.log_other')}</h2>
+        <div class="quick">
+          {#each QUICK as q (q.type)}
+            <button type="button" onclick={() => log(q.type)}><q.icon size={20} aria-hidden="true" />{t(`care_event.${q.type}`)}</button>
+          {/each}
+        </div>
+      </div>
+      {#if species?.image}<div class="photo"><SpeciesPhoto image={species.image} name={species.primaryName} compact /></div>{/if}
+    </div>
+  </div>
 
-  <section aria-labelledby="advice">
-    <h2 id="advice">{t('advice.title')}</h2>
-    {#if plant.speciesId && !plantDb.db && !plantDb.error}
-      <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
-    {:else if !advice || !species?.care}
-      <p class="card">{t('advice.no_profile')}</p>
-    {:else}
-      <div class="card advice">
-        {#if advice.urgent.length === 0}
-          <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
+  <div class="rest">
+    <div>
+      <section aria-labelledby="advice">
+        <h2 id="advice">{t('advice.title')}</h2>
+        {#if plant.speciesId && !plantDb.db && !plantDb.error}
+          <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
+        {:else if !advice || !species?.care}
+          <p class="card">{t('advice.no_profile')}</p>
         {:else}
-          <ul class="urgent">
-            {#each advice.urgent as item (item.rule_id)}
+          <div class="advice">
+            {#each due as r (r.id)}
+              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${r.kind}`)}</strong></p>
+            {/each}
+            {#if advice.urgent.length === 0 && due.length === 0}
+              <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
+            {:else if advice.urgent.length > 0}
+              <ul class="urgent">
+                {#each advice.urgent as item (item.rule_id)}
+                  <li>
+                    <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(item.cause)}</strong></p>
+                    <ul>
+                      {#each item.actions as action (action)}<li>{t(action)}</li>{/each}
+                    </ul>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+            <h3>{t('advice.how_to_care')}</h3>
+            <ul class="tips">
+              {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
+            </ul>
+            <p class="muted small">{t('advice.general_note')} {t(`confidence.${species.care.confidence}`)}.</p>
+          </div>
+        {/if}
+      </section>
+
+      <section aria-labelledby="reminders">
+        <h2 id="reminders">{t('reminders.title')}</h2>
+        <div class="reminders">
+          {#each REMINDER_KINDS as kind (kind)}
+            {@const r = reminderOf(kind)}
+            <div class="reminder">
+              <label class="toggle">
+                <input type="checkbox" checked={!!r} onchange={(e) => toggleReminder(kind, e.currentTarget.checked)} />
+                {t(`reminders.kind.${kind}`)}
+              </label>
+              {#if r}
+                <label class="interval">
+                  <span>{t('reminders.every')}</span>
+                  <input type="number" inputmode="numeric" min="1" max="3650" step="1" bind:value={intervals[kind]}
+                    onchange={() => changeInterval(kind)} />
+                  <span>{t('reminders.days')}</span>
+                </label>
+                <span class="muted due">{dueText(r.nextDueAt)}</span>
+              {/if}
+            </div>
+          {/each}
+          <p class="muted small"><a href="/settings">{t('reminders.settings_link')}</a></p>
+        </div>
+      </section>
+
+    </div>
+    <div>
+      <section aria-labelledby="history">
+        <h2 id="history">{t('plants.history')}</h2>
+        {#if events.length === 0}
+          <p class="muted">{t('plants.history_empty')}</p>
+        {:else}
+          <ul class="history">
+            {#each events as e (e.id)}
               <li>
-                <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(item.cause)}</strong></p>
-                <ul>
-                  {#each item.actions as action (action)}<li>{t(action)}</li>{/each}
-                </ul>
+                <span class="text"><strong>{t(`care_event.${e.type}`)}</strong><span class="muted">{when(e.occurredAt)}</span>
+                  {#if e.note}<span>{e.note}</span>{/if}</span>
+                <button type="button" class="icon" onclick={() => deleteEvent(e)}
+                  aria-label={t('plants.delete_event', { event: t(`care_event.${e.type}`), date: when(e.occurredAt) })}>
+                  <Trash2 size={20} aria-hidden="true" />
+                </button>
               </li>
             {/each}
           </ul>
         {/if}
-        <h3>{t('advice.how_to_care')}</h3>
-        <ul class="tips">
-          {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
-        </ul>
-        <p class="muted small">{t(`confidence.${species.care.confidence}`)}. {t('advice.general_note')}</p>
-      </div>
-    {/if}
-  </section>
+      </section>
 
-  <section aria-labelledby="log">
-    <h2 id="log">{t('plants.log_title')}</h2>
-    <div class="quick">
-      {#each QUICK as q (q.type)}
-        <button type="button" class="card" onclick={() => log(q.type)}>
-          <q.icon size={24} aria-hidden="true" /><span>{t(`care_event.${q.type}`)}</span>
-        </button>
-      {/each}
+      <section aria-labelledby="edit">
+        <h2 id="edit">{t('plants.edit')}</h2>
+        <form class="edit" onsubmit={save} oninput={() => (saved = false)}>
+          <label>{t('plants.nickname')}<input bind:value={nickname} autocomplete="off" maxlength="80" /></label>
+          <label>{t('plants.location')}<input bind:value={location} autocomplete="off" maxlength="80" /></label>
+          <div class="actions">
+            <button class="button" type="submit">{t('plants.save')}</button>
+            {#if saved}<span role="status">{t('plants.saved')}</span>{/if}
+          </div>
+        </form>
+      </section>
+
+      <section class="danger">
+        {#if confirmingRemove}
+          <p role="alert">{t('plants.remove_confirm')}</p>
+          <div class="actions">
+            <button class="button warn" type="button" onclick={remove}>{t('plants.remove_yes')}</button>
+            <button class="button secondary" type="button" onclick={() => (confirmingRemove = false)}>{t('plants.cancel')}</button>
+          </div>
+        {:else}
+          <button class="button secondary" type="button" onclick={() => (confirmingRemove = true)}>
+            <Trash2 size={20} aria-hidden="true" />{t('plants.remove')}
+          </button>
+        {/if}
+      </section>
     </div>
-  </section>
-
-  <section aria-labelledby="reminders">
-    <h2 id="reminders">{t('reminders.title')}</h2>
-    <div class="card reminders">
-      {#each REMINDER_KINDS as kind (kind)}
-        {@const r = reminderOf(kind)}
-        <div class="reminder">
-          <label class="toggle">
-            <input type="checkbox" checked={!!r} onchange={(e) => toggleReminder(kind, e.currentTarget.checked)} />
-            {t(`reminders.kind.${kind}`)}
-          </label>
-          {#if r}
-            <label class="interval">
-              <span>{t('reminders.every')}</span>
-              <input type="number" inputmode="numeric" min="1" max="3650" step="1" bind:value={intervals[kind]}
-                onchange={() => changeInterval(kind)} />
-              <span>{t('reminders.days')}</span>
-            </label>
-            <span class="muted due">{dueText(r.nextDueAt)}</span>
-          {/if}
-        </div>
-      {/each}
-      <p class="muted small"><a href="/settings">{t('reminders.settings_link')}</a></p>
-    </div>
-  </section>
-
-  <section aria-labelledby="history">
-    <h2 id="history">{t('plants.history')}</h2>
-    {#if events.length === 0}
-      <p class="muted">{t('plants.history_empty')}</p>
-    {:else}
-      <ul class="history">
-        {#each events as e (e.id)}
-          <li>
-            <span class="text"><strong>{t(`care_event.${e.type}`)}</strong><span class="muted">{when(e.occurredAt)}</span>
-              {#if e.note}<span>{e.note}</span>{/if}</span>
-            <button type="button" class="icon" onclick={() => deleteEvent(e)}
-              aria-label={t('plants.delete_event', { event: t(`care_event.${e.type}`), date: when(e.occurredAt) })}>
-              <Trash2 size={20} aria-hidden="true" />
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
-
-  <section aria-labelledby="edit">
-    <h2 id="edit">{t('plants.edit')}</h2>
-    <form class="card edit" onsubmit={save} oninput={() => (saved = false)}>
-      <label>{t('plants.nickname')}<input bind:value={nickname} autocomplete="off" maxlength="80" /></label>
-      <label>{t('plants.location')}<input bind:value={location} autocomplete="off" maxlength="80" /></label>
-      <div class="actions">
-        <button class="button" type="submit">{t('plants.save')}</button>
-        {#if saved}<span role="status">{t('plants.saved')}</span>{/if}
-      </div>
-    </form>
-  </section>
-
-  <section class="danger">
-    {#if confirmingRemove}
-      <p role="alert">{t('plants.remove_confirm')}</p>
-      <div class="actions">
-        <button class="button warn" type="button" onclick={remove}>{t('plants.remove_yes')}</button>
-        <button class="button secondary" type="button" onclick={() => (confirmingRemove = false)}>{t('plants.cancel')}</button>
-      </div>
-    {:else}
-      <button class="button secondary" type="button" onclick={() => (confirmingRemove = true)}>
-        <Trash2 size={20} aria-hidden="true" />{t('plants.remove')}
-      </button>
-    {/if}
-  </section>
-
-  {#if toast?.kind === 'failed'}
-    <div class="toast" role="alert"><span>{t('plants.action_failed')}</span></div>
-  {:else if toast}
-    <div class="toast" role="status">
-      <span>{t(toast.kind === 'logged' ? 'plants.logged' : 'plants.event_deleted', { event: t(`care_event.${toast.type}`) })}</span>
-      <button type="button" onclick={undo}>{t('plants.undo')}</button>
-    </div>
-  {/if}
+  </div>
 {/if}
 
+<UndoToast message={toast.message} />
+
 <style>
-  .back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); text-decoration: none; }
-  h1 { margin-bottom: 0; }
-  .latin { margin: 0; color: var(--muted); }
-  .advice h3 { margin: var(--rjp-spacing-md) 0 var(--rjp-spacing-xs); font-size: 1rem; }
-  .advice ul { margin: 0; padding-left: 1.25rem; }
-  .advice .urgent { list-style: none; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }
-  .status { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); margin: 0; }
-  .status :global(svg) { flex: none; margin-top: 1px; }
-  .ok :global(svg) { color: var(--primary); }
-  .warn-text :global(svg) { color: var(--warning); }
-  .small { font-size: 0.85rem; margin-bottom: 0; }
-  .reminders { display: grid; gap: var(--rjp-spacing-sm); }
-  .reminder { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rjp-spacing-xs) var(--rjp-spacing-md); }
-  .toggle { display: flex; flex-direction: row; align-items: center; gap: var(--rjp-spacing-sm); min-height: var(--tap); color: var(--text); font-size: 1rem; flex: 1 1 12rem; }
-  .toggle input { width: 22px; height: 22px; min-height: 0; accent-color: var(--primary); }
-  .interval { display: flex; flex-direction: row; align-items: center; gap: var(--rjp-spacing-xs); }
-  .interval input { width: 5rem; }
-  .due { flex-basis: 100%; font-size: 0.9rem; }
-  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--rjp-spacing-sm); }
+  .added { margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; }
+  .since { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.6rem); line-height: 1; }
+  .sign .big { margin-top: 12px; }
+  .other { margin: 28px 0 4px; font-size: 1.4rem; }
+  .quick { display: flex; flex-wrap: wrap; gap: 0 22px; }
   .quick button {
-    display: grid; justify-items: center; gap: var(--rjp-spacing-xs); min-height: 72px; color: var(--text);
-    font: inherit; font-size: 0.9rem; cursor: pointer; text-align: center;
+    display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.04rem; cursor: pointer;
+    text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 5px;
   }
-  .quick button :global(svg) { color: var(--primary); }
+  .quick button:hover { text-decoration-color: currentColor; }
+
+  .rest { display: grid; gap: 0 64px; }
+  .rest > div { min-width: 0; }
+  section { margin-top: 40px; }
+
+  .advice h3 { margin: 24px 0 8px; }
+  .advice ul { margin: 0; padding-left: 1.1rem; }
+  .advice li + li { margin-top: 4px; }
+  .advice .urgent { list-style: none; padding: 0; display: grid; gap: 10px; }
+  .urgent > li { padding: 14px 16px; border-radius: var(--rjp-radius-sm); background: var(--surface); }
+  .urgent > li ul { margin-top: 6px; padding-left: 3.1rem; }
+  .status { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); margin: 0; }
+  .status :global(svg) { flex: none; margin-top: 2px; }
+  .ok :global(svg) { color: var(--primary); }
+  .warn-text { color: var(--warning); }
+  .advice .small { margin: 16px 0 0; }
+
+  .reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rjp-spacing-md); padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .toggle { display: flex; align-items: center; gap: 12px; min-height: var(--tap); flex: 1 1 10rem; cursor: pointer; }
+  .toggle input { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+  .interval { display: flex; align-items: center; gap: 8px; }
+  .interval input { width: 4.6rem; }
+  .due { flex-basis: 100%; padding-left: 36px; font-size: 0.94rem; }
+
   .history { list-style: none; margin: 0; padding: 0; }
-  .history li { display: flex; align-items: center; gap: var(--rjp-spacing-sm); padding: var(--rjp-spacing-sm) 0; border-bottom: 1px solid var(--line); }
-  .text { display: grid; flex: 1; min-width: 0; }
+  .history li { display: flex; align-items: center; gap: var(--rjp-spacing-sm); padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
   .icon {
     display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap);
-    border: 0; border-radius: var(--rjp-radius-md); background: transparent; color: var(--muted); cursor: pointer;
+    border: 0; border-radius: var(--rjp-radius-sm); background: transparent; color: var(--muted); cursor: pointer;
   }
-  .edit { display: grid; gap: var(--rjp-spacing-md); }
-  label { display: grid; gap: var(--rjp-spacing-xs); color: var(--muted); font-size: 0.9rem; }
-  input {
-    min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 1px solid var(--line); border-radius: var(--rjp-radius-md);
-    background: var(--bg); color: var(--text); font: inherit; font-size: 1rem;
+  .icon:hover { color: var(--warning); }
+
+  .edit { display: grid; gap: var(--rjp-spacing-md); max-width: 480px; }
+  .edit label { display: grid; gap: 6px; font-weight: 700; }
+  .edit input, .interval input {
+    min-height: 48px; padding: 0 12px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm);
+    background: var(--surface); color: var(--text); font: inherit;
   }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rjp-spacing-sm); }
-  .danger { margin-top: var(--rjp-spacing-xl); }
-  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-  .warn { background: var(--warning); color: var(--on-primary); }
-  .toast {
-    position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); width: min(92vw, 480px);
-    display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-md);
-    padding: var(--rjp-spacing-sm) var(--rjp-spacing-md); border-radius: var(--rjp-radius-md);
-    background: var(--text); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
-  }
-  .toast button {
-    min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 0; background: transparent;
-    color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer;
-  }
-  @media (min-width: 760px) { .toast { bottom: var(--rjp-spacing-lg); } }
+  .warn { background: var(--warning); border-color: var(--warning); color: var(--bg); }
+
+  @media (min-width: 860px) { .rest { grid-template-columns: 1fr 1fr; } }
 </style>

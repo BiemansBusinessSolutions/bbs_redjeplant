@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import '../../../../shared/design-tokens/dist/tokens.css';
+  import '#lib/ui/fonts.css';
   import '#lib/ui/app.css';
   import TabBar from '#lib/ui/TabBar.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
@@ -45,10 +46,10 @@
 </footer>
 
 <style>
-  main { max-width: 760px; margin: 0 auto; padding: var(--rjp-spacing-lg) var(--rjp-spacing-md) var(--rjp-spacing-xl); }
+  main { max-width: calc(var(--page) + 2 * var(--gutter)); margin: 0 auto; padding: var(--main-top) var(--gutter) 64px; }
   footer {
-    max-width: 760px; margin: 0 auto; padding: var(--rjp-spacing-md) var(--rjp-spacing-md) 96px;
-    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; text-align: center;
+    max-width: calc(var(--page) + 2 * var(--gutter)); margin: 0 auto; padding: var(--rjp-spacing-md) var(--gutter) 96px;
+    color: var(--muted); font-size: 0.88rem;
   }
   footer p { margin: var(--rjp-spacing-xs) 0 0; }
   footer a { color: inherit; }
