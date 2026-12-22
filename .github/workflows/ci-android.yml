@@ -107,7 +107,7 @@ jobs:
       - name: Build the app and its device tests
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease
 
       - name: Device tests
         run: |
@@ -118,6 +118,10 @@ jobs:
           booted || { echo "The emulator did not boot in 10 minutes:"; cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global "$s" 0; done
           ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+      # Google Play gets the release build, which R8 has shrunk; the tests above use the debug build.
+      - name: Use the release build
+        run: python3 scripts/smoke-release.py
 
       - name: Show failed device tests
         if: failure()
