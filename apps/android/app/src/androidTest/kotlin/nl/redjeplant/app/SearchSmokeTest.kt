@@ -32,6 +32,6 @@ class SearchSmokeTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Monstera deliciosa")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(string(R.string.species_care))).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText(string(R.string.species_disclosure), substring = true)).assertExists()
+        compose.onNode(hasText(string(R.string.species_toxic_to_pets_toxic), substring = true)).assertExists()
     }
 }

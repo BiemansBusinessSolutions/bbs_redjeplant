@@ -47,7 +47,6 @@
     <string name="species_repot_rarely">Hardly ever</string>
     <string name="species_feed_every">Every %1$s weeks in spring and summer</string>
     <string name="species_feed_none">Not needed</string>
-    <string name="species_disclosure">Has a child or pet eaten some of this plant? Call your doctor or vet.</string>
     <string name="species_sources">Sources</string>
     <string name="soil_moisture_dry_between">Let the soil dry out first</string>
     <string name="soil_moisture_slightly_moist">Keep the soil slightly moist</string>
@@ -133,10 +132,10 @@
     <string name="species_toxic_to_pets_mild">Mildly toxic to pets</string>
     <string name="species_toxic_to_pets_toxic">Toxic to pets</string>
     <string name="species_toxic_to_pets_unknown">Toxicity to pets unknown</string>
-    <string name="species_toxic_to_children_none">Not toxic to children</string>
-    <string name="species_toxic_to_children_mild">Mildly toxic to children</string>
-    <string name="species_toxic_to_children_toxic">Toxic to children</string>
-    <string name="species_toxic_to_children_unknown">Toxicity to children unknown</string>
+    <string name="species_toxic_to_children_none">Not toxic to people</string>
+    <string name="species_toxic_to_children_mild">Mildly toxic to people</string>
+    <string name="species_toxic_to_children_toxic">Toxic to people</string>
+    <string name="species_toxic_to_children_unknown">Toxicity to people unknown</string>
     <string name="species_family_label">Family</string>
     <string name="species_repot_every_year">About every year</string>
     <string name="species_repot_every_years">About every %1$s years</string>

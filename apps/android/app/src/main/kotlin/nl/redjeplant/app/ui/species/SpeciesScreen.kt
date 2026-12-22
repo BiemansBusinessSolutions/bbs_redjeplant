@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -115,32 +117,44 @@ private fun Diagram(species: Species) {
         val left = wide * 0.44f
         val unit = drawn / 300
         val ink = Rjp.colours.text
+        // Where the facts really stand: a long one pushes the next one down, and its line moves along.
+        var tops by remember { mutableStateOf(listOf(0, 0, 0)) }
+        val halfLine = 11.dp
         Plant(
             species.scientificName,
             Modifier.offset(x = left).width(drawn).drawWithContent {
                 drawContent()
                 val s = spots ?: return@drawWithContent
                 val scale = size.width / 300
-                for ((y, spot) in listOf(LIGHT to s.leafLeft, TOXIC to s.lowLeft, WATER to s.potLeft)) {
+                for ((top, spot) in tops.zip(listOf(s.leafLeft, s.lowLeft, s.potLeft))) {
                     val to = spot.at(scale)
-                    drawLine(ink, Offset(0f, y * scale), to, 2.dp.toPx())
+                    drawLine(ink, Offset(0f, top + halfLine.toPx()), to, 2.dp.toPx())
                     drawCircle(ink, 4.dp.toPx(), to)
                 }
             },
             grow = true,
         )
         // The middle of the first line of each fact is level with its line.
-        val note = Modifier.width(left - 6.dp)
-        Column(note.offset(y = unit * LIGHT - 11.dp)) { Light(care) }
-        Column(note.offset(y = unit * TOXIC - 11.dp)) { Toxicity(care) }
-        Column(note.offset(y = unit * WATER - 11.dp)) { Water(care) }
+        Layout({ Light(care); Toxicity(care); Water(care) }, Modifier.width(left - 6.dp)) { facts, constraints ->
+            val placed = facts.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            var free = 0
+            val at = placed.zip(listOf(LIGHT, TOXIC, WATER)) { fact, y ->
+                val top = maxOf((unit * y - halfLine).roundToPx(), free)
+                free = top + fact.height + 10.dp.roundToPx()
+                top
+            }
+            tops = at
+            layout(constraints.maxWidth, at.last() + placed.last().height) {
+                placed.zip(at) { fact, top -> fact.placeRelative(0, top) }
+            }
+        }
     }
 }
 
-// Where the facts stand next to the drawing, in its own units (300 by 400).
-private const val LIGHT = 38f
-private const val TOXIC = 160f
-private const val WATER = 296f
+// Where the facts stand, if there is room, next to the drawing, in its own units (300 by 400).
+private const val LIGHT = 24f
+private const val TOXIC = 108f
+private const val WATER = 308f
 
 private fun Spot.at(scale: Float) = Offset(x.toFloat() * scale, y.toFloat() * scale)
 
@@ -206,8 +220,7 @@ private fun About(species: Species) {
             if (names.isNotEmpty()) FactRow(stringResource(R.string.species_names), names.joinToString(", "))
             species.family?.let { FactRow(stringResource(R.string.species_family_label), it) }
         }
-        val confidence = species.care?.let { stringResource(Labels.of("confidence", it.confidence)) + ". " }.orEmpty()
-        Text(confidence + stringResource(R.string.species_disclosure))
+        species.care?.let { Text(stringResource(Labels.of("confidence", it.confidence)) + ".") }
         Sources(species)
     }
 }
