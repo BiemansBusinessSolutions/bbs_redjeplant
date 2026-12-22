@@ -35,6 +35,17 @@ const str = (re: RegExp): Check => (v) => typeof v === 'string' && re.test(v);
 const nullable = (c: Check): Check => (v) => v === null || c(v);
 const text: Check = (v) => typeof v === 'string' && v.length <= MAX_TEXT;
 const oneOf = (...values: string[]): Check => (v) => typeof v === 'string' && values.includes(v);
+/** The shape alone lets month 19 through, and an app that calculates with such a date gets stuck on it. */
+const realDate: Check = (v) => {
+  if (typeof v !== 'string' || !DATE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+};
+const realLocal: Check = (v) => {
+  if (typeof v !== 'string' || !LOCAL.test(v) || !realDate(v.slice(0, 10)) || Number(v.slice(11, 13)) > 23) return false;
+  const offset = /[+-](\d\d):(\d\d)$/.exec(v);
+  return !offset || Number(offset[1]) * 60 + Number(offset[2]) <= 18 * 60;
+};
 const positiveInt: Check = (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 36500;
 
 const RECORD = { created_at: str(UTC), updated_at: str(UTC), deleted_at: nullable(str(UTC)), hlc: str(HLC) };
@@ -47,14 +58,14 @@ export const TABLES = {
     nickname: nullable(text),
     location: nullable(text),
     light_at_location: nullable(oneOf('full_sun', 'bright_indirect', 'partial_shade', 'shade')),
-    acquired_on: nullable(str(DATE)),
+    acquired_on: nullable(realDate),
     ...RECORD
   },
   care_event: {
     id: str(UUID),
     plant_id: str(UUID),
     type: oneOf('watered', 'fertilised', 'repotted', 'moved', 'pruned', 'pest_treated', 'note'),
-    occurred_at: str(LOCAL),
+    occurred_at: realLocal,
     note: nullable(text),
     ...RECORD
   },
@@ -63,7 +74,7 @@ export const TABLES = {
     plant_id: str(UUID),
     kind: oneOf('water', 'fertilise', 'repot'),
     interval_days: positiveInt,
-    next_due_at: str(DATE),
+    next_due_at: realDate,
     ...RECORD
   }
 } satisfies Record<string, Record<string, Check>>;

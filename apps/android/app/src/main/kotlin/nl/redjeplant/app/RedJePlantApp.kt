@@ -2,6 +2,7 @@ package nl.redjeplant.app
 
 import android.app.Application
 import nl.redjeplant.app.data.CareRules
+import nl.redjeplant.app.data.LegalStore
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.reminders.ReminderNotifications
@@ -14,6 +15,7 @@ class RedJePlantApp : Application() {
     val drawings: PlantDrawings by lazy {
         PlantDrawings { assets.open("drawings/recipes.json").use { it.readBytes().decodeToString() } }
     }
+    val legal: LegalStore by lazy { LegalStore(this) }
     val careRules: CareRules by lazy { CareRules(this) }
 
     override fun onCreate() {

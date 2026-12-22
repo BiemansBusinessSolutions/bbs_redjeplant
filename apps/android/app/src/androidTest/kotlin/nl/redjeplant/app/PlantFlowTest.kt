@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,13 +46,15 @@ class PlantFlowTest {
     @Test
     fun addLogUndoRenameAndRemove() {
         val watered = string(R.string.care_event_watered)
+        // Every press also runs Google's accessibility checks on the screen (Android 14+): labels, contrast, touch targets.
+        compose.enableAccessibilityChecks()
 
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera")
+        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
         waitFor("Monstera deliciosa")
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         waitFor(string(R.string.plants_add))
-        compose.onNodeWithText(string(R.string.plants_add)).performClick()
+        compose.onNodeWithText(string(R.string.plants_add)).performScrollTo().performClick()
 
         // The plant page, with an empty history.
         waitFor(string(R.string.plants_log_other))

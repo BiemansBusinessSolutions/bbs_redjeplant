@@ -4,12 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -19,8 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -39,6 +44,8 @@ import nl.redjeplant.app.ui.plants.PlantsScreen
 import nl.redjeplant.app.ui.plants.PlantsViewModel
 import nl.redjeplant.app.ui.search.SearchScreen
 import nl.redjeplant.app.ui.search.SearchViewModel
+import nl.redjeplant.app.ui.settings.SettingsScreen
+import nl.redjeplant.app.ui.settings.SettingsViewModel
 import nl.redjeplant.app.ui.species.SpeciesScreen
 import nl.redjeplant.app.ui.species.SpeciesViewModel
 import nl.redjeplant.app.ui.theme.RedJePlantTheme
@@ -60,6 +67,7 @@ class MainActivity : ComponentActivity() {
 private object Routes {
     const val PLANTS = "plants"
     const val SEARCH = "search"
+    const val SETTINGS = "settings"
     const val SPECIES = "species/{id}"
     const val PLANT = "plant/{id}"
     fun species(id: String) = "species/$id"
@@ -82,13 +90,19 @@ private fun AppNav(app: RedJePlantApp) {
                     selected = route == Routes.PLANTS || route == Routes.PLANT,
                     onClick = { nav.goTo(Routes.PLANTS) },
                     icon = { Icon(painterResource(R.drawable.ic_notification), contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_plants)) },
+                    label = { MenuLabel(R.string.nav_plants) },
                 )
                 NavigationBarItem(
                     selected = route == Routes.SEARCH || route == Routes.SPECIES,
                     onClick = { nav.goTo(Routes.SEARCH) },
                     icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_search)) },
+                    label = { MenuLabel(R.string.nav_search) },
+                )
+                NavigationBarItem(
+                    selected = route == Routes.SETTINGS,
+                    onClick = { nav.goTo(Routes.SETTINGS) },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { MenuLabel(R.string.nav_settings) },
                 )
             }
         },
@@ -105,6 +119,12 @@ private fun AppNav(app: RedJePlantApp) {
             composable(Routes.SEARCH) {
                 val model: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
                 SearchScreen(model, onOpen = { nav.navigate(Routes.species(it)) })
+            }
+            composable(Routes.SETTINGS) {
+                val model: SettingsViewModel = viewModel(factory = viewModelFactory {
+                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, onReminders = { ReminderWorker.start(app) }) }
+                })
+                SettingsScreen(model)
             }
             composable(Routes.SPECIES) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
@@ -125,6 +145,15 @@ private fun AppNav(app: RedJePlantApp) {
                 PlantScreen(model, onBack = { nav.popBackStack() }, onOpenSpecies = { nav.navigate(Routes.species(it)) }, onRemoved = { nav.popBackStack() })
             }
         }
+    }
+}
+
+/** The menu has a fixed place, so its text grows less than the rest: beyond this it would break inside words. */
+@Composable
+private fun MenuLabel(@StringRes text: Int) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+        Text(stringResource(text), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -58,6 +57,8 @@ import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.columnsFor
+import nl.redjeplant.app.ui.common.hyphenated
+import nl.redjeplant.app.ui.common.spokenAs
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.plantdb.SpeciesFilter
@@ -127,18 +128,18 @@ private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) 
             Plant(
                 best.scientificName,
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 14.dp).width(200.dp)
-                    .clickable { onOpen(best.id) }.clearAndSetSemantics {},
+                    .clickable { onOpen(best.id) }.spokenAs(best.primaryName),
                 grow = true,
             )
         } else if (state.query.isBlank()) {
             Row(Modifier.padding(top = 20.dp, bottom = 14.dp).heightIn(min = 200.dp)) {
                 for (hit in state.trio) {
-                    Column(Modifier.weight(1f).clickable { onOpen(hit.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).clickable { onOpen(hit.id) }.spokenAs(hit.primaryName), horizontalAlignment = Alignment.CenterHorizontally) {
                         // A little wider than its column, so that the leaves of the three touch.
                         BoxWithConstraints(contentAlignment = Alignment.Center) {
                             Plant(hit.scientificName, Modifier.requiredWidth(maxWidth * 1.24f), grow = true)
                         }
-                        Text(hit.primaryName, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                        Text(hit.primaryName, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelSmall.hyphenated(), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -198,11 +199,11 @@ private fun Filters(state: SearchState, onFilter: (SpeciesFilter) -> Unit, onCle
 
 @Composable
 private fun OnShelf(hit: SpeciesHit, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clickable(onClick = onClick).padding(top = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clickable(onClick = onClick).spokenAs(hit.primaryName, hit.scientificName).padding(top = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Plant(hit.scientificName, Modifier.fillMaxWidth(0.8f))
         HorizontalDivider(thickness = 6.dp, color = Rjp.colours.text)
         Column(Modifier.fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 9.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(hit.primaryName, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text, textAlign = TextAlign.Center)
+            Text(hit.primaryName, style = MaterialTheme.typography.titleMedium.hyphenated(), color = Rjp.colours.text, textAlign = TextAlign.Center)
             Text(hit.scientificName, style = MaterialTheme.typography.bodySmall, color = Rjp.colours.muted, textAlign = TextAlign.Center)
         }
     }

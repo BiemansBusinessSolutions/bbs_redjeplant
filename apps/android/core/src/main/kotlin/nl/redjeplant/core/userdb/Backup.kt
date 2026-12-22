@@ -1,0 +1,124 @@
+package nl.redjeplant.core.userdb
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import java.time.LocalDate
+import java.time.OffsetDateTime
+
+/** Why a backup is refused. Nothing is written then. */
+class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
+    enum class Reason { NOT_A_BACKUP, TOO_NEW }
+}
+
+/** How many rows a restore added, replaced and left alone. */
+data class RestoreResult(val inserted: Int, val updated: Int, val skipped: Int)
+
+/**
+ * The backup file (shared/user-db/EXPORT.md): its tables and a strict validator. A file is untrusted input: every
+ * value is checked before anything is written. A port of apps/web/src/lib/userdb/backup.ts; keep the two in step.
+ */
+internal object Backup {
+    const val FORMAT = "redjeplant-export"
+    const val VERSION = 1
+
+    private const val MAX_TEXT = 2000
+    private const val MAX_ROWS = 100_000
+    private const val MAX_INTERVAL = 36_500L
+
+    private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    private val UTC = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z")
+    private val LOCAL = Regex("[0-9]{4}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-][0-2][0-9]:[0-5][0-9])")
+    private val DATE = Regex("[0-9]{4}-[01][0-9]-[0-3][0-9]")
+    private val HLC = Regex("[0-9]{13}-[0-9a-f]{4}-${UUID.pattern}")
+
+    /** Checks one value (never null) and returns it as it goes into the database, or null when it is invalid. */
+    fun interface Check {
+        operator fun invoke(value: JsonPrimitive): Any?
+    }
+
+    class Column(val name: String, val optional: Boolean, private val check: Check) {
+        fun read(value: JsonPrimitive): Any? = check(value)
+    }
+
+    private fun string(valid: (String) -> Boolean) = Check { v -> v.content.takeIf { v.isString && valid(it) } }
+    private fun oneOf(vararg values: String) = string { it in values }
+    private fun parses(parse: () -> Any?): Boolean = runCatching(parse).isSuccess
+
+    private val uuid = string(UUID::matches)
+    private val utc = string(UTC::matches)
+    private val text = string { it.length <= MAX_TEXT }
+
+    // The shape alone lets month 19 through, and the app would get stuck on such a date.
+    private val date = string { s -> DATE.matches(s) && parses { LocalDate.parse(s) } }
+    private val local = string { s -> LOCAL.matches(s) && parses { OffsetDateTime.parse(s) } }
+    private val interval = Check { v -> v.longOrNull?.takeIf { !v.isString && it in 1..MAX_INTERVAL } }
+
+    private fun needed(name: String, check: Check) = Column(name, false, check)
+    private fun optional(name: String, check: Check) = Column(name, true, check)
+    private val record = listOf(
+        needed("created_at", utc), needed("updated_at", utc), optional("deleted_at", utc), needed("hlc", string(HLC::matches)),
+    )
+
+    /** The tables in insert order, with their columns. */
+    val TABLES: Map<String, List<Column>> = linkedMapOf(
+        "plant" to listOf(
+            needed("id", uuid), optional("species_id", uuid), optional("nickname", text), optional("location", text),
+            optional("light_at_location", oneOf("full_sun", "bright_indirect", "partial_shade", "shade")), optional("acquired_on", date),
+        ) + record,
+        "care_event" to listOf(
+            needed("id", uuid), needed("plant_id", uuid),
+            needed("type", oneOf("watered", "fertilised", "repotted", "moved", "pruned", "pest_treated", "note")),
+            needed("occurred_at", local), optional("note", text),
+        ) + record,
+        "reminder" to listOf(
+            needed("id", uuid), needed("plant_id", uuid), needed("kind", oneOf("water", "fertilise", "repot")),
+            needed("interval_days", interval), needed("next_due_at", date),
+        ) + record,
+    )
+
+    /** Rows per table, with their values in the order of the columns; [skipped] counts rows this app does not know yet. */
+    class Content(val rows: Map<String, List<List<Any?>>>, val skipped: Int)
+
+    fun parse(json: String, knownMigrations: Collection<String>): Content {
+        // Text that is nested absurdly deep ends in a StackOverflowError, which is just as invalid.
+        val doc = runCatching { Json.parseToJsonElement(json) }.getOrElse { refuse("no JSON", it) } as? JsonObject ?: refuse("no object")
+        val format = doc["format"] as? JsonPrimitive
+        if (format?.isString != true || format.content != FORMAT) refuse("format")
+        val version = doc["version"] as? JsonPrimitive
+        if (version == null || version.isString || version.intOrNull != VERSION) refuse("version")
+        for (name in doc["migrations"] as? JsonArray ?: refuse("migrations")) {
+            if (name !is JsonPrimitive || !name.isString) refuse("migrations")
+            if (name.content !in knownMigrations) {
+                throw BackupException(BackupException.Reason.TOO_NEW, "made by a newer version of the app (${name.content})")
+            }
+        }
+        val rows = TABLES.mapValues { (table, columns) ->
+            list(doc, table).mapIndexed { i, row ->
+                if (row !is JsonObject) refuse("$table[$i]")
+                columns.map { column ->
+                    val value = row[column.name]
+                    when {
+                        value == null || value is JsonNull -> if (column.optional) null else refuse("$table[$i].${column.name}")
+                        else -> (value as? JsonPrimitive)?.let(column::read) ?: refuse("$table[$i].${column.name}")
+                    }
+                }
+            }
+        }
+        return Content(rows, list(doc, "photo").size + list(doc, "observation").size)
+    }
+
+    private fun list(doc: JsonObject, table: String): List<JsonElement> = when (val rows = doc[table]) {
+        null, is JsonNull -> emptyList()
+        is JsonArray -> if (rows.size <= MAX_ROWS) rows else refuse(table)
+        else -> refuse(table)
+    }
+
+    private fun refuse(what: String, cause: Throwable? = null): Nothing =
+        throw BackupException(BackupException.Reason.NOT_A_BACKUP, "not a valid backup: $what", cause)
+}

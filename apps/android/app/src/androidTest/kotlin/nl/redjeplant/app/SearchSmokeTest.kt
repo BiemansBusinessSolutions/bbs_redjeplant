@@ -2,6 +2,7 @@ package nl.redjeplant.app
 
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,8 +25,10 @@ class SearchSmokeTest {
 
     @Test
     fun searchAndOpenASpecies() {
+        // Every press also runs Google's accessibility checks on the screen (Android 14+): labels, contrast, touch targets.
+        compose.enableAccessibilityChecks()
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera")
+        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Monstera deliciosa")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(string(R.string.species_care))).fetchSemanticsNodes().isNotEmpty() }

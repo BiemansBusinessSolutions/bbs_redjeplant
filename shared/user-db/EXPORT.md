@@ -23,6 +23,9 @@ unless the user moves the file themselves. Every platform writes and reads this 
 }
 ```
 
+`shared/conformance/backup/backup.json` holds a file that every platform must restore, and changes to it that every
+platform must refuse.
+
 ## Writing
 - Rows use the table's own column names and value formats ([README](README.md)).
 - **Tombstones and `hlc` are included**, so a restore can tell which version of a row is newer.
@@ -35,7 +38,7 @@ A backup file is untrusted input.
 1. **Validate everything first:**
    - `format` and `version`;
    - every name in `migrations` must be known locally. Otherwise the file comes from a newer app, so refuse it;
-   - every column of every row: lowercase UUIDs, enums, timestamp shapes, the `hlc` shape, and text at most 2000 characters;
+   - every column of every row: lowercase UUIDs, enums, timestamp shapes, dates and times that exist (`acquired_on`, `next_due_at`, `occurred_at`, with an offset of at most 18 hours), the `hlc` shape, and text at most 2000 characters;
    - a missing optional column counts as `null`.
 
    Any problem refuses the whole file, and nothing is written.

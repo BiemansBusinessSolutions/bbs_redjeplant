@@ -1,0 +1,364 @@
+{
+ "about": "A backup (shared/user-db/EXPORT.md) that every app must restore into an empty user DB with the counts below, and changes to it that must make every app refuse the whole file. `path` leads to the value to replace.",
+ "valid": {
+  "format": "redjeplant-export",
+  "version": 1,
+  "exported_at": "2026-01-31T09:00:00.000Z",
+  "migrations": [
+   "0001_init.sql"
+  ],
+  "plant": [
+   {
+    "id": "01a27998-0000-7000-8000-000000000001",
+    "species_id": "01a27998-d2ba-76e8-a28f-e7d152df59bb",
+    "nickname": "Fikkie",
+    "location": "Keuken",
+    "light_at_location": "bright_indirect",
+    "acquired_on": "2024-02-29",
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0001-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-000000000002",
+    "species_id": null,
+    "nickname": null,
+    "location": null,
+    "light_at_location": null,
+    "acquired_on": null,
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": "2026-01-02T09:00:00.000Z",
+    "hlc": "1767258000000-0002-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   }
+  ],
+  "care_event": [
+   {
+    "id": "01a27998-0000-7000-8000-000000000003",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "type": "watered",
+    "occurred_at": "2026-01-30T00:30:00+01:00",
+    "note": null,
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0003-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-000000000004",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "type": "note",
+    "occurred_at": "2026-01-30T08:00:00.5Z",
+    "note": "Nieuw blad",
+    "created_at": "2026-01-30T08:00:00Z",
+    "updated_at": "2026-01-30T08:00:00Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0004-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-000000000005",
+    "plant_id": "01a27998-0000-7000-8000-000000000063",
+    "type": "watered",
+    "occurred_at": "2026-01-30T08:00:00+01:00",
+    "note": null,
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0005-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   }
+  ],
+  "reminder": [
+   {
+    "id": "01a27998-0000-7000-8000-000000000006",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "kind": "water",
+    "interval_days": 7,
+    "next_due_at": "2026-01-08",
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0006-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   }
+  ],
+  "photo": [],
+  "observation": []
+ },
+ "restored": {
+  "inserted": 5,
+  "updated": 0,
+  "skipped": 1
+ },
+ "invalid": [
+  {
+   "name": "another kind of file",
+   "path": [
+    "format"
+   ],
+   "value": "something-else",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a later version of the format",
+   "path": [
+    "version"
+   ],
+   "value": 2,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a version that is not a number",
+   "path": [
+    "version"
+   ],
+   "value": "1",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "migrations that are not a list",
+   "path": [
+    "migrations"
+   ],
+   "value": "0001_init.sql",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a migration this app does not know",
+   "path": [
+    "migrations"
+   ],
+   "value": [
+    "0001_init.sql",
+    "9999_future.sql"
+   ],
+   "error": "too_new"
+  },
+  {
+   "name": "a table that is not a list",
+   "path": [
+    "plant"
+   ],
+   "value": {},
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a row that is not an object",
+   "path": [
+    "plant",
+    0
+   ],
+   "value": "plant",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an uppercase id",
+   "path": [
+    "plant",
+    0,
+    "id"
+   ],
+   "value": "01A27998-ABCD-7000-8000-000000000001",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an id with SQL",
+   "path": [
+    "plant",
+    0,
+    "id"
+   ],
+   "value": "' OR 1=1 --",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "no id",
+   "path": [
+    "plant",
+    0,
+    "id"
+   ],
+   "value": null,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "no hlc",
+   "path": [
+    "plant",
+    0,
+    "hlc"
+   ],
+   "value": null,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a broken hlc",
+   "path": [
+    "plant",
+    0,
+    "hlc"
+   ],
+   "value": "x",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "no created_at",
+   "path": [
+    "plant",
+    0,
+    "created_at"
+   ],
+   "value": null,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a created_at that is not in UTC",
+   "path": [
+    "plant",
+    0,
+    "created_at"
+   ],
+   "value": "2026-01-01T09:00:00+01:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a name that is a number",
+   "path": [
+    "plant",
+    0,
+    "nickname"
+   ],
+   "value": 5,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a name of 2001 characters",
+   "path": [
+    "plant",
+    0,
+    "nickname"
+   ],
+   "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an unknown light level",
+   "path": [
+    "plant",
+    0,
+    "light_at_location"
+   ],
+   "value": "moonlight",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a date that does not exist",
+   "path": [
+    "plant",
+    0,
+    "acquired_on"
+   ],
+   "value": "2026-02-30",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an unknown care event",
+   "path": [
+    "care_event",
+    0,
+    "type"
+   ],
+   "value": "danced",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a care event without an offset",
+   "path": [
+    "care_event",
+    0,
+    "occurred_at"
+   ],
+   "value": "2026-01-30T00:30:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a care event in month 19",
+   "path": [
+    "care_event",
+    0,
+    "occurred_at"
+   ],
+   "value": "2026-19-30T00:30:00+01:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a care event at 29 o'clock",
+   "path": [
+    "care_event",
+    0,
+    "occurred_at"
+   ],
+   "value": "2026-01-30T29:30:00+01:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an offset of 19 hours",
+   "path": [
+    "care_event",
+    0,
+    "occurred_at"
+   ],
+   "value": "2026-01-30T00:30:00+19:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an unknown reminder",
+   "path": [
+    "reminder",
+    0,
+    "kind"
+   ],
+   "value": "sing",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an interval of 0 days",
+   "path": [
+    "reminder",
+    0,
+    "interval_days"
+   ],
+   "value": 0,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an interval that is text",
+   "path": [
+    "reminder",
+    0,
+    "interval_days"
+   ],
+   "value": "7",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an interval of half a day",
+   "path": [
+    "reminder",
+    0,
+    "interval_days"
+   ],
+   "value": 0.5,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a due date in month 13",
+   "path": [
+    "reminder",
+    0,
+    "next_due_at"
+   ],
+   "value": "2026-13-01",
+   "error": "not_a_backup"
+  }
+ ]
+}

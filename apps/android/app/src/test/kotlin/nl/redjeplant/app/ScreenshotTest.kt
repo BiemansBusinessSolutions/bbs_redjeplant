@@ -28,7 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
-/** Pictures of the whole app with a few plants in it, per language and theme, in build/screenshots/. */
+/** Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/. */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -36,7 +36,7 @@ class ScreenshotTest(private val qualifiers: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight").map { arrayOf(it) }
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store").map { arrayOf(it) }
     }
 
     private val compose = createAndroidComposeRule<MainActivity>()
@@ -48,7 +48,10 @@ class ScreenshotTest(private val qualifiers: String) {
             object : org.junit.runners.model.Statement() {
                 override fun evaluate() {
                     val (lang, night) = qualifiers.split("-")
-                    RuntimeEnvironment.setQualifiers("$lang-w411dp-h891dp-$night-420dpi")
+                    if (qualifiers.endsWith("-large")) RuntimeEnvironment.setFontScale(2f)
+                    // Google Play wants 9:16; 432 by 768 dp at 400 dpi is 1080 by 1920.
+                    val size = if (qualifiers.endsWith("-store")) "w432dp-h768dp-$night-400dpi" else "w411dp-h891dp-$night-420dpi"
+                    RuntimeEnvironment.setQualifiers("$lang-$size")
                     base.evaluate()
                 }
             }
@@ -122,5 +125,8 @@ class ScreenshotTest(private val qualifiers: String) {
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")
         }
+        compose.onNodeWithText(string(R.string.nav_settings)).performClick()
+        waitFor(string(R.string.backup_save))
+        shot("a-settings")
     }
 }

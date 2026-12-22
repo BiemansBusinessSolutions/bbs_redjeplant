@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -57,6 +58,8 @@ import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.columnsFor
+import nl.redjeplant.app.ui.common.hyphenated
+import nl.redjeplant.app.ui.common.spokenAs
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
@@ -159,7 +162,7 @@ private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onLog: (S
                     Text(task, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text)
                     Text(
                         if (reminder.nextDueAt < state.today) "$name, ${stringResource(R.string.reminders_overdue)}" else name,
-                        color = Rjp.colours.text,
+                        color = Rjp.colours.text, style = LocalTextStyle.current.hyphenated(),
                     )
                 }
                 MainButton(
@@ -178,7 +181,10 @@ private const val WIDTH = 0.86f
 @Composable
 private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpen: () -> Unit, onWatered: () -> Unit) {
     val name = card.name ?: stringResource(R.string.plants_unknown_species)
-    Column(modifier.clickable(onClick = onOpen), horizontalAlignment = Alignment.CenterHorizontally) {
+    val thirst = thirstText(card.thirst) ?: wateredText(card.plant.lastWateredAt, today)
+    // A thirsty plant already says so in its thirst.
+    val attention = if (card.attention && card.thirst.droop == 0.0) stringResource(R.string.advice_needs_attention) else null
+    Column(modifier.clickable(onClick = onOpen).spokenAs(name, thirst, attention), horizontalAlignment = Alignment.CenterHorizontally) {
         // The pot stands in front of the edge of the shelf.
         Plant(
             card.scientificName.orEmpty(), Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f),
@@ -193,12 +199,11 @@ private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpe
                 maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                thirstText(card.thirst) ?: wateredText(card.plant.lastWateredAt, today), Modifier.padding(top = 4.dp),
+                thirst, Modifier.padding(top = 4.dp),
                 color = Rjp.colours.onShelf, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
             )
-            // A thirsty plant already says so in the line above.
-            if (card.attention && card.thirst.droop == 0.0) {
-                Text(stringResource(R.string.advice_needs_attention), color = Rjp.colours.accent, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            if (attention != null) {
+                Text(attention, color = Rjp.colours.accent, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
             WaterButton(card, name, today, onWatered)

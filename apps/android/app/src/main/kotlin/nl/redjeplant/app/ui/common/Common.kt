@@ -41,11 +41,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.redjeplant.app.ui.theme.Rjp
@@ -116,7 +118,7 @@ fun Section(title: String, modifier: Modifier = Modifier, content: @Composable C
 fun FactRow(label: String, value: String) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(label, Modifier.weight(0.42f), color = Rjp.colours.muted, style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto))
+            Text(label, Modifier.weight(0.42f), color = Rjp.colours.muted, style = LocalTextStyle.current.hyphenated())
             Text(value, Modifier.weight(0.58f))
         }
         HorizontalDivider()
@@ -137,6 +139,9 @@ fun <T> ShelfRow(items: List<T>, columns: Int, empty: @Composable RowScope.(Int)
         if (items.size < columns) Row(Modifier.weight((columns - items.size).toFloat()).fillMaxHeight()) { empty(columns - items.size) }
     }
 }
+
+/** For plant names in a narrow place: a long word gets a hyphen where it breaks. */
+fun TextStyle.hyphenated(): TextStyle = copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Heading)
 
 /** A long name must not push the plant itself off the screen. */
 @Composable
@@ -162,3 +167,9 @@ fun fieldColours() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = Rjp.colours.surface, unfocusedContainerColor = Rjp.colours.surface, errorContainerColor = Rjp.colours.surface,
     focusedBorderColor = Rjp.colours.text, unfocusedBorderColor = Rjp.colours.muted,
 )
+
+/**
+ * What a screen reader says for a drawing with its texts below it. Without this, such an item has no name while its texts
+ * are still below the edge of the screen.
+ */
+fun Modifier.spokenAs(vararg texts: String?): Modifier = semantics { contentDescription = texts.filterNotNull().joinToString() }
