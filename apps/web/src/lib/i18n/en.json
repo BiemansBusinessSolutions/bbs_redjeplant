@@ -202,5 +202,7 @@
   "species.toxic_to_children.mild": "Mildly toxic to children",
   "species.toxic_to_children.toxic": "Toxic to children",
   "species.toxic_to_children.unknown": "Toxicity to children unknown",
-  "finder.explain": "See how much water and light it wants, and whether it is toxic."
+  "finder.explain": "See how much water and light it wants, and whether it is toxic.",
+  "finder.show_all": "Show all",
+  "finder.show_row": "Show one row"
 }

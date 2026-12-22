@@ -217,7 +217,7 @@
   .label { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--rjp-radius-sm); background: var(--surface); overflow: hidden; }
   .label a { flex: 1; color: var(--text); text-decoration: none; }
   .text { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; }
-  .text strong { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 0.98; overflow-wrap: break-word; hyphens: auto; }
+  .text strong { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 0.98; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
   .label a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .text em { margin-top: 3px; color: var(--muted); font-size: 0.88rem; line-height: 1.25; }
   .watered { margin-top: 10px; font-size: 0.94rem; line-height: 1.3; }

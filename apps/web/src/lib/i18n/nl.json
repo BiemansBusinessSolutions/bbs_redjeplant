@@ -202,5 +202,7 @@
   "species.toxic_to_children.mild": "Licht giftig voor kinderen",
   "species.toxic_to_children.toxic": "Giftig voor kinderen",
   "species.toxic_to_children.unknown": "Giftigheid voor kinderen onbekend",
-  "finder.explain": "Lees hoeveel water en licht hij wil, en of hij giftig is."
+  "finder.explain": "Lees hoeveel water en licht hij wil, en of hij giftig is.",
+  "finder.show_all": "Toon alle",
+  "finder.show_row": "Toon één rij"
 }

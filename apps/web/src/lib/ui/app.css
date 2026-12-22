@@ -67,6 +67,7 @@ h2 { font-size: 1.9rem; margin: 0 0 var(--rjp-spacing-md); }
 h3 { font-size: 1.4rem; margin: 0 0 var(--rjp-spacing-xs); }
 p { text-wrap: pretty; }
 a { color: var(--primary); text-underline-offset: 0.18em; }
+::selection { background: var(--brand); color: var(--on-brand); }
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 2px; }
 .on-field :focus-visible { outline-color: var(--brand); }
 .muted { color: var(--muted); }
@@ -107,6 +108,8 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
 .sign .open { background: none; }
 .sign svg { --surface: var(--ground); }
 .sign h1 { margin: 6px 0 18px; font-size: clamp(3.6rem, 1.2rem + 11.5vw, 11rem); line-height: 0.84; hyphens: auto; }
+/* A long name of the owner's own must not push the plant itself off the screen. */
+.sign h1.long { font-size: clamp(2.4rem, 1.6rem + 4vw, 5rem); line-height: 0.92; }
 .sign .cols { display: grid; gap: 24px; }
 .sign .latin { margin: 0 0 18px; font-size: 1.12rem; }
 .sign .needs ul { list-style: none; margin: 0; padding: 0; }

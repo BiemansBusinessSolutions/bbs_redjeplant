@@ -152,7 +152,7 @@
       <LegalDetails details={legal.details} />
     </div>
   {/if}
-  <p class="small"><a href="https://github.com/BiemansBusinessSolutions/bbs_redjeplant">{t('legal.source')}</a> · {t('legal.licence')}</p>
+  <p class="small">{t('legal.licence')}</p>
 </section>
 </div>
 

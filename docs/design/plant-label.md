@@ -36,6 +36,8 @@ Tokens are in `shared/design-tokens/tokens.json`; the ground colours are in `app
 - Logging water takes one tap from *My plants*, always with an undo.
 - Without a search, the guide shows every plant, so nobody has to know a name first. Each bench opens with plants many
   people own and that have a good photo (`frontRow.ts`); the rest follows by name.
+- A bench is one row that scrolls sideways; "Toon alle" unfolds it into rows. Back from a plant returns to the same spot.
+- While the plants load, the empty benches are already there, so nothing jumps.
 - "Not toxic to pets" lists only plants known to be safe. Unknown is never shown as safe.
 - The only animation is labels moving into place. It is off with reduced motion.
 

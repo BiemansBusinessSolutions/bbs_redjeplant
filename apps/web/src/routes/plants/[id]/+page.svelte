@@ -194,7 +194,7 @@
 {:else}
   <div class="sign bleed light-{species?.care?.light ?? 'none'}">
     <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
-    <h1>{name}</h1>
+    <h1 class:long={name.length > 30}>{name}</h1>
     <div class="cols">
       <div class="needs">
         {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}

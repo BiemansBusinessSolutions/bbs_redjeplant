@@ -9,6 +9,7 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, searchSpecies, SPECIES_FILTERS, type CareProfile, type SpeciesFilter } from '#lib/plantdb/query.ts';
   import PlantLabel from '#lib/plants/PlantLabel.svelte';
+  import { benchView } from '#lib/search/benchView.svelte.ts';
   import { frontRowFirst } from '#lib/search/frontRow.ts';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { parseFilters, searchHref } from '#lib/search/url.ts';
@@ -30,6 +31,7 @@
   let filters = $state.raw<SpeciesFilter[]>(start().f);
 
   function toggle(filter: SpeciesFilter): void {
+    benchView.reset();
     filters = SPECIES_FILTERS.filter((f) => (f === filter) !== filters.includes(f));
   }
 
@@ -89,7 +91,14 @@
 {#if plantDb.error && !plantDb.db}
   <p class="message" role="alert">{t('search.error')}</p>
 {:else if !plantDb.db}
-  <p class="message" aria-live="polite">{t('search.loading')}</p>
+  <!-- The empty benches are there from the start, so the labels arrive in place and nothing jumps. -->
+  <p class="sr-only" aria-live="polite">{t('search.loading')}</p>
+  {#each LIGHT as light (light)}
+    <div class="bench light-{light}" aria-hidden="true">
+      <div class="head"><p class="name">{t(`light.${light}`)}</p></div>
+      <div class="empty"></div>
+    </div>
+  {/each}
 {:else}
   <p class={results.length ? 'sr-only' : 'message'} aria-live="polite">
     {#if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
@@ -97,20 +106,26 @@
     {:else}{t('search.none_filtered')}{/if}
   </p>
   {#if results.length === 0 && filters.length > 0}
-    <button type="button" class="button" onclick={() => (filters = [])}>{t('filter.clear')}</button>
+    <button type="button" class="button" onclick={() => { benchView.reset(); filters = []; }}>{t('filter.clear')}</button>
   {/if}
   {#each benches as bench, b (bench.light)}
-    <section class="bench light-{bench.light}" class:wrap={!!words} aria-labelledby="bench-{bench.light}">
-      <header>
-        <h2 id="bench-{bench.light}">{t(`light.${bench.light}`)} <span>{bench.hits.length}</span></h2>
-        {#if !words}
+    {@const unfolded = benchView.unfolded.includes(bench.light)}
+    <section class="bench light-{bench.light}" class:wrap={!!words || unfolded} aria-labelledby="bench-{bench.light}">
+      <header class="head">
+        <h2 class="name" id="bench-{bench.light}">{t(`light.${bench.light}`)} <span>{bench.hits.length}</span></h2>
+        {#if !words && bench.hits.length > 6}
+          <button type="button" class="all" aria-expanded={unfolded} aria-describedby="bench-{bench.light}" onclick={() => benchView.toggle(bench.light)}>
+            {t(unfolded ? 'finder.show_row' : 'finder.show_all')}
+          </button>
+        {/if}
+        {#if !words && !unfolded}
           <div class="arrows">
             <button type="button" onclick={(e) => slide(e, -1)} aria-label={t('finder.earlier')}><ArrowLeft size={26} aria-hidden="true" /></button>
             <button type="button" onclick={(e) => slide(e, 1)} aria-label={t('finder.later')}><ArrowRight size={26} aria-hidden="true" /></button>
           </div>
         {/if}
       </header>
-      <ul>
+      <ul {@attach benchView.remember(bench.light)}>
         {#each bench.hits as hit, i (hit.id)}
           <li style:--depth="{depth(hit.id)}px" style:--i={Math.min(i, 9)} animate:flip={{ duration: still ? 0 : 260 }}>
             <PlantLabel {hit} eager={b === 0 && i < 8} />
@@ -130,7 +145,7 @@
     display: block; width: 100%; margin: 0; padding: 0 0 0.06em; border: 0; border-bottom: 4px solid var(--brand); border-radius: 0; background: none; appearance: none;
     color: var(--brand); caret-color: var(--brand); font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 1.6rem + 9vw, 9rem); line-height: 1;
   }
-  input::placeholder { color: color-mix(in srgb, var(--on-field) 30%, var(--field)); opacity: 1; }
+  input::placeholder { color: color-mix(in srgb, var(--on-field) 48%, var(--field)); opacity: 1; }
   input::-webkit-search-cancel-button { appearance: none; }
   input:focus { outline: none; border-bottom-color: var(--on-field); }
   .explain { margin: 14px 0 0; font-size: 1.12rem; }
@@ -145,29 +160,36 @@
   .message { margin: 40px 0 20px; font-size: 1.2rem; }
 
   .bench { --edge: max(var(--gutter), calc(50vw - var(--page) / 2)); margin-inline: calc(50% - 50vw); padding-top: 22px; }
-  header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 var(--edge); }
-  h2 { margin: 0; font-size: clamp(2rem, 1.5rem + 2vw, 3.2rem); line-height: 1; }
-  h2 span { font-weight: 400; }
+  .head { display: flex; align-items: center; gap: 20px; min-height: 48px; padding: 0 var(--edge); }
+  .name { flex: 1; margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 1.5rem + 2vw, 3.2rem); line-height: 1; }
+  .name span { font-weight: 400; }
+  .all {
+    min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.06rem; white-space: nowrap; cursor: pointer;
+    text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 6px;
+  }
+  .all:hover { text-decoration-color: currentColor; }
+  .empty { height: 402px; border-bottom: 26px solid var(--soil); }
   .arrows { display: none; }
   @media (hover: hover) and (min-width: 760px) { .arrows { display: flex; gap: 6px; } }
   .arrows button { display: grid; place-items: center; width: 48px; height: 48px; border: 0; background: none; color: inherit; cursor: pointer; }
   .arrows button:hover { translate: 0 -2px; }
-  .bench:last-of-type { margin-bottom: -48px; }
+  .bench:last-child { margin-bottom: -48px; }
   .bench :focus-visible { outline-color: var(--on-ground); }
 
   ul {
     list-style: none; margin: 0; padding: 14px var(--edge) 0; display: flex; align-items: flex-end; gap: 14px; overflow: auto hidden;
     scroll-padding-inline: var(--edge); scrollbar-width: none; border-bottom: 26px solid var(--soil);
   }
-  .wrap ul { flex-wrap: wrap; overflow: hidden; row-gap: 0; }
+  /* As many columns as fit, and at least two on the narrowest phone. */
+  .wrap ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 50% - 7px), 1fr)); overflow: hidden; row-gap: 0; }
   /* Every plant stands on its own stake; the row's soil hides the end of it. */
   li { --stick: calc(var(--depth) * 0.62); position: relative; flex: none; width: 156px; padding-bottom: var(--stick); animation: rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
   li::before { content: ''; position: absolute; left: 50%; bottom: -14px; width: 30px; height: calc(var(--stick) + 14px); margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
   /* When the matches wrap, each line gets its own soil. */
   .wrap li::before { bottom: 0; height: var(--stick); }
   .wrap li::after { content: ''; position: absolute; left: -100vw; right: -100vw; bottom: 0; height: 18px; background: var(--soil); }
-  .wrap li { padding-top: 14px; }
+  .wrap li { width: auto; padding-top: 14px; }
   .wrap ul { border-bottom-width: 0; padding-bottom: 0; }
   @keyframes rise { from { transform: translateY(100%); } }
-  @media (min-width: 760px) { li { --stick: var(--depth); width: 188px; } ul { gap: 20px; } }
+  @media (min-width: 760px) { .empty { height: 448px; } li { --stick: var(--depth); width: 188px; } ul { gap: 20px; } .wrap ul { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); } .wrap li { width: auto; } }
 </style>
