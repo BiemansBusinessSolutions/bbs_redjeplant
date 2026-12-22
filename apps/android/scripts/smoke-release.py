@@ -2,14 +2,15 @@
 """Uses the release build on a running emulator: find a plant, add it, restart, open the settings.
 
 The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
-an app that passes every other check. Run after `./gradlew :app:assembleDebug :app:assembleRelease` (without an upload
-key); the debug build creates the debug key that signs the APK here.
+an app that passes every other check. Run after `./gradlew :app:assembleRelease` without an upload key; this script signs
+the APK with a key it makes and throws away.
 """
 
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -73,10 +74,10 @@ def main() -> None:
     apk = ROOT / "app/build/outputs/apk/release/app-release-unsigned.apk"
     signer = sorted((SDK / "build-tools").glob("*/apksigner"), key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])[-1]
     signed = apk.with_name("app-release-smoke.apk")
-    subprocess.run([
-        str(signer), "sign", "--ks", str(Path.home() / ".android/debug.keystore"), "--ks-pass", "pass:android",
-        "--out", str(signed), str(apk),
-    ], check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        key = ["-keystore", f"{folder}/key", "-storepass", "android", "-keypass", "android", "-alias", "smoke"]
+        subprocess.run(["keytool", "-genkeypair", *key, "-keyalg", "RSA", "-dname", "CN=Smoke test"], check=True)
+        subprocess.run([str(signer), "sign", "--ks", f"{folder}/key", "--ks-pass", "pass:android", "--out", str(signed), str(apk)], check=True)
     subprocess.run([ADB, "uninstall", APP], check=False, capture_output=True)
     adb("install", str(signed))
     # Without an on-screen keyboard nothing is hidden behind it.
