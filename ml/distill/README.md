@@ -45,7 +45,9 @@ With `SAVE_STATE = True` (the default) a run keeps what a later run can reuse in
 The run then skips the photo search and downloads, computes only teacher views it does not have yet (for example
 views 4–7 when `--views` goes from 4 to 8), and continues training if the training settings are the same.
 When `plant.db` has new species, only those are searched and downloaded; their photos are added to the pool, the
-teacher embeds just the new photos, and the species text vectors are recomputed for the new list. The cell that
+teacher embeds just the new photos, and the species text vectors are recomputed for the new list. The test split
+is rebuilt from `eval-set.tsv` on every run; when the evaluation set has grown, pool photos of its observations or
+photographers are marked `excluded` in `pool.tsv` and left out of training. The cell that
 installs the packages prints the attached inputs, so you can see whether Kaggle found the earlier run.
 New training settings (another `--arch`, `--epochs`, `--lr`, …) start training from scratch but still skip the
 first two steps, which take about 1¾ hours.
