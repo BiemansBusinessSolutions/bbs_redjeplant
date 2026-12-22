@@ -70,8 +70,8 @@
     <p>{t('home.keep.body')}</p>
   </div>
   <div>
-    <h2>{t('home.private.title')}</h2>
-    <p>{t('home.private.body')}</p>
+    <h2>{t('home.offline.title')}</h2>
+    <p>{t('home.offline.body')}</p>
   </div>
 </section>
 
