@@ -14,6 +14,6 @@ the non-negotiable principles and the architecture of this project.
 6. The licence is **PolyForm Noncommercial 1.0.0** (source-available, not OSI open source).
 7. **Never merge an outside contribution** until the owner has confirmed a CLA with that contributor.
 8. **App texts state what the user needs, and no more.** No overstatement, and no reassurances about things that are normal (charter P7).
-9. **Never commit company registration details** (Chamber of Commerce number, VAT ID, address) anywhere in this repo. They appear only in the web app footer and the mobile app's About screen, injected from untracked config at deploy/build time (charter §3.5).
+9. **Never commit company registration details** (Chamber of Commerce number, VAT ID, address) anywhere in this repo. They appear only in the web app footer and on the About screens of the web and mobile app, and the address only in the web app's About section, injected from untracked config at deploy/build time (charter §3.5).
 
 If a change conflicts with the charter, update the charter first, in its own commit, and explain why.
