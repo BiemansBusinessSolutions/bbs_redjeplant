@@ -19,9 +19,7 @@ simple care log. No account, no subscription.
 
 - **Free logic.** Identification, advice, the plant database and local storage are free, for good.
 - **No account needed.** Your data stays on your device.
-- **Personal AI runs on your device.** Your plants, notes and care log are never sent to an AI
-  service. Online species recognition ([Pl@ntNet](https://plantnet.org/)) is optional and sends only
-  the photo, with location and other metadata removed.
+- **AI runs on your device.** That includes recognising a plant from a photo, which also works offline.
 - **Pay only for sync.** If you want your plants on several devices or browsers, an optional paid
   account syncs them, end-to-end encrypted. The fee covers the infrastructure, security and hosting; the knowledge stays free.
 
