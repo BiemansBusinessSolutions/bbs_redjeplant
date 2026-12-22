@@ -2,6 +2,7 @@ package nl.redjeplant.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.ui.FactIcons
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.core.care.PlantAdvice
@@ -39,6 +40,14 @@ class LabelsTest {
                 }
             }
         }
+        for (key in keys) assertTrue(key, app.getString(Labels.of(key)).isNotEmpty())
+    }
+
+    @Test
+    fun choicesForAPotHaveNames() = runBlocking {
+        val recipes = app.drawings.recipes()
+        val keys = recipes.potColours.keys.map { "look.colour.$it" } + recipes.potShapes.map { "look.shape.$it" } +
+            recipes.potDecorations.map { "look.decoration.$it" }
         for (key in keys) assertTrue(key, app.getString(Labels.of(key)).isNotEmpty())
     }
 

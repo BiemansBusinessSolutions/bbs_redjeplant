@@ -26,6 +26,15 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 - Make a plant recognisable by one or two things people know it by (the holes in a monstera, the yellow edge of a snake
   plant), not by detail.
 - The same species always looks the same. The pot depends on the species, or on the plant itself in *My plants*.
+- **People can change how their own plant looks** (*Pot en maat aanpassen* on its page): ten pot colours, four shapes,
+  something on the pot, the height of the plant, the width of the pot, and the drawing of another species. Whatever they
+  leave open stays as the app picks it, so nobody has to fill in anything. The names are in `species.ts`
+  (`POT_COLOURS`, `POT_SHAPES`, `POT_DECORATIONS`) and in the user DB; never rename one. The app itself only picks from the
+  first five colours and three shapes, so that the pots people already have stay the same.
+- What stands on a pot is a drawing of our own, never a system emoji: those look different on every phone. It is dark on
+  a light pot and light on a dark one. The face looks sad when the plant hangs.
+- The plant grows with its height and the pot with its width, in smaller steps than in real life (`sizes` in
+  `species.ts`): a plant of 20 cm must still be clear next to one of 150 cm.
 - A drawing does not replace a photo for telling plants apart: the photo stays on the plant's page.
 
 ## Screens

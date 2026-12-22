@@ -14,7 +14,7 @@ data class PlantSpots(val leafLeft: Spot, val leafRight: Spot, val lowLeft: Spot
 /**
  * A drawn plant of 300 by 400 as flat SVG. [defs] are the leaves and flowers by id, the same text for every droop.
  * [behind] (the plant) comes before the pot and [front] (strands over the rim) after it; both are scaled by [scale]
- * around ([PlantDrawer.X], [rim]).
+ * around ([PlantDrawer.X], [rim]) and stand on the top of the pot, [potTop].
  */
 class Drawing internal constructor(
     val defs: Map<String, String>,
@@ -24,6 +24,7 @@ class Drawing internal constructor(
     val front: String,
     val scale: Double,
     val rim: Double,
+    val potTop: Double,
 ) {
     /** The same text as the web app's drawPlant: the inside of an `<svg viewBox="0 0 300 400">`. */
     fun svg(): String = "<defs>${defs.entries.joinToString("") { "<g id=\"${it.key}\">${it.value}</g>" }}</defs>${body()}"
@@ -31,7 +32,7 @@ class Drawing internal constructor(
     /** The drawing without its [defs]. */
     fun body(): String {
         fun sized(inner: String) = if (inner.isEmpty()) "" else
-            "<g class=\"growth\"><g transform=\"translate(150 ${raw(rim)})scale(${n3(scale)})translate(-150 ${raw(-rim)})\">$inner</g></g>"
+            "<g class=\"growth\"><g transform=\"translate(150 ${n(potTop)})scale(${n3(scale)})translate(-150 ${raw(-rim)})\">$inner</g></g>"
         return "$stool${sized(behind)}$pot${sized(front)}"
     }
 }
@@ -86,20 +87,54 @@ internal class PlantDrawer(private val recipe: Recipe, private val droop: Double
     fun fit(): Double = min(1.0, min(146 / side, (rim - 6) / max(1.0, rim - top)))
 
     fun draw(pot: Pot, scale: Double): Drawing {
-        val w = if (hanging) 92 else 112
-        val h = if (hanging) 72 else 90
-        val y = rim
+        val usual = if (hanging) 72 else 90
+        val w = (if (hanging) 92 else 112) * pot.scale
+        val h = usual * pot.scale
+        val y = rim + usual - h
         val c = pot.colour
-        val potPath = when (pot.shape) {
-            1 -> "<path d=\"M${raw(X - w / 2)} ${raw(y)}h${w}v${raw(h * 0.45)}a${w / 2} ${raw(h * 0.55)} 0 0 1 ${-w} 0z\" fill=\"$c\"/>"
-            2 -> "<rect x=\"${raw(X - w / 2)}\" y=\"${raw(y)}\" width=\"$w\" height=\"$h\" rx=\"7\" fill=\"$c\"/>"
-            else -> "<path d=\"M${raw(X - w / 2)} ${raw(y + 6)}h${w}l${n(-w * 0.13)} ${h - 6}h${n(-w * 0.74)}z\" fill=\"$c\"/>" +
-                "<rect x=\"${n(X - w * 0.55)}\" y=\"${raw(y - 2)}\" width=\"${n(w * 1.1)}\" height=\"19\" rx=\"4\" fill=\"$c\"/>"
+        val body = when (pot.shape) {
+            1 -> "<path d=\"M${n(X - w / 2)} ${n(y)}h${n(w)}v${n(h * 0.45)}a${n(w / 2)} ${n(h * 0.55)} 0 0 1 ${n(-w)} 0z\" fill=\"$c\"/>"
+            2 -> "<rect x=\"${n(X - w / 2)}\" y=\"${n(y)}\" width=\"${n(w)}\" height=\"${n(h)}\" rx=\"7\" fill=\"$c\"/>"
+            3 -> "<path d=\"M${n(X - w * 0.42)} ${n(y)}h${n(w * 0.84)}c${n(w * 0.22)} ${n(h * 0.35)} ${n(w * 0.12)} ${n(h * 0.8)} ${n(-w * 0.14)} ${n(h)}" +
+                "h${n(-w * 0.56)}c${n(-w * 0.26)} ${n(-h * 0.2)} ${n(-w * 0.36)} ${n(-h * 0.65)} ${n(-w * 0.14)} ${n(-h)}z\" fill=\"$c\"/>"
+            else -> "<path d=\"M${n(X - w / 2)} ${n(y + 6 * pot.scale)}h${n(w)}l${n(-w * 0.13)} ${n(h - 6 * pot.scale)}h${n(-w * 0.74)}z\" fill=\"$c\"/>"
         }
+        val edge = if (pot.shape != 0) "" else
+            "<rect x=\"${n(X - w * 0.55)}\" y=\"${n(y - 2 * pot.scale)}\" width=\"${n(w * 1.1)}\" height=\"${n(19 * pot.scale)}\" rx=\"4\" fill=\"$c\"/>"
+        val middle = y + h * when (pot.shape) { 0 -> 0.6; 1 -> 0.42; else -> 0.52 }
+        val picture = pot.decoration?.let {
+            "<clipPath id=\"ppot\">$body</clipPath><g clip-path=\"url(#ppot)\"><g transform=\"translate(150 ${n(middle)})scale(${n3(w / 112)})\">" +
+                "${decoration(it, inkOn(c), droop > 0.2)}</g></g>"
+        }.orEmpty()
         val stool = if (!hanging) "" else
-            "<path d=\"M${raw(X - 48)} ${raw(y + h + 4)}H${raw(X + 48)}M${raw(X - 34)} ${raw(y + h + 6)}L${raw(X - 46)} 396" +
-                "M${raw(X + 34)} ${raw(y + h + 6)}L${raw(X + 46)} 396\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>"
-        return Drawing(defs, stool, out.toString(), potPath, over.toString(), scale, rim)
+            "<path d=\"M${raw(X - 48)} ${raw(rim + usual + 4)}H${raw(X + 48)}M${raw(X - 34)} ${raw(rim + usual + 6)}L${raw(X - 46)} 396" +
+                "M${raw(X + 34)} ${raw(rim + usual + 6)}L${raw(X + 46)} 396\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>"
+        // A larger pot starts higher, which leaves less room above it.
+        val size = scale * min(pot.growth, (y - 6) / (rim - 6))
+        return Drawing(defs, stool, out.toString(), body + edge + picture, over.toString(), size, rim, y)
+    }
+
+    /** Dark on a light pot, light on a dark one. */
+    private fun inkOn(pot: String): String {
+        val (r, g, b) = listOf(1, 3, 5).map { pot.substring(it, it + 2).toInt(16) }
+        return if (299 * r + 587 * g + 114 * b < 128000) "#FFF3E0" else "#2A1240"
+    }
+
+    /** What stands on a pot of 112 wide, around its middle. */
+    private fun decoration(kind: String, ink: String, sad: Boolean): String {
+        fun line(d: String, width: Number) = "<path d=\"$d\" stroke=\"$ink\" stroke-width=\"${raw(width)}\" stroke-linecap=\"round\" fill=\"none\"/>"
+        fun dot(x: Int, y: Int, r: Number) = "<circle cx=\"$x\" cy=\"$y\" r=\"${raw(r)}\" fill=\"$ink\"/>"
+        return when (kind) {
+            "face" -> if (sad) line("M-22 -4q5 5 10 0M12 -4q5 5 10 0", 4) + line("M-9 17q9 -9 18 0", 4.5) else
+                dot(-17, -4, 4.6) + dot(17, -4, 4.6) + line("M-10 8q10 11 20 0", 4.5)
+            "heart" -> "<path d=\"M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z\" fill=\"$ink\"/>"
+            "star" -> "<path d=\"M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z\" fill=\"$ink\" stroke=\"$ink\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+            "dots" -> listOf(-26 to -12, 0 to -12, 26 to -12, -39 to 4, -13 to 4, 13 to 4, 39 to 4, -26 to 20, 0 to 20, 26 to 20)
+                .joinToString("") { (x, y) -> dot(x, y, 5) }
+            "stripes" -> line("M-64 -8H64M-64 12H64", 8)
+            "zigzag" -> "<path d=\"M-72 8l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14\" stroke=\"$ink\" stroke-width=\"6\" stroke-linejoin=\"round\" fill=\"none\"/>"
+            else -> error("unknown decoration $kind")
+        }
     }
 
     /** A leaf high on the left, one on the right, one low on the left; and the pot. */

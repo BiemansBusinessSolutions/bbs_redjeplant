@@ -71,6 +71,7 @@
       return {
         id: p.id,
         species: species?.scientificName ?? '',
+        look: p.look,
         need,
         next: thirstText(need),
         // While the plant DB loads, a species name is coming: don't flash "unknown plant".
@@ -168,7 +169,7 @@
       {#each shelf as card (card.id)}
         <li animate:flip={{ duration: still ? 0 : 500, delay: still ? 0 : 900 }}>
           <a href="/plants/{card.id}">
-            <Plant species={card.species} seed={card.id} droop={card.need.droop} />
+            <Plant species={card.species} seed={card.id} look={card.look} droop={card.need.droop} />
             <span class="caption">
               <strong>{card.name}</strong>
               <span>{card.next ? t(card.next.key, card.next.params) : card.watered}</span>

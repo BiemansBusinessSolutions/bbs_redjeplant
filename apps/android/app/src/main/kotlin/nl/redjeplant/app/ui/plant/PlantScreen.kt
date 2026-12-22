@@ -75,7 +75,7 @@ import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.UserRepo
 
 @Composable
-fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onRemoved: () -> Unit) {
+fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onRemoved: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -111,7 +111,7 @@ fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (Strin
                 PlantState.NotFound -> Notice(R.string.plants_back, R.string.plants_not_found, onBack)
                 PlantState.Error -> Notice(R.string.plants_back, R.string.userdb_error, onBack)
                 is PlantState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                    PlantContent(s, model, onBack, onOpenSpecies, onRemoved)
+                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onRemoved)
                 }
             }
         }
@@ -130,11 +130,18 @@ interface PlantActions {
 }
 
 @Composable
-fun PlantContent(state: PlantState.Loaded, actions: PlantActions, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onRemoved: () -> Unit) {
+fun PlantContent(
+    state: PlantState.Loaded,
+    actions: PlantActions,
+    onBack: () -> Unit,
+    onOpenSpecies: (String) -> Unit,
+    onLook: () -> Unit,
+    onRemoved: () -> Unit,
+) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies) { actions.log("watered") }
+        Top(state, onBack, onOpenSpecies, onLook) { actions.log("watered") }
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
             OtherCare(actions::log)
             Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
@@ -165,7 +172,7 @@ fun PlantContent(state: PlantState.Loaded, actions: PlantActions, onBack: () -> 
 
 /** The plant itself: its name, when it wants water, the button for that, and its drawing. */
 @Composable
-private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onWatered: () -> Unit) {
+private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onWatered: () -> Unit) {
     val plant = state.plant
     val species = state.species
     val name = plant.nickname ?: species?.primaryName ?: stringResource(R.string.plants_unknown_species)
@@ -177,22 +184,28 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
                 Text(species.scientificName, fontStyle = FontStyle.Italic)
                 plant.location?.let { Text(", $it") }
             }
-            TextButton(
-                { onOpenSpecies(species.id) }, contentPadding = PaddingValues(end = 12.dp), shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.textButtonColors(contentColor = Rjp.colours.text),
-            ) { Text(stringResource(R.string.plants_species_link), textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyLarge) }
+            LinkButton(stringResource(R.string.plants_species_link)) { onOpenSpecies(species.id) }
         } else {
             plant.location?.let { Text(it, Modifier.padding(top = 8.dp)) }
         }
         thirstText(state.thirst)?.let { Text(it, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium) }
         Text(wateredText(plant.lastWateredAt, state.today), Modifier.padding(top = 2.dp, bottom = 16.dp))
         MainButton(stringResource(R.string.plants_water_now), onWatered, Modifier.fillMaxWidth())
+        LinkButton(stringResource(R.string.look_open), onLook)
         Plant(
             species?.scientificName.orEmpty(),
             Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp),
-            seed = plant.id, droop = state.thirst.droop.toFloat(),
+            seed = plant.id, look = plant.look, droop = state.thirst.droop.toFloat(),
         )
     }
+}
+
+@Composable
+private fun LinkButton(text: String, onClick: () -> Unit) {
+    TextButton(
+        onClick, contentPadding = PaddingValues(end = 12.dp), shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.textButtonColors(contentColor = Rjp.colours.text),
+    ) { Text(text, textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyLarge) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

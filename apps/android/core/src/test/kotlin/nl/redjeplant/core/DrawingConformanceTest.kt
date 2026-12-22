@@ -1,5 +1,6 @@
 package nl.redjeplant.core
 
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -9,6 +10,7 @@ import nl.redjeplant.core.draw.Pot
 import nl.redjeplant.core.draw.Recipes
 import nl.redjeplant.core.draw.drawPlant
 import nl.redjeplant.core.draw.plantSpots
+import nl.redjeplant.core.userdb.PlantLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,6 +54,21 @@ class DrawingConformanceTest {
         for ((seed, pot) in vectors.getValue("pots").jsonObject) {
             val expected = Pot(pot.jsonObject.getValue("pot").jsonPrimitive.content, pot.jsonObject.getValue("potShape").jsonPrimitive.int)
             assertEquals(seed, expected, recipes.pot(seed))
+        }
+    }
+
+    @Test
+    fun chosenLooksAreTheSame() {
+        val names = vectors.getValue("looksOn").jsonArray.map { it.jsonPrimitive.content }
+        for (vector in vectors.getValue("looks").jsonArray.map { it.jsonObject }) {
+            val json = vector.getValue("look").jsonObject
+            fun text(name: String) = json.getValue(name).jsonPrimitive.contentOrNull
+            val look = PlantLook(
+                text("potColour"), text("potShape"), text("potDecoration"),
+                text("potDiameterCm")?.toInt(), text("heightCm")?.toInt(), text("drawing"),
+            )
+            val sums = names.flatMap { name -> listOf(0.0, 0.4).map { checksum(drawPlant(recipes.of(name), it, recipes.pot(name, look)).svg()) } }
+            assertEquals(json.toString(), vector.getValue("svg").jsonArray.map { it.jsonPrimitive.content }, sums)
         }
     }
 

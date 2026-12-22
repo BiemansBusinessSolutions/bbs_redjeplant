@@ -209,8 +209,9 @@
         {/if}
         <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
         <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
+        <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
-      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} droop={thirsty.droop} /></div>
+      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} look={plant.look} droop={thirsty.droop} /></div>
     </div>
   </div>
 
@@ -343,6 +344,8 @@
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .now .button { width: 100%; }
+  .look { margin: 6px 0 0; }
+  .look a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
   @media (min-width: 860px) {
     .cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
     .now { align-self: center; padding: 10px 0 150px; }

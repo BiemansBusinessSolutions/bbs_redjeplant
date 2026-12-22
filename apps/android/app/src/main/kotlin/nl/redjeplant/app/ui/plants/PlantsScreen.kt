@@ -203,7 +203,7 @@ private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpe
         // The pot stands in front of the edge of the shelf.
         Plant(
             card.scientificName.orEmpty(), Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f),
-            seed = card.plant.id, droop = card.thirst.droop.toFloat(),
+            seed = card.plant.id, look = card.plant.look, droop = card.thirst.droop.toFloat(),
         )
         Column(
             Modifier.fillMaxWidth().weight(1f).background(Rjp.colours.shelf).padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 28.dp),

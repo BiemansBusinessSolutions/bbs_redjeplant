@@ -29,6 +29,12 @@ same migration files**. Rationale: [ARCHITECTURE.md §7.2](../../docs/architectu
 - Syncable tables carry `created_at`, `updated_at`, `deleted_at` (tombstone) and `hlc`.
 - `setting` and `sync_meta` are device-local and never synced.
 
+## How a plant looks
+`pot_colour`, `pot_shape`, `pot_decoration`, `pot_diameter_cm`, `height_cm` and `drawing` on `plant` are what someone chose
+for their own plant. `NULL` means "not filled in". The names are those of [`shared/drawings/`](../drawings/README.md). An app
+that does not know a name draws what it would without one. `drawing` is a scientific name, because species ids are not in
+the drawing data.
+
 ## Reminders
 A plant has at most one live reminder per `kind`. Each kind is reset by one care event type:
 `water` by `watered`, `fertilise` by `fertilised`, `repot` by `repotted`.

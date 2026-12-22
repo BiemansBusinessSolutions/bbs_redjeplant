@@ -1,0 +1,226 @@
+<script lang="ts">
+  // The pot, the size and the drawing of a plant of your own. Every choice is saved at once and shows on the plant above.
+  import { page } from '$app/state';
+  import { ArrowLeft } from '@lucide/svelte';
+  import { i18n } from '#lib/i18n/index.svelte.ts';
+  import { plantDb } from '#lib/plantdb/index.svelte.ts';
+  import { browseSpecies, getSpecies, searchSpecies } from '#lib/plantdb/query.ts';
+  import Plant from '#lib/draw/Plant.svelte';
+  import { drawPlant } from '#lib/draw/plant.ts';
+  import { lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES } from '#lib/draw/species.ts';
+  import { frontRowFirst } from '#lib/search/frontRow.ts';
+  import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import { userDb } from '#lib/userdb/index.svelte.ts';
+  import type { PlantLook, PlantRow } from '#lib/userdb/repo.ts';
+
+  const TABS = ['pot', 'size', 'drawing'] as const;
+  const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
+  const HEIGHT = { min: 5, max: 250, step: 5, start: 40 };
+  const SHOWN = 30;
+
+  const id = page.params.id!;
+  const t = $derived(i18n.t);
+
+  let plant = $state.raw<PlantRow | null | undefined>(undefined);
+  let look = $state.raw<PlantLook | null>(null);
+  let failed = $state(false);
+  let loadFailed = $state(false);
+  let tab = $state<(typeof TABS)[number]>('pot');
+  let query = $state('');
+
+  $effect(() => {
+    if (userDb.status !== 'ready' || plant !== undefined) return;
+    userDb.call('getPlant', id).then(
+      (row) => {
+        plant = row ?? null;
+        look = row?.look ?? null;
+      },
+      () => (loadFailed = true)
+    );
+  });
+  $effect(() => {
+    if (plant) void plantDb.load().catch(() => {});
+  });
+
+  const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
+  const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
+  const drawn = $derived(lookOptions(id, look));
+  const colour = $derived(Object.entries(POT_COLOURS).find(([, hex]) => hex === drawn.pot)?.[0]);
+  const found = $derived(
+    !plantDb.db || tab !== 'drawing' ? []
+    : (query.trim() ? searchSpecies(plantDb.db, query, i18n.language) : frontRowFirst(browseSpecies(plantDb.db, [], i18n.language))).slice(0, SHOWN)
+  );
+
+  /** Shows a change at once; `save` is false while a slider is still moving. */
+  function change(patch: Partial<PlantLook>, save = true): void {
+    if (!look) return;
+    look = { ...look, ...patch };
+    if (!save) return;
+    userDb.call('setLook', id, look).then(() => (failed = false), () => (failed = true));
+  }
+
+  /** A pot without a plant: the same drawing, with nothing in it. */
+  const potOnly = (options: Parameters<typeof drawPlant>[1]) => drawPlant({ layers: [] }, { pot: drawn.pot!, potShape: drawn.potShape!, ...options });
+
+  function onTabKey(event: KeyboardEvent): void {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    tab = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]!;
+    document.getElementById(`tab-${tab}`)?.focus();
+  }
+</script>
+
+<svelte:head><title>{t('look.title')} · {t('app.name')}</title></svelte:head>
+
+{#if !plant || !look}
+  <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{t('look.back')}</a>
+{/if}
+
+{#if userDb.status !== 'ready'}
+  <UserDbNotice />
+{:else if loadFailed}
+  <p class="card" role="alert">{t('userdb.error')}</p>
+{:else if plant === undefined}
+  <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
+{:else if plant === null || !look}
+  <p class="card">{t('plants.not_found')}</p>
+{:else}
+  <div class="page">
+    <div class="plantstage bleed">
+      <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{name}</a>
+      <h1 class="sr-only">{t('look.title')}</h1>
+      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={id} {look} /></div>
+    </div>
+
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label={t('look.title')}>
+        {#each TABS as key (key)}
+          <button type="button" role="tab" id="tab-{key}" aria-selected={tab === key} aria-controls="panel" tabindex={tab === key ? 0 : -1}
+            onclick={() => (tab = key)} onkeydown={onTabKey}>{t(`look.tab.${key}`)}</button>
+        {/each}
+      </div>
+      {#if failed}<p class="card" role="alert">{t('plants.action_failed')}</p>{/if}
+
+      <div id="panel" role="tabpanel" aria-labelledby="tab-{tab}">
+        {#if tab === 'pot'}
+          <fieldset>
+            <legend>{t('look.colour')}</legend>
+            <div class="options">
+              {#each Object.entries(POT_COLOURS) as [key, hex] (key)}
+                <label class="swatch"><input type="radio" name="colour" checked={colour === key} onchange={() => change({ potColour: key })} />
+                  <span style:background={hex}></span><b class="sr-only">{t(`look.colour.${key}`)}</b></label>
+              {/each}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{t('look.shape')}</legend>
+            <div class="options">
+              {#each POT_SHAPES as key, i (key)}
+                <label class="pot"><input type="radio" name="shape" checked={drawn.potShape === i} onchange={() => change({ potShape: key })} />
+                  <span><svg viewBox="80 298 140 104" aria-hidden="true">{@html potOnly({ potShape: i as 0 | 1 | 2 | 3 })}</svg></span><b class="sr-only">{t(`look.shape.${key}`)}</b></label>
+              {/each}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{t('look.decoration')}</legend>
+            <div class="options">
+              {#each [undefined, ...POT_DECORATIONS] as key (key)}
+                <label class="pot"><input type="radio" name="decoration" checked={drawn.decoration === key} onchange={() => change({ potDecoration: key ?? null })} />
+                  <span><svg viewBox="80 298 140 104" aria-hidden="true">{@html potOnly({ decoration: key })}</svg></span><b class="sr-only">{t(`look.decoration.${key ?? 'none'}`)}</b></label>
+              {/each}
+            </div>
+            {#if drawn.decoration === 'face'}<p class="muted">{t('look.face_hint')}</p>{/if}
+          </fieldset>
+        {:else if tab === 'size'}
+          <div class="field">
+            <label for="height">{t('look.height')}</label>
+            <output for="height">{look.heightCm === null ? t('look.not_set') : t('look.cm', { cm: look.heightCm })}</output>
+            <input id="height" type="range" min={HEIGHT.min} max={HEIGHT.max} step={HEIGHT.step} value={look.heightCm ?? HEIGHT.start}
+              aria-valuetext={look.heightCm === null ? t('look.not_set') : t('look.cm', { cm: look.heightCm })}
+              oninput={(e) => change({ heightCm: e.currentTarget.valueAsNumber }, false)}
+              onchange={(e) => change({ heightCm: e.currentTarget.valueAsNumber })} />
+            <p class="muted">{t('look.height_hint')}</p>
+            {#if look.heightCm !== null}<button type="button" class="clear" onclick={() => change({ heightCm: null })}>{t('look.clear_height')}</button>{/if}
+          </div>
+          <fieldset>
+            <legend>{t('look.width')}</legend>
+            <div class="options">
+              {#each [null, ...WIDTHS] as cm (cm)}
+                <label class="chip"><input type="radio" name="width" checked={look.potDiameterCm === cm} onchange={() => change({ potDiameterCm: cm })} />
+                  <span>{cm === null ? t('look.width_unknown') : t('look.cm', { cm })}</span></label>
+              {/each}
+            </div>
+          </fieldset>
+        {:else}
+          <div class="field">
+            <label for="drawing">{t('look.drawing')}</label>
+            <input id="drawing" class="text" type="search" bind:value={query} placeholder={t('look.drawing_search')} autocomplete="off" spellcheck="false" />
+            {#if look.drawing}<button type="button" class="clear" onclick={() => change({ drawing: null })}>{t('look.drawing_reset')}</button>{/if}
+          </div>
+          {#if plantDb.error && !plantDb.db}
+            <p role="alert">{t('search.error')}</p>
+          {:else if plantDb.db && found.length === 0}
+            <p class="muted" role="status">{t('search.none', { query })}</p>
+          {:else}
+            <ul class="drawings">
+              {#each found as hit, i (hit.id)}
+                <li><button type="button" aria-pressed={(look.drawing ?? species?.scientificName) === hit.scientificName} onclick={() => change({ drawing: hit.scientificName })}>
+                  <Plant species={hit.scientificName} lazy={i > 8} /><span>{hit.primaryName}</span></button></li>
+              {/each}
+            </ul>
+          {/if}
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
+
+<style>
+  /* The plant stays in view while the choices below it scroll. */
+  .plantstage { position: sticky; top: 0; z-index: 2; --floor-h: 56px; }
+  .drawing { width: min(52%, 27svh); margin: 0 auto -4px; }
+  .controls { max-width: 640px; margin: 0 auto; padding-top: 20px; }
+
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--rjp-radius-md); background: var(--surface); }
+  .tabs button { flex: 1; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button[aria-selected='true'] { background: var(--text); color: var(--bg); }
+
+  fieldset { min-width: 0; margin: 28px 0 0; padding: 0; border: 0; }
+  legend, .field label { padding: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+  .options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .options label { position: relative; cursor: pointer; }
+  /* Not below the plant or the menu when the keyboard moves to it. */
+  .options input { scroll-margin: 50svh 0 110px; }
+  .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .options span { display: flex; align-items: center; justify-content: center; }
+  .options :focus-visible + span { outline: 3px solid var(--text); outline-offset: 4px; }
+  .swatch span { width: 48px; height: 48px; border: 2px solid var(--control); border-radius: 50%; }
+  .swatch :checked + span { border: 4px solid var(--bg); box-shadow: 0 0 0 3px var(--text); }
+  .pot span { width: 78px; height: 70px; border: 2px solid transparent; border-radius: var(--rjp-radius-md); background: var(--floor); }
+  .pot svg { display: block; width: 60px; }
+  .pot :checked + span { border: 3px solid var(--text); }
+  .chip span { min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); font-weight: 600; }
+  .chip :checked + span { background: var(--text); color: var(--bg); }
+
+  .field { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; margin-top: 28px; }
+  .field > :not(label, output) { grid-column: 1 / -1; }
+  .field output { font-weight: 700; }
+  .field p { margin: 0; }
+  [type='range'] { width: 100%; height: var(--tap); margin: 0; accent-color: var(--primary); cursor: pointer; }
+  .text { width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm); background: var(--surface); color: var(--text); font: inherit; }
+  .clear { justify-self: start; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+  .drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .drawings button { display: block; width: 100%; height: 100%; padding: 12px 8px 10px; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 600; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; cursor: pointer; }
+  .drawings button:hover { background: var(--floor); }
+  .drawings button[aria-pressed='true'] { border-color: var(--text); }
+  .drawings span { display: block; margin-top: 8px; }
+
+  @media (min-width: 860px) {
+    .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
+    .plantstage { top: 24px; margin: 0; padding: 12px 24px 0; border-radius: var(--rjp-radius-lg); --floor-h: 90px; }
+    .drawing { width: min(80%, 48svh); }
+    .controls { width: 100%; padding-top: 0; }
+  }
+</style>

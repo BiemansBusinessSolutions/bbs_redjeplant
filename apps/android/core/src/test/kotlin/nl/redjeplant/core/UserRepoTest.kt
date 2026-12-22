@@ -16,6 +16,7 @@ import nl.redjeplant.core.userdb.HlcClock
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.Migration
 import nl.redjeplant.core.userdb.Migrator
+import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.RestoreResult
 import nl.redjeplant.core.userdb.UserRepo
@@ -63,6 +64,25 @@ class UserRepoTest {
     fun tearDown() {
         db.close()
         file.delete()
+    }
+
+    @Test
+    fun keepsTheChosenLookAlsoInABackup() {
+        val look = PlantLook("green", "belly", "face", 12, 45, "Ficus lyrata")
+        val id = repo.addPlant(species)
+        assertEquals(PlantLook(), repo.getPlant(id)!!.look)
+        repo.setLook(id, look)
+        assertEquals(look, repo.listPlants().single().look)
+        assertThrows(Exception::class.java) { repo.setLook(id, look.copy(heightCm = 0)) }
+        assertThrows(Exception::class.java) { repo.setLook(id, look.copy(potColour = "#fff\"/>")) }
+
+        val otherFile = File.createTempFile("other", ".db").also { it.delete() }
+        openDb(otherFile.path).use { conn ->
+            val other = UserRepo.open(conn, now)
+            other.importBackup(repo.exportBackup())
+            assertEquals(look, other.getPlant(id)!!.look)
+        }
+        otherFile.delete()
     }
 
     @Test

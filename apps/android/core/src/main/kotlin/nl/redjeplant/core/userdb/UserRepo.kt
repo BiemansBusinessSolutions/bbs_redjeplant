@@ -14,6 +14,17 @@ import nl.redjeplant.core.ids.Uuids
 import java.time.Clock
 import java.time.LocalDate
 
+/** What someone chose for how their plant looks, and its size; null is "not filled in". */
+data class PlantLook(
+    val potColour: String? = null,
+    val potShape: String? = null,
+    val potDecoration: String? = null,
+    val potDiameterCm: Int? = null,
+    val heightCm: Int? = null,
+    /** Scientific name of the species whose drawing to use. */
+    val drawing: String? = null,
+)
+
 data class PlantRow(
     val id: String,
     val speciesId: String?,
@@ -23,6 +34,7 @@ data class PlantRow(
     val lastWateredAt: String?,
     val lastFertilisedAt: String?,
     val lastRepottedAt: String?,
+    val look: PlantLook = PlantLook(),
 )
 
 data class CareEventRow(val id: String, val plantId: String, val type: String, val occurredAt: String, val note: String?)
@@ -74,7 +86,8 @@ class UserRepo private constructor(
              ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)"""
 
         private val PLANT_SELECT = """SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
-            ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")}
+            ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")},
+            p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing
             FROM plant p WHERE p.deleted_at IS NULL"""
 
         /** Trimmed text, with an empty result stored as null. */
@@ -125,8 +138,11 @@ class UserRepo private constructor(
 
     private fun SQLiteStatement.text(i: Int): String? = if (isNull(i)) null else getText(i)
 
+    private fun SQLiteStatement.int(i: Int): Int? = if (isNull(i)) null else getLong(i).toInt()
+
     private fun toPlant(st: SQLiteStatement) = PlantRow(
         st.getText(0), st.text(1), st.text(2), st.text(3), st.getText(4), st.text(5), st.text(6), st.text(7),
+        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13)),
     )
 
     fun addPlant(speciesId: String?, nickname: String? = null, location: String? = null): String {
@@ -144,6 +160,15 @@ class UserRepo private constructor(
         exec(
             "UPDATE plant SET nickname = ?, location = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL",
             clean(nickname), clean(location), at, hlc, id,
+        )
+    }
+
+    /** Replaces the whole look; the database refuses values out of range. */
+    fun setLook(id: String, look: PlantLook) = write { (at, hlc) ->
+        exec(
+            """UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
+               updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
+            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, at, hlc, id,
         )
     }
 
