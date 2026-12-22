@@ -59,3 +59,5 @@ Tokens are in `shared/design-tokens/tokens.json`; `apps/web/src/lib/ui/app.css` 
 - Write what someone would say: "Deze heb ik", not "Toevoegen aan Mijn planten".
 - Do not explain or praise the app, and do not reassure people about things they did not ask.
 - Give no introduction above something that speaks for itself.
+- Toxicity is said once per plant, next to the drawing: for pets ("huisdieren", not cats and dogs) and for people. Do not
+  add what to do when someone eats it.

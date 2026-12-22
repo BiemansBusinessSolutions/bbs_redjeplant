@@ -246,7 +246,7 @@ For each species, show a structured care profile, for example:
   ("keep the soil moist" / "let the top layer dry out" / "doesn't like wet feet").
 - Light (direct sun / bright indirect / shade), temperature range, humidity.
 - Soil and pot type, repotting interval, fertilising schedule.
-- Toxicity for pets and children.
+- Toxicity for pets and people, said once, on the plant's info card. No advice to call a doctor or vet.
 - Common problems and their causes.
 
 Care data is **structured** (machine-readable fields), not just text, so the care engine can reason with it.
