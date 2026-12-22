@@ -14,6 +14,14 @@
 #   NPIC    = https://poisons.ie/637-2, Low toxicity plants for the garden (Irish poison centre; children). "Low toxicity"
 #             means at most mild symptoms after more than a small amount, so it is `mild` here, never `none`.
 #   NC State= https://plants.ces.ncsu.edu (North Carolina Extension plant toolbox; people, cats, dogs)
+#   CHOP    = https://www.chop.edu/centers-programs/poison-control-center/nonpoisonous-plants (Philadelphia poison center, people)
+#   MARI    = https://maripoisoncenter.com/wp-content/uploads/2025/06/Safe-Plants.pdf.pdf (Massachusetts and Rhode Island
+#             poison center; plants safe to grow around young children)
+#   PADIS   = https://myhealth.alberta.ca/alberta/Pages/non-toxic-and-toxic-plants-in-alberta.aspx (Alberta poison center, people)
+#   UConn   = https://homegarden.cahnr.uconn.edu/factsheets/houseplants-safe-and-toxic-varieties/ (University of Connecticut).
+#             Used for people only: it also calls plants safe that ASPCA lists as toxic to pets.
+#   UT      = https://uthort.tennessee.edu/wp-content/uploads/sites/228/2025/10/W1128C.pdf (University of Tennessee, pets)
+#   NPIC (pets) = https://poisons.ie/plant-awareness-for-pet-owners/, the same poison centre's list for pets.
 #   CULINARY= the plant or its named part is a common food or kitchen herb, so it is not poisonous to people
 #             (https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices,
 #              https://en.wikipedia.org/wiki/List_of_culinary_fruits)
@@ -21,42 +29,41 @@
 # A [species."<scientific name>"] rule replaces its genus's rule for that plant.
 # A plant that is harmful to people when eaten and is not on the ASPCA list gets the same level for pets, as a precaution.
 
-# --- Known safe for pets (ASPCA non-toxic) and, where marked, for people (NCPC) ---
+# --- Known safe for pets and, where marked, for people ---
 [genus.Chlorophytum]
 pets = "none"
 children = "none"
-source = "ASPCA spider plant non-toxic; NCPC spider plant non-poisonous"
+source = "ASPCA spider plant non-toxic; MARI and CHOP spider plant safe"
 [genus.Goeppertia]
 pets = "none"
-children = "none"
-source = "ASPCA calathea non-toxic; NCPC prayer plant family non-poisonous"
+source = "ASPCA calathea (Calathea species, its former genus) non-toxic"
 [genus.Maranta]
 pets = "none"
 children = "none"
-source = "ASPCA prayer plant non-toxic; NCPC prayer plant non-poisonous"
+source = "ASPCA prayer plant non-toxic; MARI and CHOP prayer plant safe"
 [genus.Pilea]
 pets = "none"
 source = "ASPCA aluminum plant / Chinese money plant (Pilea) non-toxic"
 [genus.Soleirolia]
 pets = "none"
 children = "none"
-source = "ASPCA baby's tears non-toxic; NCPC baby's tears non-poisonous"
+source = "ASPCA Paddy's wig (baby tears) non-toxic; CHOP and PADIS baby's tears nonpoisonous"
 [genus.Peperomia]
 pets = "none"
 children = "none"
-source = "ASPCA peperomia non-toxic; NCPC peperomia non-poisonous"
+source = "ASPCA peperomia non-toxic; MARI and CHOP peperomia safe"
 [genus.Dypsis]
 pets = "none"
 children = "none"
-source = "ASPCA areca palm non-toxic; NCPC areca palm non-poisonous"
+source = "ASPCA areca palm non-toxic; PADIS palm non-toxic"
 [genus.Chamaedorea]
 pets = "none"
 children = "none"
-source = "ASPCA parlor palm non-toxic; NCPC parlor palm non-poisonous"
+source = "ASPCA parlor palm non-toxic; PADIS palm non-toxic"
 [genus.Howea]
 pets = "none"
 children = "none"
-source = "ASPCA kentia palm non-toxic; NCPC kentia palm non-poisonous"
+source = "ASPCA kentia palm non-toxic; PADIS palm non-toxic"
 [genus.Rhapis]
 pets = "none"
 source = "ASPCA lady palm non-toxic"
@@ -88,20 +95,17 @@ source = "ASPCA mistletoe cactus non-toxic"
 [genus.Nephrolepis]
 pets = "none"
 children = "none"
-source = "ASPCA Boston fern non-toxic; NCPC Boston fern non-poisonous"
+source = "ASPCA Boston fern non-toxic; MARI and CHOP Boston fern safe"
 [genus.Asplenium]
 pets = "none"
-source = "ASPCA bird's nest fern non-toxic"
-[genus.Adiantum]
-pets = "none"
-source = "ASPCA maidenhair fern non-toxic"
+source = "ASPCA mother fern (Asplenium bulbiferum, same genus) non-toxic"
 [genus.Platycerium]
 pets = "none"
 source = "ASPCA staghorn fern non-toxic"
 [genus.Phalaenopsis]
 pets = "none"
 children = "none"
-source = "ASPCA moth orchid non-toxic; NCPC orchid non-poisonous"
+source = "ASPCA moth orchid non-toxic; PADIS orchid non-toxic"
 [genus.Dendrobium]
 pets = "none"
 source = "ASPCA dendrobium orchid non-toxic"
@@ -118,14 +122,11 @@ source = "ASPCA gloxinia non-toxic"
 [genus.Hoya]
 pets = "none"
 children = "none"
-source = "ASPCA wax plant non-toxic; NCPC wax plant non-poisonous"
-[genus.Ceropegia]
-pets = "none"
-source = "ASPCA rosary vine / string of hearts non-toxic"
+source = "ASPCA wax plant non-toxic; MARI wax plant and CHOP hoya safe"
 [genus.Fittonia]
 pets = "none"
 children = "none"
-source = "ASPCA nerve plant non-toxic; NCPC nerve plant non-poisonous"
+source = "ASPCA nerve plant non-toxic; UConn nerve plant safe"
 [genus.Hypoestes]
 pets = "none"
 source = "ASPCA polka dot plant non-toxic"
@@ -144,13 +145,13 @@ pets = "none"
 source = "ASPCA bromeliad non-toxic"
 [genus.Vriesea]
 pets = "none"
-source = "ASPCA bromeliad non-toxic"
+source = "UT bromeliad family (Bromeliaceae) non-toxic"
 [genus.Aechmea]
 pets = "none"
-source = "ASPCA bromeliad non-toxic"
+source = "UT bromeliad family (Bromeliaceae) non-toxic; NC State Aechmea fasciata non-toxic to cats and dogs"
 [genus.Tillandsia]
 pets = "none"
-source = "ASPCA air plant non-toxic"
+source = "UT bromeliad family (Bromeliaceae) non-toxic"
 [genus.Gynura]
 pets = "none"
 source = "ASPCA purple passion (velvet plant) non-toxic"
@@ -167,29 +168,26 @@ source = "ASPCA impatiens non-toxic; NCPC impatiens non-poisonous"
 [genus.Fuchsia]
 pets = "none"
 children = "none"
-source = "ASPCA fuchsia non-toxic; NCPC fuchsia non-poisonous"
+source = "ASPCA honeysuckle fuchsia (Fuchsia triphylla) non-toxic; PADIS fuchsia non-toxic"
 [genus.Camellia]
 pets = "none"
 children = "none"
-source = "ASPCA camellia non-toxic; NCPC camellia non-poisonous"
+source = "ASPCA camellia non-toxic; PADIS camellia non-toxic"
 [genus.Rosa]
 pets = "none"
 children = "none"
 source = "ASPCA rose non-toxic; NCPC rose non-poisonous"
 [genus.Syringa]
-pets = "none"
-source = "ASPCA lilac non-toxic"
-[genus.Olea]
-pets = "none"
-source = "ASPCA olive non-toxic"
+children = "none"
+source = "CHOP and PADIS lilac nonpoisonous"
 [genus.Petunia]
 pets = "none"
 children = "none"
 source = "ASPCA petunia non-toxic; NCPC petunia non-poisonous"
 [genus.Viola]
-pets = "none"
-children = "none"
-source = "ASPCA pansy and violet non-toxic; NCPC violet non-poisonous"
+pets = "mild"
+children = "mild"
+source = "NPIC pansy, viola and violet low toxicity (garden list and pet list); UC ANR pansy and violet seeds (minor toxicity)"
 [genus.Zinnia]
 pets = "none"
 source = "ASPCA zinnia non-toxic"
@@ -241,8 +239,9 @@ source = "ASPCA oregano toxic (gastrointestinal); CULINARY"
 children = "none"
 source = "CULINARY"
 [genus.Levisticum]
+pets = "mild"
 children = "none"
-source = "CULINARY"
+source = "ASPCA lovage toxic (diuretic); CULINARY"
 [genus.Fragaria]
 children = "none"
 source = "CULINARY"
@@ -845,6 +844,3 @@ source = "NPIC sage (Salvia species) low toxicity"
 pets = "toxic"
 children = "toxic"
 source = "UC ANR potato plant, green parts (major toxicity); NCPC nightshades (Solanum) poisonous"
-[species."Viola cornuta"]
-children = "mild"
-source = "UC ANR violet seeds (minor toxicity); NPIC violet low toxicity"
