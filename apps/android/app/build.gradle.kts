@@ -83,6 +83,34 @@ val tokenColours = tasks.register("tokenColours") {
     }
 }
 
+// The icons for toxicity, light and water of shared/icons/facts.json as drawables (fact_pets_none, ...).
+val factIcons = tasks.register("factIcons") {
+    val input = sharedDir.file("icons/facts.json")
+    val output = layout.buildDirectory.dir("generated/rjp-icons")
+    inputs.file(input).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        val dir = out.resolve("drawable").apply { mkdirs() }
+        val json = groovy.json.JsonSlurper().parse(input.asFile) as Map<*, *>
+        val colours = json["colors"] as Map<*, *>
+        val (_, _, width, height) = (json["viewBox"] as String).split(" ")
+        for ((name, paths) in json["icons"] as Map<*, *>) {
+            val xml = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<!-- Generated from shared/icons/facts.json. Do not edit. -->")
+                appendLine("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"${width}dp\" android:height=\"${height}dp\" android:viewportWidth=\"$width\" android:viewportHeight=\"$height\">")
+                for (path in (paths as List<*>).map { it as Map<*, *> }) {
+                    appendLine("    <path android:fillColor=\"${colours[path["fill"]] ?: error("no colour ${path["fill"]}")}\" android:pathData=\"${path["d"]}\" />")
+                }
+                appendLine("</vector>")
+            }
+            dir.resolve("fact_${(name as String).replace('.', '_')}.xml").writeText(xml)
+        }
+    }
+}
+
 android {
     namespace = "nl.redjeplant.app"
     // Compose 1.13 (BOM 2026.12) needs the 37.1+ APIs. The target stays on API level 37.
@@ -152,6 +180,7 @@ android {
     sourceSets["main"].assets.directories += sharedAssets.map { it.destinationDir.path }.get()
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-colours").get().asFile.path
+    sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-icons").get().asFile.path
 }
 
 // The Android build of the bundled SQLite does not load on a computer; its JVM build has the same classes.
@@ -159,7 +188,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
     exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
 }
 
-tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours) }
+tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours, factIcons) }
 
 dependencies {
     implementation(project(":core"))

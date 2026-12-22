@@ -1,15 +1,19 @@
 package nl.redjeplant.app.ui.species
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -25,21 +29,29 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
+import nl.redjeplant.app.ui.FactIcons
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.FactRow
@@ -105,81 +117,114 @@ private fun Diagram(species: Species) {
         Plant(species.scientificName, Modifier.padding(top = 18.dp).width(230.dp), grow = true)
         return
     }
-    // With large text the facts no longer fit next to the drawing; then they stand below it.
-    if (LocalDensity.current.fontScale > 1.3f) {
-        Plant(species.scientificName, Modifier.padding(top = 18.dp).width(230.dp), grow = true)
-        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { Light(care); Toxicity(care); Water(care) }
-        return
-    }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 18.dp)) {
         val wide = minOf(maxWidth, 440.dp)
+        // On a small phone or with large text the facts no longer fit next to the drawing; then they stand below it.
+        val room = wide / LocalDensity.current.fontScale
+        if (room < 300.dp) {
+            Column {
+                Plant(species.scientificName, Modifier.width(230.dp), grow = true)
+                Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { Light(care); Toxicity(care); Water(care) }
+            }
+            return@BoxWithConstraints
+        }
         val drawn = wide * 0.62f
         val left = wide * 0.44f
         val unit = drawn / 300
         val ink = Rjp.colours.text
-        // Where the facts really stand: a long one pushes the next one down, and its line moves along.
-        var tops by remember { mutableStateOf(listOf(0, 0, 0)) }
-        val halfLine = 11.dp
+        // Where the lines start: a long fact pushes the next one down, and its line moves along.
+        var starts by remember { mutableStateOf(listOf(0, 0, 0)) }
         Plant(
             species.scientificName,
             Modifier.offset(x = left).width(drawn).drawWithContent {
                 drawContent()
                 val s = spots ?: return@drawWithContent
                 val scale = size.width / 300
-                for ((top, spot) in tops.zip(listOf(s.leafLeft, s.lowLeft, s.potLeft))) {
+                for ((start, spot) in starts.zip(listOf(s.leafLeft, s.lowLeft, s.potLeft))) {
                     val to = spot.at(scale)
-                    drawLine(ink, Offset(0f, top + halfLine.toPx()), to, 2.dp.toPx())
+                    drawLine(ink, Offset(LINE * scale, start.toFloat()), to, 2.dp.toPx())
                     drawCircle(ink, 4.dp.toPx(), to)
                 }
             },
             grow = true,
         )
-        // The middle of the first line of each fact is level with its line.
-        Layout({ Light(care); Toxicity(care); Water(care) }, Modifier.width(left - 6.dp)) { facts, constraints ->
+        val words = if (room < 345.dp) 17.sp else 19.sp
+        // The middle of the first icon of each fact is level with its line.
+        Layout({ Light(care, words); Toxicity(care, words); Water(care, words) }, Modifier.width(wide * 0.46f)) { facts, constraints ->
             val placed = facts.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
             var free = 0
-            val at = placed.zip(listOf(LIGHT, TOXIC, WATER)) { fact, y ->
-                val top = maxOf((unit * y - halfLine).roundToPx(), free)
+            val tops = placed.zip(listOf(LIGHT, TOXIC, WATER)) { fact, y ->
+                val top = maxOf((unit * y).roundToPx() - fact[IconMiddle], free)
                 free = top + fact.height + 10.dp.roundToPx()
                 top
             }
-            tops = at
-            layout(constraints.maxWidth, at.last() + placed.last().height) {
-                placed.zip(at) { fact, top -> fact.placeRelative(0, top) }
+            starts = tops.zip(placed) { top, fact -> top + fact[IconMiddle] }
+            layout(constraints.maxWidth, tops.last() + placed.last().height) {
+                placed.zip(tops) { fact, top -> fact.placeRelative(0, top) }
             }
         }
     }
 }
 
-// Where the facts stand, if there is room, next to the drawing, in its own units (300 by 400).
+// Where the facts stand, if there is room, and where their lines start, next to the drawing, in its own units (300 by 400).
 private const val LIGHT = 24f
-private const val TOXIC = 108f
+private const val TOXIC = 118f
 private const val WATER = 308f
+private const val LINE = 22f
 
 private fun Spot.at(scale: Float) = Offset(x.toFloat() * scale, y.toFloat() * scale)
 
 @Composable
-private fun Light(care: CareProfile) = Fact(stringResource(Labels.of("light", care.light)))
+private fun Light(care: CareProfile, words: TextUnit = LARGE) = Fact { IconLine(stringResource(Labels.of("light", care.light)), words, FactIcons.of("light", care.light)) }
 
+/** One word when pets and people have the same rating, otherwise a word for each. A screen reader gets full sentences. */
 @Composable
-private fun Toxicity(care: CareProfile) = Fact(
-    stringResource(Labels.of("species.toxic_to_pets", care.toxicityPets)),
-    stringResource(Labels.of("species.toxic_to_children", care.toxicityChildren)),
-)
-
-@Composable
-private fun Water(care: CareProfile) = Fact(
-    stringResource(R.string.species_water_every, (Reminders.suggestInterval(ReminderKind.water, care) ?: 7).toString()),
-    stringResource(Labels.of("soil_moisture", care.soilMoisture)),
-)
-
-@Composable
-private fun Fact(what: String, more: String? = null) {
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(what, style = MaterialTheme.typography.titleLarge.copy(lineHeight = MaterialTheme.typography.titleLarge.fontSize * 1.05f, hyphens = Hyphens.None))
-        more?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall) }
+private fun Toxicity(care: CareProfile, words: TextUnit = LARGE) {
+    val pets = care.toxicityPets
+    val people = care.toxicityChildren
+    val spoken = stringResource(Labels.of("species.toxic_to_pets", pets)) + ". " + stringResource(Labels.of("species.toxic_to_children", people))
+    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (pets == people) {
+            val word = if (pets == "unknown") R.string.toxicity_both_unknown else Labels.of("toxicity", pets)
+            IconLine(stringResource(word), words, FactIcons.of("pets", pets), FactIcons.of("people", people))
+        } else {
+            IconLine(stringResource(Labels.of("toxicity", pets)), words, FactIcons.of("pets", pets))
+            IconLine(stringResource(Labels.of("toxicity", people)), words, FactIcons.of("people", people))
+        }
     }
 }
+
+@Composable
+private fun Water(care: CareProfile, words: TextUnit = LARGE) = Fact {
+    val days = (Reminders.suggestInterval(ReminderKind.water, care) ?: 7).toString()
+    IconLine(stringResource(R.string.species_water_every, days), words, FactIcons.of("water", care.waterNeed))
+    Text(stringResource(Labels.of("soil_moisture", care.soilMoisture)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun Fact(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.semantics(mergeDescendants = true) {}, content = content)
+
+/** One or two icons and what they mean. */
+@Composable
+private fun IconLine(text: String, words: TextUnit, vararg icons: Int) {
+    // The icons grow with the text.
+    val size = with(LocalDensity.current) { 28.sp.toDp() }
+    Row(
+        Modifier.layout { measurable, constraints ->
+            val row = measurable.measure(constraints)
+            layout(row.width, row.height, mapOf(IconMiddle to row.height / 2)) { row.placeRelative(0, 0) }
+        },
+        horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (icon in icons) Image(painterResource(icon), contentDescription = null, Modifier.size(size))
+        Text(text, Modifier.padding(start = 5.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = words, lineHeight = words * 1.05f, hyphens = Hyphens.None))
+    }
+}
+
+/** The middle of the icons; of a fact with two lines, the upper one. */
+private val IconMiddle = HorizontalAlignmentLine(::minOf)
+
+private val LARGE = 21.sp
 
 @Composable
 private fun Care(care: CareProfile) {

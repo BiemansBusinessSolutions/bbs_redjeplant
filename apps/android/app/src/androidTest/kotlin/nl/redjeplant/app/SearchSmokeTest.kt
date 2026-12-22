@@ -1,5 +1,6 @@
 package nl.redjeplant.app
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -32,6 +33,6 @@ class SearchSmokeTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Monstera deliciosa")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(string(R.string.species_care))).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasText(string(R.string.species_toxic_to_pets_toxic), substring = true)).assertExists()
+        compose.onNode(hasContentDescription(string(R.string.species_toxic_to_pets_toxic), substring = true)).assertExists()
     }
 }

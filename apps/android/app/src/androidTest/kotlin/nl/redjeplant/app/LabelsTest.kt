@@ -2,10 +2,12 @@ package nl.redjeplant.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import nl.redjeplant.app.ui.FactIcons
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.core.care.PlantAdvice
 import nl.redjeplant.core.plantdb.CareProfile
 import nl.redjeplant.core.userdb.ReminderKind
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +40,17 @@ class LabelsTest {
             }
         }
         for (key in keys) assertTrue(key, app.getString(Labels.of(key)).isNotEmpty())
+    }
+
+    @Test
+    fun factsHaveIcons() {
+        val facts = mapOf(
+            "pets" to listOf("none", "mild", "toxic", "unknown"),
+            "people" to listOf("none", "mild", "toxic", "unknown"),
+            "light" to listOf("full_sun", "bright_indirect", "partial_shade", "shade"),
+            "water" to listOf("low", "medium", "high"),
+        )
+        for ((fact, values) in facts) for (value in values) assertNotNull("$fact.$value", app.getDrawable(FactIcons.of(fact, value)))
     }
 
     private fun profile(soil: String, light: String, months: Int) = CareProfile(
