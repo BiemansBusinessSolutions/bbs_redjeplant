@@ -57,7 +57,7 @@
     water: { y: spots.potRight.y, to: spots.potRight }
   });
   const narrow = $derived(spots && {
-    light: { y: 38, to: spots.leafLeft }, toxic: { y: 165, to: spots.lowLeft }, water: { y: 300, to: spots.potLeft }
+    light: { y: 24, to: spots.leafLeft }, toxic: { y: 108, to: spots.lowLeft }, water: { y: 308, to: spots.potLeft }
   });
   const c = $derived(species?.care);
   const waterDays = $derived(suggestInterval('water', species?.care));
@@ -165,7 +165,7 @@
           {#if otherNames.length}<div><dt>{t('species.names')}</dt><dd>{otherNames.join(', ')}</dd></div>{/if}
           {#if species.family}<div><dt>{t('species.family_label')}</dt><dd>{species.family}</dd></div>{/if}
         </dl>
-        <p>{#if species.care}{t(`confidence.${species.care.confidence}`)}.{' '}{/if}{t('species.disclosure')}</p>
+        {#if c}<p>{t(`confidence.${c.confidence}`)}.</p>{/if}
         <p><a href={reportUrl} target="_blank" rel="noopener noreferrer">{t('species.report')}</a></p>
         <details>
           <summary>{t('species.sources')}</summary>
@@ -190,6 +190,11 @@
   .note { position: absolute; left: 0; top: calc(var(--ny) / 4 * 1% - 0.62rem); width: 41%; line-height: 1.25; }
   .note strong { display: block; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; hyphens: auto; }
   .note p { margin: 5px 0 0; font-size: 0.96rem; }
+  @media (max-width: 379px) {
+    .note { width: 43%; }
+    .note strong { font-size: 1.04rem; }
+    .note p { margin-top: 3px; font-size: 0.86rem; }
+  }
   .have { position: relative; padding: 22px 0 26px; }
   .have .button { width: 100%; }
   .have p { margin: 8px 0 0; }
