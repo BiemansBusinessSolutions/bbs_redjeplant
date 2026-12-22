@@ -214,11 +214,11 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
 
 **Only on the device (decided 2026-12-22, [ADR 0017](adr/0017-on-device-identification-only.md)):** there is no
 online recognition service. This replaces the decision of 2026-12-15 to use the Pl@ntNet API as an opt-in.
-- Every user gets the model and the recognition data and care information of **all** plants. There are no
+- Every user gets the model, and the recognition data, care information and thumbnails of **all** plants. There are no
   recognition packs to choose from, so a plant is never missed because of a wrong choice.
 - The model only knows the plants in our database. The database therefore covers the common garden plants as well
   as houseplants, and the app always offers "none of these".
-- **Reference photos** load from our own server when shown, and stay on the device afterwards. A user can download
+- **Large reference photos** load from our own server when shown, and stay on the device afterwards. A user can download
   a photo pack (houseplants or garden) to see them offline too.
 
 **On-device ML options:**
