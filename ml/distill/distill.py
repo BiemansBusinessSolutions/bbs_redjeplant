@@ -134,19 +134,26 @@ def photo_url(p, size="medium"):
 
 
 def cmd_pool(a):
+    """Build pool.tsv and test.tsv. With an existing pool (from --restore-from), only species never searched are added."""
     W = Path(a.work)
-    if (W / "pool.tsv").exists() and (W / "test.tsv").exists() and not a.refetch:
-        log("pool.tsv and test.tsv exist: reusing that photo list (use --refetch to search again)")
-        download(W, {"test": read_tsv(W / "test.tsv"), "pool": read_tsv(W / "pool.tsv")}, a.threads)
-        return
-    inat = INat(W / "cache/inat")
     sp = species(); names = list(sp)
-    if a.smoke:
-        names = names[: a.smoke_species]
+    if a.smoke:  # the first species that have test photos
+        in_test = {r["scientific_name"] for r in eval_set() if r["split"] == "test"}
+        names = [n for n in names if n in in_test][: a.smoke_species]
     licences = a.licences.split(",")
+    ref = json.load(open(REPO / "data/sources/inaturalist.json"))["taxa"]
+    taxa = {n: ref[n]["taxon_id"] for n in names if n in ref}
+    reuse = (W / "pool.tsv").exists() and (W / "test.tsv").exists() and not a.refetch
+    pool = read_tsv(W / "pool.tsv") if reuse else []
+    searched = set(json.load(open(W / "pool_species.json"))) if reuse and (W / "pool_species.json").exists() \
+        else {r["source"] for r in pool}  # older pools: a species with photos was searched
+    todo = {n: t for n, t in taxa.items() if n not in searched}
+    if reuse:
+        log(f"reusing pool.tsv ({len(pool)} photos); species not searched yet: {len(todo)} (use --refetch to search all again)")
+    inat = INat(W / "cache/inat")
     ev = eval_set()
     test_rows = [r for r in ev if r["split"] == "test" and r["scientific_name"] in names]
-    train_rows = [r for r in ev if r["split"] == "train" and r["scientific_name"] in names]
+    train_rows = [r for r in ev if r["split"] == "train" and r["scientific_name"] in names] if not reuse else []
     if a.smoke:
         test_rows = [r for n in names for r in [x for x in test_rows if x["scientific_name"] == n][: a.smoke_test]]
         train_rows = [r for n in names for r in [x for x in train_rows if x["scientific_name"] == n][: 2]]
@@ -155,27 +162,43 @@ def cmd_pool(a):
     test_obs = {o["id"]: o for o in inat.by_ids(sorted({int(r["observation_id"]) for r in test_rows}))}
     train_obs = {o["id"]: o for o in inat.by_ids(sorted({int(r["observation_id"]) for r in train_rows}))}
     test_users = {(o.get("user") or {}).get("id") for o in test_obs.values()}
-    ref = json.load(open(REPO / "data/sources/inaturalist.json"))["taxa"]
     ref_obs = {p["observation"] for t in ref.values() for p in t.get("photos", [])}
     skip_obs = set(test_obs) | ref_obs
 
     def photo_row(o, p, source):
         return {"photo_id": p["id"], "observation_id": o["id"], "source": source, "licence": p.get("license_code"),
-                "attribution": p.get("attribution", ""), "captive": str(bool(o.get("captive"))).lower(), "url": photo_url(p)}
+                "attribution": p.get("attribution", ""), "captive": str(bool(o.get("captive"))).lower(), "url": photo_url(p),
+                "user": (o.get("user") or {}).get("id", ""), "excluded": ""}
+
+    if reuse:
+        # the evaluation set may have grown since: keep every test observation and test photographer out of training.
+        # Rows stay in pool.tsv (the teacher embeddings are aligned with it) but are marked excluded.
+        unknown = sorted({int(r["observation_id"]) for r in pool if not r.get("user")})
+        if unknown:
+            log(f"looking up the photographers of {len(unknown)} pool observations (older pool without them)")
+            users = {o["id"]: (o.get("user") or {}).get("id", "") for o in inat.by_ids(unknown)}
+            for r in pool:
+                if not r.get("user"):
+                    r["user"] = users.get(int(r["observation_id"]), "")
+        n_ex = 0
+        for r in pool:
+            bad = int(r["observation_id"]) in skip_obs or (r["user"] != "" and int(r["user"]) in test_users)
+            r["excluded"] = "true" if bad else ""
+            n_ex += bad
+        log(f"pool photos excluded because of the evaluation set: {n_ex}")
 
     def find_photo(o, pid):
         return next((p for p in o.get("photos", []) if p["id"] == pid), None)
 
-    # test split (evaluation only)
-    test = []
+    test = []  # test split (evaluation only), rebuilt every time from eval-set.tsv
     for r in test_rows:
         o = test_obs.get(int(r["observation_id"])); p = o and find_photo(o, int(r["photo_id"]))
         if p:
             test.append(photo_row(o, p, r["scientific_name"]) | {"captive": r["captive"]})
         else:
             log("test photo no longer available:", r["photo_id"])
-    # pool: the eval train split first, then more observations per species, then any plants
-    pool, seen = [], set()
+    # pool: the eval train split first, then more observations per species, then any plants. New rows are appended.
+    seen = {int(r["observation_id"]) for r in pool}
 
     def add(o, source, max_photos):
         if o["id"] in skip_obs or o["id"] in seen or (o.get("user") or {}).get("id") in test_users:
@@ -190,20 +213,24 @@ def cmd_pool(a):
         if p and p.get("license_code") in licences and o["id"] not in seen:
             seen.add(o["id"]); pool.append(photo_row(o, p, r["scientific_name"]))
     per_species = a.smoke_pool if a.smoke else a.per_species
-    taxa = {n: ref[n]["taxon_id"] for n in names if n in ref}
-    for i, (n, tid) in enumerate(taxa.items()):
+    for i, (n, tid) in enumerate(todo.items()):
         before = len(pool)
         for o in inat.search(per_species, taxon_id=tid, photo_license=",".join(licences)):
             add(o, n, a.photos_per_obs)
-        log(f"[{i + 1}/{len(taxa)}] {n}: +{len(pool) - before} photos")
-    if a.plantae and not a.smoke:
+        searched.add(n)
+        log(f"[{i + 1}/{len(todo)}] {n}: +{len(pool) - before} photos")
+    if a.plantae and not a.smoke and not reuse:
         before = len(pool)
         for o in inat.search(a.plantae, taxon_id=PLANTAE, photo_license=",".join(licences), quality_grade="research"):
             add(o, "plantae", 1)
         log(f"other plants: +{len(pool) - before} photos")
 
     download(W, {"test": test, "pool": pool}, a.threads)
+    json.dump(sorted(searched), open(W / "pool_species.json", "w"))
     json.dump(names, open(W / "names.json", "w"))
+
+
+POOL_FIELDS = ["photo_id", "observation_id", "source", "licence", "attribution", "captive", "url", "user", "excluded"]
 
 
 def download(W, parts, threads):
@@ -232,9 +259,9 @@ def download(W, parts, threads):
         with ThreadPoolExecutor(threads) as ex:
             ok = list(ex.map(dl, rows))
         kept = [r for r, k in zip(rows, ok) if k]
-        if len(kept) != len(rows) or not (W / f"{name}.tsv").exists():
-            with open(W / f"{name}.tsv", "w", newline="") as f:
-                w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t"); w.writeheader(); w.writerows(kept)
+        with open(W / f"{name}.tsv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=POOL_FIELDS, delimiter="\t", extrasaction="ignore", restval="")
+            w.writeheader(); w.writerows(kept)
         log(f"{name}: {len(kept)} photos")
 
 
@@ -312,33 +339,58 @@ def cmd_teacher(a):
     W = Path(a.work); T = W / "teacher"; T.mkdir(exist_ok=True)
     sp = species(); names = list(sp); idx = {n: i for i, n in enumerate(names)}
     model, tok, size, mean, std = clip_model(TEACHER)
+    meta = json.load(open(T / "text.json")) if (T / "text.json").exists() else {}
+    if (T / "text.npy").exists() and len(np.load(T / "text.npy")) != len(names):
+        # the species list changed: new vectors with the prompt style chosen before (older states lack the list)
+        log(f"species list changed ({len(np.load(T / 'text.npy'))} -> {len(names)}): recomputing the text vectors")
+        np.save(T / "text.npy", text_vectors(model, tok, names, sp)[meta["prompt_style"]].astype(np.float32))
+        json.dump(meta | {"species": len(names)}, open(T / "text.json", "w"))
     if not (T / "text.npy").exists():
         tv = text_vectors(model, tok, names, sp)
         # choose the prompt style on the labelled photos of the eval train split (never on the test split)
         pool = read_tsv(W / "pool.tsv")
-        lab = [(k, idx[r["source"]]) for k, r in enumerate(pool) if r["source"] in idx][:3000]
+        lab = [(k, idx[pool[k]["source"]]) for k in training_rows(pool) if pool[k]["source"] in idx][:3000]
         X = embed(model.encode_image, ViewSet(W / "img", [pool[k] for k, _ in lab], [0], size, mean, std), a.batch, a.workers)[:, 0].astype(np.float32)
         y = np.array([c for _, c in lab])
         scores = {s: topk(X @ v.T, y)[0] for s, v in tv.items()}
         best = max(scores, key=scores.get)
         log("prompt style top-1 on pool photos of our species:", scores, "->", best)
         np.save(T / "text.npy", tv[best].astype(np.float32))
-        json.dump({"prompt_style": best, "scores": scores, "logit_scale": model.logit_scale.exp().item()}, open(T / "text.json", "w"))
+        json.dump({"prompt_style": best, "scores": scores, "logit_scale": model.logit_scale.exp().item(), "species": len(names)},
+                  open(T / "text.json", "w"))
     chunk = json.load(open(T / "chunks.json"))["chunk"] if (T / "chunks.json").exists() else a.chunk  # keep the old chunking
     json.dump({"chunk": chunk}, open(T / "chunks.json", "w"))
     for part, rows, nv in (("test", read_tsv(W / "test.tsv"), 1), ("pool", read_tsv(W / "pool.tsv"), a.views)):
+        # embeddings are stored in row order: check that the rows they were made for are still the first rows
+        ids, idf = [r["photo_id"] for r in rows], T / f"{part}_ids.json"
+        old = json.load(open(idf)) if idf.exists() else None
+        if old is not None and ids[:len(old)] != old:
+            if part == "test":  # cheap: embed the test split again
+                log("test split changed: embedding it again")
+                for f in T.glob("test_0*.npy"):
+                    f.unlink()
+            else:
+                raise SystemExit("pool.tsv no longer starts with the photos the teacher embedded; delete the teacher directory and rerun")
+        json.dump(ids, open(idf, "w"))
         for c in range(0, len(rows), chunk):
             f = T / f"{part}_{c // chunk:04d}.npy"
             rs = rows[c:c + chunk]
             have = np.load(f) if f.exists() else None
-            if have is not None and len(have) != len(rs):
-                raise SystemExit(f"{f} does not match {part}.tsv; delete the teacher directory and rerun")
-            done = 0 if have is None else have.shape[1]
-            if done >= nv:
-                continue
-            log(f"teacher {part} photos {c}..{c + len(rs)} of {len(rows)}, views {done}..{nv - 1}")
-            new = embed(model.encode_image, ViewSet(W / "img", rs, list(range(done, nv)), size, mean, std), a.batch // (nv - done) or 1, a.workers)
-            np.save(f, new if have is None else np.concatenate([have, new], axis=1))
+            n_have, done = (0, 0) if have is None else have.shape[:2]
+            changed = False
+            if n_have > len(rs):
+                raise SystemExit(f"{f} has more photos than {part}.tsv; delete the teacher directory and rerun")
+            if have is not None and done < nv:  # more views for the photos it has
+                log(f"teacher {part} photos {c}..{c + n_have}: views {done}..{nv - 1}")
+                more = embed(model.encode_image, ViewSet(W / "img", rs[:n_have], list(range(done, nv)), size, mean, std), a.batch // (nv - done) or 1, a.workers)
+                have, done, changed = np.concatenate([have, more], axis=1), nv, True
+            if n_have < len(rs):  # photos appended to the pool (new species)
+                v = max(nv, done)
+                log(f"teacher {part} photos {c + n_have}..{c + len(rs)} of {len(rows)}: views 0..{v - 1}")
+                new = embed(model.encode_image, ViewSet(W / "img", rs[n_have:], list(range(v)), size, mean, std), a.batch // v or 1, a.workers)
+                have, changed = (new if have is None else np.concatenate([have, new], axis=0)), True
+            if changed:
+                np.save(f, have)
     Tx = np.load(T / "text.npy"); X = load_chunks(T, "test")[:, 0].astype(np.float32)
     test = read_tsv(W / "test.tsv"); y = np.array([idx[r["source"]] for r in test])
     t1, t5 = topk(X @ Tx.T, y)
@@ -367,15 +419,21 @@ def student(arch, dim, pretrained=True):
     return Student()
 
 
+def training_rows(rows):
+    """Indices of the pool rows used for training (rows marked excluded are kept in pool.tsv only for alignment)."""
+    return [k for k, r in enumerate(rows) if r.get("excluded") != "true"]
+
+
 class TrainSet:
-    def __init__(self, img_dir, rows, views, size):
-        self.img, self.rows, self.views, self.size = img_dir, rows, views, size
+    def __init__(self, img_dir, rows, views, size, keep):
+        self.img, self.rows, self.views, self.size, self.keep = img_dir, rows, views, size, keep
 
     def __len__(self):
-        return len(self.rows)
+        return len(self.keep)
 
-    def __getitem__(self, i):
+    def __getitem__(self, j):
         import torch
+        i = self.keep[j]
         pid = int(self.rows[i]["photo_id"]); v = int(torch.randint(self.views, ()))
         im = Image.open(self.img / f"{pid}.jpg").convert("RGB")
         return to_tensor(make_view(im, pid, v, self.size), *IMAGENET), i, v
@@ -398,12 +456,13 @@ def cmd_train(a):
     target = torch.from_numpy(load_chunks(W / "teacher", "pool")[:, :a.views])  # photos x views x dim, fp16 (normalised per batch)
     assert len(target) == len(rows), "teacher embeddings do not match pool.tsv; delete teacher/pool_*.npy and rerun"
     assert target.shape[1] == a.views, f"teacher has {target.shape[1]} views, --views is {a.views}; run the teacher step"
-    setting = {k: getattr(a, k) for k in ("arch", "size", "epochs", "batch", "lr", "kd", "tau", "views")} | {"pool": len(rows)}
+    keep = training_rows(rows)
+    setting = {k: getattr(a, k) for k in ("arch", "size", "epochs", "batch", "lr", "kd", "tau", "views")} | {"pool": len(rows), "train": len(keep)}
     text = torch.from_numpy(np.load(W / "teacher/text.npy")).to(dev)
     scale = json.load(open(W / "teacher/text.json"))["logit_scale"]
     model = student(a.arch, target.shape[-1]).to(dev)
-    dl = torch.utils.data.DataLoader(TrainSet(W / "img", rows, target.shape[1], a.size), batch_size=a.batch, shuffle=True,
-                                     num_workers=a.workers, drop_last=len(rows) > a.batch, pin_memory=dev == "cuda", persistent_workers=a.workers > 0)
+    dl = torch.utils.data.DataLoader(TrainSet(W / "img", rows, target.shape[1], a.size, keep), batch_size=a.batch, shuffle=True,
+                                     num_workers=a.workers, drop_last=len(keep) > a.batch, pin_memory=dev == "cuda", persistent_workers=a.workers > 0)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.05)
     steps = a.epochs * len(dl)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=min(0.1, 1 / a.epochs), anneal_strategy="cos")
@@ -466,7 +525,7 @@ def cmd_export(a):
     json.dump({"input": "pixels", "output": "embedding (L2-normalised)", "size": meta["size"], "resize": "centre square crop, then bicubic resize",
                "mean": IMAGENET[0], "std": IMAGENET[1], "score": "embedding @ text_vectors.T, highest first",
                "logit_scale": json.load(open(W / "teacher/text.json"))["logit_scale"]}, open(O / "preprocess.json", "w"), indent=1)
-    pool = read_tsv(W / "pool.tsv")
+    pool = [r for r in read_tsv(W / "pool.tsv") if r.get("excluded") != "true"]
     with open(O / "training-photos.tsv", "w", newline="") as f:
         w = csv.writer(f, delimiter="\t"); w.writerow(["photo_id", "observation_id", "licence", "attribution"])
         w.writerows([r["photo_id"], r["observation_id"], r["licence"], r["attribution"]] for r in pool)
@@ -562,7 +621,7 @@ def cmd_fallback(a):
 
 # ---------------------------------------------------------------- reuse between runs
 
-STATE_FILES = ["pool.tsv", "test.tsv", "names.json", "teacher", "student/last.pt", "student/student.pt", "student/train.json"]
+STATE_FILES = ["pool.tsv", "test.tsv", "names.json", "pool_species.json", "teacher", "student/last.pt", "student/student.pt", "student/train.json"]
 
 
 def copy_if_changed(src, dst):
@@ -581,7 +640,7 @@ def save_state(a, after):
     W, S = Path(a.work), Path(a.save_state); S.mkdir(parents=True, exist_ok=True)
     man = json.load(open(S / "manifest.json")) if (S / "manifest.json").exists() else {}
     t0 = time.time()
-    for d in ("img", "cache"):
+    for d in ("img",):  # the iNaturalist cache is left out: pool.tsv and pool_species.json hold what a later run needs
         files = sorted((W / d).rglob("*")) if (W / d).exists() else []
         files = [f for f in files if f.is_file()]
         if not files or man.get(d) == len(files):
@@ -603,7 +662,7 @@ def restore_state(a):
     W = Path(a.work)
     for src in [Path(p) for p in a.restore_from.split(",") if p]:
         if (src / "manifest.json").exists():
-            for d in ("img", "cache"):
+            for d in ("img",):
                 if (src / f"{d}.tar").exists():
                     with tarfile.open(src / f"{d}.tar") as t:
                         members = [m for m in t.getmembers() if m.isfile() and not (W / m.name).exists()]
