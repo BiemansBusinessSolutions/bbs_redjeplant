@@ -96,10 +96,12 @@ use a different name. (Add a short `TRADEMARKS.md` once the logo exists.)
 The company's legal registration details (Chamber of Commerce number, VAT ID, address) are linked to
 the owner's **private home address**. They must be available for legal purposes, but should not be
 easy to stumble upon.
-- **Show them only** in the **web app footer** and on the **About screen of the mobile app**.
+- **Show them only** in the **web app footer** and on the **About screens** (web app settings, mobile app).
+- **The address** appears only on those About screens, **not in the footer**: it is the owner's home address, so it
+  is shown only where it is needed.
 - **Never** put them in the repository, README, docs, issues, PRs, commit messages, package metadata,
   code comments or test fixtures. Elsewhere, use the company **name** only, and use it sparingly.
-- Because the footer and About screen are built from this public repo, the values are **injected at
+- Because the footer and About screens are built from this public repo, the values are **injected at
   deploy/build time** from configuration that is not committed (e.g. an untracked PHP config file on
   the Infomaniak server, or a build secret for the app). The repo contains placeholders only (D11).
 - **Heads-up for the App Store:** under the EU Digital Services Act, Apple shows a trader's contact details
