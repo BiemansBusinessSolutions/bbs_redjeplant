@@ -182,15 +182,22 @@ def _throttled(url: str) -> dict:
 
 
 def parse_taxon(response: dict, names: list[str]) -> dict | None:
-    """The active taxon whose name or matched term is exactly one of `names` (curated name first)."""
+    """The active taxon whose name or matched term is exactly one of `names` (curated name first).
+
+    A taxon's own name beats a matched term: a genus or section can match on the name of a species in it
+    ("Antirrhinum" for "Antirrhinum majus").
+    """
     wanted = [_plain(n) for n in names]
     best = None
     for t in response.get("results", []):
         if not t.get("is_active", True):
             continue
-        terms = {_plain(t.get("name", "")), _plain(t.get("matched_term") or "")}
-        for rank, name in enumerate(wanted):
-            if name in terms and (best is None or rank < best[0]):
+        own, term = _plain(t.get("name", "")), _plain(t.get("matched_term") or "")
+        for position, name in enumerate(wanted):
+            if name not in (own, term):
+                continue
+            rank = (position, name != own)
+            if best is None or rank < best[0]:
                 best = (rank, {"taxon_id": t["id"], "taxon_name": t["name"]})
     return best[1] if best else None
 

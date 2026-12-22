@@ -82,6 +82,13 @@ class ParseTest(unittest.TestCase):
                          images.parse_taxon(response, ["Dracaena trifasciata"]))
         self.assertIsNone(images.parse_taxon(response, ["Dracaena marginata"]))
 
+    def test_own_name_beats_a_group_that_matches_on_it(self):
+        response = {"results": [
+            {"id": 1654329, "name": "Antirrhinum", "matched_term": "Antirrhinum majus", "is_active": True},
+            {"id": 48969, "name": "Antirrhinum majus", "matched_term": "Antirrhinum majus", "is_active": True}]}
+        self.assertEqual({"taxon_id": 48969, "taxon_name": "Antirrhinum majus"},
+                         images.parse_taxon(response, ["Antirrhinum majus"]))
+
     def test_only_open_licences_with_sizes(self):
         response = {"results": [{"id": 5, "faves_count": 2, "photos": [
             {"id": 1, "license_code": "cc-by", "attribution": "a", "original_dimensions": {"width": 800, "height": 600}},
