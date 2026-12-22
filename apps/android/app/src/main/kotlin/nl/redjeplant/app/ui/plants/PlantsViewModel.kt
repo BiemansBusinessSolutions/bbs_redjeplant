@@ -2,44 +2,126 @@ package nl.redjeplant.app.ui.plants
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
+import nl.redjeplant.core.care.CareEventInput
+import nl.redjeplant.core.care.PlantAdvice
+import nl.redjeplant.core.care.Reminders
+import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.plantdb.Lang
+import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantRow
+import nl.redjeplant.core.userdb.ReminderKind
+import nl.redjeplant.core.userdb.ReminderRow
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
-/** A plant with the names to show: its nickname, else the species' name; null name means unknown species. */
-data class PlantCard(val plant: PlantRow, val name: String?, val scientificName: String?)
+/**
+ * A plant with the names to show: its nickname, else the species' name; null name means unknown species.
+ * [attention] is set when the care engine has something urgent to say.
+ */
+data class PlantCard(
+    val plant: PlantRow,
+    val name: String?,
+    val scientificName: String?,
+    val thirst: Thirst,
+    val attention: Boolean,
+)
+
+/** A due reminder other than watering, which the plants show themselves. */
+data class DueItem(val reminder: ReminderRow, val name: String?)
 
 sealed interface PlantsState {
     data object Loading : PlantsState
     data object Error : PlantsState
-    data class Loaded(val plants: List<PlantCard>) : PlantsState
+    data class Loaded(val plants: List<PlantCard>, val due: List<DueItem>, val today: LocalDate) : PlantsState
 }
 
-class PlantsViewModel(private val userDb: UserDbStore, private val plantDb: PlantDbStore, private val lang: Lang) : ViewModel() {
+sealed interface PlantsMessage {
+    data class Logged(val eventId: String, val type: String, val name: String?) : PlantsMessage
+    data object Failed : PlantsMessage
+}
+
+class PlantsViewModel(
+    private val userDb: UserDbStore,
+    private val plantDb: PlantDbStore,
+    private val rules: CareRules,
+    private val lang: Lang,
+) : ViewModel() {
     private val _state = MutableStateFlow<PlantsState>(PlantsState.Loading)
     val state: StateFlow<PlantsState> = _state.asStateFlow()
 
+    private val _messages = Channel<PlantsMessage>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
+
+    private val resumed = MutableStateFlow(0)
+
     init {
-        viewModelScope.launch { userDb.revision.collect { load() } }
+        viewModelScope.launch { combine(userDb.revision, resumed) { _, _ -> }.collect { load() } }
     }
+
+    /** Loads again when the screen comes back: it may be another day by then. */
+    fun refresh() = resumed.update { it + 1 }
 
     private suspend fun load() {
         _state.value = runCatching {
-            val plants = userDb.read { it.listPlants() }
+            val today = LocalDate.now()
+            val (plants, reminders) = userDb.read { it.listPlants() to it.listReminders() }
             val speciesIds = plants.mapNotNull { it.speciesId }.toSet()
             // Species names come from the plant DB; only open it when there is something to name.
             val species = if (speciesIds.isEmpty()) emptyMap() else runCatching {
                 plantDb.use { db -> speciesIds.associateWith { db.species(it, lang) } }
             }.getOrDefault(emptyMap())
-            PlantsState.Loaded(plants.map { p ->
+            val cards = plants.map { p ->
                 val s = p.speciesId?.let { species[it] }
-                PlantCard(p, p.nickname ?: s?.primaryName, s?.scientificName)
-            })
+                // The latest event of each kind is all the care engine looks at.
+                val events = listOf("watered" to p.lastWateredAt, "fertilised" to p.lastFertilisedAt, "repotted" to p.lastRepottedAt)
+                    .mapNotNull { (type, at) -> at?.let { CareEventInput(type, it) } }
+                PlantCard(
+                    plant = p,
+                    name = p.nickname ?: s?.primaryName,
+                    scientificName = s?.scientificName,
+                    thirst = Thirst.of(
+                        p.lastWateredAt, s?.care,
+                        reminders.find { it.plantId == p.id && it.kind == ReminderKind.water }, today,
+                    ),
+                    attention = s?.care?.let { PlantAdvice.of(it, events, today, rules.all).urgent.isNotEmpty() } ?: false,
+                )
+            }
+            PlantsState.Loaded(
+                // Whatever wants water first comes first; without a rhythm it goes to the back.
+                plants = cards.sortedBy { it.thirst.days ?: Int.MAX_VALUE },
+                due = Reminders.due(reminders, today).filter { it.kind != ReminderKind.water }
+                    .map { r -> DueItem(r, cards.find { it.plant.id == r.plantId }?.name) },
+                today = today,
+            )
         }.getOrElse { PlantsState.Error }
+    }
+
+    /** Logs a care event now, in the device's local time with that moment's offset. */
+    fun log(plantId: String, name: String?, type: String) = attempt {
+        val at = LocalTime.local(Instant.now(), ZoneId.systemDefault())
+        PlantsMessage.Logged(userDb.write { it.logCare(plantId, type, at) }, type, name)
+    }
+
+    fun undo(message: PlantsMessage.Logged) = attempt {
+        userDb.write { it.deleteCareEvent(message.eventId) }
+        null
+    }
+
+    private fun attempt(action: suspend () -> PlantsMessage?) {
+        viewModelScope.launch {
+            runCatching { action() }.getOrElse { PlantsMessage.Failed }?.let { _messages.send(it) }
+        }
     }
 }

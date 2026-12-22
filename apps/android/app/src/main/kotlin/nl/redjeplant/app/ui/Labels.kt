@@ -5,7 +5,7 @@ import nl.redjeplant.app.R
 import nl.redjeplant.core.plantdb.Lang
 import java.util.Locale
 
-/** Plant-DB enum values to string resources. Explicit, so resource shrinking keeps them. */
+/** Plant-DB enum values and care-advice keys to string resources. Explicit, so resource shrinking keeps them. */
 object Labels {
     private val map: Map<String, Int> = mapOf(
         "water_need.low" to R.string.water_need_low,
@@ -44,10 +44,40 @@ object Labels {
         "care_event.pruned" to R.string.care_event_pruned,
         "care_event.pest_treated" to R.string.care_event_pest_treated,
         "care_event.note" to R.string.care_event_note,
+        "advice.water.dry_between" to R.string.advice_water_dry_between,
+        "advice.water.slightly_moist" to R.string.advice_water_slightly_moist,
+        "advice.water.moist" to R.string.advice_water_moist,
+        "advice.water.winter" to R.string.advice_water_winter,
+        "advice.light.full_sun" to R.string.advice_light_full_sun,
+        "advice.light.bright_indirect" to R.string.advice_light_bright_indirect,
+        "advice.light.partial_shade" to R.string.advice_light_partial_shade,
+        "advice.light.shade" to R.string.advice_light_shade,
+        "advice.feed.every_weeks" to R.string.advice_feed_every_weeks,
+        "advice.feed.rest" to R.string.advice_feed_rest,
+        "advice.repot.every_months" to R.string.advice_repot_every_months,
+        "advice.repot.every_year" to R.string.advice_repot_every_year,
+        "advice.repot.every_years" to R.string.advice_repot_every_years,
+        "reminders.kind.water" to R.string.reminders_kind_water,
+        "reminders.kind.fertilise" to R.string.reminders_kind_fertilise,
+        "reminders.kind.repot" to R.string.reminders_kind_repot,
+        "reminders.task.water" to R.string.reminders_task_water,
+        "reminders.task.fertilise" to R.string.reminders_task_fertilise,
+        "reminders.task.repot" to R.string.reminders_task_repot,
+        "cause.thirsty" to R.string.cause_thirsty,
+        "cause.overwatered" to R.string.cause_overwatered,
+        "cause.repot_due" to R.string.cause_repot_due,
+        "action.water_thoroughly" to R.string.action_water_thoroughly,
+        "action.let_soil_dry" to R.string.action_let_soil_dry,
+        "action.check_drainage" to R.string.action_check_drainage,
+        "action.repot" to R.string.action_repot,
     )
 
     @StringRes
-    fun of(kind: String, value: String): Int = map["$kind.$value"] ?: error("no label for $kind.$value")
+    fun of(kind: String, value: String): Int = of("$kind.$value")
+
+    /** The string for an i18n key as shared/ and the core module use it, such as `cause.thirsty`. */
+    @StringRes
+    fun of(key: String): Int = map[key] ?: error("no label for $key")
 
     /** The plant-DB language for the current UI locale: Dutch first, English otherwise. */
     fun lang(locale: Locale = Locale.getDefault()): Lang = if (locale.language == "nl") Lang.nl else Lang.en
