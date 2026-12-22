@@ -36,7 +36,7 @@ To try the notebook first without a GPU, set `SMOKE = True`: a few photos of thr
 ## Build on an earlier run (Kaggle)
 
 With `SAVE_STATE = True` (the default) a run keeps what a later run can reuse in its Output, folder `state/`
-(about 3–4 GB: the photos, the iNaturalist answers, the teacher embeddings and the training checkpoint). To use it:
+(about 5–7 GB: the photos, the teacher embeddings and the training checkpoint). To use it:
 
 1. Open the notebook in Kaggle's editor (*Edit*), and in the right panel choose **Add Input → Your Work**, then this
    notebook. Kaggle attaches the output of its latest version.
@@ -44,6 +44,9 @@ With `SAVE_STATE = True` (the default) a run keeps what a later run can reuse in
 
 The run then skips the photo search and downloads, computes only teacher views it does not have yet (for example
 views 4–7 when `--views` goes from 4 to 8), and continues training if the training settings are the same.
+When `plant.db` has new species, only those are searched and downloaded; their photos are added to the pool, the
+teacher embeds just the new photos, and the species text vectors are recomputed for the new list. The cell that
+installs the packages prints the attached inputs, so you can see whether Kaggle found the earlier run.
 New training settings (another `--arch`, `--epochs`, `--lr`, …) start training from scratch but still skip the
 first two steps, which take about 1¾ hours.
 
