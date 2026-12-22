@@ -8,6 +8,7 @@
   import { getSpecies } from '#lib/plantdb/query.ts';
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import Plant from '#lib/draw/Plant.svelte';
+  import FactIcon from '#lib/plants/FactIcon.svelte';
   import { plantSpots, type Spot } from '#lib/draw/plant.ts';
   import { recipeFor } from '#lib/draw/species.ts';
   import { suggestInterval } from '#lib/pwa/reminders.ts';
@@ -57,7 +58,7 @@
     water: { y: spots.potRight.y, to: spots.potRight }
   });
   const narrow = $derived(spots && {
-    light: { y: 24, to: spots.leafLeft }, toxic: { y: 108, to: spots.lowLeft }, water: { y: 308, to: spots.potLeft }
+    light: { y: 24, to: spots.leafLeft }, toxic: { y: 118, to: spots.lowLeft }, water: { y: 308, to: spots.potLeft }
   });
   const c = $derived(species?.care);
   const waterDays = $derived(suggestInterval('water', species?.care));
@@ -111,19 +112,29 @@
         {#key species.id}<Plant species={species.scientificName} grow />{/key}
         {#if c && wide && narrow}
           {@render lines('wide', [[0, wide.light], [300, wide.toxic], [300, wide.water]])}
-          {@render lines('narrow', [[0, narrow.light], [0, narrow.toxic], [0, narrow.water]])}
+          {@render lines('narrow', [[22, narrow.light], [22, narrow.toxic], [22, narrow.water]])}
         {/if}
       </div>
       {#if c && wide && narrow}
         <div class="note left" style:--y={wide.light.y} style:--ny={narrow.light.y}>
-          <strong>{t(`light.${c.light}`)}</strong>
+          <strong><FactIcon name={`light.${c.light}`} />{t(`light.${c.light}`)}</strong>
         </div>
         <div class="note right" style:--y={wide.toxic.y} style:--ny={narrow.toxic.y}>
-          <strong>{t(`species.toxic_to_pets.${c.toxicity_pets}`)}</strong>
-          <p>{t(`species.toxic_to_children.${c.toxicity_children}`)}</p>
+          <strong>
+            <span class="sr-only">{t(`species.toxic_to_pets.${c.toxicity_pets}`)}. {t(`species.toxic_to_children.${c.toxicity_children}`)}.</span>
+            <span class="toxicity" aria-hidden="true">
+              {#if c.toxicity_pets === c.toxicity_children}
+                <span><FactIcon name={`pets.${c.toxicity_pets}`} /><FactIcon name={`people.${c.toxicity_children}`} />
+                  {t(c.toxicity_pets === 'unknown' ? 'toxicity.both_unknown' : `toxicity.${c.toxicity_pets}`)}</span>
+              {:else}
+                <span><FactIcon name={`pets.${c.toxicity_pets}`} />{t(`toxicity.${c.toxicity_pets}`)}</span>
+                <span><FactIcon name={`people.${c.toxicity_children}`} />{t(`toxicity.${c.toxicity_children}`)}</span>
+              {/if}
+            </span>
+          </strong>
         </div>
         <div class="note right" style:--y={wide.water.y} style:--ny={narrow.water.y}>
-          <strong>{t('species.water_every', { days: waterDays ?? 7 })}</strong>
+          <strong><FactIcon name={`water.${c.water_need}`} />{t('species.water_every', { days: waterDays ?? 7 })}</strong>
           <p>{t(`soil_moisture.${c.soil_moisture}`)}</p>
         </div>
       {/if}
@@ -181,18 +192,21 @@
 {/if}
 
 <style>
-  .diagram { position: relative; margin-top: 18px; }
+  .diagram { position: relative; margin-top: 18px; --fact-icon: 28px; }
   /* Phones: the texts on the left, the drawing on the right. From 860px: texts on both sides. */
   .drawing { position: relative; width: 62%; margin: 0 -6% 0 auto; }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke: var(--text); stroke-width: 2; fill: var(--text); }
   .lines path { fill: none; }
   .lines.wide { display: none; }
-  .note { position: absolute; left: 0; top: calc(var(--ny) / 4 * 1% - 0.62rem); width: 41%; line-height: 1.25; }
-  .note strong { display: block; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; hyphens: auto; }
+  .note { position: absolute; left: 0; top: calc(var(--ny) / 4 * 1% - var(--fact-icon) / 2); width: 46%; line-height: 1.25; }
+  .note strong, .toxicity span { display: flex; align-items: center; gap: 7px; }
+  .note strong { min-height: var(--fact-icon); font-size: 1.14rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .toxicity { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .toxicity :global(svg + svg) { margin-left: -3px; }
   .note p { margin: 5px 0 0; font-size: 0.96rem; }
   @media (max-width: 379px) {
-    .note { width: 43%; }
-    .note strong { font-size: 1.04rem; }
+    .diagram { --fact-icon: 25px; }
+    .note strong { font-size: 1.02rem; }
     .note p { margin-top: 3px; font-size: 0.86rem; }
   }
   .have { position: relative; padding: 22px 0 26px; }
@@ -209,19 +223,20 @@
 
   @media (min-width: 860px) {
     .rest { grid-template-columns: 1fr 1fr; }
-    .diagram { margin-top: -20px; }
+    .diagram { margin-top: -20px; --fact-icon: 42px; }
     .drawing { width: min(420px, 62svh); margin: 0 auto; }
     .lines.wide { display: block; }
     .lines.narrow { display: none; }
-    .note { --side: calc(50% - min(210px, 31svh)); top: calc(var(--y) / 4 * 1% - 1rem); width: auto; max-width: none; }
-    .note strong { display: flex; gap: 14px; font-size: 1.9rem; }
+    .note { --side: calc(50% - min(210px, 31svh)); top: calc(var(--y) / 4 * 1% - var(--fact-icon) / 2); width: auto; max-width: none; }
+    .note strong { gap: 12px; font-size: 1.6rem; }
+    .toxicity span { gap: 10px; }
     /* The line runs on from the text to the drawing. */
-    .note strong::after, .note strong::before { height: 2px; margin-top: 0.5em; background: var(--text); }
+    .note strong::after, .note strong::before { height: 2px; background: var(--text); }
     .left { right: calc(100% - var(--side)); }
     .left strong::after { content: ''; flex: 1; min-width: 20px; }
     .right { left: calc(100% - var(--side)); right: 0; }
     .right strong::before { content: ''; flex: none; width: 36px; }
-    .right p { margin-left: 50px; font-size: 1.1rem; }
+    .right p { margin-left: 102px; font-size: 1.1rem; }
     .have { position: absolute; bottom: 0; padding: 0 0 30px; }
     .have .button { width: auto; }
     .plantstage { padding-bottom: 14px; }
