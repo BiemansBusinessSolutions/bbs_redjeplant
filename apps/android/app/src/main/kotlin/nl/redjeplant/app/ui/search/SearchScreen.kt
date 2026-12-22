@@ -3,6 +3,7 @@ package nl.redjeplant.app.ui.search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -75,13 +76,13 @@ import nl.redjeplant.core.plantdb.SpeciesHit
  * [again] is a press on the tab that is already open: first back to the top, and at the top a clean start.
  */
 @Composable
-fun SearchScreen(model: SearchViewModel, again: Flow<Unit>, onOpen: (String) -> Unit) {
+fun SearchScreen(model: SearchViewModel, again: Flow<Unit>, onOpen: (String) -> Unit, photoButtons: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     LaunchedEffect(model, again) {
         again.collectLatest { if (list.canScrollBackward) list.animateScrollToItem(0) else model.clear() }
     }
-    SearchContent(state, model::onQuery, model::toggle, model::clearFilters, onOpen, list)
+    SearchContent(state, model::onQuery, model::toggle, model::clearFilters, onOpen, photoButtons, list)
 }
 
 @Composable
@@ -91,12 +92,13 @@ fun SearchContent(
     onFilter: (SpeciesFilter) -> Unit,
     onClearFilters: () -> Unit,
     onOpen: (String) -> Unit,
+    photoButtons: @Composable () -> Unit,
     list: LazyListState = rememberLazyListState(),
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         val columns = columnsFor(maxWidth)
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 32.dp)) {
-            item(key = "ask") { Ask(state, onQuery, onOpen) }
+            item(key = "ask") { Ask(state, onQuery, onOpen, photoButtons) }
             item(key = "filters") { Filters(state, onFilter, onClearFilters) }
             items(state.hits.chunked(columns), key = { it.first().id }) { row ->
                 ShelfRow(row, columns) { hit, modifier -> OnShelf(hit, modifier) { onOpen(hit.id) } }
@@ -106,7 +108,7 @@ fun SearchContent(
 }
 
 @Composable
-private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) -> Unit) {
+private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) -> Unit, photoButtons: @Composable () -> Unit) {
     val title = stringResource(R.string.finder_title)
     Stage(Rjp.colours.background, Rjp.colours.floor, 96.dp) {
         Text(title, Modifier.padding(top = 24.dp, bottom = 20.dp).semantics { heading() }, style = MaterialTheme.typography.displayLarge)
@@ -131,6 +133,7 @@ private fun Ask(state: SearchState, onQuery: (String) -> Unit, onOpen: (String) 
             keyboardActions = KeyboardActions(onSearch = { state.best?.let { onOpen(it.id) } }),
             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).semantics { contentDescription = title },
         )
+        if (state.query.isEmpty()) Box(Modifier.padding(top = 12.dp)) { photoButtons() }
         if (state.names.isNotEmpty()) {
             Column(Modifier.padding(top = 8.dp)) { for (hit in state.names) Name(hit) { onOpen(hit.id) } }
         }

@@ -1,0 +1,65 @@
+{
+  "release": "id-model-2026.12.22",
+  "photos": {
+    "monstera.jpg": {
+      "sure": true,
+      "candidates": [
+        {
+          "species": "Monstera deliciosa",
+          "similarity": 0.8089,
+          "probability": 0.9887
+        },
+        {
+          "species": "Thaumatophyllum bipinnatifidum",
+          "similarity": 0.759,
+          "probability": 0.0068
+        },
+        {
+          "species": "Monstera adansonii",
+          "similarity": 0.7416,
+          "probability": 0.0012
+        },
+        {
+          "species": "Strelitzia reginae",
+          "similarity": 0.7395,
+          "probability": 0.001
+        },
+        {
+          "species": "Philodendron hederaceum",
+          "similarity": 0.737,
+          "probability": 0.0007
+        }
+      ]
+    },
+    "spathiphyllum.jpg": {
+      "sure": false,
+      "candidates": [
+        {
+          "species": "Spathiphyllum wallisii",
+          "similarity": 0.7909,
+          "probability": 0.7007
+        },
+        {
+          "species": "Strelitzia reginae",
+          "similarity": 0.7721,
+          "probability": 0.1071
+        },
+        {
+          "species": "Dieffenbachia seguine",
+          "similarity": 0.7713,
+          "probability": 0.0991
+        },
+        {
+          "species": "Aglaonema commutatum",
+          "similarity": 0.7607,
+          "probability": 0.0343
+        },
+        {
+          "species": "Monstera adansonii",
+          "similarity": 0.7528,
+          "probability": 0.0155
+        }
+      ]
+    }
+  }
+}

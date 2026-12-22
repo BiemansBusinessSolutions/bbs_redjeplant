@@ -1,5 +1,6 @@
 package nl.redjeplant.app.ui.species
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,25 +65,25 @@ import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.ReminderKind
 
 @Composable
-fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit) {
+fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit, @StringRes back: Int = R.string.species_back) {
     val state by model.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         when (val s = state) {
             SpeciesState.Loading -> Unit
-            SpeciesState.NotFound -> Notice(R.string.species_back, R.string.species_not_found, onBack)
-            SpeciesState.Error -> Notice(R.string.species_back, R.string.plantdb_error, onBack)
+            SpeciesState.NotFound -> Notice(back, R.string.species_not_found, onBack)
+            SpeciesState.Error -> Notice(back, R.string.plantdb_error, onBack)
             is SpeciesState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                SpeciesContent(s.species, onBack) { model.addToMyPlants(onAdded) }
+                SpeciesContent(s.species, onBack, back) { model.addToMyPlants(onAdded) }
             }
         }
     }
 }
 
 @Composable
-fun SpeciesContent(species: Species, onBack: () -> Unit, onAdd: () -> Unit) {
+fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, onAdd: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 128.dp) {
-            BackButton(stringResource(R.string.species_back), onBack)
+            BackButton(stringResource(back), onBack)
             Text(species.primaryName, Modifier.semantics { heading() }, style = nameStyle(species.primaryName))
             val category = species.care?.let { ", " + stringResource(Labels.of("category", it.category)).replaceFirstChar { c -> c.lowercase() } }.orEmpty()
             Text(species.scientificName + category, Modifier.padding(top = 8.dp))

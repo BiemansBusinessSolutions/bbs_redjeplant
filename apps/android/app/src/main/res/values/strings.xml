@@ -174,7 +174,6 @@
     <string name="settings_privacy">Privacy</string>
     <string name="settings_software">Gebruikte software</string>
     <string name="look_open">Pot en maat aanpassen</string>
-    <string name="look_title">Zoals bij jou thuis</string>
     <string name="look_back">Terug naar je plant</string>
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Maat</string>
@@ -214,4 +213,21 @@
     <string name="look_drawing">Lijkt een andere tekening beter?</string>
     <string name="look_drawing_search">Zoek een plant</string>
     <string name="look_drawing_reset">Terug naar de eerste tekening</string>
+    <string name="identify_take">Maak een foto</string>
+    <string name="identify_choose">Kies een foto</string>
+    <string name="identify_photo">Jouw foto</string>
+    <string name="identify_back">Terug</string>
+    <string name="identify_busy">Even kijken…</string>
+    <string name="identify_sure">Dit is hem waarschijnlijk</string>
+    <string name="identify_unsure">Welke lijkt het meest?</string>
+    <string name="identify_others">Of is het een van deze?</string>
+    <string name="identify_open">Naar deze plant</string>
+    <string name="identify_none">Geen van deze?</string>
+    <string name="identify_search">Zoek op naam</string>
+    <string name="identify_own">Geef zelf een naam</string>
+    <string name="identify_error">Deze foto kon niet worden bekeken. Probeer een andere.</string>
+    <string name="identify_no_camera">Er is geen camera-app gevonden.</string>
+    <string name="identify_credits">Van wie zijn deze foto’s?</string>
+    <string name="photo_alt">Foto van %1$s</string>
+    <string name="settings_training_photos">Foto’s waarvan de herkenning heeft geleerd</string>
 </resources>

@@ -208,7 +208,7 @@ Kotlin, all screens, the font and the icon. Slice 5 built: a settings screen wit
 Slice 7 prepared: [store images, data safety answers and accessibility](../apps/android/store/README.md); still open are a
 TalkBack round on a phone and the entry in Play Console.
 
-Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
+Identification (Phase 5) adds the student model, run by ONNX Runtime ([ADR 0018](adr/0018-onnx-runtime-on-android.md)), and photos; billing for sync comes in Phase 8 with
 the Play Billing Library.
 
 **Done when:** feature parity with the web MVP; all conformance vectors pass in Kotlin in CI; the signed AAB
@@ -226,7 +226,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
 ## Phase 5 — Identification
 - A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
   Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
-- `ml/`: training/export to ONNX (web), Core ML (iOS) and LiteRT (Android).
+- `ml/`: training/export to ONNX (web and Android) and Core ML (iOS).
   Student trained 2026-12-22 with `ml/distill/`: 79.3% top-1 / 92.5% top-5 at 18.8 MB (fp16 ONNX), go per [ADR 0015](adr/0015-on-device-identification-model.md#result-2026-12-22-go).
 - **Only on the device** ([ADR 0017](adr/0017-on-device-identification-only.md), 2026-12-22): no server part. Design and steps:
   [on-device identification](superpowers/specs/2026-12-22-on-device-identification-design.md).
@@ -234,6 +234,8 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
      Done 2026-12-22: 412 plants, 409 with a photo. No public toxicity information was found for 35 of the new plants: `unknown`.
   2. Extend the evaluation set with them and train the model again, in one GPU run.
   3. Ship model, vectors, care information and thumbnails for all plants with the apps; candidate picker with "none of these".
+     Android built 2026-12-22 with the current model, which knows 282 of the 412 plants; it says "probably" only above a
+     [measured threshold](../shared/identification/README.md). The next model replaces it through `shared/identification/model.json`.
   4. Optional packs of large photos (houseplants, garden) for offline use.
   5. Remove the unused text `error.identify_unavailable` from `shared/i18n` and its test.
 

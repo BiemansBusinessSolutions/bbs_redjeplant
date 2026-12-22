@@ -435,7 +435,7 @@ sequenceDiagram
 | iOS ML | [Core ML](https://developer.apple.com/documentation/coreml) + [Vision](https://developer.apple.com/documentation/vision); [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Native, on-device |
 | Android | Kotlin, [Jetpack Compose](https://developer.android.com/compose) + Material 3, **minimum Android 10 (API 29)** | Native app for Google Play ([ADR 0016](../adr/0016-native-android-app.md)) |
 | Android storage | [Bundled SQLite driver](https://developer.android.com/kotlin/multiplatform/sqlite) (`androidx.sqlite:sqlite-bundled`) | Same SQLite (STRICT, FTS5 trigram) on every Android version; runs the shared `.sql` migrations as-is |
-| Android ML | [LiteRT](https://ai.google.dev/edge/litert) (TFLite) with GPU/NNAPI delegates | On-device identification |
+| Android ML | [ONNX Runtime](https://onnxruntime.ai/docs/tutorials/mobile/) 1.23 | Runs the same model file as the web app ([ADR 0018](../adr/0018-onnx-runtime-on-android.md)) |
 | Web | [Svelte 5 + SvelteKit static adapter](https://svelte.dev/docs/kit/adapter-static), TypeScript, Vite | Small bundles, static output served by Apache |
 | Web storage | [SQLite WASM](https://sqlite.org/wasm) with [OPFS persistence](https://sqlite.org/wasm/doc/trunk/persistence.md) | Same SQL engine and schema as iOS |
 | Web ML | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) (WebGPU, WASM fallback) | Runs the same exported models |

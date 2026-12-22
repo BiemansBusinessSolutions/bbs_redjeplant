@@ -8,3 +8,4 @@ local.properties
 *.aab
 *.idsig
 plant-db/
+id-model/

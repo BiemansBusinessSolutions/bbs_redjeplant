@@ -47,10 +47,12 @@ jobs:
           expected=$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")
           echo "${expected}  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
 
-      - name: Fetch the signed plant DB
+      - name: Fetch the signed plant DB and the identification model
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/fetch-plant-db.sh
+        run: |
+          bash scripts/fetch-plant-db.sh
+          bash scripts/fetch-id-model.sh
 
       - name: Unit and conformance tests
         run: |
@@ -78,10 +80,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch the signed plant DB
+      - name: Fetch the signed plant DB and the identification model
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/fetch-plant-db.sh
+        run: |
+          bash scripts/fetch-plant-db.sh
+          bash scripts/fetch-id-model.sh
 
       - name: Enable KVM
         run: |
@@ -158,10 +162,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch the signed plant DB
+      - name: Fetch the signed plant DB and the identification model
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/fetch-plant-db.sh
+        run: |
+          bash scripts/fetch-plant-db.sh
+          bash scripts/fetch-id-model.sh
 
       - name: Build the app bundle
         env:

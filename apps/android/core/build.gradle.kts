@@ -30,6 +30,8 @@ tasks.test {
     systemProperty("rjp.shared", sharedDir.asFile.absolutePath)
     // The bundled plant DB, fetched by scripts/fetch-plant-db.sh. CI requires it; locally it is optional.
     systemProperty("rjp.plantDb", rootProject.layout.projectDirectory.dir("plant-db").asFile.absolutePath)
+    // The identification model's plant list and vectors, fetched by scripts/fetch-id-model.sh. The same goes for these.
+    systemProperty("rjp.idModel", rootProject.layout.projectDirectory.dir("id-model").asFile.absolutePath)
     systemProperty("rjp.requirePlantDb", providers.environmentVariable("CI").orElse("").get())
     inputs.dir(sharedDir).withPropertyName("shared").withPathSensitivity(PathSensitivity.RELATIVE)
 }

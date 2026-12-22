@@ -11,8 +11,8 @@ Like the iOS app, it shares specifications and data with the other apps through 
 
 | Module | What | Tests |
 |---|---|---|
-| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), the plant drawings (`draw`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
-| `app/` | The Android app: Compose UI, storage, reminder notifications (`reminders`), and later the camera | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
+| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), comparing a photo with every plant (`identify`), the plant drawings (`draw`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
+| `app/` | The Android app: Compose UI, storage, reminder notifications (`reminders`), and running the identification model | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
 
 `core` reads `shared/` directly in its tests, and the app build copies the care rules, the user-DB migrations
 (with `migrations.lock.json`) and the plant-DB public key from `shared/` into the app's assets. Nothing from
@@ -26,6 +26,11 @@ Like the iOS app, it shares specifications and data with the other apps through 
   (`scripts/fetch-plant-db.sh`, into the git-ignored `plant-db/`). On first use the app checks the ML-DSA-65
   signature over `manifest.json`, copies `plant.db` into no-backup storage under its SHA-384, and checks the
   size and SHA-384 of the copy; it checks the copy again on every start.
+  The thumbnails of all plants come from the same release; the script checks them against `images.json`.
+- **Identification:** the model of [`shared/identification/model.json`](../../shared/identification/README.md)
+  (`scripts/fetch-id-model.sh`, into the git-ignored `id-model/`). The photo comes from the phone's camera app or photo
+  picker, so the app needs no permission. It stays in the cache until the user leaves the result. ONNX Runtime must stay
+  at 1.23: from 1.31 it reports usage to Microsoft ([ADR 0018](../../docs/adr/0018-onnx-runtime-on-android.md)).
 - **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
 - **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
@@ -70,6 +75,7 @@ With JDK 17 or 21, the Android SDK (`sdk.dir` in `local.properties` or `ANDROID_
 
 ```sh
 bash scripts/fetch-plant-db.sh   # once, and again for a newer plant-DB release
+bash scripts/fetch-id-model.sh   # once, and again when shared/identification/model.json changes
 ./gradlew :core:test             # fast, no emulator
 ./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:bundleRelease     # app/build/outputs/bundle/release/app-release.aab

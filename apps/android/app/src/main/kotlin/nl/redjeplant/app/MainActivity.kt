@@ -43,6 +43,9 @@ import kotlinx.coroutines.flow.map
 import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
+import nl.redjeplant.app.ui.identify.IdentifyScreen
+import nl.redjeplant.app.ui.identify.IdentifyViewModel
+import nl.redjeplant.app.ui.identify.PhotoButtons
 import nl.redjeplant.app.ui.look.LookScreen
 import nl.redjeplant.app.ui.look.LookViewModel
 import nl.redjeplant.app.ui.plant.PlantScreen
@@ -63,6 +66,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as RedJePlantApp
+        // A new start has no use for a photo that was left behind when Android closed the app.
+        if (savedInstanceState == null) app.photo.delete()
         setContent {
             RedJePlantTheme {
                 CompositionLocalProvider(LocalPlantDrawings provides app.drawings) { AppNav(app) }
@@ -75,6 +80,7 @@ private object Routes {
     const val PLANTS = "plants"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
+    const val IDENTIFY = "identify"
     const val SPECIES = "species/{id}"
     const val PLANT = "plant/{id}"
     const val LOOK = "plant/{id}/look"
@@ -90,7 +96,7 @@ private fun AppNav(app: RedJePlantApp) {
     // Reads the entry so that the menu follows every move.
     val tab = entry.let { nav.tab() }
     val again = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
-    val onTab = { route: String ->
+    val onTab: (String) -> Unit = { route ->
         when {
             route != tab -> nav.goTo(route)
             nav.currentDestination?.route == route -> again.tryEmit(route)
@@ -98,6 +104,12 @@ private fun AppNav(app: RedJePlantApp) {
         }
     }
     val lang = Labels.lang()
+    val photoButtons = @Composable { PhotoButtons(app.photo, onPhoto = { nav.navigate(Routes.IDENTIFY) }) }
+    // Show a new plant under the My plants tab, with that tab's list below it.
+    val onAdded = { plantId: String ->
+        nav.goTo(Routes.PLANTS)
+        nav.navigate(Routes.plant(plantId))
+    }
     // The screens draw their own ground up to and behind the status bar; only the menu takes space here.
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -131,12 +143,21 @@ private fun AppNav(app: RedJePlantApp) {
                 PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }) {
                     // Without plants, My plants opens with the question what yours is called.
                     val search: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
-                    SearchScreen(search, again.of(Routes.PLANTS), onOpen = { nav.navigate(Routes.species(it)) })
+                    SearchScreen(search, again.of(Routes.PLANTS), onOpen = { nav.navigate(Routes.species(it)) }, photoButtons)
                 }
             }
             composable(Routes.SEARCH) {
                 val model: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
-                SearchScreen(model, again.of(Routes.SEARCH), onOpen = { nav.navigate(Routes.species(it)) })
+                SearchScreen(model, again.of(Routes.SEARCH), onOpen = { nav.navigate(Routes.species(it)) }, photoButtons)
+            }
+            composable(Routes.IDENTIFY) {
+                val model: IdentifyViewModel = viewModel(factory = viewModelFactory {
+                    initializer { IdentifyViewModel(app.photo, app.identifier, app.plantDb, app.userDb, lang) }
+                })
+                IdentifyScreen(
+                    model, onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.species(it)) },
+                    onSearch = { nav.popBackStack() }, onAdded,
+                ) { PhotoButtons(app.photo, onPhoto = model::look) }
             }
             composable(Routes.SETTINGS) {
                 val model: SettingsViewModel = viewModel(factory = viewModelFactory {
@@ -147,11 +168,9 @@ private fun AppNav(app: RedJePlantApp) {
             composable(Routes.SPECIES) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
                 val model: SpeciesViewModel = viewModel(factory = viewModelFactory { initializer { SpeciesViewModel(app.plantDb, app.userDb, id, lang) } })
-                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded = { plantId ->
-                    // Show the new plant under the My plants tab, with that tab's list below it.
-                    nav.goTo(Routes.PLANTS)
-                    nav.navigate(Routes.plant(plantId))
-                })
+                // "Back" says where it goes.
+                val back = if (nav.previousBackStackEntry?.destination?.route == Routes.IDENTIFY) R.string.identify_photo else R.string.species_back
+                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, back)
             }
             composable(Routes.PLANT) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
