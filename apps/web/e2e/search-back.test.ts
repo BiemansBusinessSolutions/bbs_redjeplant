@@ -62,3 +62,20 @@ test('filters are part of the search that Back and the Search tab restore', asyn
   await page.locator('a.back').click();
   await expect(page.locator('.filters button').first()).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('the back link returns to what was typed on the start screen', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('hortensia');
+  await expect(page).toHaveURL(/\/\?q=hortensia$/);
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.href = '/species/1';
+    document.body.append(a);
+    a.click();
+  });
+  await expect(page).toHaveURL(/\/species\/1$/);
+
+  await page.locator('a.back').click();
+  await expect(page).toHaveURL(/\/\?q=hortensia$/);
+  await expect(page.getByRole('searchbox')).toHaveValue('hortensia');
+});

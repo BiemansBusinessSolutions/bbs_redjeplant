@@ -177,7 +177,9 @@
 
 <svelte:head><title>{plant ? name : t('plants.title')} · {t('app.name')}</title></svelte:head>
 
-<a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+{#if !plant}
+  <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+{/if}
 
 {#if userDb.status !== 'ready'}
   <UserDbNotice />
@@ -188,29 +190,30 @@
 {:else if plant === null}
   <p class="card">{t('plants.not_found')}</p>
 {:else}
-  {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
-  <article>
-    <div class="photo">
-      {#if species?.image}<SpeciesPhoto image={species.image} name={species.primaryName} compact />{/if}
-    </div>
-    <div class="info">
-      <h1>{name}</h1>
-      {#if species}
-        <p class="latin"><em>{species.scientificName}</em>. <a href="/species/{species.id}">{t('plants.species_link')}</a></p>
-      {/if}
-
-      <section class="log" aria-labelledby="log">
-        <h2 id="log" class="sr-only">{t('plants.log_title')}</h2>
-        <button type="button" class="button water" onclick={() => log('watered')}><Droplet size={24} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}</button>
+  <div class="sign bleed light-{species?.care?.light ?? 'none'}">
+    <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+    <h1>{name}</h1>
+    <div class="cols">
+      <div class="needs">
+        {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
+        {#if species}
+          <p class="latin"><em>{species.scientificName}</em>{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
+        {/if}
         <p class="since">{watered}</p>
-        <h3>{t('plants.log_other')}</h3>
+        <button type="button" class="button big" onclick={() => log('watered')}><Droplet size={26} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}</button>
+        <h2 class="other">{t('plants.log_other')}</h2>
         <div class="quick">
           {#each QUICK as q (q.type)}
             <button type="button" onclick={() => log(q.type)}><q.icon size={20} aria-hidden="true" />{t(`care_event.${q.type}`)}</button>
           {/each}
         </div>
-      </section>
+      </div>
+      {#if species?.image}<div class="photo"><SpeciesPhoto image={species.image} name={species.primaryName} compact /></div>{/if}
+    </div>
+  </div>
 
+  <div class="rest">
+    <div>
       <section aria-labelledby="advice">
         <h2 id="advice">{t('advice.title')}</h2>
         {#if plant.speciesId && !plantDb.db && !plantDb.error}
@@ -237,7 +240,7 @@
             <ul class="tips">
               {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
             </ul>
-            <p class="muted small">{t(`confidence.${species.care.confidence}`)}. {t('advice.general_note')}</p>
+            <p class="muted small">{t('advice.general_note')} {t(`confidence.${species.care.confidence}`)}.</p>
           </div>
         {/if}
       </section>
@@ -267,6 +270,8 @@
         </div>
       </section>
 
+    </div>
+    <div>
       <section aria-labelledby="history">
         <h2 id="history">{t('plants.history')}</h2>
         {#if events.length === 0}
@@ -313,31 +318,27 @@
         {/if}
       </section>
     </div>
-  </article>
+  </div>
 {/if}
 
 <UndoToast message={toast.message} />
 
 <style>
-  article { display: grid; gap: 28px 56px; margin-top: 8px; }
-  .info { min-width: 0; }
-  h1 { margin-bottom: 6px; }
-  .latin { margin: 0; color: var(--muted); }
-  .added { margin: 0 0 12px; font-weight: 700; color: var(--primary); }
-  section { margin-top: 40px; }
-  .log { margin-top: 20px; }
-  .log h3 { margin: 20px 0 10px; }
-  .water { width: 100%; min-height: 64px; font-size: 1.2rem; }
-  .since { margin: 8px 0 0; }
-  .quick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .added { margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; }
+  .since { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.6rem); line-height: 1; }
+  .sign .big { margin-top: 12px; }
+  .other { margin: 28px 0 4px; font-size: 1.4rem; }
+  .quick { display: flex; flex-wrap: wrap; gap: 0 22px; }
   .quick button {
-    display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 14px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm);
-    background: transparent; color: var(--text); font: inherit; font-size: 0.97rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.04rem; cursor: pointer;
+    text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 5px;
   }
-  .quick button:hover { border-color: var(--text); }
-  .quick button :global(svg) { color: var(--primary); }
+  .quick button:hover { text-decoration-color: currentColor; }
 
-  .advice { border-top: 2px solid var(--text); padding-top: 14px; }
+  .rest { display: grid; gap: 0 64px; }
+  .rest > div { min-width: 0; }
+  section { margin-top: 40px; }
+
   .advice h3 { margin: 24px 0 8px; }
   .advice ul { margin: 0; padding-left: 1.1rem; }
   .advice li + li { margin-top: 4px; }
@@ -350,7 +351,6 @@
   .warn-text { color: var(--warning); }
   .advice .small { margin: 16px 0 0; }
 
-  .reminders { border-top: 2px solid var(--text); }
   .reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--rjp-spacing-md); padding: 8px 0; border-bottom: 1px solid var(--line); }
   .toggle { display: flex; align-items: center; gap: 12px; min-height: var(--tap); flex: 1 1 10rem; cursor: pointer; }
   .toggle input { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
@@ -358,7 +358,7 @@
   .interval input { width: 4.6rem; }
   .due { flex-basis: 100%; padding-left: 36px; font-size: 0.94rem; }
 
-  .history { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text); }
+  .history { list-style: none; margin: 0; padding: 0; }
   .history li { display: flex; align-items: center; gap: var(--rjp-spacing-sm); padding: 8px 0; border-bottom: 1px solid var(--line); }
   .text { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
   .icon {
@@ -376,9 +376,5 @@
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rjp-spacing-sm); }
   .warn { background: var(--warning); border-color: var(--warning); color: var(--bg); }
 
-  @media (min-width: 860px) {
-    article { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
-    .photo { position: sticky; top: 24px; align-self: start; }
-    .water { width: auto; padding: 0 36px; }
-  }
+  @media (min-width: 860px) { .rest { grid-template-columns: 1fr 1fr; } }
 </style>

@@ -108,8 +108,8 @@
       {#if notifier.status === 'on'}<Bell size={20} aria-hidden="true" />{:else}<BellOff size={20} aria-hidden="true" />{/if}
       {t('notify.toggle')}
     </label>
+    <p class="muted small">{t('notify.how')}</p>
   {/if}
-  <p class="muted small">{t('notify.how')}</p>
 </section>
 
 <h2>{t('backup.title')}</h2>

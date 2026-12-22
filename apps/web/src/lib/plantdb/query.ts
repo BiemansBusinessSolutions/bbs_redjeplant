@@ -60,7 +60,6 @@ const MAX_RESULTS = 50;
 const FILTER_SQL = {
   indoor: "c.category IN ('indoor', 'both')",
   outdoor: "c.category IN ('outdoor', 'both')",
-  shade: "c.light IN ('partial_shade', 'shade')",
   dry: "c.water_need = 'low'",
   // Only plants known to be safe: 'unknown' must never pass as not toxic.
   petsafe: "c.toxicity_pets = 'none'",

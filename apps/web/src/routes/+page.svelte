@@ -10,7 +10,7 @@
   import { daysAgo, localToday } from '#lib/plants/format.ts';
   import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
-  import Welcome from '#lib/plants/Welcome.svelte';
+  import Finder from '#lib/search/Finder.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
@@ -67,6 +67,7 @@
       const attention = species?.care ? buildAdvice(species.care, events, today).urgent.length > 0 : false;
       return {
         id: p.id,
+        light: species?.care?.light,
         // While the plant DB loads, a species name is coming: don't flash "unknown plant".
         name: p.nickname ?? species?.primaryName ?? (p.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species')),
         latin: species?.scientificName,
@@ -81,6 +82,10 @@
       };
     })
   );
+
+  // Plants that want the same light stand together, so the colours of the bench do too.
+  const LIGHT = ['full_sun', 'bright_indirect', 'partial_shade', 'shade', undefined];
+  const bench = $derived(cards.toSorted((a, b) => LIGHT.indexOf(a.light) - LIGHT.indexOf(b.light)));
 
   const dueToday = $derived(
     dueReminders(reminders, today).map((r) => ({
@@ -119,7 +124,7 @@
 <svelte:head><title>{t('plants.title')} · {t('app.name')}</title></svelte:head>
 
 {#if welcome}
-  <Welcome />
+  <Finder />
   {#if userDb.status === 'unsupported'}<div class="notice"><UserDbNotice /></div>{/if}
 {:else}
   <header>
@@ -156,8 +161,8 @@
       </section>
     {/if}
     <ul class="plants">
-      {#each cards as card (card.id)}
-        <li>
+      {#each bench as card (card.id)}
+        <li class={card.light ? `light-${card.light}` : undefined}>
           <div class="label">
             <a href="/plants/{card.id}">
               <SpeciesThumb src={card.thumb} />
@@ -200,13 +205,15 @@
   .today .button { background: var(--on-brand); border-color: var(--on-brand); color: var(--brand); padding: 0 16px; }
   .today :focus-visible { outline-color: var(--on-brand); }
 
-  /* Labels in a planter: every row stands in one strip of soil. Cells touch, so the strip runs on;
-     the last cell's strip runs to the edge. */
-  .plants { list-style: none; margin: 0 -6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(160px, 22%), 1fr)); row-gap: 28px; overflow: clip; clip-path: inset(0 6px); }
-  .plants li { position: relative; display: flex; padding: 0 6px 44px; }
-  .plants li::before { content: ''; position: absolute; left: 50%; bottom: 8px; width: 30px; height: 40px; margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%); }
-  .plants li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--soil); }
+  /* One bench: every plant stands on the colour of the light it wants, all in the same strip of soil. */
+  .plants { list-style: none; margin: 0 calc(-1 * var(--gutter)); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(160px, 24%), 1fr)); overflow: clip; }
+  .plants li { position: relative; display: flex; padding: 16px 8px 56px; }
+  .plants li::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 34px; height: 56px; margin-left: -17px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
+  .plants li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: var(--soil); }
+  /* The last plant's ground runs on to the end of the row. */
+  .plants li:last-child { border-image: linear-gradient(var(--ground, transparent) 0 0) fill 0 / 0 / 0 100vw 0 0; }
   .plants li:last-child::after { right: -100vw; }
+  @media (min-width: 760px) { .plants { margin: 0; } .plants li { padding-inline: 14px; } }
   .label { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--rjp-radius-sm); background: var(--surface); overflow: hidden; }
   .label a { flex: 1; color: var(--text); text-decoration: none; }
   .text { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; }
@@ -224,4 +231,5 @@
   .label button :global(svg) { flex: none; }
   .label button.done { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); cursor: default; }
   @media (max-width: 480px) { header .button { padding: 0 12px 0 8px; } header { gap: 8px; } header h1 { font-size: 2.5rem; } }
+  @media (max-width: 370px) { .label button { gap: 4px; padding-inline: 4px; font-size: 1.05rem; } }
 </style>

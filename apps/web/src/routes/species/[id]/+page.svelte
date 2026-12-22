@@ -2,7 +2,7 @@
   import { requestPersistence } from '#lib/pwa/install.svelte.ts';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Plus } from '@lucide/svelte';
+  import { ArrowLeft } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
@@ -30,7 +30,7 @@
   // position come back exactly as they were. Otherwise (deep link, from a plant) go to the last search.
   let fromSearch = $state(false);
   afterNavigate(({ from }) => {
-    fromSearch = from?.route.id === '/search';
+    fromSearch = from?.route.id === '/search' || from?.route.id === '/';
   });
   function back(event: MouseEvent): void {
     if (!fromSearch || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -64,7 +64,9 @@
 
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
-<a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+{#if !species}
+  <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+{/if}
 
 {#if plantDb.error && !plantDb.db}
   <p class="card" role="alert">{t('search.error')}</p>
@@ -73,39 +75,37 @@
 {:else if !species}
   <p class="card">{t('species.not_found')}</p>
 {:else}
-  <article>
-    <div class="photo">
-      {#if species.image}<SpeciesPhoto image={species.image} name={species.primaryName} />{/if}
+  <div class="sign bleed light-{species.care?.light ?? 'none'}">
+    <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+    <h1>{species.primaryName}</h1>
+    <div class="cols" class:nophoto={!species.image}>
+      <div class="needs">
+        <p class="latin"><em>{species.scientificName}</em>{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
+        {#if species.care}
+          {@const c = species.care}
+          <ul>
+            <li><span class="icon"><Pictogram kind="water" level={c.water_need} size={30} /></span>
+              <div><strong>{t(`water_need.${c.water_need}`)}</strong>{t(`soil_moisture.${c.soil_moisture}`)}</div></li>
+            <li><span class="icon"><Pictogram kind="light" level={c.light} size={40} /></span>
+              <div><strong>{t(`light.${c.light}`)}</strong></div></li>
+            {#each [['pets', c.toxicity_pets], ['children', c.toxicity_children]] as const as [who, level] (who)}
+              <li><span class="icon"><Pictogram kind={who} {level} size={38} /></span>
+                <div><strong>{t(`species.toxic_to_${who}.${level}`)}</strong></div></li>
+            {/each}
+          </ul>
+        {/if}
+        {#if userDb.status === 'ready'}
+          <button class="button big" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>{t('plants.add')}</button>
+          {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
+        {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
+          <UserDbNotice />
+        {/if}
+      </div>
+      {#if species.image}<div class="photo"><SpeciesPhoto image={species.image} name={species.primaryName} /></div>{/if}
     </div>
+  </div>
 
-    <div class="info">
-      <h1>{species.primaryName}</h1>
-      <p class="latin"><em>{species.scientificName}</em></p>
-
-      {#if species.care}
-        {@const c = species.care}
-        <p class="kind">{t(`category.${c.category}`)}, {t(`difficulty.${c.difficulty}`).toLowerCase()}</p>
-        <dl class="glance">
-          <div><dt>{t('species.water')}</dt><dd><Pictogram kind="water" level={c.water_need} size={34} />
-            <strong>{t(`water_need.${c.water_need}`)}</strong><span>{t(`soil_moisture.${c.soil_moisture}`)}</span></dd></div>
-          <div><dt>{t('species.light')}</dt><dd><Pictogram kind="light" level={c.light} size={34} />
-            <strong>{t(`light.${c.light}`)}</strong></dd></div>
-          {#each [['pets', c.toxicity_pets], ['children', c.toxicity_children]] as const as [who, level] (who)}
-            <div class="tox {level}"><dt>{t(`species.${who}`)}</dt><dd><Pictogram kind={who} {level} size={34} />
-              <strong>{t(`toxicity.${level}`)}</strong></dd></div>
-          {/each}
-        </dl>
-      {/if}
-
-      {#if userDb.status === 'ready'}
-        <button class="button add" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>
-          <Plus size={22} aria-hidden="true" />{t('plants.add')}
-        </button>
-        {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
-      {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
-        <UserDbNotice />
-      {/if}
-
+  <div class="rest">
       {#if species.care}
         {@const c = species.care}
         <section aria-labelledby="care">
@@ -137,38 +137,17 @@
           </ul>
         </details>
       </section>
-    </div>
-  </article>
+  </div>
 {/if}
 
 <style>
-  article { display: grid; gap: 24px 56px; margin-top: 8px; }
-  .info { min-width: 0; }
-  h1 { margin-bottom: 6px; }
-  .latin { margin: 0; color: var(--muted); font-size: 1.15rem; }
-  .kind { margin: 2px 0 0; color: var(--muted); }
-
-  /* The answers people come for, as on the back of a label. */
-  .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 20px 0; border-radius: var(--rjp-radius-sm); overflow: hidden; }
-  .glance > div { padding: 14px 16px 16px; background: var(--surface); }
-  .glance dt { color: var(--muted); font-size: 0.94rem; }
-  .glance dd { display: grid; gap: 2px; margin: 6px 0 0; color: var(--primary); }
-  .glance strong { margin-top: 8px; font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1; color: var(--text); }
-  .glance span { margin-top: 3px; color: var(--text); font-size: 0.94rem; line-height: 1.35; }
-  .tox.mild dd, .tox.toxic dd, .tox.toxic strong, .tox.mild strong { color: var(--warning); }
-  .tox.unknown dd { color: var(--muted); }
-
-  .add { width: 100%; min-height: 56px; font-size: 1.06rem; }
+  .rest { display: grid; gap: 0 64px; }
   section { margin-top: 40px; }
-  .rows { margin: 0; border-top: 2px solid var(--text); }
-  .rows > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .rows { margin: 0; }
+  .rows > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .rows dt { color: var(--muted); }
   .rows dd { margin: 0; overflow-wrap: anywhere; }
   summary { padding: 9px 0; cursor: pointer; }
 
-  @media (min-width: 860px) {
-    article { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
-    .photo { position: sticky; top: 24px; align-self: start; }
-    .add { width: auto; }
-  }
+  @media (min-width: 860px) { .rest { grid-template-columns: 1fr 1fr; } }
 </style>

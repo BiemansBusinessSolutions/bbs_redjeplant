@@ -21,6 +21,8 @@
     position: fixed; z-index: 11; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 480px);
     display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-md); min-height: 56px;
     padding: var(--rjp-spacing-xs) var(--rjp-spacing-md); border-radius: var(--rjp-radius-sm); background: var(--text); color: var(--bg);
+    /* Keeps the edge visible over the dark ground of a shade plant. */
+    outline: 2px solid var(--bg);
   }
   button { min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; cursor: pointer; }
   button:focus-visible { outline-color: currentColor; }
