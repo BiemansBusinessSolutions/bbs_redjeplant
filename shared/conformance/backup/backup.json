@@ -6,7 +6,8 @@
   "exported_at": "2026-01-31T09:00:00.000Z",
   "migrations": [
    "0001_init.sql",
-   "0002_plant_look.sql"
+   "0002_plant_look.sql",
+   "0003_watering.sql"
   ],
   "plant": [
    {
@@ -22,6 +23,8 @@
     "pot_diameter_cm": 15,
     "height_cm": 45,
     "drawing": "Ficus lyrata",
+    "water_interval_days": 9,
+    "rhythm_since": "2026-01-02T09:00:00.000Z",
     "created_at": "2026-01-01T09:00:00.000Z",
     "updated_at": "2026-01-02T09:00:00.000Z",
     "deleted_at": null,
@@ -73,6 +76,17 @@
     "updated_at": "2026-01-02T09:00:00.000Z",
     "deleted_at": null,
     "hlc": "1767258000000-0005-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-000000000007",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "type": "soil_wet",
+    "occurred_at": "2026-01-29T18:00:00+01:00",
+    "note": null,
+    "created_at": "2026-01-01T09:00:00.000Z",
+    "updated_at": "2026-01-02T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0007-01a27998-d2ba-76e8-a28f-e7d152df59ba"
    }
   ],
   "reminder": [
@@ -92,7 +106,7 @@
   "observation": []
  },
  "restored": {
-  "inserted": 5,
+  "inserted": 6,
   "updated": 0,
   "skipped": 1
  },
@@ -435,6 +449,46 @@
     "drawing"
    ],
    "value": 7,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a rhythm of 0 days",
+   "path": [
+    "plant",
+    0,
+    "water_interval_days"
+   ],
+   "value": 0,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a rhythm of more than ten years",
+   "path": [
+    "plant",
+    0,
+    "water_interval_days"
+   ],
+   "value": 3651,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a rhythm chosen in month 19",
+   "path": [
+    "plant",
+    0,
+    "rhythm_since"
+   ],
+   "value": "2026-19-02T09:00:00.000Z",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a rhythm chosen at a local time",
+   "path": [
+    "plant",
+    0,
+    "rhythm_since"
+   ],
+   "value": "2026-01-02T09:00:00+01:00",
    "error": "not_a_backup"
   }
  ]

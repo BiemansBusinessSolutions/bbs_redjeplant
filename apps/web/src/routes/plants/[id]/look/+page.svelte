@@ -15,6 +15,7 @@
 
   const TABS = ['pot', 'size', 'drawing'] as const;
   const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
+  const LIGHTS = ['full_sun', 'bright_indirect', 'partial_shade', 'shade'] as const;
   const HEIGHT = { min: 5, max: 250, step: 5, start: 40 };
   const SHOWN = 30;
 
@@ -25,7 +26,7 @@
   let look = $state.raw<PlantLook | null>(null);
   let failed = $state(false);
   let loadFailed = $state(false);
-  let tab = $state<(typeof TABS)[number]>('pot');
+  let tab = $state<(typeof TABS)[number]>(TABS.find((key) => key === page.url.searchParams.get('tab')) ?? 'pot');
   let query = $state('');
 
   $effect(() => {
@@ -149,6 +150,15 @@
               {#each [null, ...WIDTHS] as cm (cm)}
                 <label class="chip"><input type="radio" name="width" checked={look.potDiameterCm === cm} onchange={() => change({ potDiameterCm: cm })} />
                   <span>{cm === null ? t('look.width_unknown') : t('look.cm', { cm })}</span></label>
+              {/each}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{t('look.light')}</legend>
+            <div class="options">
+              {#each [null, ...LIGHTS] as light (light)}
+                <label class="chip"><input type="radio" name="light" checked={look.light === light} onchange={() => change({ light })} />
+                  <span>{t(`look.light.${light ?? 'unknown'}`)}</span></label>
               {/each}
             </div>
           </fieldset>
