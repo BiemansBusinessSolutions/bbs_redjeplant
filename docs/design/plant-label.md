@@ -1,28 +1,31 @@
-# The plant label: visual direction
+# The nursery bench: visual direction
 
 **Date:** 2026-12-22 · Applies to the web app; the native apps follow it with their own platform's controls.
 
-Every plant in a Dutch garden centre comes with a label on a stake: a photo, a large name and a few pictograms for
-water and light. Red je plant uses that label as its one visual idea, because it already answers the question
-people come with.
+A nursery puts its plants where they want to stand: sun-lovers out in front, shade plants under the netting, each with
+a label on a stake. Red je plant is ordered the same way. The colour of the ground tells you how much light a plant
+wants, before you read a word.
 
 ## Building blocks
 
 | Part | Rule |
 |---|---|
+| **Ground** | One colour per kind of light, edge to edge. Used for the benches in the guide, the top of a plant's page and each plant in *My plants*. Never used for anything but light. |
 | **Label** | Photo on top, name below it, facts at the bottom. White (dark green in dark mode), 6 px corners, no border and no shadow. |
-| **Stake and soil** | Only where labels are *planted*: the start screen, *My plants* and the logo. Search results have none. |
-| **Pictograms** | Solid shapes, always in the same order: water (one to three drops), light, pets, children. A struck-through paw means toxic; a question mark means unknown. Always paired with text, visible or for screen readers. |
-| **Names and headings** | Sofia Sans Extra Condensed 800. Long Dutch plant names stay large on a phone. |
+| **Stake and soil** | Every label stands in a strip of soil. In the guide the labels are pushed in at uneven depths; the depth follows from the plant's id, so it never changes between visits. |
+| **Finder** | The first screen is the question "Welke plant heb je?" with the answer typed at headline size. The benches below thin out while you type. There is no separate landing page. |
+| **Sign** | The top of a plant's page: the ground colour, the name as large as fits, what the plant wants, one button. Soil closes it off. |
+| **Pictograms** | Solid shapes: water (one to three drops), light, pets, children. A struck-through paw means toxic; a question mark means unknown. Always paired with text, visible or for screen readers. Labels show no light pictogram, because the bench has a heading that says it. |
+| **Names and headings** | Sofia Sans Extra Condensed 800. |
 | **Text** | Sofia Sans. Scientific names in italics. Both fonts are OFL and self-hosted. |
-| **Lists of facts** | Rows with a thin line under each and one heavy line on top, not a card per fact. |
-| **Controls** | Rectangular with 6 px corners, at least 44 px high. |
+| **Controls** | Rectangular with 6 px corners, at least 44 px high. Filters are underlined words, not pills. |
 
 ## Colour
 
-Tokens are in `shared/design-tokens/tokens.json`.
+Tokens are in `shared/design-tokens/tokens.json`; the ground colours are in `apps/web/src/lib/ui/app.css`
+(`--sun`, `--bright`, `--half`, `--dark`, each with a text colour and a dark-mode value).
 
-- `field` (deep green): the header and the start screen.
+- `field` (deep green): the header and the finder.
 - `brand` (pink): the one thing to notice on a screen. Do not use it for decoration or for warnings.
 - `primary` (green): buttons, links and pictograms.
 - `warning` (rust orange): toxic or needs attention, nothing else.
@@ -31,6 +34,12 @@ Tokens are in `shared/design-tokens/tokens.json`.
 ## Behaviour
 
 - Logging water takes one tap from *My plants*, always with an undo.
-- Without a search, the guide shows every plant with filters, so nobody has to know a name first.
+- Without a search, the guide shows every plant, so nobody has to know a name first.
 - "Not toxic to pets" lists only plants known to be safe. Unknown is never shown as safe.
-- The only animation is the labels being planted on the start screen. It is off with reduced motion.
+- The only animation is labels moving into place. It is off with reduced motion.
+
+## Texts
+
+- Write what someone would say across the counter: "Deze heb ik", not "Toevoegen aan Mijn planten".
+- Do not explain or praise the app, and do not reassure people about things they did not ask.
+- Give no introduction above something that speaks for itself.
