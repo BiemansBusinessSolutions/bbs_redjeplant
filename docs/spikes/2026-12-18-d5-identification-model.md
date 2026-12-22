@@ -104,6 +104,12 @@ which suggests more is available with prompt tuning.
 4. Use the confidence threshold from this evaluation set to decide when to answer on the device and when to show
    the candidate list or ask for Pl@ntNet. Re-measure it on held-out data, not on the test set.
 
+## Follow-up (2026-12-22): the distilled student
+The student recommended above was trained with [`ml/distill/`](../../ml/distill/) and reaches **79.3% top-1 /
+92.5% top-5 at 18.8 MB** (fp16 ONNX) on this evaluation set, above the go criterion and above BioCLIP. Its
+weak spot is species with fewer than 10 training photos: 53.1 / 80.4. Full numbers in
+[ADR 0015](../adr/0015-on-device-identification-model.md#result-2026-12-22-go).
+
 ## How to reproduce
 See [`ml/spike-d5/README.md`](../../ml/spike-d5/README.md). About 3 hours on a 4-core CPU without a GPU, plus
 roughly 50 minutes to fetch observations from the iNaturalist API at its polite rate.

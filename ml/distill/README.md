@@ -9,6 +9,9 @@ in case the student misses the go criterion.
 **Go criterion:** top-1 ≥ 75%, top-5 ≥ 90% and ≤ 30 MB on the test split of
 [`ml/spike-d5/eval-set.tsv`](../spike-d5/eval-set.tsv). `metrics.json` says `GO` or `NO GO`.
 
+**Result of the first run (2026-12-22, default settings):** GO, 79.3% top-1 / 92.5% top-5 at 18.8 MB. See
+[ADR 0015](../../docs/adr/0015-on-device-identification-model.md#result-2026-12-22-go).
+
 ## Start it (one click, free GPU)
 
 **Kaggle (recommended: it keeps running when you close the browser, up to 12 hours).** Needs a Kaggle account

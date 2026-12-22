@@ -32,8 +32,27 @@ Chosen option: D, with option B as the fallback (accepted by the owner on 2026-1
 - If D misses it, ship B's image encoder as an opt-in download and amend the 30 MB budget for this model.
 - Both clients use the same model (ONNX for the web, Core ML for iOS).
 
+### Result (2026-12-22): go
+The student passes the go criterion, so option D ships and the fallback B is not needed. Measured with
+[`ml/distill/`](../../ml/distill/) on a Kaggle T4 (about 3¾ hours), on the 2,593 test photos:
+
+| Model | Top-1 | Top-5 | Size |
+|---|---|---|---|
+| **Student**, MobileNetV4-M, fp16 ONNX | **79.3%** | **92.5%** | **18.8 MB** |
+| BioCLIP 2 (teacher) | 89.4% | 97.2% | 306 MB (int8) |
+| BioCLIP fp16 (fallback B) | 74.9% | 89.8% | 173 MB |
+
+- Cultivated photos 79.5 / 92.7, wild 78.0 / 91.1; indoor and both 77.1 / 92.3, outdoor 82.0 / 92.6.
+- Weak spot: species with fewer than 10 training photos in the evaluation set (143 test photos) reach 53.1 / 80.4,
+  against 82.5 / 95.8 for the teacher. These are mostly houseplant cultivars with few open-licensed photos.
+- Trained on 79,485 iNaturalist photos (CC BY 60,526, CC0 18,959) without labels; no photographer of the test
+  split is in the training pool, and no checkpoint was selected on the test set.
+- The species vectors are 282 × 768 (BioCLIP 2's embedding size), from the prompt "a photo of ⟨scientific name⟩",
+  chosen on non-test photos.
+- Model, vectors, model card and attribution list: release `id-model-2026.12.22`.
+
 ### Consequences
 - Phase 5 needs GPU time for distillation, and a pool of open-licensed plant photos for it.
 - We publish a model card with the teacher (BioCLIP 2, MIT) and an attribution list of training photos.
-- The species text vectors (282 × 512) become part of the plant data release.
-- Whether D or the fallback B ships is settled when the student is measured against the go criterion.
+- The species text vectors (282 × 768) become part of the plant data release.
+- D ships (see Result). The opt-in BioCLIP download and the amendment of the 30 MB budget are not needed.
