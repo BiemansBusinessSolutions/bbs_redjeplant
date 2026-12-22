@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { browseSpecies, getSpecies, searchSpecies, SPECIES_FILTERS } from '../src/lib/plantdb/query.ts';
 import type { PlantDb } from '../src/lib/plantdb/open.ts';
+import { FRONT_ROW, frontRowFirst } from '../src/lib/search/frontRow.ts';
 import { parseFilters, searchHref } from '../src/lib/search/url.ts';
 import { openBuiltPlantDb } from './helpers/plantdb.ts';
 
@@ -44,6 +45,20 @@ describe('searchSpecies with filters', () => {
   it('drops matches that fail the filter', () => {
     expect(searchSpecies(db, 'monstera', 'nl').length).toBeGreaterThan(0);
     expect(searchSpecies(db, 'monstera', 'nl', ['petsafe'])).toEqual([]);
+  });
+});
+
+describe('frontRowFirst', () => {
+  it('names only species in the database', () => {
+    const known = new Set(browseSpecies(db, [], 'nl').map((s) => s.scientificName));
+    expect(FRONT_ROW.filter((name) => !known.has(name))).toEqual([]);
+  });
+
+  it('moves the front row up and loses no plant', () => {
+    const all = browseSpecies(db, [], 'nl');
+    const sorted = frontRowFirst(all);
+    expect(sorted.slice(0, FRONT_ROW.length).map((s) => s.scientificName)).toEqual(FRONT_ROW);
+    expect(sorted.slice(FRONT_ROW.length)).toEqual(all.filter((s) => !FRONT_ROW.includes(s.scientificName)));
   });
 });
 

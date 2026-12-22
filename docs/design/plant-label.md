@@ -13,7 +13,7 @@ wants, before you read a word.
 | **Ground** | One colour per kind of light, edge to edge. Used for the benches in the guide, the top of a plant's page and each plant in *My plants*. Never used for anything but light. |
 | **Label** | Photo on top, name below it, facts at the bottom. White (dark green in dark mode), 6 px corners, no border and no shadow. |
 | **Stake and soil** | Every label stands in a strip of soil. In the guide the labels are pushed in at uneven depths; the depth follows from the plant's id, so it never changes between visits. |
-| **Finder** | The first screen is the question "Welke plant heb je?" with the answer typed at headline size. The benches below thin out while you type. There is no separate landing page. |
+| **Finder** | The first screen is the question "Welke plant heb je?" with the answer typed at headline size. The benches below thin out while you type. One line says what you get. There is no separate landing page. |
 | **Sign** | The top of a plant's page: the ground colour, the name as large as fits, what the plant wants, one button. Soil closes it off. |
 | **Pictograms** | Solid shapes: water (one to three drops), light, pets, children. A struck-through paw means toxic; a question mark means unknown. Always paired with text, visible or for screen readers. Labels show no light pictogram, because the bench has a heading that says it. |
 | **Names and headings** | Sofia Sans Extra Condensed 800. |
@@ -34,7 +34,8 @@ Tokens are in `shared/design-tokens/tokens.json`; the ground colours are in `app
 ## Behaviour
 
 - Logging water takes one tap from *My plants*, always with an undo.
-- Without a search, the guide shows every plant, so nobody has to know a name first.
+- Without a search, the guide shows every plant, so nobody has to know a name first. Each bench opens with plants many
+  people own and that have a good photo (`frontRow.ts`); the rest follows by name.
 - "Not toxic to pets" lists only plants known to be safe. Unknown is never shown as safe.
 - The only animation is labels moving into place. It is off with reduced motion.
 

@@ -9,6 +9,7 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, searchSpecies, SPECIES_FILTERS, type CareProfile, type SpeciesFilter } from '#lib/plantdb/query.ts';
   import PlantLabel from '#lib/plants/PlantLabel.svelte';
+  import { frontRowFirst } from '#lib/search/frontRow.ts';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { parseFilters, searchHref } from '#lib/search/url.ts';
 
@@ -54,7 +55,7 @@
   const results = $derived(
     !plantDb.db ? []
     : words ? searchSpecies(plantDb.db, words, i18n.language, filters)
-    : browseSpecies(plantDb.db, filters, i18n.language)
+    : frontRowFirst(browseSpecies(plantDb.db, filters, i18n.language))
   );
   const benches = $derived.by(() => {
     const filled = LIGHT.map((light) => ({ light, hits: results.filter((h) => h.care?.light === light) })).filter((b) => b.hits.length > 0);
@@ -77,6 +78,7 @@
   <h1><label for="finder">{t('finder.title')}</label></h1>
   <input id="finder" type="search" bind:value={query} placeholder={t('finder.placeholder')} autocomplete="off"
     autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+  {#if !restore}<p class="explain">{t('finder.explain')}</p>{/if}
   <div class="filters" role="group" aria-label={t('filter.title')}>
     {#each SPECIES_FILTERS as f (f)}
       <button type="button" aria-pressed={filters.includes(f)} onclick={() => toggle(f)}>{t(`filter.${f}`)}</button>
@@ -91,9 +93,12 @@
 {:else}
   <p class={results.length ? 'sr-only' : 'message'} aria-live="polite">
     {#if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
-    {:else if words}{t('search.none', { query: words })}
+    {:else if words && !filters.length}{t('search.none', { query: words })}
     {:else}{t('search.none_filtered')}{/if}
   </p>
+  {#if results.length === 0 && filters.length > 0}
+    <button type="button" class="button" onclick={() => (filters = [])}>{t('filter.clear')}</button>
+  {/if}
   {#each benches as bench, b (bench.light)}
     <section class="bench light-{bench.light}" class:wrap={!!words} aria-labelledby="bench-{bench.light}">
       <header>
@@ -128,6 +133,7 @@
   input::placeholder { color: color-mix(in srgb, var(--on-field) 30%, var(--field)); opacity: 1; }
   input::-webkit-search-cancel-button { appearance: none; }
   input:focus { outline: none; border-bottom-color: var(--on-field); }
+  .explain { margin: 14px 0 0; font-size: 1.12rem; }
   .filters { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 10px; }
   .filters button {
     min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--on-field); font: inherit; font-size: 1.06rem; cursor: pointer;
@@ -136,7 +142,7 @@
   .filters button:hover { text-decoration-color: var(--brand); }
   .filters button[aria-pressed='true'] { color: var(--brand); font-weight: 800; text-decoration-color: var(--brand); text-decoration-thickness: 3px; }
 
-  .message { margin: 40px 0; font-size: 1.2rem; }
+  .message { margin: 40px 0 20px; font-size: 1.2rem; }
 
   .bench { --edge: max(var(--gutter), calc(50vw - var(--page) / 2)); margin-inline: calc(50% - 50vw); padding-top: 22px; }
   header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 var(--edge); }
@@ -155,13 +161,13 @@
   }
   .wrap ul { flex-wrap: wrap; overflow: hidden; row-gap: 0; }
   /* Every plant stands on its own stake; the row's soil hides the end of it. */
-  li { position: relative; flex: none; width: 156px; padding-bottom: var(--depth); animation: rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
-  li::before { content: ''; position: absolute; left: 50%; bottom: -14px; width: 30px; height: calc(var(--depth) + 14px); margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
+  li { --stick: calc(var(--depth) * 0.62); position: relative; flex: none; width: 156px; padding-bottom: var(--stick); animation: rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
+  li::before { content: ''; position: absolute; left: 50%; bottom: -14px; width: 30px; height: calc(var(--stick) + 14px); margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 66% 100%, 34% 100%); }
   /* When the matches wrap, each line gets its own soil. */
-  .wrap li::before { bottom: 0; height: var(--depth); }
+  .wrap li::before { bottom: 0; height: var(--stick); }
   .wrap li::after { content: ''; position: absolute; left: -100vw; right: -100vw; bottom: 0; height: 18px; background: var(--soil); }
   .wrap li { padding-top: 14px; }
   .wrap ul { border-bottom-width: 0; padding-bottom: 0; }
   @keyframes rise { from { transform: translateY(100%); } }
-  @media (min-width: 760px) { li { width: 188px; } ul { gap: 20px; } }
+  @media (min-width: 760px) { li { --stick: var(--depth); width: 188px; } ul { gap: 20px; } }
 </style>

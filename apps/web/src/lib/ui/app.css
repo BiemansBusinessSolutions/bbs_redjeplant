@@ -121,6 +121,8 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
 .sign .big:hover { background: color-mix(in srgb, var(--on-ground) 85%, var(--ground)); }
 .sign .photo { order: -1; margin-inline: calc(-1 * var(--gutter)); }
 .sign .photo .open { border-radius: 0; }
+/* Low enough on a phone that what the plant wants is on the first screen. */
+.sign .photo .open img { max-height: 24svh; }
 .sign .photo figcaption { padding: 0 var(--gutter); color: inherit; }
 @media (min-width: 860px) {
   .sign .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }

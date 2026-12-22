@@ -140,9 +140,7 @@
     {/if}
     {#if restoreError}<p role="alert">{restoreError}</p>{/if}
   {/if}
-  <p class="muted small">
-    {persisted === true ? t('storage.persisted') : t('storage.not_persisted')}
-  </p>
+  {#if persisted !== true}<p class="muted small">{t('storage.not_persisted')}</p>{/if}
 </section>
 
 <h2>{t('settings.about')}</h2>

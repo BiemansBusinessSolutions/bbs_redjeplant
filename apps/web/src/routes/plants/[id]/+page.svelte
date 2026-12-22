@@ -89,13 +89,13 @@
   const log = (type: CareEventType) =>
     attempt(async () => {
       const eventId = await userDb.call('logCare', id, type, localTimestamp());
-      toast.show({ text: t('plants.logged', { event: t(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
+      toast.show({ text: t('plants.logged', { event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo('deleteCareEvent', eventId) });
     });
 
   const deleteEvent = (e: CareEventRow) =>
     attempt(async () => {
       await userDb.call('deleteCareEvent', e.id);
-      toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`) }), undo: () => void undo('restoreCareEvent', e.id) });
+      toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`).toLowerCase() }), undo: () => void undo('restoreCareEvent', e.id) });
     });
 
   function undo(method: 'deleteCareEvent' | 'restoreCareEvent', eventId: string): Promise<void> {
@@ -134,6 +134,8 @@
 
   // Reminders: one row per kind; the interval field starts at the stored value or the suggestion.
   const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
+  // What a reminder asks for today belongs in the advice, or the page would say there is nothing to do.
+  const due = $derived(reminders.filter((r) => r.nextDueAt <= localToday()));
   let intervals = $state<Partial<Record<ReminderKind, number>>>({});
   $effect(() => {
     for (const kind of REMINDER_KINDS) {
@@ -222,9 +224,12 @@
           <p class="card">{t('advice.no_profile')}</p>
         {:else}
           <div class="advice">
-            {#if advice.urgent.length === 0}
+            {#each due as r (r.id)}
+              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${r.kind}`)}</strong></p>
+            {/each}
+            {#if advice.urgent.length === 0 && due.length === 0}
               <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
-            {:else}
+            {:else if advice.urgent.length > 0}
               <ul class="urgent">
                 {#each advice.urgent as item (item.rule_id)}
                   <li>

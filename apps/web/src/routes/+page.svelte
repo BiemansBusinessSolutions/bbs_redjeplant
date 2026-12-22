@@ -105,7 +105,7 @@
   async function log(plantId: string, name: string, type: CareEventType): Promise<void> {
     try {
       const eventId = await userDb.call('logCare', plantId, type, localTimestamp());
-      toast.show({ text: t('plants.logged_for', { name, event: t(`care_event.${type}`) }), undo: () => void undo(eventId) });
+      toast.show({ text: t('plants.logged_for', { name, event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo(eventId) });
     } catch {
       toast.show({ text: t('plants.action_failed') });
     }
@@ -121,7 +121,7 @@
   }
 </script>
 
-<svelte:head><title>{t('plants.title')} · {t('app.name')}</title></svelte:head>
+<svelte:head><title>{t(welcome ? 'finder.title' : 'plants.title')} · {t('app.name')}</title></svelte:head>
 
 {#if welcome}
   <Finder />
