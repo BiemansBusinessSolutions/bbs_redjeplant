@@ -13,6 +13,7 @@
 #   RHS     = https://www.rhs.org.uk/prevention-protection/potentially-harmful-garden-plants (people)
 #   NPIC    = https://poisons.ie/637-2, Low toxicity plants for the garden (Irish poison centre; children). "Low toxicity"
 #             means at most mild symptoms after more than a small amount, so it is `mild` here, never `none`.
+#   NC State= https://plants.ces.ncsu.edu (North Carolina Extension plant toolbox; people, cats, dogs)
 #   CULINARY= the plant or its named part is a common food or kitchen herb, so it is not poisonous to people
 #             (https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices,
 #              https://en.wikipedia.org/wiki/List_of_culinary_fruits)
@@ -624,7 +625,8 @@ children = "mild"
 source = "UC ANR birch (minor toxicity, skin irritant)"
 [genus.Borago]
 pets = "toxic"
-source = "ASPCA borage toxic"
+children = "mild"
+source = "ASPCA borage toxic; NC State borage (low severity, pyrrolizidine alkaloids)"
 [genus.Brassica]
 children = "none"
 source = "CULINARY"
@@ -667,6 +669,10 @@ source = "ASPCA squash non-toxic; RHS edible kinds harmful if bitter, ornamental
 [genus.Cynara]
 children = "none"
 source = "CULINARY artichoke"
+[genus.Cydonia]
+pets = "mild"
+children = "mild"
+source = "RHS quince seeds contain toxins"
 [genus.Dasiphora]
 pets = "none"
 source = "ASPCA shrubby cinquefoil (Potentilla) non-toxic"
@@ -708,9 +714,9 @@ pets = "mild"
 children = "mild"
 source = "UC ANR sneezeweed (whole plant, stomach and gut)"
 [genus.Hyacinthoides]
-pets = "mild"
-children = "mild"
-source = "RHS bluebell harmful if eaten"
+pets = "toxic"
+children = "toxic"
+source = "NC State Hyacinthoides hispanica (high severity, cardiac glycosides); RHS bluebell harmful if eaten"
 [genus.Hypericum]
 pets = "toxic"
 children = "toxic"
@@ -724,8 +730,8 @@ children = "mild"
 source = "ASPCA iris toxic; NCPC iris poisonous; UC ANR iris (minor toxicity, skin irritant)"
 [genus.Jacobaea]
 pets = "toxic"
-children = "mild"
-source = "ASPCA ragwort (Senecio species) toxic; UC ANR dusty miller (minor toxicity, skin irritant)"
+children = "toxic"
+source = "ASPCA ragwort (Senecio species) toxic; NC State Jacobaea maritima (high severity); UC ANR dusty miller (minor toxicity, skin irritant)"
 [genus.Juglans]
 pets = "toxic"
 children = "mild"
@@ -745,6 +751,9 @@ source = "UC ANR sweet pea seeds (minor toxicity); RHS pods and seeds not edible
 pets = "mild"
 children = "mild"
 source = "ASPCA lavender toxic (nausea, vomiting); NPIC lavender low toxicity"
+[genus.Lobularia]
+pets = "none"
+source = "NC State sweet alyssum non-toxic to cats and dogs"
 [genus.Lupinus]
 pets = "toxic"
 children = "toxic"

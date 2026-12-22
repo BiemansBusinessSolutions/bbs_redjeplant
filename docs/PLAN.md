@@ -223,7 +223,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
 - **Only on the device** ([ADR 0017](adr/0017-on-device-identification-only.md), 2026-12-22): no server part. Design and steps:
   [on-device identification](superpowers/specs/2026-12-22-on-device-identification-design.md).
   1. Add the 130 garden plants to the plant data, with care profiles, toxicity rules and reference photos.
-     Done 2026-12-22: 412 plants, 409 with a photo. No public toxicity information was found for 37 of the new plants: `unknown`.
+     Done 2026-12-22: 412 plants, 409 with a photo. No public toxicity information was found for 35 of the new plants: `unknown`.
   2. Extend the evaluation set with them and train the model again, in one GPU run.
   3. Ship model, vectors, care information and thumbnails for all plants with the apps; candidate picker with "none of these".
   4. Optional packs of large photos (houseplants, garden) for offline use.
