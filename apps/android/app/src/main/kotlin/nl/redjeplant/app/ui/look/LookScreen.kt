@@ -205,7 +205,7 @@ private fun SizeTab(look: PlantLook, onChange: (Boolean, (PlantLook) -> PlantLoo
     val value = look.heightCm?.let { stringResource(R.string.look_cm, it.toString()) } ?: stringResource(R.string.look_not_set)
     // The slider itself says both to TalkBack.
     Row(Modifier.fillMaxWidth().padding(top = 28.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.Bottom) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleLarge)
         Text(value, style = MaterialTheme.typography.titleMedium)
     }
     Slider(
