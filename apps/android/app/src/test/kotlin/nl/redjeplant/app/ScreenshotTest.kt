@@ -36,7 +36,7 @@ class ScreenshotTest(private val qualifiers: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "nl-notnight-large").map { arrayOf(it) }
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store").map { arrayOf(it) }
     }
 
     private val compose = createAndroidComposeRule<MainActivity>()
@@ -49,7 +49,9 @@ class ScreenshotTest(private val qualifiers: String) {
                 override fun evaluate() {
                     val (lang, night) = qualifiers.split("-")
                     if (qualifiers.endsWith("-large")) RuntimeEnvironment.setFontScale(2f)
-                    RuntimeEnvironment.setQualifiers("$lang-w411dp-h891dp-$night-420dpi")
+                    // Google Play wants 9:16; 432 by 768 dp at 400 dpi is 1080 by 1920.
+                    val size = if (qualifiers.endsWith("-store")) "w432dp-h768dp-$night-400dpi" else "w411dp-h891dp-$night-420dpi"
+                    RuntimeEnvironment.setQualifiers("$lang-$size")
                     base.evaluate()
                 }
             }

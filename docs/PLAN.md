@@ -206,6 +206,8 @@ lists the thirstiest plant first. Order for the first release, agreed with the o
 ([drawn-plants.md](design/drawn-plants.md)), slice 5, slice 7. Slices 4 and 6 and identification come after it.
 Slice 3 merged (PR #42). The drawn design merged (PR #44): the drawings in
 Kotlin, all screens, the font and the icon. Slice 5 built: a settings screen with backup, language and About.
+Slice 7 prepared: [store images, data safety answers and accessibility](../apps/android/store/README.md); still open are a
+TalkBack round on a phone and the entry in Play Console.
 
 Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
 the Play Billing Library.

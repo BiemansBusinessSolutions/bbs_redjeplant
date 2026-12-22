@@ -53,7 +53,9 @@ The font is Rethink Sans (OFL, licence in `assets/licences/`). The launcher icon
 as a vector drawable; change both together.
 
 `./gradlew :app:testDebugUnitTest` runs the whole app on the computer (Robolectric) and leaves pictures of every screen,
-in Dutch, English and dark, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
+in Dutch, English, dark and with large text, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
+
+The images and form answers for Google Play are in [`store/`](store/README.md).
 
 ## Strings
 
