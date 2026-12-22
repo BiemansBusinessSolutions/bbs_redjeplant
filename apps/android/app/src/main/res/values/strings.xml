@@ -129,6 +129,11 @@
     <string name="finder_placeholder">vrouwentong</string>
     <string name="finder_browse">Naam kwijt? Kijk rond</string>
     <string name="species_hardiness">Winter</string>
+    <string name="toxicity_none">Niet giftig</string>
+    <string name="toxicity_mild">Licht giftig</string>
+    <string name="toxicity_toxic">Giftig</string>
+    <string name="toxicity_unknown">Onbekend</string>
+    <string name="toxicity_both_unknown">Giftigheid onbekend</string>
     <string name="species_toxic_to_pets_none">Niet giftig voor huisdieren</string>
     <string name="species_toxic_to_pets_mild">Licht giftig voor huisdieren</string>
     <string name="species_toxic_to_pets_toxic">Giftig voor huisdieren</string>
@@ -161,6 +166,7 @@
     <string name="legal_made_by">Gemaakt door</string>
     <string name="legal_kvk">KvK</string>
     <string name="legal_vat">Btw-id</string>
+    <string name="legal_details">Bedrijfsgegevens</string>
     <string name="legal_licence">Licentie: PolyForm Noncommercial 1.0.0</string>
     <string name="backup_saved">Back-up opgeslagen</string>
     <string name="settings_language_now">Nederlands</string>

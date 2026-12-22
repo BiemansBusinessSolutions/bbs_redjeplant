@@ -63,6 +63,8 @@ import nl.redjeplant.core.legal.LegalDetails
 import java.time.LocalDate
 
 private const val JSON = "application/json"
+/** The postal address stands there, and not in the app. */
+private const val COMPANY = "https://redjeplant.nl/settings"
 private const val PRIVACY = "https://redjeplant.nl/privacy.html"
 
 /** Backup, language and who makes the app. */
@@ -159,7 +161,6 @@ private fun About(legal: LegalDetails?) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(stringResource(R.string.legal_made_by), color = Rjp.colours.muted, style = MaterialTheme.typography.bodyMedium)
             Text(legal.name, style = MaterialTheme.typography.titleMedium)
-            for (line in legal.address) Text(line)
             legal.kvk?.let { Text("${stringResource(R.string.legal_kvk)} $it") }
             legal.vat?.let { Text("${stringResource(R.string.legal_vat)} $it") }
             legal.email?.let { email ->
@@ -175,6 +176,7 @@ private fun About(legal: LegalDetails?) {
         }
     }
     val links = LocalUriHandler.current
+    Link(stringResource(R.string.legal_details)) { links.openUri(COMPANY) }
     Link(stringResource(R.string.settings_privacy)) { links.openUri(PRIVACY) }
     Text(stringResource(R.string.settings_version, version))
     Text(stringResource(R.string.legal_licence))
