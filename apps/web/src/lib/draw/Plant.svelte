@@ -3,13 +3,16 @@
   import { Tween } from 'svelte/motion';
   import { cubicInOut } from 'svelte/easing';
   import { drawPlant } from './plant.ts';
-  import { potFor, recipeFor } from './species.ts';
+  import type { PlantLook } from '#lib/userdb/repo.ts';
+  import { lookOptions, recipeFor } from './species.ts';
 
   interface Props {
     /** Scientific name; decides what is drawn. */
     species: string;
     /** What decides the pot: the species in the guide, the plant's own id in My plants. */
     seed?: string;
+    /** What the owner chose for this plant: its pot, its size, another drawing. */
+    look?: PlantLook | null;
     /** 0 is well watered, 1 is very thirsty. A change is animated: a watered plant perks up. */
     droop?: number;
     /** Draw only once it comes near the screen. The space is there from the start. */
@@ -17,7 +20,7 @@
     /** Let it grow out of its pot when it appears. */
     grow?: boolean;
   }
-  let { species, seed = species, droop = 0, lazy = false, grow = false }: Props = $props();
+  let { species, seed = species, look = null, droop = 0, lazy = false, grow = false }: Props = $props();
 
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hang = Tween.of(() => droop, { duration: still ? 0 : 900, easing: cubicInOut });
@@ -34,7 +37,7 @@
     return () => observer.disconnect();
   }
   // Only markup made by drawPlant: no name or other input ends up in it.
-  const markup = $derived(!lazy || near ? drawPlant(recipeFor(species), { ...potFor(seed), droop: hang.current }) : '');
+  const markup = $derived(!lazy || near ? drawPlant(recipeFor(look?.drawing ?? species), { ...lookOptions(seed, look), droop: hang.current }) : '');
 </script>
 
 <svg viewBox="0 0 300 400" class={{ grow }} aria-hidden="true" {@attach watch}>{@html markup}</svg>

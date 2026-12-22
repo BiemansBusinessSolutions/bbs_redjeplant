@@ -46,7 +46,9 @@ const realLocal: Check = (v) => {
   const offset = /[+-](\d\d):(\d\d)$/.exec(v);
   return !offset || Number(offset[1]) * 60 + Number(offset[2]) <= 18 * 60;
 };
-const positiveInt: Check = (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 36500;
+const intUpTo = (max: number): Check => (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
+/** A name from a list that may grow; an app that does not know it draws what it would without one. */
+const name = str(/^[a-z0-9_]{1,40}$/);
 
 const RECORD = { created_at: str(UTC), updated_at: str(UTC), deleted_at: nullable(str(UTC)), hlc: str(HLC) };
 
@@ -59,6 +61,12 @@ export const TABLES = {
     location: nullable(text),
     light_at_location: nullable(oneOf('full_sun', 'bright_indirect', 'partial_shade', 'shade')),
     acquired_on: nullable(realDate),
+    pot_colour: nullable(name),
+    pot_shape: nullable(name),
+    pot_decoration: nullable(name),
+    pot_diameter_cm: nullable(intUpTo(200)),
+    height_cm: nullable(intUpTo(1000)),
+    drawing: nullable(text),
     ...RECORD
   },
   care_event: {
@@ -73,7 +81,7 @@ export const TABLES = {
     id: str(UUID),
     plant_id: str(UUID),
     kind: oneOf('water', 'fertilise', 'repot'),
-    interval_days: positiveInt,
+    interval_days: intUpTo(36500),
     next_due_at: realDate,
     ...RECORD
   }

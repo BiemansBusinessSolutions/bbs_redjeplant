@@ -1,6 +1,7 @@
 package nl.redjeplant.app
 
 import android.os.Build
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -18,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * My plants end to end: add a species, log watering, undo it, log it again, set a reminder, rename the plant and remove it.
+ * My plants end to end: add a species, log watering, undo it, log it again, set a reminder, rename the plant, choose its pot and remove it.
  * Leaves the user DB as it found it, so tests can run in any order.
  */
 @RunWith(AndroidJUnit4::class)
@@ -85,6 +86,27 @@ class PlantFlowTest {
         compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
         compose.onNodeWithText(string(R.string.plants_save)).performScrollTo().performClick()
         waitFor("Testplant")
+
+        // Choose another pot and a size; both are still there after going back and opening the screen again.
+        val open = string(R.string.look_open)
+        compose.onNodeWithText(open).performScrollTo().performClick()
+        waitFor(string(R.string.look_colour))
+        for (choice in listOf(R.string.look_colour_green, R.string.look_shape_belly, R.string.look_decoration_face)) {
+            compose.onNode(hasContentDescription(string(choice))).performScrollTo().performClick().assertIsSelected()
+        }
+        compose.onNodeWithText(string(R.string.look_tab_size)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText(string(R.string.look_tab_drawing)).performScrollTo().performClick()
+        waitFor(string(R.string.look_drawing))
+        compose.onNodeWithText("Testplant").performClick()
+        waitFor(string(R.string.plants_log_other))
+        compose.onNodeWithText(open).performScrollTo().performClick()
+        waitFor(string(R.string.look_colour))
+        compose.onNode(hasContentDescription(string(R.string.look_colour_green))).assertIsSelected()
+        compose.onNodeWithText(string(R.string.look_tab_size)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Testplant").performClick()
+        waitFor(string(R.string.plants_log_other))
 
         // Remove, confirm, and land on My plants without it.
         compose.onNodeWithText(string(R.string.plants_remove)).performScrollTo().performClick()

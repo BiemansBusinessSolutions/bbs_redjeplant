@@ -4,6 +4,7 @@ import type { UserRepo } from './repo.ts';
 export const REPO_METHODS = [
   'addPlant',
   'updatePlant',
+  'setLook',
   'deletePlant',
   'listPlants',
   'getPlant',
@@ -21,7 +22,7 @@ export const REPO_METHODS = [
 export type RepoMethod = (typeof REPO_METHODS)[number];
 
 /** Methods that change data; the page re-queries after them. */
-export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'deletePlant', 'logCare', 'deleteCareEvent', 'restoreCareEvent',
+export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'setLook', 'deletePlant', 'logCare', 'deleteCareEvent', 'restoreCareEvent',
   'setReminder', 'deleteReminder', 'importData']);
 
 export type Request = { id: number; method: RepoMethod; args: unknown[] };

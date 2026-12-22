@@ -17,9 +17,9 @@ describe('runMigrations', () => {
   it('applies the shared migrations once', async () => {
     const db = await emptyDb();
     const { migrations, lock } = diskMigrations();
-    expect(await runMigrations(db, migrations, lock)).toEqual(['0001_init.sql']);
+    expect(await runMigrations(db, migrations, lock)).toEqual(['0001_init.sql', '0002_plant_look.sql']);
     expect(await runMigrations(db, migrations, lock)).toEqual([]);
-    expect(db.selectValue('SELECT count(*) FROM rjp_migration')).toBe(1);
+    expect(db.selectValue('SELECT count(*) FROM rjp_migration')).toBe(2);
     expect(tableExists(db, 'plant')).toBe(true);
   });
 
