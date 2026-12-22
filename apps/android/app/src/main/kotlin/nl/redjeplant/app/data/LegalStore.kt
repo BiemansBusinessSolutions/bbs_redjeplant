@@ -29,7 +29,7 @@ class LegalStore(private val context: Context, private val url: String = "https:
         } else if (status == 200) {
             LegalDetails.parse(body)?.let {
                 try {
-                    file.writeText(body)
+                    file.writeText(it.toJson())
                 } catch (_: IOException) {
                     // Then there is no copy for next time.
                 }

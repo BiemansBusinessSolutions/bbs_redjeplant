@@ -165,6 +165,7 @@
     <string name="legal_made_by">Made by</string>
     <string name="legal_kvk">Chamber of Commerce no.</string>
     <string name="legal_vat">VAT ID</string>
+    <string name="legal_details">Company details</string>
     <string name="legal_licence">Licence: PolyForm Noncommercial 1.0.0</string>
     <string name="backup_saved">Backup saved</string>
     <string name="settings_language_now">English</string>

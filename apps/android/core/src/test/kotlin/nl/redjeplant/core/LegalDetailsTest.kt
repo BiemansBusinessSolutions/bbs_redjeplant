@@ -2,6 +2,7 @@ package nl.redjeplant.core
 
 import nl.redjeplant.core.legal.LegalDetails
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -11,9 +12,11 @@ class LegalDetailsTest {
 
     @Test
     fun acceptsAValidResponse() {
-        val details = LegalDetails("Voorbeeld B.V.", listOf("Voorbeeldstraat 1"), "00000000", null, "info@example.invalid")
+        val details = LegalDetails("Voorbeeld B.V.", "00000000", null, "info@example.invalid")
         assertEquals(details, LegalDetails.parse("{$ok}"))
         assertEquals(details, LegalDetails.parse("""{$ok,"extra":"x"}"""))
+        assertEquals(details, LegalDetails.parse(details.toJson()))
+        assertFalse(LegalDetails.parse("{$ok}")!!.toJson().contains("Voorbeeldstraat"))
         assertEquals("mailto:info@example.invalid", details.mailto)
     }
 
@@ -21,15 +24,14 @@ class LegalDetailsTest {
     fun refusesUnavailableOrMalformedResponses() {
         for (body in listOf(
             """{"available":false}""", """{"available":"true","name":"x"}""", """{"available":true}""", """{"available":true,"name":""}""",
-            """{"available":true,"name":"x","kvk":1}""", """{"available":true,"name":"x","address":"Voorbeeldstraat 1"}""",
-            """{"available":true,"name":"x","address":["1","2","3","4","5","6","7"]}""", "null", "<html>", "",
+            """{"available":true,"name":"x","kvk":1}""", "null", "<html>", "",
         )) assertNull(body, LegalDetails.parse(body))
     }
 
     @Test
     fun linksPlainAddressesOnly() {
         for (email in listOf("javascript:alert(1)", "a b@example.invalid", "a@example.invalid?bcc=b@example.invalid")) {
-            assertNull(email, LegalDetails("x", emptyList(), null, null, email).mailto)
+            assertNull(email, LegalDetails("x", null, null, email).mailto)
         }
     }
 }
