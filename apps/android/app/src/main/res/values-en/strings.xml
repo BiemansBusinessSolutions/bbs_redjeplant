@@ -128,6 +128,11 @@
     <string name="finder_placeholder">snake plant</string>
     <string name="finder_browse">Forgot the name? Look around</string>
     <string name="species_hardiness">Winter</string>
+    <string name="toxicity_none">Not toxic</string>
+    <string name="toxicity_mild">Mildly toxic</string>
+    <string name="toxicity_toxic">Toxic</string>
+    <string name="toxicity_unknown">Unknown</string>
+    <string name="toxicity_both_unknown">Toxicity unknown</string>
     <string name="species_toxic_to_pets_none">Not toxic to pets</string>
     <string name="species_toxic_to_pets_mild">Mildly toxic to pets</string>
     <string name="species_toxic_to_pets_toxic">Toxic to pets</string>
