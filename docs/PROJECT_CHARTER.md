@@ -262,8 +262,15 @@ The **care engine** combines:
 `species care profile` × `reported symptoms` × `care log (last watering, last repot, season)`
 → likely causes, ranked, plus concrete actions.
 
-Example: *drooping leaves* + *last watered 12 days ago* + *species likes moist soil* → "Probably
-thirsty: water thoroughly until water runs out of the drainage hole."
+Example: *drooping leaves* + *the soil feels dry* + *species likes moist soil* → "Probably thirsty:
+water thoroughly until water runs out of the drainage hole."
+
+A plant droops from too much water as well as from too little. So the app never advises watering because
+of a symptom and the calendar alone: someone has to feel the soil, or look at the roots or the leaves, first.
+
+**The plant check ("Red mij", decided 2026-12-22):** a button on every plant page. The user picks what they
+see, answers at most four questions that fit that plant, and gets a careful likely cause with steps. No photo
+is needed. The routes are worked out beforehand from sourced rules ([ADR 0019](adr/0019-plant-check-routes.md)).
 
 Start with a transparent **rule-based** engine, so the advice is explainable and testable. Add
 on-device ML only where it clearly helps.
