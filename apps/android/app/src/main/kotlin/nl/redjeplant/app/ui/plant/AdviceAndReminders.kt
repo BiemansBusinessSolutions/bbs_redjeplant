@@ -6,13 +6,19 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -34,15 +40,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.common.fieldColours
+import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Reminders
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.ReminderRow
 import nl.redjeplant.core.userdb.UserRepo
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /** What needs doing now, then how to care for this species in general. */
 @Composable
@@ -55,13 +63,10 @@ internal fun AdviceContent(state: PlantState.Loaded) {
     }
     val due = Reminders.due(state.reminders, state.today)
     // What a reminder asks for today belongs here too, or the page would say there is nothing to do.
-    for (r in due) Text(stringResource(Labels.of("reminders.task", r.kind.name)), style = MaterialTheme.typography.titleSmall)
+    for (r in due) Todo(stringResource(Labels.of("reminders.task", r.kind.name)))
     if (due.isEmpty() && advice.urgent.isEmpty()) Text(stringResource(R.string.advice_nothing_urgent))
-    for (item in advice.urgent) {
-        Text(stringResource(Labels.of(item.cause)), style = MaterialTheme.typography.titleSmall)
-        for (action in item.actions) Text(stringResource(Labels.of(action)))
-    }
-    Text(stringResource(R.string.advice_how_to_care), style = MaterialTheme.typography.titleSmall)
+    for (item in advice.urgent) Todo(stringResource(Labels.of(item.cause)), item.actions.map { stringResource(Labels.of(it)) })
+    Text(stringResource(R.string.advice_how_to_care), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
     for (tip in advice.tips) {
         val label = Labels.of(tip.key)
         Text(tip.number?.let { stringResource(label, it.toString()) } ?: stringResource(label))
@@ -69,12 +74,27 @@ internal fun AdviceContent(state: PlantState.Loaded) {
     Text(
         "${stringResource(R.string.advice_general_note)} ${stringResource(Labels.of("confidence", care.confidence))}.",
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = Rjp.colours.muted,
     )
 }
 
+/** Something that needs doing now, and how. */
 @Composable
-internal fun RemindersContent(state: PlantState.Loaded, model: PlantViewModel) {
+private fun Todo(what: String, how: List<String> = emptyList()) {
+    Column(
+        Modifier.fillMaxWidth().background(Rjp.colours.surface, MaterialTheme.shapes.small).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = Rjp.colours.warning)
+            Text(what, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.warning)
+        }
+        for (step in how) Text(step)
+    }
+}
+
+@Composable
+internal fun RemindersContent(state: PlantState.Loaded, actions: PlantActions) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(ReminderNotifications.enabled(context)) }
     // The user can change this in Android's settings and come back.
@@ -90,20 +110,20 @@ internal fun RemindersContent(state: PlantState.Loaded, model: PlantViewModel) {
         val reminder = state.reminders.find { it.kind == kind }
         ReminderToggle(kind, reminder != null) { on ->
             if (on) {
-                model.setReminder(kind, Reminders.suggestInterval(kind, state.species?.care) ?: 7)
+                actions.setReminder(kind, Reminders.suggestInterval(kind, state.species?.care) ?: 7)
                 // Android asks at most twice; after that this does nothing and the button below leads to the settings.
                 if (!notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             } else {
-                model.deleteReminder(kind)
+                actions.deleteReminder(kind)
             }
         }
-        if (reminder != null) ReminderInterval(reminder, state.today) { model.setReminder(kind, it) }
+        if (reminder != null) ReminderInterval(reminder, state.today) { actions.setReminder(kind, it) }
     }
 
     if (state.reminders.isNotEmpty() && !notifications) {
-        Text(stringResource(R.string.notify_off), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.notify_off), color = Rjp.colours.muted)
         TextButton(onClick = {
             context.startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
@@ -140,6 +160,7 @@ private fun ReminderInterval(reminder: ReminderRow, today: LocalDate, onChange: 
             },
             isError = days == null,
             singleLine = true,
+            colors = fieldColours(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.width(88.dp).semantics { contentDescription = label },
         )
@@ -148,6 +169,6 @@ private fun ReminderInterval(reminder: ReminderRow, today: LocalDate, onChange: 
     Text(
         if (reminder.nextDueAt <= today) stringResource(R.string.reminders_due_now)
         else stringResource(R.string.reminders_next, DUE_DATE.format(reminder.nextDueAt)),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = Rjp.colours.muted,
     )
 }

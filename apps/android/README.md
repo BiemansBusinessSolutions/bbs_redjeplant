@@ -11,7 +11,7 @@ Like the iOS app, it shares specifications and data with the other apps through 
 
 | Module | What | Tests |
 |---|---|---|
-| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
+| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), the plant drawings (`draw`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
 | `app/` | The Android app: Compose UI, storage, reminder notifications (`reminders`), and later the camera | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
 
 `core` reads `shared/` directly in its tests, and the app build copies the care rules, the user-DB migrations
@@ -37,6 +37,17 @@ Switching on a reminder starts a daily WorkManager check around 9:00 local time 
 reminders from the user DB, shows one notification with everything that is due, and plans the next check; without
 reminders it stops. Code that adds reminders another way (such as an import) must call `ReminderWorker.start` too.
 Android 13+ asks for permission when the first reminder goes on.
+
+## Design
+
+The app looks like the website ([drawn-plants.md](../../docs/design/drawn-plants.md)). Colours are generated at build time
+from `shared/design-tokens/tokens.json` (`Rjp.colours`). `core/draw` makes the same drawings as the web app, from
+`shared/drawings/recipes.json`; the vectors in `shared/conformance/drawings/` keep the two identical. `Plant()` shows one.
+The font is Rethink Sans (OFL, licence in `assets/licences/`). The launcher icon is `apps/web/icons/icon-maskable.svg`
+as a vector drawable; change both together.
+
+`./gradlew :app:testDebugUnitTest` runs the whole app on the computer (Robolectric) and leaves pictures of every screen,
+in Dutch, English and dark, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
 
 ## Strings
 

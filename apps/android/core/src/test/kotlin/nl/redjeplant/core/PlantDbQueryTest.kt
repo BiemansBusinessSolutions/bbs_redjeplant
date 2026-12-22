@@ -5,6 +5,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.PlantDb
+import nl.redjeplant.core.plantdb.SpeciesFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -44,5 +45,15 @@ class PlantDbQueryTest {
         assertTrue(s.sources.isNotEmpty())
         assertNull(db.species("00000000-0000-5000-8000-000000000000", Lang.nl))
         assertEquals("2", db.meta()["schema_version"])
+    }
+
+    @Test
+    fun browsesAndFilters() = withDb { db ->
+        val all = db.browse(Lang.nl)
+        assertTrue(all.size > 200)
+        val safe = db.browse(Lang.nl, setOf(SpeciesFilter.petsafe, SpeciesFilter.indoor))
+        assertTrue(safe.isNotEmpty() && safe.size < all.size)
+        for (hit in safe) assertEquals("none", db.species(hit.id, Lang.nl)!!.care!!.toxicityPets)
+        assertTrue(db.search("monstera", Lang.nl, setOf(SpeciesFilter.petsafe)).isEmpty())
     }
 }

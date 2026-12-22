@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The plant of apps/web/icons/icon-maskable.svg, whose square is the 72 dp that a launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.81"
+        android:scaleY="0.81"
+        android:translateX="28.08"
+        android:translateY="27.675">
+        <path
+            android:fillColor="#17603B"
+            android:pathData="M27 45C17 38 11 29 9 19C20 24 28 33 31 45zM37 45C47 38 53 29 55 19C44 24 36 33 33 45z" />
+        <path
+            android:fillColor="#2FA866"
+            android:pathData="M28 45C21 34 18 23 20 11C29 20 33 32 33 45zM36 45C43 34 46 23 44 11C35 20 31 32 31 45z" />
+        <path
+            android:fillColor="#FFC933"
+            android:pathData="M28 45C25 30 26 16 32 4C38 16 39 30 36 45z" />
+        <path
+            android:fillColor="#1F8451"
+            android:pathData="M29.8 45C28 31 28.5 19.5 32 9.5C35.5 19.5 36 31 34.2 45z" />
+        <path
+            android:fillColor="#FF5A36"
+            android:pathData="M19.5 42h25v6.5a12.5 12.5 0 0 1-25 0z" />
+    </group>
+</vector>

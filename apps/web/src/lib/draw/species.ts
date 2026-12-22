@@ -518,7 +518,7 @@ export function recipeFor(scientificName: string): Recipe {
   return recipe;
 }
 
-const POTS = ['#FF5A36', '#3D6BFF', '#FFFFFF', '#FFC933', '#F08BC0'];
+export const POTS = ['#FF5A36', '#3D6BFF', '#FFFFFF', '#FFC933', '#F08BC0'];
 
 /** The same plant always stands in the same pot. Two of a kind differ, because `seed` is the id of the plant. */
 export function potFor(seed: string): { pot: string; potShape: 0 | 1 | 2 } {
