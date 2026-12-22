@@ -1,4 +1,6 @@
-/* Design tokens come from shared/design-tokens (imported in +layout.svelte); this maps them to roles. */
+/* Design tokens come from shared/design-tokens (imported in +layout.svelte); this maps them to roles.
+   The look is built on the plant label from a garden-centre pot: big condensed names, solid pictograms,
+   a stake that stands in soil. See docs/design/plant-label.md. */
 :root {
   color-scheme: light dark;
   --primary: var(--rjp-color-light-primary);
@@ -8,9 +10,30 @@
   --text: var(--rjp-color-light-text);
   --muted: var(--rjp-color-light-text-muted);
   --warning: var(--rjp-color-light-warning);
-  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --brand: var(--rjp-color-light-brand);
+  --on-brand: var(--rjp-color-light-on-brand);
+  --field: var(--rjp-color-light-field);
+  --on-field: var(--rjp-color-light-on-field);
+  --on-field-muted: var(--rjp-color-light-on-field-muted);
+  --soil: var(--rjp-color-light-soil);
+  /* Where a plant wants to stand, from the windowsill to a dark corner. The guide and the plant pages use these as
+     their ground; --on-* is the text on it. */
+  --sun: #FFCB1F; --on-sun: #12241A;
+  --bright: #BFE1EE; --on-bright: #12241A;
+  --half: #7DB38B; --on-half: #0C1F14;
+  --dark: #12261C; --on-dark: #F4F8F2;
+  --line: color-mix(in srgb, var(--text) 18%, transparent);
+  /* Borders of controls: at least 3:1 on the page background (WCAG 1.4.11). */
+  --control: color-mix(in srgb, var(--text) 58%, var(--bg));
+  /* The stake under a label: the label's material, in shade. */
+  --stake: color-mix(in srgb, var(--surface) 84%, var(--text));
+  --main-top: 20px;
   --tap: 44px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --page: 1120px;
+  --display: var(--rjp-font-family-display);
   font-family: var(--rjp-font-family-base);
+  font-size: 106.25%;
   line-height: 1.5;
 }
 @media (prefers-color-scheme: dark) {
@@ -22,20 +45,92 @@
     --text: var(--rjp-color-dark-text);
     --muted: var(--rjp-color-dark-text-muted);
     --warning: var(--rjp-color-dark-warning);
+    --brand: var(--rjp-color-dark-brand);
+    --on-brand: var(--rjp-color-dark-on-brand);
+    --field: var(--rjp-color-dark-field);
+    --on-field: var(--rjp-color-dark-on-field);
+    --on-field-muted: var(--rjp-color-dark-on-field-muted);
+    --soil: var(--rjp-color-dark-soil);
+    --sun: #856300; --on-sun: #FFFBEF;
+    --bright: #1D4A5E; --on-bright: #EAF6FB;
+    --half: #24513A; --on-half: #EAF5EC;
+    --dark: #07130C; --on-dark: #E9F1EA;
   }
 }
+@media (min-width: 760px) { :root { --main-top: 32px; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
-body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
-h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 var(--rjp-spacing-md); }
-h2 { font-size: 1.15rem; margin: var(--rjp-spacing-lg) 0 var(--rjp-spacing-sm); }
-a { color: var(--primary); }
-:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+body { min-height: 100dvh; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1; text-wrap: balance; overflow-wrap: break-word; }
+h1 { font-size: clamp(2.7rem, 1.9rem + 3.6vw, 4.4rem); line-height: 0.92; margin: 0 0 var(--rjp-spacing-md); }
+h2 { font-size: 1.9rem; margin: 0 0 var(--rjp-spacing-md); }
+h3 { font-size: 1.4rem; margin: 0 0 var(--rjp-spacing-xs); }
+p { text-wrap: pretty; }
+a { color: var(--primary); text-underline-offset: 0.18em; }
+::selection { background: var(--brand); color: var(--on-brand); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 2px; }
+.on-field :focus-visible { outline-color: var(--brand); }
 .muted { color: var(--muted); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--rjp-radius-md); padding: var(--rjp-spacing-md); }
+.small { font-size: 0.88rem; }
+.narrow { max-width: 680px; }
+.card { background: var(--surface); border-radius: var(--rjp-radius-sm); padding: var(--rjp-spacing-md); }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--rjp-spacing-sm);
-  min-height: var(--tap); padding: 0 var(--rjp-spacing-lg); border: 0; border-radius: var(--rjp-radius-lg);
-  background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  min-height: 48px; padding: 0 var(--rjp-spacing-lg); border: 2px solid var(--primary); border-radius: var(--rjp-radius-sm);
+  background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
 }
+.button:hover { background: color-mix(in srgb, var(--primary) 86%, var(--text)); }
+.button:active { transform: translateY(1px); }
+.button:disabled { opacity: 0.6; cursor: default; }
+.button.secondary { background: transparent; color: var(--primary); }
+.button.secondary:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.button.brand { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.button.brand:hover { background: color-mix(in srgb, var(--brand) 85%, white); }
+.back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); color: var(--text); text-decoration: none; }
+.back:hover { text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+.light-none { --ground: var(--surface); --on-ground: var(--text); }
+.light-full_sun { --ground: var(--sun); --on-ground: var(--on-sun); }
+.light-bright_indirect { --ground: var(--bright); --on-ground: var(--on-bright); }
+.light-partial_shade { --ground: var(--half); --on-ground: var(--on-half); }
+.light-shade { --ground: var(--dark); --on-ground: var(--on-dark); }
+[class*='light-'] { background: var(--ground); color: var(--on-ground); }
+/* Full-bleed bands inside the page column. */
+.bleed { margin-inline: calc(50% - 50vw); padding-inline: max(var(--gutter), calc(50vw - var(--page) / 2)); }
+
+/* The top of a plant's page: a sign in the colour of the light it wants, closed off by the soil. */
+.sign { margin-top: calc(-1 * var(--main-top)); padding-top: 6px; border-bottom: 26px solid var(--soil); }
+.sign .back, .sign a { color: inherit; }
+.sign :focus-visible { outline-color: var(--on-ground); }
+.sign .open { background: none; }
+.sign svg { --surface: var(--ground); }
+.sign h1 { margin: 6px 0 18px; font-size: clamp(3.6rem, 1.2rem + 11.5vw, 11rem); line-height: 0.84; hyphens: auto; }
+/* A long name of the owner's own must not push the plant itself off the screen. */
+.sign h1.long { font-size: clamp(2.4rem, 1.6rem + 4vw, 5rem); line-height: 0.92; }
+.sign .cols { display: grid; gap: 24px; }
+.sign .latin { margin: 0 0 18px; font-size: 1.12rem; }
+.sign .needs ul { list-style: none; margin: 0; padding: 0; }
+.sign .needs li { display: grid; grid-template-columns: 62px 1fr; gap: 16px; align-items: center; padding: 9px 0; }
+.sign .needs li strong { display: block; font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.6rem); line-height: 0.95; }
+.sign .icon { display: grid; justify-items: center; }
+.sign .needs { padding-bottom: 28px; }
+.sign .big {
+  min-height: 64px; margin-top: 18px; padding: 0 30px; border-color: var(--on-ground); background: var(--on-ground); color: var(--ground);
+  font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1;
+}
+.sign .big:hover { background: color-mix(in srgb, var(--on-ground) 85%, var(--ground)); }
+.sign .photo { order: -1; margin-inline: calc(-1 * var(--gutter)); }
+.sign .photo .open { border-radius: 0; }
+/* Low enough on a phone that what the plant wants is on the first screen. */
+.sign .photo .open img { max-height: 24svh; }
+.sign .photo figcaption { padding: 0 var(--gutter); color: inherit; }
+@media (min-width: 860px) {
+  .sign .cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+  .sign .photo { order: 0; margin: 0; align-self: end; }
+  .sign .photo .open img { max-height: 62vh; }
+  .sign .photo figure { display: flex; flex-direction: column-reverse; }
+  .sign .photo figcaption { padding: 0 0 6px; }
+}
