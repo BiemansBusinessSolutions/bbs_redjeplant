@@ -109,8 +109,8 @@
     <button type="button" class="button" onclick={() => { benchView.reset(); filters = []; }}>{t('filter.clear')}</button>
   {/if}
   {#each benches as bench, b (bench.light)}
-    {@const unfolded = benchView.unfolded.includes(bench.light)}
-    <section class="bench light-{bench.light}" class:wrap={!!words || unfolded} aria-labelledby="bench-{bench.light}">
+    {const unfolded = $derived(benchView.unfolded.includes(bench.light))}
+    <section class={['bench', `light-${bench.light}`, { wrap: !!words || unfolded }]} aria-labelledby="bench-{bench.light}">
       <header class="head">
         <h2 class="name" id="bench-{bench.light}">{t(`light.${bench.light}`)} <span>{bench.hits.length}</span></h2>
         {#if !words && bench.hits.length > 6}
