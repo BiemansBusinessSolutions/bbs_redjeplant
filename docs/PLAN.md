@@ -219,6 +219,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
 - A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
   Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
 - `ml/`: training/export to ONNX (web), Core ML (iOS) and LiteRT (Android).
+  Student trained 2026-12-22 with `ml/distill/`: 79.3% top-1 / 92.5% top-5 at 18.8 MB (fp16 ONNX), go per [ADR 0015](adr/0015-on-device-identification-model.md#result-2026-12-22-go).
 - Server `POST /v1/identify`: the Pl@ntNet proxy with daily quota counter, Turnstile (web), App Attest (iOS), no storage; "unavailable right now" when the quota is used up.
 - Clients: on-device first, then online when allowed (setting: never / ask / always); EXIF stripping; candidate picker.
 
