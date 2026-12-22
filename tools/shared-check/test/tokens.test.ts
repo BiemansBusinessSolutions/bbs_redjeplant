@@ -26,7 +26,8 @@ function contrast(a: string, b: string): number {
 
 const PAIRS: [string, string][] = [
   ['text', 'background'], ['text-muted', 'background'], ['on-primary', 'primary'],
-  ['primary', 'background'], ['warning', 'surface'],
+  ['primary', 'background'], ['primary', 'surface'], ['warning', 'surface'], ['warning', 'background'],
+  ['on-brand', 'brand'], ['on-field', 'field'], ['on-field-muted', 'field'], ['brand', 'field'],
 ];
 
 describe('design tokens', () => {
@@ -49,8 +50,8 @@ describe('design tokens', () => {
 
   it('css output contains primary', () => {
     const css = readFileSync(`${distDir}/tokens.css`, 'utf8');
-    expect(css).toMatch(/--rjp-color-light-primary:\s*#1f4d2b/i);
-    expect(css).toMatch(/--rjp-color-dark-primary:\s*#7fbf8e/i);
+    expect(css).toMatch(/--rjp-color-light-primary:\s*#17512f/i);
+    expect(css).toMatch(/--rjp-color-dark-primary:\s*#8bd3a0/i);
   });
 
   it('swift output declares RJPTokens', () => {

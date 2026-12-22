@@ -49,3 +49,16 @@ test('the back link after an in-app visit from search is a history Back', async 
   // Went back rather than pushing a new entry.
   expect(await page.evaluate(() => history.length)).toBe(length);
 });
+
+test('filters are part of the search that Back and the Search tab restore', async ({ page }) => {
+  await page.goto('/search');
+  const filter = page.locator('.filters button').first();
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/\/search\?f=indoor$/);
+
+  await page.goto('/species/1');
+  await expect(page.locator('nav a').nth(1)).toHaveAttribute('href', '/search?f=indoor');
+  await page.locator('a.back').click();
+  await expect(page.locator('.filters button').first()).toHaveAttribute('aria-pressed', 'true');
+});

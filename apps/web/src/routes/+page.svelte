@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Bell, ChevronRight, CircleAlert, Droplets, Sprout } from '@lucide/svelte';
+  import { Check, CircleAlert, Droplet, Plus } from '@lucide/svelte';
   import type { CareEventType } from '@rjp/care-engine';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import InstallHint from '#lib/pwa/InstallHint.svelte';
@@ -10,12 +10,24 @@
   import { daysAgo, localToday } from '#lib/plants/format.ts';
   import SpeciesThumb from '#lib/plants/SpeciesThumb.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import Welcome from '#lib/plants/Welcome.svelte';
+  import { Toast } from '#lib/ui/toast.svelte.ts';
+  import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { PlantRow, ReminderRow } from '#lib/userdb/repo.ts';
+  import type { PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
+  import { localTimestamp } from '#lib/userdb/time.ts';
 
   let plants = $state.raw<PlantRow[] | undefined>(undefined);
   let reminders = $state.raw<ReminderRow[]>([]);
   let loadFailed = $state(false);
+
+  // Whether this device had plants last time. Without it, a first visit can show the start screen at once instead
+  // of waiting for the user DB. Only a hint: the user DB decides.
+  const HAD_PLANTS = 'rjp.hadPlants';
+  const hadPlants = localStorage.getItem(HAD_PLANTS) === '1';
+  $effect(() => {
+    if (plants) localStorage.setItem(HAD_PLANTS, plants.length ? '1' : '0');
+  });
 
   $effect(() => {
     if (userDb.status !== 'ready') return;
@@ -60,6 +72,7 @@
         latin: species?.scientificName,
         thumb: species?.image?.thumb,
         attention,
+        wateredToday: days !== null && days <= 0,
         watered:
           days === null ? t('plants.never_watered')
           : days <= 0 ? t('plants.watered_today')
@@ -76,77 +89,139 @@
       overdue: r.nextDueAt < today
     }))
   );
+
+  const welcome = $derived(
+    plants ? plants.length === 0 : userDb.status === 'unsupported' || (!hadPlants && (userDb.status === 'idle' || userDb.status === 'loading' || (userDb.status === 'ready' && !loadFailed)))
+  );
+
+  const toast = new Toast();
+  const DONE: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
+
+  async function log(plantId: string, name: string, type: CareEventType): Promise<void> {
+    try {
+      const eventId = await userDb.call('logCare', plantId, type, localTimestamp());
+      toast.show({ text: t('plants.logged_for', { name, event: t(`care_event.${type}`) }), undo: () => void undo(eventId) });
+    } catch {
+      toast.show({ text: t('plants.action_failed') });
+    }
+  }
+
+  async function undo(eventId: string): Promise<void> {
+    toast.clear();
+    try {
+      await userDb.call('deleteCareEvent', eventId);
+    } catch {
+      toast.show({ text: t('plants.action_failed') });
+    }
+  }
 </script>
 
 <svelte:head><title>{t('plants.title')} · {t('app.name')}</title></svelte:head>
 
-<h1>{t('plants.title')}</h1>
-
-{#if userDb.status !== 'ready'}
-  <UserDbNotice />
-{:else if loadFailed}
-  <p class="card" role="alert">{t('userdb.error')}</p>
-{:else if plants === undefined}
-  <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
-{:else if cards.length === 0}
-  <section class="card empty">
-    <Sprout size={48} aria-hidden="true" />
-    <h2>{t('plants.empty.title')}</h2>
-    <p class="muted">{t('plants.empty.body')}</p>
-    <a class="button" href="/search">{t('plants.empty.action')}</a>
-  </section>
+{#if welcome}
+  <Welcome />
+  {#if userDb.status === 'unsupported'}<div class="notice"><UserDbNotice /></div>{/if}
 {:else}
-  <InstallHint />
-  {#if dueToday.length > 0}
-    <section class="card today" aria-labelledby="today">
-      <h2 id="today"><Bell size={20} aria-hidden="true" />{t('reminders.today')}</h2>
-      <ul>
-        {#each dueToday as r (r.id)}
-          <li>
-            <a href="/plants/{r.plantId}">
-              <span><strong>{t(`reminders.task.${r.kind}`)}</strong> · {r.name}</span>
-              {#if r.overdue}<span class="overdue">{t('reminders.overdue')}</span>{/if}
+  <header>
+    <h1>{t('plants.title')}</h1>
+    {#if cards.length > 0}
+      <a class="button secondary" href="/search"><Plus size={20} aria-hidden="true" />{t('plants.add_another')}</a>
+    {/if}
+  </header>
+
+  {#if userDb.status !== 'ready'}
+    <UserDbNotice />
+  {:else if loadFailed}
+    <p class="card" role="alert">{t('userdb.error')}</p>
+  {:else if plants === undefined}
+    <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
+  {:else}
+    {#if dueToday.length > 0}
+      <section class="today" aria-labelledby="today">
+        <h2 id="today">{t('reminders.today')}</h2>
+        <ul>
+          {#each dueToday as r (r.id)}
+            <li>
+              <a href="/plants/{r.plantId}">
+                <strong>{t(`reminders.task.${r.kind}`)}</strong>
+                <span>{r.name}{#if r.overdue}, {t('reminders.overdue')}{/if}</span>
+              </a>
+              <button class="button" type="button" onclick={() => log(r.plantId, r.name, DONE[r.kind])}
+                aria-label={t('reminders.done_for', { task: t(`reminders.task.${r.kind}`), name: r.name })}>
+                <Check size={20} aria-hidden="true" />{t('reminders.done')}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    <ul class="plants">
+      {#each cards as card (card.id)}
+        <li>
+          <div class="label">
+            <a href="/plants/{card.id}">
+              <SpeciesThumb src={card.thumb} />
+              <span class="text">
+                <strong>{card.name}</strong>
+                {#if card.latin}<em>{card.latin}</em>{/if}
+                {#if !card.wateredToday}<span class="watered">{card.watered}</span>{/if}
+                {#if card.attention}<span class="attention"><CircleAlert size={18} aria-hidden="true" />{t('advice.needs_attention')}</span>{/if}
+              </span>
             </a>
-          </li>
-        {/each}
-      </ul>
-    </section>
+            {#if card.wateredToday}
+              <!-- Still a button, so keyboard focus stays put after logging. A second time can be logged on the plant's page. -->
+              <button type="button" class="done" aria-disabled="true"><Check size={20} aria-hidden="true" />{t('plants.watered_today_short')}</button>
+            {:else}
+              <button type="button" onclick={() => log(card.id, card.name, 'watered')} aria-label={t('plants.water_now_for', { name: card.name })}>
+                <Droplet size={18} fill="currentColor" aria-hidden="true" />{t('plants.water_now')}
+              </button>
+            {/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <InstallHint />
   {/if}
-  <ul class="plants">
-    {#each cards as card (card.id)}
-      <li>
-        <a class="card" href="/plants/{card.id}">
-          <SpeciesThumb src={card.thumb} size={64} />
-          <span class="text">
-            <strong>{card.name}</strong>
-            {#if card.latin}<em>{card.latin}</em>{/if}
-            <span class="watered"><Droplets size={16} aria-hidden="true" />{card.watered}</span>
-            {#if card.attention}<span class="attention"><CircleAlert size={16} aria-hidden="true" />{t('advice.needs_attention')}</span>{/if}
-          </span>
-          <ChevronRight aria-hidden="true" />
-        </a>
-      </li>
-    {/each}
-  </ul>
 {/if}
 
+<UndoToast message={toast.message} />
+
 <style>
-  .today { margin-bottom: var(--rjp-spacing-md); }
-  .today h2 { display: flex; align-items: center; gap: var(--rjp-spacing-sm); margin: 0 0 var(--rjp-spacing-xs); font-size: 1.1rem; }
-  .today h2 :global(svg) { color: var(--primary); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 24px; }
+  header h1 { margin: 0; }
+  .notice { margin-top: 32px; }
+
+  .today { margin-bottom: 32px; padding: 20px 20px 8px; border-radius: var(--rjp-radius-sm); background: var(--brand); color: var(--on-brand); }
+  .today h2 { margin-bottom: 8px; }
   .today ul { list-style: none; margin: 0; padding: 0; }
-  .today a { display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-sm); min-height: var(--tap); color: var(--text); }
-  .overdue { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
-  .empty { text-align: center; padding: var(--rjp-spacing-xl) var(--rjp-spacing-lg); color: var(--primary); }
-  .empty h2, .empty p { color: var(--text); }
-  .empty p { color: var(--muted); }
-  .plants { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--rjp-spacing-sm); }
-  .plants a { display: flex; align-items: center; gap: var(--rjp-spacing-md); min-height: var(--tap); color: var(--text); text-decoration: none; }
-  .plants a > :global(svg) { color: var(--muted); flex: none; }
-  .text { display: grid; flex: 1; min-width: 0; }
-  .text em { color: var(--muted); }
-  .watered { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); color: var(--muted); font-size: 0.9rem; }
-  .watered :global(svg) { color: var(--primary); }
-  .attention { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); font-size: 0.9rem; font-weight: 700; }
-  .attention :global(svg) { color: var(--warning); }
+  .today li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--on-brand) 25%, transparent); }
+  .today a { flex: 1; min-width: 0; display: grid; align-content: center; min-height: var(--tap); color: inherit; text-decoration: none; line-height: 1.25; }
+  .today a:hover strong { text-decoration: underline; }
+  .today .button { background: var(--on-brand); border-color: var(--on-brand); color: var(--brand); padding: 0 16px; }
+  .today :focus-visible { outline-color: var(--on-brand); }
+
+  /* Labels in a planter: every row stands in one strip of soil. Cells touch, so the strip runs on;
+     the last cell's strip runs to the edge. */
+  .plants { list-style: none; margin: 0 -6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(160px, 22%), 1fr)); row-gap: 28px; overflow: clip; clip-path: inset(0 6px); }
+  .plants li { position: relative; display: flex; padding: 0 6px 44px; }
+  .plants li::before { content: ''; position: absolute; left: 50%; bottom: 8px; width: 30px; height: 40px; margin-left: -15px; background: var(--stake); clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%); }
+  .plants li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--soil); }
+  .plants li:last-child::after { right: -100vw; }
+  .label { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--rjp-radius-sm); background: var(--surface); overflow: hidden; }
+  .label a { flex: 1; color: var(--text); text-decoration: none; }
+  .text { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .text strong { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 0.98; overflow-wrap: break-word; hyphens: auto; }
+  .label a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .text em { margin-top: 3px; color: var(--muted); font-size: 0.88rem; line-height: 1.25; }
+  .watered { margin-top: 10px; font-size: 0.94rem; line-height: 1.3; }
+  .attention { display: flex; gap: 6px; margin-top: 6px; color: var(--warning); font-size: 0.94rem; font-weight: 700; line-height: 1.3; }
+  .attention :global(svg) { flex: none; }
+  .label button {
+    display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0 8px 8px; padding: 0 4px; border: 0; border-radius: 4px;
+    background: var(--primary); color: var(--on-primary); font-family: var(--display); font-size: 1.2rem; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer;
+  }
+  .label button:not(.done):hover { background: color-mix(in srgb, var(--primary) 86%, var(--text)); }
+  .label button :global(svg) { flex: none; }
+  .label button.done { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); cursor: default; }
+  @media (max-width: 480px) { header .button { padding: 0 12px 0 8px; } header { gap: 8px; } header h1 { font-size: 2.5rem; } }
 </style>

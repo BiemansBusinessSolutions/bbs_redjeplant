@@ -11,6 +11,8 @@ export interface SpeciesHit {
   matchedName: string;
   /** URL path of the square thumbnail, if the species has a photo. */
   thumb?: string;
+  /** What a plant label shows at a glance, if the species has a care profile. */
+  care?: Pick<CareProfile, 'water_need' | 'light' | 'toxicity_pets'>;
 }
 
 /** A reference photo (schema v2): an open-licensed photo, shown with its attribution. */
@@ -54,6 +56,19 @@ export interface Species {
 
 const MAX_RESULTS = 50;
 
+// Each filter is a condition on care_profile (c). A species without a profile matches no filter.
+const FILTER_SQL = {
+  indoor: "c.category IN ('indoor', 'both')",
+  outdoor: "c.category IN ('outdoor', 'both')",
+  shade: "c.light IN ('partial_shade', 'shade')",
+  dry: "c.water_need = 'low'",
+  // Only plants known to be safe: 'unknown' must never pass as not toxic.
+  petsafe: "c.toxicity_pets = 'none'",
+  easy: "c.difficulty = 'easy'"
+} as const;
+export type SpeciesFilter = keyof typeof FILTER_SQL;
+export const SPECIES_FILTERS = Object.keys(FILTER_SQL) as SpeciesFilter[];
+
 export function stripAccents(s: string): string {
   return s.normalize('NFKD').replace(/\p{M}/gu, '');
 }
@@ -63,7 +78,22 @@ const PRIMARY = `coalesce(
   (SELECT name FROM species_name WHERE species_id = s.id AND lang = $lang AND is_primary = 1),
   s.scientific_name)`;
 
-export function searchSpecies(db: PlantDb, query: string, lang: Lang): SpeciesHit[] {
+/** All species that pass every filter, by name in the UI language. */
+export function browseSpecies(db: PlantDb, filters: readonly SpeciesFilter[], lang: Lang): SpeciesHit[] {
+  const where = filters.length ? `WHERE ${filters.map((f) => FILTER_SQL[f]).join(' AND ')}` : '';
+  const hits = db.selectObjects(
+    `SELECT s.id, s.scientific_name, ${PRIMARY} AS primary_name
+       FROM species s LEFT JOIN care_profile c ON c.species_id = s.id ${where}`, { $lang: lang })
+    .map((r): SpeciesHit => {
+      const primaryName = String(r.primary_name);
+      return { id: String(r.id), scientificName: String(r.scientific_name), primaryName, matchedName: primaryName };
+    })
+    .sort((a, b) => a.primaryName.localeCompare(b.primaryName, lang));
+  return withLabels(db, hits);
+}
+
+/** Species whose name matches the query and that pass every filter, best match first. */
+export function searchSpecies(db: PlantDb, query: string, lang: Lang, filters: readonly SpeciesFilter[] = []): SpeciesHit[] {
   const q = query.trim().replace(/\s+/g, ' ');
   if (!q) return [];
   const plain = stripAccents(q);
@@ -83,11 +113,30 @@ export function searchSpecies(db: PlantDb, query: string, lang: Lang): SpeciesHi
          FROM species_name n JOIN species s ON s.id = n.species_id
         WHERE n.name LIKE $like ESCAPE '\\'`, { $like: like, $lang: lang });
   }
-  const hits = rank(rows, plain);
-  const thumbs = primaryThumbs(db, hits.map((h) => h.id));
+  if (filters.length) {
+    const allowed = new Set(db.selectObjects(
+      `SELECT c.species_id FROM care_profile c WHERE ${filters.map((f) => FILTER_SQL[f]).join(' AND ')}`)
+      .map((r) => String(r.species_id)));
+    rows = rows.filter((r) => allowed.has(String(r.id)));
+  }
+  return withLabels(db, rank(rows, plain));
+}
+
+/** Adds the thumbnail and the care facts that the plant label shows. */
+function withLabels(db: PlantDb, hits: SpeciesHit[]): SpeciesHit[] {
+  if (!hits.length) return hits;
+  const ids = hits.map((h) => h.id);
+  const thumbs = primaryThumbs(db, ids);
+  const care = new Map(db.selectObjects(
+    `SELECT species_id, water_need, light, toxicity_pets FROM care_profile
+      WHERE species_id IN (${ids.map((_, i) => `$id${i}`).join(', ')})`,
+    Object.fromEntries(ids.map((id, i) => [`$id${i}`, id])))
+    .map(({ species_id, ...facts }) => [String(species_id), facts as unknown as NonNullable<SpeciesHit['care']>]));
   for (const hit of hits) {
     const thumb = thumbs.get(hit.id);
     if (thumb) hit.thumb = thumb;
+    const facts = care.get(hit.id);
+    if (facts) hit.care = facts;
   }
   return hits;
 }

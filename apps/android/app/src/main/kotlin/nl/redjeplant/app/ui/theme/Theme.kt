@@ -13,25 +13,25 @@ import androidx.compose.ui.platform.LocalContext
 
 // Colours from shared/design-tokens/tokens.json.
 private val Light = lightColorScheme(
-    primary = Color(0xFF1F4D2B),
+    primary = Color(0xFF17512F),
     onPrimary = Color(0xFFFFFFFF),
-    background = Color(0xFFF7F5F0),
+    background = Color(0xFFEEF3EA),
     surface = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF1C1F1D),
-    onSurface = Color(0xFF1C1F1D),
-    onSurfaceVariant = Color(0xFF5A635D),
-    error = Color(0xFFA64B17),
+    onBackground = Color(0xFF12241A),
+    onSurface = Color(0xFF12241A),
+    onSurfaceVariant = Color(0xFF4E6155),
+    error = Color(0xFFA8400F),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF7FBF8E),
-    onPrimary = Color(0xFF0F1A13),
-    background = Color(0xFF0F1A13),
-    surface = Color(0xFF16251B),
-    onBackground = Color(0xFFE8EDE9),
-    onSurface = Color(0xFFE8EDE9),
-    onSurfaceVariant = Color(0xFFA3B0A7),
-    error = Color(0xFFF0A070),
+    primary = Color(0xFF8BD3A0),
+    onPrimary = Color(0xFF0B2014),
+    background = Color(0xFF0A1A11),
+    surface = Color(0xFF13291C),
+    onBackground = Color(0xFFE9F1EA),
+    onSurface = Color(0xFFE9F1EA),
+    onSurfaceVariant = Color(0xFFA2B6A8),
+    error = Color(0xFFFF9F73),
 )
 
 /** The brand colours by default; Material You colours only when the user turns them on (a later setting). */
