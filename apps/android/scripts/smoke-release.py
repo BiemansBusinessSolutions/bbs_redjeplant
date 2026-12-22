@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings.
+
+The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
+an app that passes every other check. Run after `./gradlew :app:assembleDebug :app:assembleRelease` (without an upload
+key); the debug build creates the debug key that signs the APK here.
+"""
+
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APP = "nl.redjeplant.app"
+ROOT = Path(__file__).resolve().parent.parent
+SDK = Path(os.environ["ANDROID_HOME"])
+ADB = str(SDK / "platform-tools/adb")
+STRINGS = {s.get("name"): s.text for s in ET.parse(ROOT / "app/src/main/res/values-en/strings.xml").getroot().iter("string")}
+
+
+def adb(*args: str) -> str:
+    return subprocess.run([ADB, *args], check=True, capture_output=True, text=True).stdout
+
+
+def crashes() -> str:
+    return adb("logcat", "-d", "-b", "crash")
+
+
+def nodes() -> list[tuple[str, tuple[int, int]]]:
+    """The texts and descriptions on the screen, with the middle of each."""
+    try:
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        root = ET.fromstring(adb("shell", "cat", "/sdcard/ui.xml"))
+    except (subprocess.CalledProcessError, ET.ParseError):
+        return []  # The screen was still moving.
+    found = []
+    for node in root.iter("node"):
+        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds", "[0,0][0,0]")))
+        for value in (node.get("text"), node.get("content-desc")):
+            if value and x2 > x1 and y2 > y1:
+                found.append((value, ((x1 + x2) // 2, (y1 + y2) // 2)))
+    return found
+
+
+def find(text: str, seconds: int = 30, scroll: bool = False) -> tuple[int, int]:
+    print(f"looking for: {text}", flush=True)
+    end = time.time() + seconds
+    screen = []
+    while time.time() < end:
+        screen = nodes()
+        for value, middle in screen:
+            if text in value:
+                return middle
+        if APP in crashes():
+            break
+        if scroll:
+            adb("shell", "input", "swipe", "540", "1500", "540", "900", "300")
+        time.sleep(1)
+    print("on the screen:", [value for value, _ in screen])
+    print(crashes())
+    sys.exit(f"Not found: {text}")
+
+
+def tap(text: str, **how) -> None:
+    x, y = find(text, **how)
+    adb("shell", "input", "tap", str(x), str(y))
+
+
+def main() -> None:
+    apk = ROOT / "app/build/outputs/apk/release/app-release-unsigned.apk"
+    signer = sorted((SDK / "build-tools").glob("*/apksigner"), key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])[-1]
+    signed = apk.with_name("app-release-smoke.apk")
+    subprocess.run([
+        str(signer), "sign", "--ks", str(Path.home() / ".android/debug.keystore"), "--ks-pass", "pass:android",
+        "--out", str(signed), str(apk),
+    ], check=True)
+    subprocess.run([ADB, "uninstall", APP], check=False, capture_output=True)
+    adb("install", str(signed))
+    # Without an on-screen keyboard nothing is hidden behind it.
+    for keyboard in adb("shell", "ime", "list", "-s").split():
+        adb("shell", "ime", "disable", keyboard)
+    adb("logcat", "-c", "-b", "all")
+    start = ("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+
+    adb(*start)
+    tap(STRINGS["nav_search"], seconds=60)
+    tap(STRINGS["finder_placeholder"])
+    adb("shell", "input", "text", "monstera%sdeliciosa")
+    tap("Monstera deliciosa", scroll=True)
+    find(STRINGS["species_toxic_to_pets_toxic"])
+    tap(STRINGS["plants_add"], scroll=True)
+    find(STRINGS["plants_log_other"], scroll=True)
+
+    # The plant is still there after a restart.
+    adb("shell", "am", "force-stop", APP)
+    adb(*start)
+    find("Swiss cheese plant", seconds=60)
+
+    tap(STRINGS["nav_settings"])
+    find(STRINGS["backup_save"])
+    find(STRINGS["legal_details"], scroll=True)
+    if APP in crashes():
+        sys.exit(crashes())
+    print("The release build works.")
+
+
+if __name__ == "__main__":
+    main()
