@@ -1,7 +1,7 @@
 <?php
 // Template for <site root>/.deploy/legal.php on the server (e.g. ~/sites/redjeplant.nl/.deploy/legal.php).
 // Copy it there by hand and fill in the real values. NEVER commit the real values (charter §3.5).
-// Served by GET /v1/legal; shown only in the web app footer and About section.
+// Served by GET /v1/legal; shown only in the footer and About sections; the address only in the web app's About section.
 declare(strict_types=1);
 
 return [

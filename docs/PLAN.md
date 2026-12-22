@@ -164,7 +164,6 @@ photos from garden-centre or other commercial sites.
 **Status (2026-12-16):** all six slices are built. Plans: [slices 1–2](superpowers/plans/2026-12-16-web-mvp-shell-and-encyclopedia.md), [slice 3](superpowers/plans/2026-12-16-web-my-plants-and-care-log.md), [slices 4–6](superpowers/plans/2026-12-16-web-advice-reminders-legal.md).
 - Built: care advice; reminders with a daily local notification while the app runs; JSON backup and restore; an offline app shell (service worker); the install hint; `GET /v1/legal` with the footer and About.
 - Still open:
-  - **Owner action:** create `~/sites/redjeplant.nl/.deploy/legal.php` from `server/site/legal.example.php`. Until then, the footer shows only the source link.
   - A Lighthouse run against the live site to check the budgets.
 
 ## Phase 3B — Native Android app (Google Play)
