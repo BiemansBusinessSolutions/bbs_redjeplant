@@ -122,5 +122,8 @@ class ScreenshotTest(private val qualifiers: String) {
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")
         }
+        compose.onNodeWithText(string(R.string.nav_settings)).performClick()
+        waitFor(string(R.string.backup_save))
+        shot("a-settings")
     }
 }

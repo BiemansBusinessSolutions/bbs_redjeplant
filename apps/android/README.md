@@ -29,7 +29,13 @@ Like the iOS app, it shares specifications and data with the other apps through 
 - **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
 - **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
-  Users move their data with the app's export (slice 5) or, from release 1.1, with encrypted sync.
+  Users move their data with a backup or, from release 1.1, with encrypted sync.
+- **Backup:** Settings saves and restores the file of [EXPORT.md](../../shared/user-db/EXPORT.md), the same as the web app.
+  `shared/conformance/backup/` has a file both must accept and changes both must refuse.
+- **Network:** the app only fetches `https://redjeplant.nl/v1/legal`, when Settings opens, to show who makes it
+  (charter §3.5). The last copy is kept for offline use.
+- **Licences:** Settings lists the software in the app; the texts are in `assets/licences/`. A new dependency under
+  another licence needs a line in `SettingsScreen.kt` (`SOFTWARE`).
 
 ## Reminders
 
@@ -51,6 +57,7 @@ in Dutch, English and dark, in `app/build/screenshots/`. They are to look at; no
 
 ## Strings
 
+Android 13+ offers the app's languages in its own settings (`res/xml/locales_config.xml`).
 Dutch is the default (`res/values/`), English in `res/values-en/`. Keys follow the web app's i18n keys
 (dots become underscores) so translations stay recognisable across apps. The care vocabulary (care events,
 causes, actions, symptoms) is generated at build time from `shared/i18n/domain.<lang>.json`.

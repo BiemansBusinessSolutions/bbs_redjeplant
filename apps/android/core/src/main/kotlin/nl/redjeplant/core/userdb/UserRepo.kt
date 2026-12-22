@@ -2,7 +2,14 @@ package nl.redjeplant.core.userdb
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.execSQL
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import nl.redjeplant.core.ids.Uuids
 import java.time.Clock
 import java.time.LocalDate
@@ -185,6 +192,84 @@ class UserRepo private constructor(
         ) { "no care event $id on a live plant" }
         exec("UPDATE care_event SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL", at, hlc, id)
         recomputeForEvent(id, at, hlc)
+    }
+
+    // --- Backup (shared/user-db/EXPORT.md) ---
+
+    private fun migrations(): List<String> = query("SELECT name FROM rjp_migrations ORDER BY name") { it.getText(0) }
+
+    /** Everything the user entered, deleted rows included, as the text of a backup file. */
+    fun exportBackup(): String = buildJsonObject {
+        put("format", Backup.FORMAT)
+        put("version", Backup.VERSION)
+        put("exported_at", LocalTime.utc(time.instant()))
+        putJsonArray("migrations") { migrations().forEach { add(it) } }
+        for ((table, columns) in Backup.TABLES) {
+            val rows = query("SELECT ${columns.joinToString { it.name }} FROM $table ORDER BY id") { st ->
+                buildJsonObject {
+                    columns.forEachIndexed { i, column ->
+                        when {
+                            st.isNull(i) -> put(column.name, JsonNull)
+                            st.getColumnType(i) == SQLITE_DATA_INTEGER -> put(column.name, st.getLong(i))
+                            else -> put(column.name, st.getText(i))
+                        }
+                    }
+                }
+            }
+            put(table, JsonArray(rows))
+        }
+        putJsonArray("photo") {}
+        putJsonArray("observation") {}
+    }.toString() + "\n"
+
+    /**
+     * Merges a backup file: per id, the row with the larger `hlc` wins, so an old backup cannot bring back something
+     * deleted later. All or nothing: a file with one invalid value changes nothing.
+     * @throws BackupException when the file is refused.
+     */
+    fun importBackup(json: String): RestoreResult {
+        val content = Backup.parse(json, migrations())
+        var inserted = 0
+        var updated = 0
+        var skipped = content.skipped
+        db.execSQL("BEGIN IMMEDIATE")
+        try {
+            var newest = ""
+            for ((table, rows) in content.rows) {
+                val columns = Backup.TABLES.getValue(table).map { it.name }
+                val hlcAt = columns.indexOf("hlc")
+                val plantAt = columns.indexOf("plant_id")
+                val insert = "INSERT INTO $table (${columns.joinToString()}) VALUES (${columns.joinToString { "?" }})"
+                val update = "UPDATE $table SET ${columns.drop(1).joinToString { "$it = ?" }} WHERE id = ?"
+                for (row in rows) {
+                    val hlc = row[hlcAt] as String
+                    if (plantAt >= 0 && count("SELECT count(*) FROM plant WHERE id = ?", row[plantAt]) == 0L) {
+                        skipped++
+                        continue
+                    }
+                    val stored = query("SELECT hlc FROM $table WHERE id = ?", row[0]) { it.getText(0) }.firstOrNull()
+                    when {
+                        stored == null -> { exec(insert, *row.toTypedArray()); inserted++ }
+                        hlc > stored -> { exec(update, *row.drop(1).toTypedArray(), row[0]); updated++ }
+                        else -> { skipped++; continue }
+                    }
+                    if (hlc > newest) newest = hlc
+                }
+            }
+            if (inserted + updated > 0) {
+                // The next local change must sort after everything in the file.
+                clock.observe(newest)
+                val at = LocalTime.utc(time.instant())
+                val hlc = clock.tick()
+                // Merged care events can move due dates.
+                for (r in listReminders()) recompute(r.plantId, r.kind.eventType, at, hlc)
+            }
+            db.execSQL("COMMIT")
+        } catch (e: Throwable) {
+            db.execSQL("ROLLBACK")
+            throw e
+        }
+        return RestoreResult(inserted, updated, skipped)
     }
 
     // --- Reminders (next_due_at rule: shared/user-db/README.md) ---

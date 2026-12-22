@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- To show who makes the app (charter 3.5: fetched from redjeplant.nl, never in the app itself). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Asked for when the user turns on a first reminder (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -10,7 +12,9 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.RedJePlant">
         <activity
             android:name=".MainActivity"

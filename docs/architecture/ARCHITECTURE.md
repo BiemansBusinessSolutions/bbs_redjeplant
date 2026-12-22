@@ -487,7 +487,7 @@ flowchart LR
   Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
   the document root `~/sites/redjeplant.nl`. Artifacts of
   a public repository can be downloaded by anyone.
-- **Legal details** for the web footer and the iOS About screen are served at runtime by
+- **Legal details** for the web footer and the About part of the mobile apps are served at runtime by
   `GET /v1/legal` from that untracked config, and cached by the apps (charter §3.5).
 - **iOS:** archived and uploaded from the owner's Mac or Xcode Cloud; signing keys never enter the repo.
 

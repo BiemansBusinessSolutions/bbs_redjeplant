@@ -1,3 +1,4 @@
+import vectors from '../../../shared/conformance/backup/backup.json' with { type: 'json' };
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '@sqlite.org/sqlite-wasm';
 import { ImportError, validateExport } from '../src/lib/userdb/backup.ts';
@@ -166,5 +167,23 @@ describe('validateExport', () => {
       plant: [{ id: SPECIES, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z', hlc: `1767225600000-0000-${SPECIES}` }]
     }, ['0001_init.sql']);
     expect(doc.plant[0]).toMatchObject({ nickname: null, species_id: null, deleted_at: null });
+  });
+});
+
+describe('the shared backup vectors', () => {
+  it('restores the valid file', async () => {
+    const repo = UserRepo.open(await openMemoryUserDb(), NOW);
+    expect(repo.importData(structuredClone(vectors.valid))).toEqual(vectors.restored);
+    expect(repo.listPlants().map((p) => p.nickname)).toEqual(['Fikkie']);
+  });
+
+  it.each(vectors.invalid)('refuses $name', async ({ path, value, error }) => {
+    const repo = UserRepo.open(await openMemoryUserDb(), NOW);
+    const doc: unknown = structuredClone(vectors.valid);
+    let at = doc as Record<string | number, unknown>;
+    for (const key of path.slice(0, -1)) at = at[key] as Record<string | number, unknown>;
+    at[path.at(-1)!] = value;
+    expect(() => repo.importData(doc)).toThrow(error === 'too_new' ? /newer version/ : /^(?!.*newer version)/);
+    expect(repo.listPlants()).toEqual([]);
   });
 });
