@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
@@ -67,9 +70,9 @@ private const val JSON = "application/json"
 private const val COMPANY = "https://redjeplant.nl/settings"
 private const val PRIVACY = "https://redjeplant.nl/privacy.html"
 
-/** Backup, language and who makes the app. */
+/** Backup, language and who makes the app. [again] is a press on the tab that is already open: back to the top. */
 @Composable
-fun SettingsScreen(model: SettingsViewModel) {
+fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri -> uri?.let(model::save) }
@@ -84,6 +87,8 @@ fun SettingsScreen(model: SettingsViewModel) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+    val scroll = rememberScrollState()
+    LaunchedEffect(again) { again.collectLatest { scroll.animateScrollTo(0) } }
     CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
         SettingsContent(
             state,
@@ -92,15 +97,23 @@ fun SettingsScreen(model: SettingsViewModel) {
             onPick = { open.launch(arrayOf("*/*")) },
             onRestore = model::restore,
             onCancel = model::cancelRestore,
+            scroll = scroll,
         )
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsContent(state: SettingsState, onSave: () -> Unit, onPick: () -> Unit, onRestore: () -> Unit, onCancel: () -> Unit) {
+fun SettingsContent(
+    state: SettingsState,
+    onSave: () -> Unit,
+    onPick: () -> Unit,
+    onRestore: () -> Unit,
+    onCancel: () -> Unit,
+    scroll: ScrollState = rememberScrollState(),
+) {
     Column(
-        Modifier.fillMaxSize().background(Rjp.colours.background).verticalScroll(rememberScrollState()).statusBarsPadding(),
+        Modifier.fillMaxSize().background(Rjp.colours.background).verticalScroll(scroll).statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(top = 24.dp, bottom = 40.dp)) {
