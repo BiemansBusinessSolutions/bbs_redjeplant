@@ -9,7 +9,7 @@
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import Plant from '#lib/draw/Plant.svelte';
   import FactIcon from '#lib/plants/FactIcon.svelte';
-  import { plantSpots, type Spot } from '#lib/draw/plant.ts';
+  import { plantSpots } from '#lib/draw/plant.ts';
   import { recipeFor } from '#lib/draw/species.ts';
   import { suggestInterval } from '#lib/pwa/reminders.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
@@ -48,18 +48,45 @@
     return months % 12 === 0 ? t('species.repot_every_years', { years: months / 12 }) : t('species.repot_every', { months });
   }
 
-  // The three things to know point at the drawing: light at a leaf, toxicity at another, water at the pot.
-  // `y` is where the text starts, in the drawing's units; the line runs from there to the spot.
+  // On a wide screen the three facts point at the drawing: light at a leaf, toxicity at another, water at the pot.
+  // `y` is the height of the text, in the drawing's units (300 by 400).
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
   const spots = $derived(species ? plantSpots(recipeFor(species.scientificName)) : undefined);
-  const wide = $derived(spots && {
-    light: { y: clamp(spots.leafLeft.y, 70, 270), to: spots.leafLeft },
-    toxic: { y: clamp(spots.leafRight.y, 40, 205), to: spots.leafRight },
-    water: { y: spots.potRight.y, to: spots.potRight }
-  });
-  const narrow = $derived(spots && {
-    light: { y: 24, to: spots.leafLeft }, toxic: { y: 118, to: spots.lowLeft }, water: { y: 308, to: spots.potLeft }
-  });
+  const facts = $derived(spots && [
+    { y: clamp(spots.leafLeft.y, 70, 270), to: spots.leafLeft },
+    { y: clamp(spots.leafRight.y, 40, 205), to: spots.leafRight },
+    { y: spots.potRight.y, to: spots.potRight }
+  ]);
+
+  // Each line is one path from the text to its spot, measured on the page: the two never drift apart, whatever the
+  // width of the window or the length of the words.
+  let lines = $state<{ d: string; x: number; y: number }[]>([]);
+  function pointAt(diagram: HTMLElement): (() => void) | undefined {
+    const targets = facts;
+    if (!targets) return;
+    const drawing = diagram.querySelector('.drawing')!;
+    const texts = [...diagram.querySelectorAll('.fact')];
+    const draw = () => {
+      const base = diagram.getBoundingClientRect();
+      const plant = drawing.getBoundingClientRect();
+      const unit = plant.width / 300;
+      lines = texts.flatMap((text, i) => {
+        const target = targets[i];
+        if (!target) return [];
+        const box = text.getBoundingClientRect();
+        const x = plant.left - base.left + target.to.x * unit;
+        const y = plant.top - base.top + target.to.y * unit;
+        const height = plant.top - base.top + target.y * unit;
+        const left = box.left < plant.left;
+        const start = left ? box.right - base.left + 14 : box.left - base.left - 14;
+        const edge = left ? Math.max(start, plant.left - base.left) : Math.min(start, plant.right - base.left);
+        return [{ d: `M${start} ${height}H${edge}L${x} ${y}`, x, y }];
+      });
+    };
+    const observer = new ResizeObserver(draw);
+    for (const el of [diagram, drawing, ...texts]) observer.observe(el);
+    return () => observer.disconnect();
+  }
   const c = $derived(species?.care);
   const waterDays = $derived(suggestInterval('water', species?.care));
 
@@ -83,15 +110,6 @@
 
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
-{#snippet lines(kind: string, all: [number, { y: number; to: Spot }][])}
-  <svg class="lines {kind}" viewBox="0 0 300 400" aria-hidden="true">
-    {#each all as [x, line], i (i)}
-      <path d="M{x} {line.y}L{line.to.x} {line.to.y}" vector-effect="non-scaling-stroke" />
-      <circle cx={line.to.x} cy={line.to.y} r="4.5" />
-    {/each}
-  </svg>
-{/snippet}
-
 {#if !species}
   <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
 {/if}
@@ -107,35 +125,36 @@
     <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
     <h1 class={{ long: species.primaryName.length > 22 }}>{species.primaryName}</h1>
     <p class="latin">{species.scientificName}{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
-    <div class="diagram">
+    <div class="diagram" {@attach pointAt}>
       <div class="drawing">
         {#key species.id}<Plant species={species.scientificName} grow />{/key}
-        {#if c && wide && narrow}
-          {@render lines('wide', [[0, wide.light], [300, wide.toxic], [300, wide.water]])}
-          {@render lines('narrow', [[22, narrow.light], [22, narrow.toxic], [22, narrow.water]])}
-        {/if}
       </div>
-      {#if c && wide && narrow}
-        <div class="note left" style:--y={wide.light.y} style:--ny={narrow.light.y}>
-          <strong><FactIcon name={`light.${c.light}`} />{t(`light.${c.light}`)}</strong>
-        </div>
-        <div class="note right" style:--y={wide.toxic.y} style:--ny={narrow.toxic.y}>
-          <strong>
-            <span class="sr-only">{t(`species.toxic_to_pets.${c.toxicity_pets}`)}. {t(`species.toxic_to_children.${c.toxicity_children}`)}.</span>
-            <span class="toxicity" aria-hidden="true">
-              {#if c.toxicity_pets === c.toxicity_children}
-                <span><FactIcon name={`pets.${c.toxicity_pets}`} /><FactIcon name={`people.${c.toxicity_children}`} />
-                  {t(c.toxicity_pets === 'unknown' ? 'toxicity.both_unknown' : `toxicity.${c.toxicity_pets}`)}</span>
-              {:else}
-                <span><FactIcon name={`pets.${c.toxicity_pets}`} />{t(`toxicity.${c.toxicity_pets}`)}</span>
-                <span><FactIcon name={`people.${c.toxicity_children}`} />{t(`toxicity.${c.toxicity_children}`)}</span>
-              {/if}
-            </span>
-          </strong>
-        </div>
-        <div class="note right" style:--y={wide.water.y} style:--ny={narrow.water.y}>
-          <strong><FactIcon name={`water.${c.water_need}`} />{t('species.water_every', { days: waterDays ?? 7 })}</strong>
-          <p>{t(`soil_moisture.${c.soil_moisture}`)}</p>
+      {#if c && facts}
+        <svg class="lines" aria-hidden="true">
+          {#each lines as line, i (i)}<path d={line.d} /><circle cx={line.x} cy={line.y} r="6" />{/each}
+        </svg>
+        <div class="notes">
+          <div class="note left" style:--y={facts[0]!.y}>
+            <strong class="fact"><FactIcon name={`light.${c.light}`} />{t(`light.${c.light}`)}</strong>
+          </div>
+          <div class="note right" style:--y={facts[1]!.y}>
+            <strong class="fact">
+              <span class="sr-only">{t(`species.toxic_to_pets.${c.toxicity_pets}`)}. {t(`species.toxic_to_children.${c.toxicity_children}`)}.</span>
+              <span class="toxicity" aria-hidden="true">
+                {#if c.toxicity_pets === c.toxicity_children}
+                  <span><FactIcon name={`pets.${c.toxicity_pets}`} /><FactIcon name={`people.${c.toxicity_children}`} />
+                    {t(c.toxicity_pets === 'unknown' ? 'toxicity.both_unknown' : `toxicity.${c.toxicity_pets}`)}</span>
+                {:else}
+                  <span><FactIcon name={`pets.${c.toxicity_pets}`} />{t(`toxicity.${c.toxicity_pets}`)}</span>
+                  <span><FactIcon name={`people.${c.toxicity_children}`} />{t(`toxicity.${c.toxicity_children}`)}</span>
+                {/if}
+              </span>
+            </strong>
+          </div>
+          <div class="note right" style:--y={facts[2]!.y}>
+            <strong class="fact"><FactIcon name={`water.${c.water_need}`} />{t('species.water_every', { days: waterDays ?? 7 })}</strong>
+            <p>{t(`soil_moisture.${c.soil_moisture}`)}</p>
+          </div>
         </div>
       {/if}
     </div>
@@ -192,22 +211,27 @@
 {/if}
 
 <style>
-  .diagram { position: relative; margin-top: 18px; --fact-icon: 28px; }
-  /* Phones: the texts on the left, the drawing on the right. From 860px: texts on both sides. */
-  .drawing { position: relative; width: 62%; margin: 0 -6% 0 auto; }
-  .lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke: var(--text); stroke-width: 2; fill: var(--text); }
-  .lines path { fill: none; }
-  .lines.wide { display: none; }
-  .note { position: absolute; left: 0; top: calc(var(--ny) / 4 * 1% - var(--fact-icon) / 2); width: 46%; line-height: 1.25; }
-  .note strong, .toxicity span { display: flex; align-items: center; gap: 7px; }
-  .note strong { min-height: var(--fact-icon); font-size: 1.14rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-  .toxicity { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  /* Without room for lines: the plant on the left, the facts on the right. */
+  .diagram { --fact-icon: 28px; --fact-gap: 8px; position: relative; display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 18px; }
+  .drawing { align-self: end; margin-left: -5%; }
+  .notes { display: grid; gap: 20px; padding-bottom: 22px; line-height: 1.25; text-wrap: balance; }
+  .fact, .toxicity span { display: flex; align-items: center; gap: var(--fact-gap); }
+  .fact { min-height: var(--fact-icon); font-size: 1.14rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .toxicity { display: grid; gap: 6px; }
   .toxicity :global(svg + svg) { margin-left: -3px; }
-  .note p { margin: 5px 0 0; font-size: 0.96rem; }
-  @media (max-width: 379px) {
-    .diagram { --fact-icon: 25px; }
-    .note strong { font-size: 1.02rem; }
-    .note p { margin-top: 3px; font-size: 0.86rem; }
+  .note p { margin: 4px 0 0 calc(var(--fact-icon) + var(--fact-gap)); font-size: 0.96rem; }
+  .lines { display: none; }
+  @media (max-width: 359px) {
+    .diagram { --fact-icon: 25px; --fact-gap: 6px; gap: 8px; }
+    .fact { font-size: 1.02rem; }
+    .note p { font-size: 0.88rem; }
+  }
+  @media (min-width: 600px) {
+    .diagram { --fact-icon: 38px; --fact-gap: 11px; grid-template-columns: min(48%, 380px, max(230px, 44svh)) minmax(0, 1fr); gap: 5%; }
+    .drawing { margin-left: 0; }
+    .notes { gap: 30px; }
+    .fact { font-size: 1.5rem; }
+    .note p { font-size: 1.08rem; }
   }
   .have { position: relative; padding: 22px 0 26px; }
   .have .button { width: 100%; }
@@ -223,22 +247,26 @@
 
   @media (min-width: 860px) {
     .rest { grid-template-columns: 1fr 1fr; }
-    .diagram { margin-top: -20px; --fact-icon: 42px; }
-    .drawing { width: min(420px, 62svh); margin: 0 auto; }
-    .lines.wide { display: block; }
-    .lines.narrow { display: none; }
-    .note { --side: calc(50% - min(210px, 31svh)); top: calc(var(--y) / 4 * 1% - var(--fact-icon) / 2); width: auto; max-width: none; }
-    .note strong { gap: 12px; font-size: 1.6rem; }
-    .toxicity span { gap: 10px; }
-    /* The line runs on from the text to the drawing. */
-    .note strong::after, .note strong::before { height: 2px; background: var(--text); }
-    .left { right: calc(100% - var(--side)); }
-    .left strong::after { content: ''; flex: 1; min-width: 20px; }
-    .right { left: calc(100% - var(--side)); right: 0; }
-    .right strong::before { content: ''; flex: none; width: 36px; }
-    .right p { margin-left: 102px; font-size: 1.1rem; }
+  }
+  /* Room for text on both sides: the facts stand around the plant and lines point at it. --side fits the longest one. */
+  @media (min-width: 1024px) {
+    .diagram { --fact-icon: 34px; --side: 320px; --plant: min(420px, 62svh, 100% - 2 * var(--side)); display: block; margin-top: -20px; }
+    .drawing { width: var(--plant); margin: 0 auto; }
+    .notes { display: contents; }
+    .note { position: absolute; top: calc(var(--y) / 4 * 1% - var(--fact-icon) / 2); white-space: nowrap; }
+    .left { right: calc(50% + var(--plant) / 2 + 34px); }
+    .right { left: calc(50% + var(--plant) / 2 + 50px); right: 0; }
+    .fact { width: fit-content; font-size: 1.3rem; }
+    .toxicity { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .lines { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--text); stroke-width: 2; }
+    .lines circle { fill: var(--text); stroke: none; }
     .have { position: absolute; bottom: 0; padding: 0 0 30px; }
     .have .button { width: auto; }
     .plantstage { padding-bottom: 14px; }
+  }
+  @media (min-width: 1280px) {
+    .diagram { --fact-icon: 42px; --side: 386px; }
+    .fact { font-size: 1.6rem; }
+    .note p { font-size: 1.1rem; }
   }
 </style>
