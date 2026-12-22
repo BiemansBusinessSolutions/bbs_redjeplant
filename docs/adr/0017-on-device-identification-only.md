@@ -20,7 +20,7 @@ grow, and it is thin on garden plants.
 ## Considered options
 - A. On-device model plus opt-in Pl@ntNet (the plan until now)
 - B. On-device only, with recognition packs per interest or region
-- C. On-device only, recognition data and care information of all plants for everyone; only photos are optional
+- C. On-device only, recognition data and care information of all plants for everyone; only large photos are optional
 
 ## Decision outcome
 Option C.
@@ -28,8 +28,9 @@ Option C.
   plants, and "none of these" leads to search or a plant with a name of the user's own.
 - **Everyone gets all plants.** Recognition data costs 1.5 KB per plant, so packs would save nothing and could make a
   plant unrecognisable.
-- **Photos:** loaded from our server when shown, then kept on the device. Photo packs (houseplants, garden) download
-  them in one go for offline use. That is their only benefit, and what the app says about them.
+- **Photos:** thumbnails of all plants (about 6 MB) come with the app, so people can compare the likely plants offline
+  (decided by the owner on 2026-12-22). Large photos load from our server when shown, then stay on the device. Photo packs
+  (houseplants, garden) download the large photos in one go for offline use. That is their only benefit, and what the app says about them.
 - **No ranking by interest or region.** Measured on the test photos, a boost for the right interest adds at most 2
   points of top-1. The same boost costs 2 to 19 points when the photo shows a plant from the other group.
 - **About 130 garden plants are added**, for the Netherlands first, then Belgium, Germany and France.

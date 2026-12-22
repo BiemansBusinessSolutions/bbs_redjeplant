@@ -214,11 +214,11 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
 
 **Only on the device (decided 2026-12-22, [ADR 0017](adr/0017-on-device-identification-only.md)):** there is no
 online recognition service. This replaces the decision of 2026-12-15 to use the Pl@ntNet API as an opt-in.
-- Every user gets the model and the recognition data and care information of **all** plants. There are no
+- Every user gets the model, and the recognition data, care information and thumbnails of **all** plants. There are no
   recognition packs to choose from, so a plant is never missed because of a wrong choice.
 - The model only knows the plants in our database. The database therefore covers the common garden plants as well
   as houseplants, and the app always offers "none of these".
-- **Reference photos** load from our own server when shown, and stay on the device afterwards. A user can download
+- **Large reference photos** load from our own server when shown, and stay on the device afterwards. A user can download
   a photo pack (houseplants or garden) to see them offline too.
 
 **On-device ML options:**
@@ -387,13 +387,13 @@ sources (e.g. garden-centre websites, books).
 
 ## 10. Design and UX
 
-- **Theme:** dark green as the primary colour, on a pale green-white page, with **pink** as the one brand accent
-  (what you type, what is due today, the logo) and a warm rust orange reserved for warnings (toxic, thirsty).
+- **Theme:** aubergine text on flat **lilac** and **peach** grounds. The colour comes from the plants and their pots.
+  Sun yellow marks what is due today; a red-orange marks the page you are on.
   Values live in `shared/design-tokens/tokens.json`. Support dark mode.
-- **Visual idea:** the **plant label** from a garden-centre pot: a photo, a large name, a few pictograms, on a stake
-  in the soil. The guide is a nursery bench: plants stand together by the light they want, and each kind of light
-  has its own ground colour (yellow, sky blue, green, near-black), in the guide, on a plant's page and in
-  *My plants*. See [design/plant-label.md](design/plant-label.md).
+- **Visual idea:** every plant is **drawn**, in flat shapes made by code, never a stock illustration. The drawing
+  does work: it droops when the plant wants water, and on a plant's page the care facts point at the part they are
+  about. A real photo stays on every plant's page. The start page shows plants to press before you type anything.
+  See [design/drawn-plants.md](design/drawn-plants.md).
 - **Icons:** one consistent open-licence icon set, e.g. [Lucide](https://lucide.dev/) (ISC) or
   [Phosphor](https://phosphoricons.com/) (MIT), plus custom plant/status icons in the same style.
 - **Simplicity:** three main screens: *My plants*, *Add plant (camera)*, *Search/Encyclopedia*.

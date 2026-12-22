@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { browseSpecies, getSpecies, searchSpecies, SPECIES_FILTERS } from '../src/lib/plantdb/query.ts';
 import type { PlantDb } from '../src/lib/plantdb/open.ts';
-import { FRONT_ROW, frontRowFirst } from '../src/lib/search/frontRow.ts';
+import { FRONT_ROW, frontRowFirst, TRIOS } from '../src/lib/search/frontRow.ts';
 import { parseFilters, searchHref } from '../src/lib/search/url.ts';
 import { openBuiltPlantDb } from './helpers/plantdb.ts';
 
@@ -18,7 +18,7 @@ describe('browseSpecies', () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'nl')));
   });
 
-  it('gives each label its care facts', () => {
+  it('gives each plant its care facts', () => {
     const hit = browseSpecies(db, [], 'nl').find((s) => s.scientificName === 'Dracaena trifasciata')!;
     const care = getSpecies(db, hit.id, 'nl')!.care!;
     expect(hit.care).toEqual({ water_need: care.water_need, light: care.light, toxicity_pets: care.toxicity_pets });
@@ -51,7 +51,7 @@ describe('searchSpecies with filters', () => {
 describe('frontRowFirst', () => {
   it('names only species in the database', () => {
     const known = new Set(browseSpecies(db, [], 'nl').map((s) => s.scientificName));
-    expect(FRONT_ROW.filter((name) => !known.has(name))).toEqual([]);
+    expect([...FRONT_ROW, ...TRIOS.flat()].filter((name) => !known.has(name))).toEqual([]);
   });
 
   it('moves the front row up and loses no plant', () => {

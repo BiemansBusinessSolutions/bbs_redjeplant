@@ -79,3 +79,8 @@ test('the back link returns to what was typed on the start screen', async ({ pag
   await expect(page).toHaveURL(/\/\?q=hortensia$/);
   await expect(page.getByRole('searchbox')).toHaveValue('hortensia');
 });
+
+test('the start page shows drawn plants before the plant data is there', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.drawn svg')).toHaveCount(3);
+});

@@ -7,7 +7,10 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
-  import Pictogram from '#lib/ui/Pictogram.svelte';
+  import Plant from '#lib/draw/Plant.svelte';
+  import { plantSpots, type Spot } from '#lib/draw/plant.ts';
+  import { recipeFor } from '#lib/draw/species.ts';
+  import { suggestInterval } from '#lib/pwa/reminders.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
@@ -44,6 +47,21 @@
     return months % 12 === 0 ? t('species.repot_every_years', { years: months / 12 }) : t('species.repot_every', { months });
   }
 
+  // The three things to know point at the drawing: light at a leaf, toxicity at another, water at the pot.
+  // `y` is where the text starts, in the drawing's units; the line runs from there to the spot.
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+  const spots = $derived(species ? plantSpots(recipeFor(species.scientificName)) : undefined);
+  const wide = $derived(spots && {
+    light: { y: clamp(spots.leafLeft.y, 70, 270), to: spots.leafLeft },
+    toxic: { y: clamp(spots.leafRight.y, 40, 205), to: spots.leafRight },
+    water: { y: spots.potRight.y, to: spots.potRight }
+  });
+  const narrow = $derived(spots && {
+    light: { y: 38, to: spots.leafLeft }, toxic: { y: 165, to: spots.lowLeft }, water: { y: 300, to: spots.potLeft }
+  });
+  const c = $derived(species?.care);
+  const waterDays = $derived(suggestInterval('water', species?.care));
+
   let adding = $state(false);
   let addFailed = $state(false);
   async function addToMyPlants(speciesId: string): Promise<void> {
@@ -64,6 +82,15 @@
 
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
+{#snippet lines(kind: string, all: [number, { y: number; to: Spot }][])}
+  <svg class="lines {kind}" viewBox="0 0 300 400" aria-hidden="true">
+    {#each all as [x, line], i (i)}
+      <path d="M{x} {line.y}L{line.to.x} {line.to.y}" vector-effect="non-scaling-stroke" />
+      <circle cx={line.to.x} cy={line.to.y} r="4.5" />
+    {/each}
+  </svg>
+{/snippet}
+
 {#if !species}
   <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
 {/if}
@@ -75,39 +102,51 @@
 {:else if !species}
   <p class="card">{t('species.not_found')}</p>
 {:else}
-  <div class="sign bleed light-{species.care?.light ?? 'none'}">
+  <div class="plantstage bleed">
     <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
-    <h1>{species.primaryName}</h1>
-    <div class="cols" class:nophoto={!species.image}>
-      <div class="needs">
-        <p class="latin"><em>{species.scientificName}</em>{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
-        {#if species.care}
-          {@const c = species.care}
-          <ul>
-            <li><span class="icon"><Pictogram kind="water" level={c.water_need} size={30} /></span>
-              <div><strong>{t(`water_need.${c.water_need}`)}</strong>{t(`soil_moisture.${c.soil_moisture}`)}</div></li>
-            <li><span class="icon"><Pictogram kind="light" level={c.light} size={40} /></span>
-              <div><strong>{t(`light.${c.light}`)}</strong></div></li>
-            {#each [['pets', c.toxicity_pets], ['children', c.toxicity_children]] as const as [who, level] (who)}
-              <li><span class="icon"><Pictogram kind={who} {level} size={38} /></span>
-                <div><strong>{t(`species.toxic_to_${who}.${level}`)}</strong></div></li>
-            {/each}
-          </ul>
-        {/if}
-        {#if userDb.status === 'ready'}
-          <button class="button big" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>{t('plants.add')}</button>
-          {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
-        {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
-          <UserDbNotice />
+    <h1 class={{ long: species.primaryName.length > 22 }}>{species.primaryName}</h1>
+    <p class="latin">{species.scientificName}{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
+    <div class="diagram">
+      <div class="drawing">
+        {#key species.id}<Plant species={species.scientificName} grow />{/key}
+        {#if c && wide && narrow}
+          {@render lines('wide', [[0, wide.light], [300, wide.toxic], [300, wide.water]])}
+          {@render lines('narrow', [[0, narrow.light], [0, narrow.toxic], [0, narrow.water]])}
         {/if}
       </div>
-      {#if species.image}<div class="photo"><SpeciesPhoto image={species.image} name={species.primaryName} /></div>{/if}
+      {#if c && wide && narrow}
+        <div class="note left" style:--y={wide.light.y} style:--ny={narrow.light.y}>
+          <strong>{t(`light.${c.light}`)}</strong>
+        </div>
+        <div class="note right" style:--y={wide.toxic.y} style:--ny={narrow.toxic.y}>
+          <strong>{t(`species.toxic_to_pets.${c.toxicity_pets}`)}</strong>
+          <p>{t(`species.toxic_to_children.${c.toxicity_children}`)}</p>
+        </div>
+        <div class="note right" style:--y={wide.water.y} style:--ny={narrow.water.y}>
+          <strong>{t('species.water_every', { days: waterDays ?? 7 })}</strong>
+          <p>{t(`soil_moisture.${c.soil_moisture}`)}</p>
+        </div>
+      {/if}
+    </div>
+    <div class="have">
+      {#if userDb.status === 'ready'}
+        <button class="button big" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>{t('plants.add')}</button>
+        {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
+      {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
+        <UserDbNotice />
+      {/if}
     </div>
   </div>
 
   <div class="rest">
-      {#if species.care}
-        {@const c = species.care}
+      {#if species.image}
+        <section aria-labelledby="photo">
+          <h2 id="photo">{t('species.photo')}</h2>
+          <SpeciesPhoto image={species.image} name={species.primaryName} />
+        </section>
+      {/if}
+      <div>
+      {#if c}
         <section aria-labelledby="care">
           <h2 id="care">{t('species.care')}</h2>
           <dl class="rows">
@@ -137,10 +176,24 @@
           </ul>
         </details>
       </section>
+      </div>
   </div>
 {/if}
 
 <style>
+  .diagram { position: relative; margin-top: 18px; }
+  /* Phones: the texts on the left, the drawing on the right. From 860px: texts on both sides. */
+  .drawing { position: relative; width: 62%; margin: 0 -6% 0 auto; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke: var(--text); stroke-width: 2; fill: var(--text); }
+  .lines path { fill: none; }
+  .lines.wide { display: none; }
+  .note { position: absolute; left: 0; top: calc(var(--ny) / 4 * 1% - 0.62rem); width: 41%; line-height: 1.25; }
+  .note strong { display: block; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; hyphens: auto; }
+  .note p { margin: 5px 0 0; font-size: 0.96rem; }
+  .have { position: relative; padding: 22px 0 26px; }
+  .have .button { width: 100%; }
+  .have p { margin: 8px 0 0; }
+
   .rest { display: grid; gap: 0 64px; }
   section { margin-top: 40px; }
   .rows { margin: 0; }
@@ -149,5 +202,23 @@
   .rows dd { margin: 0; overflow-wrap: anywhere; }
   summary { padding: 9px 0; cursor: pointer; }
 
-  @media (min-width: 860px) { .rest { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 860px) {
+    .rest { grid-template-columns: 1fr 1fr; }
+    .diagram { margin-top: -20px; }
+    .drawing { width: min(420px, 62svh); margin: 0 auto; }
+    .lines.wide { display: block; }
+    .lines.narrow { display: none; }
+    .note { --side: calc(50% - min(210px, 31svh)); top: calc(var(--y) / 4 * 1% - 1rem); width: auto; max-width: none; }
+    .note strong { display: flex; gap: 14px; font-size: 1.9rem; }
+    /* The line runs on from the text to the drawing. */
+    .note strong::after, .note strong::before { height: 2px; margin-top: 0.5em; background: var(--text); }
+    .left { right: calc(100% - var(--side)); }
+    .left strong::after { content: ''; flex: 1; min-width: 20px; }
+    .right { left: calc(100% - var(--side)); right: 0; }
+    .right strong::before { content: ''; flex: none; width: 36px; }
+    .right p { margin-left: 50px; font-size: 1.1rem; }
+    .have { position: absolute; bottom: 0; padding: 0 0 30px; }
+    .have .button { width: auto; }
+    .plantstage { padding-bottom: 14px; }
+  }
 </style>
