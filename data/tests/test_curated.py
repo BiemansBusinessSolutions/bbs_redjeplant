@@ -103,6 +103,12 @@ class CheckTest(unittest.TestCase):
                      toxicity_pets="none", toxicity_children="none")
         self.assertEqual([], check([safe], RULES))
 
+    def test_species_rule_replaces_the_genus_rule(self):
+        rules = Rules(toxicity={**RULES.toxicity, "Monstera deliciosa": {"pets": "none", "source": "test"}}, care={})
+        self.assertEqual([], check([plant(toxicity_pets="none", toxicity_children="unknown")], rules))
+        other = plant(scientific_name="Monstera adansonii", toxicity_pets="none")
+        self.assertTrue(check([other], rules))
+
     def test_family_care_constraint(self):
         cactus = plant(scientific_name="Echinopsis oxygona", family="Cactaceae", toxicity_pets="unknown",
                        toxicity_children="unknown", water_need="high")

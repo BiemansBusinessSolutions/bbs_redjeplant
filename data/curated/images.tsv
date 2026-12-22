@@ -1,5 +1,8 @@
 scientific_name	source	photo_id	width	height	review
+Acanthus mollis	inaturalist	406603252	768	1024	reviewed
+Acer campestre	inaturalist	524647947	768	1024	reviewed
 Acer palmatum	inaturalist	481509170	768	1024	auto
+Acer platanoides	inaturalist	134914802	768	1024	reviewed
 Achillea millefolium	inaturalist	271442159	1024	683	auto
 Adiantum raddianum	inaturalist	665748695	1024	576	auto
 Aechmea fasciata	inaturalist	666038082	1024	683	auto
@@ -8,45 +11,76 @@ Agapanthus praecox	inaturalist	242756989	1024	683	auto
 Agave americana	inaturalist	167596538	768	1024	reviewed
 Aglaonema commutatum	inaturalist	595151482	576	1024	auto
 Ajuga reptans	inaturalist	373790011	768	1024	auto
+Alcea rosea	inaturalist	175212838	768	1024	reviewed
 Alchemilla mollis	inaturalist	83351224	768	1024	auto
+Allium cepa	inaturalist	146616352	576	1024	reviewed
+Allium hollandicum	inaturalist	129749560	768	1024	reviewed
 Allium schoenoprasum	inaturalist	75526300	1024	1024	auto
 Alocasia zebrina	inaturalist	635508359	683	1024	reviewed
 Alocasia × amazonica	inaturalist	84285825	1024	819	auto
 Aloe vera	inaturalist	71470649	1024	768	auto
+Amelanchier × lamarckii	inaturalist	7558648	1024	683	reviewed
 Ananas comosus	inaturalist	119745451	768	1024	reviewed
 Anemone × hybrida	inaturalist	432366165	1024	856	auto
+Anemonoides blanda	inaturalist	264268189	768	1024	reviewed
 Anethum graveolens	inaturalist	146799220	768	1024	auto
 Anthurium andraeanum	inaturalist	669485821	1024	811	auto
+Antirrhinum majus	inaturalist	258645630	768	1024	reviewed
 Aquilegia vulgaris	inaturalist	183778536	1024	768	auto
+Araucaria araucana	inaturalist	441795846	638	1024	reviewed
 Argyranthemum frutescens	inaturalist	498848653	1024	683	auto
 Asparagus setaceus	inaturalist	31982632	1024	659	auto
 Aspidistra elatior	inaturalist	375877732	1024	679	auto
 Asplenium nidus	inaturalist	25796034	768	1024	auto
 Astilbe × arendsii	inaturalist	0	0	0	none
+Astrantia major	inaturalist	541242347	1024	576	reviewed
 Astrophytum myriostigma	inaturalist	84142761	1024	893	auto
+Aubrieta deltoidea	inaturalist	119957972	768	1024	reviewed
+Aucuba japonica	inaturalist	717018864	1024	768	reviewed
 Beaucarnea recurvata	inaturalist	130623200	576	1024	auto
 Begonia cucullata	inaturalist	47963804	768	1024	reviewed
 Begonia maculata	inaturalist	251324868	768	1024	auto
 Begonia rex	inaturalist	175908623	1024	768	auto
+Begonia × tuberhybrida	inaturalist	70521947	768	1024	reviewed
 Bellis perennis	inaturalist	517391	1024	682	auto
+Berberis aquifolium	inaturalist	261560217	768	1024	reviewed
+Berberis thunbergii	inaturalist	518190512	1024	768	reviewed
+Beta vulgaris	inaturalist	581734004	1024	768	reviewed
+Betula pendula	inaturalist	56599472	768	1024	reviewed
+Bistorta amplexicaulis	inaturalist	712747947	768	1024	reviewed
+Borago officinalis	inaturalist	642726865	768	1024	reviewed
 Bougainvillea glabra	inaturalist	245006671	1024	768	auto
+Brassica oleracea	inaturalist	236416399	1024	683	reviewed
+Brunnera macrophylla	inaturalist	273404671	1024	1024	reviewed
 Buddleja davidii	inaturalist	403709959	576	1024	auto
 Buxus sempervirens	inaturalist	490418292	1024	768	auto
 Caladium bicolor	inaturalist	106515006	1024	768	auto
+Calamagrostis × acutiflora	inaturalist	428960341	768	1024	reviewed
 Calendula officinalis	inaturalist	37737135	1024	1024	auto
 Calibrachoa	inaturalist	107505616	1024	768	auto
 Callisia repens	inaturalist	272176586	768	1024	auto
 Calluna vulgaris	inaturalist	307549068	768	1024	auto
 Camellia japonica	inaturalist	591686203	577	1024	auto
+Campanula portenschlagiana	inaturalist	205112351	768	1024	reviewed
+Campanula poscharskyana	inaturalist	108103478	1024	768	reviewed
+Campsis radicans	inaturalist	570180203	1024	768	reviewed
+Canna indica	inaturalist	418605719	768	1024	reviewed
 Capsicum annuum	inaturalist	111868094	1024	768	auto
 Carpinus betulus	inaturalist	4863698	1024	768	auto
+Catalpa bignonioides	inaturalist	549895660	1024	768	reviewed
+Ceanothus thyrsiflorus	inaturalist	24439939	1024	1024	reviewed
 Cenchrus alopecuroides	inaturalist	73503589	768	1024	auto
+Centaurea cyanus	inaturalist	417596174	787	1024	reviewed
+Centranthus ruber	inaturalist	136744770	768	1024	reviewed
 Cereus repandus	inaturalist	627350944	768	1024	auto
 Ceropegia woodii	inaturalist	662238203	1024	768	reviewed
+Chaenomeles japonica	inaturalist	501449930	768	1024	reviewed
 Chaenostoma cordatum	inaturalist	23537952	1024	683	auto
+Chamaecyparis lawsoniana	inaturalist	490952874	768	1024	reviewed
 Chamaedorea elegans	inaturalist	357304593	768	1024	auto
 Chamaerops humilis	inaturalist	532441233	768	1024	reviewed
 Chlorophytum comosum	inaturalist	5238199	898	600	auto
+Choisya ternata	inaturalist	271581247	1024	1024	reviewed
 Chrysanthemum × morifolium	inaturalist	591940948	1024	683	auto
 Cissus rhombifolia	inaturalist	183235751	768	1024	reviewed
 Citrus × limon	inaturalist	83414649	1024	576	auto
@@ -60,17 +94,33 @@ Cordyline australis	inaturalist	241060603	768	1024	reviewed
 Cordyline fruticosa	inaturalist	334868683	1024	768	auto
 Coriandrum sativum	inaturalist	179919620	1024	768	auto
 Cornus alba	inaturalist	588121941	768	1024	reviewed
+Cornus kousa	inaturalist	75259286	768	1024	reviewed
+Cortaderia selloana	inaturalist	227687846	768	1024	reviewed
+Corylus avellana	inaturalist	47321864	768	1024	reviewed
 Cosmos bipinnatus	inaturalist	239202715	768	1024	auto
+Cotinus coggygria	inaturalist	102754908	1024	768	reviewed
+Cotoneaster horizontalis	inaturalist	584158977	768	1024	reviewed
 Crassula ovata	inaturalist	601334133	1024	768	auto
+Crataegus monogyna	inaturalist	298865907	576	1024	reviewed
+Crocosmia × crocosmiiflora	inaturalist	428526018	1024	683	reviewed
 Crocus vernus	inaturalist	258820165	768	1024	auto
 Ctenanthe burle-marxii	inaturalist	448078732	768	1024	auto
+Cucumis sativus	inaturalist	361210934	1024	771	reviewed
+Cucurbita pepo	inaturalist	159457220	768	1024	reviewed
+Cupressus sempervirens	inaturalist	306156897	772	1024	reviewed
+Cupressus × leylandii	inaturalist	194231863	768	1024	reviewed
 Curio rowleyanus	inaturalist	307978435	768	1024	auto
 Cycas revoluta	inaturalist	576561972	1024	768	auto
 Cyclamen persicum	inaturalist	384105115	768	1024	auto
+Cydonia oblonga	inaturalist	576899576	577	1024	reviewed
 Cymbidium	inaturalist	23834928	1024	683	auto
+Cynara cardunculus	inaturalist	477360584	1024	768	reviewed
 Cyperus involucratus	inaturalist	7600346	1024	683	auto
 Dahlia	inaturalist	140506243	1024	768	auto
+Dasiphora fruticosa	inaturalist	86188833	1024	961	reviewed
+Daucus carota	inaturalist	236432701	1024	768	reviewed
 Delosperma cooperi	inaturalist	146908828	1024	683	auto
+Delphinium elatum	inaturalist	9765658	683	1024	reviewed
 Dendrobium nobile	inaturalist	157701893	1024	768	auto
 Dianthus	inaturalist	3555854	768	1024	auto
 Dieffenbachia seguine	inaturalist	233741496	768	1024	reviewed
@@ -85,16 +135,22 @@ Dypsis lutescens	inaturalist	452342508	768	1024	auto
 Echeveria elegans	inaturalist	253126930	1024	1024	auto
 Echinacea purpurea	inaturalist	43754087	768	1024	reviewed
 Echinocactus grusonii	inaturalist	641626533	576	1024	reviewed
+Echinops ritro	inaturalist	751416869	1024	1024	reviewed
+Elaeagnus × submacrophylla	inaturalist	400185386	576	1024	reviewed
 Epiphyllum oxypetalum	inaturalist	146580843	768	1024	auto
 Epipremnum aureum	inaturalist	245425823	1024	768	auto
 Erica carnea	inaturalist	466374167	768	1024	auto
+Erigeron karvinskianus	inaturalist	233790637	1024	667	reviewed
+Eschscholzia californica	inaturalist	69452401	1024	768	reviewed
 Euonymus fortunei	inaturalist	504232807	804	546	reviewed
 Euonymus japonicus	inaturalist	34950176	768	1024	auto
+Euphorbia characias	inaturalist	490743898	768	1024	reviewed
 Euphorbia milii	inaturalist	651684542	1024	768	auto
 Euphorbia pulcherrima	inaturalist	180483421	576	1024	auto
 Euphorbia trigona	inaturalist	71512308	768	1024	reviewed
 Exacum affine	inaturalist	30250053	999	1024	auto
 Fagus sylvatica	inaturalist	192236720	577	1024	reviewed
+Fargesia murielae	inaturalist	511538818	1024	768	reviewed
 Fatsia japonica	inaturalist	337889196	768	1024	auto
 Festuca glauca	inaturalist	262762155	768	1024	auto
 Ficus benjamina	inaturalist	528067796	768	1024	reviewed
@@ -106,13 +162,19 @@ Ficus pumila	inaturalist	558094192	1024	575	auto
 Fittonia albivenis	inaturalist	124045609	768	1024	auto
 Forsythia × intermedia	inaturalist	185006929	750	1000	auto
 Fragaria × ananassa	inaturalist	192726027	768	1024	auto
+Fritillaria imperialis	inaturalist	194371072	461	1024	reviewed
+Fritillaria meleagris	inaturalist	263283499	768	1024	reviewed
 Fuchsia	inaturalist	105907027	1024	683	auto
 Fuchsia magellanica	inaturalist	33085694	740	987	auto
 Galanthus nivalis	inaturalist	179763062	768	1024	auto
 Gardenia jasminoides	inaturalist	35094558	1024	768	auto
 Gaultheria procumbens	inaturalist	364111288	576	1024	auto
+Geranium macrorrhizum	inaturalist	664289655	768	1024	reviewed
 Geranium sanguineum	inaturalist	135631599	1024	681	reviewed
 Gerbera jamesonii	inaturalist	13357348	1024	779	auto
+Ginkgo biloba	inaturalist	1610186	1024	768	reviewed
+Gladiolus × hortulanus	inaturalist	10635123	768	1024	reviewed
+Glandularia × hybrida	inaturalist	13829404	1024	768	reviewed
 Goeppertia crocata	inaturalist	584134602	768	1024	reviewed
 Goeppertia insignis	inaturalist	40013050	768	1024	auto
 Goeppertia makoyana	inaturalist	8186287	768	1024	auto
@@ -121,8 +183,10 @@ Goeppertia roseopicta	inaturalist	600598135	771	1024	auto
 Guzmania lingulata	inaturalist	474742425	1024	684	auto
 Gynura aurantiaca	inaturalist	559281708	768	1024	auto
 Hakonechloa macra	inaturalist	436559468	768	1024	auto
+Hamamelis × intermedia	inaturalist	182034104	768	1024	reviewed
 Haworthiopsis attenuata	inaturalist	116116059	576	1024	auto
 Hedera helix	inaturalist	112118682	768	1024	auto
+Helenium autumnale	inaturalist	50269607	768	1024	reviewed
 Helianthus annuus	inaturalist	560729804	768	1024	reviewed
 Helleborus niger	inaturalist	92838758	1024	891	auto
 Helleborus orientalis	inaturalist	51788804	614	1024	auto
@@ -136,35 +200,56 @@ Hosta sieboldiana	inaturalist	415086256	768	1024	auto
 Howea forsteriana	inaturalist	14332895	768	1024	reviewed
 Hoya carnosa	inaturalist	376266991	771	1024	auto
 Hoya kerrii	inaturalist	170816734	720	616	auto
+Hyacinthoides hispanica	inaturalist	195147259	768	1024	reviewed
 Hyacinthus orientalis	inaturalist	231829513	1024	1024	auto
 Hydrangea arborescens	inaturalist	85085183	1024	962	auto
 Hydrangea macrophylla	inaturalist	177802479	1024	768	auto
 Hydrangea paniculata	inaturalist	90149203	759	1024	auto
+Hydrangea petiolaris	inaturalist	209780299	768	1024	reviewed
+Hydrangea quercifolia	inaturalist	545097610	1024	684	reviewed
 Hylotelephium spectabile	inaturalist	193764486	1024	930	auto
+Hypericum calycinum	inaturalist	209198250	768	1024	reviewed
 Hypoestes phyllostachya	inaturalist	540438145	791	796	auto
+Iberis sempervirens	inaturalist	68527642	1024	945	reviewed
 Ilex aquifolium	inaturalist	329207023	768	1024	reviewed
 Ilex crenata	inaturalist	58146915	768	1024	reviewed
 Impatiens hawkeri	inaturalist	170828573	768	1024	auto
 Impatiens walleriana	inaturalist	665707465	681	1024	auto
+Iris × germanica	inaturalist	283051714	768	1024	reviewed
+Jacobaea maritima	inaturalist	35904122	768	1024	reviewed
 Jasminum nudiflorum	inaturalist	249417550	1024	683	auto
 Jasminum polyanthum	inaturalist	198654837	1024	684	auto
+Juglans regia	inaturalist	539159470	771	1024	reviewed
 Kalanchoe blossfeldiana	inaturalist	113449256	1023	1024	auto
 Kalanchoe daigremontiana	inaturalist	179243927	576	1024	auto
 Kalanchoe tomentosa	inaturalist	770846451	681	1024	auto
 Kniphofia uvaria	inaturalist	18373106	1024	683	auto
+Kolkwitzia amabilis	inaturalist	499339679	768	1024	reviewed
+Lactuca sativa	inaturalist	236434223	1024	768	reviewed
+Lamprocapnos spectabilis	inaturalist	9190955	1024	768	reviewed
 Lantana camara	inaturalist	329944041	1024	768	auto
+Lathyrus odoratus	inaturalist	581742735	1024	768	reviewed
 Laurus nobilis	inaturalist	519445415	768	1024	auto
 Lavandula angustifolia	inaturalist	88945445	1024	617	reviewed
+Lavandula stoechas	inaturalist	382880415	977	1024	reviewed
 Lavandula × intermedia	inaturalist	482037598	768	1024	auto
 Leucanthemum × superbum	inaturalist	1742672	426	568	auto
 Levisticum officinale	inaturalist	51023132	768	1024	auto
 Ligustrum ovalifolium	inaturalist	153010243	768	1024	reviewed
 Lilium	inaturalist	521040619	1024	768	auto
+Liquidambar styraciflua	inaturalist	172227451	768	1024	reviewed
 Lithops	inaturalist	593274267	1024	842	reviewed
 Lobelia erinus	inaturalist	204739540	768	1024	auto
+Lobularia maritima	inaturalist	342228945	768	1024	reviewed
+Lonicera japonica	inaturalist	556085871	1024	768	reviewed
+Lonicera ligustrina	inaturalist	534253356	577	1024	reviewed
 Lonicera periclymenum	inaturalist	411065132	1024	675	auto
 Ludisia discolor	inaturalist	627090686	683	1024	auto
+Lunaria annua	inaturalist	135712225	816	1024	reviewed
+Lupinus polyphyllus	inaturalist	19552563	768	1024	reviewed
+Magnolia grandiflora	inaturalist	455744708	768	1024	reviewed
 Magnolia stellata	inaturalist	265784439	1024	727	auto
+Magnolia × soulangeana	inaturalist	64368732	768	1024	reviewed
 Malus domestica	inaturalist	609833193	1024	768	auto
 Mammillaria elongata	inaturalist	230031114	768	1024	reviewed
 Mandevilla sanderi	inaturalist	215061153	1024	683	auto
@@ -175,14 +260,20 @@ Melissa officinalis	inaturalist	53817846	768	1024	reviewed
 Mentha spicata	inaturalist	13259126	1024	768	reviewed
 Mentha × piperita	inaturalist	754680397	1024	771	auto
 Miscanthus sinensis	inaturalist	170199475	768	1024	reviewed
+Monarda didyma	inaturalist	140036526	768	1024	reviewed
 Monstera adansonii	inaturalist	261544118	768	1024	auto
 Monstera deliciosa	inaturalist	135050254	1024	768	reviewed
 Muscari armeniacum	inaturalist	487404198	576	1024	reviewed
+Myosotis sylvatica	inaturalist	517458	1024	682	reviewed
+Nandina domestica	inaturalist	39634419	768	1024	reviewed
 Narcissus pseudonarcissus	inaturalist	256351010	1024	768	auto
+Nassella tenuissima	inaturalist	85532164	768	1024	reviewed
 Nepeta × faassenii	inaturalist	72885203	683	1024	auto
 Nephrolepis exaltata	inaturalist	316354868	1024	683	auto
 Nerium oleander	inaturalist	445053313	1024	683	auto
+Nigella damascena	inaturalist	406354953	1024	768	reviewed
 Ocimum basilicum	inaturalist	83034866	1024	768	auto
+Oenothera lindheimeri	inaturalist	108974843	1024	768	reviewed
 Olea europaea	inaturalist	610233119	1024	768	auto
 Oncidium	inaturalist	61410431	1024	683	auto
 Opuntia microdasys	inaturalist	227867084	1024	768	reviewed
@@ -192,8 +283,11 @@ Oxalis triangularis	inaturalist	553215412	769	1024	auto
 Pachira aquatica	inaturalist	59130441	768	1024	auto
 Pachysandra terminalis	inaturalist	477094438	768	1024	auto
 Paeonia lactiflora	inaturalist	282115674	768	1024	auto
+Papaver orientale	inaturalist	67397861	768	1024	reviewed
+Papaver rhoeas	inaturalist	528620938	1024	1024	reviewed
 Paphiopedilum	inaturalist	58487288	768	1024	auto
 Parthenocissus quinquefolia	inaturalist	410109070	1024	768	auto
+Parthenocissus tricuspidata	inaturalist	23976278	768	1024	reviewed
 Passiflora caerulea	inaturalist	93883806	819	1024	auto
 Pelargonium peltatum	inaturalist	104351375	1024	768	auto
 Pelargonium × hortorum	inaturalist	117138429	768	1024	auto
@@ -204,36 +298,61 @@ Peperomia prostrata	inaturalist	327940424	771	1024	auto
 Petroselinum crispum	inaturalist	333851020	768	1024	auto
 Petunia × atkinsiana	inaturalist	679184516	1024	962	auto
 Phalaenopsis	inaturalist	35413220	1024	768	reviewed
+Phaseolus vulgaris	inaturalist	557166193	771	1024	reviewed
 Philadelphus coronarius	inaturalist	40921811	768	1024	auto
 Philodendron erubescens	inaturalist	506179051	683	1024	auto
 Philodendron hederaceum	inaturalist	58162358	768	1024	auto
 Phlebodium aureum	inaturalist	178448204	1024	768	reviewed
+Phlomis russeliana	inaturalist	204719659	768	1024	reviewed
 Phlox paniculata	inaturalist	409375062	768	1024	auto
+Phlox subulata	inaturalist	192377829	768	1024	reviewed
 Phoenix roebelenii	inaturalist	304572138	768	1024	auto
 Photinia × fraseri	inaturalist	255895367	1024	768	auto
+Phyllostachys aurea	inaturalist	684546107	576	1024	reviewed
+Picea abies	inaturalist	465465070	771	1024	reviewed
 Pieris japonica	inaturalist	262168121	768	1024	reviewed
 Pilea cadierei	inaturalist	91749985	1024	575	auto
 Pilea peperomioides	inaturalist	451780115	768	1024	auto
+Pinus mugo	inaturalist	558684753	576	1024	reviewed
+Pisum sativum	inaturalist	576977216	768	1024	reviewed
+Platanus × hispanica	inaturalist	258538813	768	1024	reviewed
 Platycerium bifurcatum	inaturalist	69927543	768	1024	reviewed
 Plectranthus verticillatus	inaturalist	71064533	1024	683	auto
 Polystichum setiferum	inaturalist	726437675	1024	577	auto
 Primula vulgaris	inaturalist	642135764	768	1024	auto
+Prunus avium	inaturalist	298366552	768	1024	reviewed
+Prunus cerasifera	inaturalist	34271537	768	1024	reviewed
+Prunus domestica	inaturalist	710845108	768	1024	reviewed
 Prunus laurocerasus	inaturalist	31913694	768	1024	auto
+Prunus lusitanica	inaturalist	227725062	1024	768	reviewed
+Prunus serrulata	inaturalist	643816559	683	1024	reviewed
 Pteris cretica	inaturalist	80779971	485	1024	reviewed
+Pyracantha coccinea	inaturalist	186333973	1024	683	reviewed
+Pyrus communis	inaturalist	254721230	1024	683	reviewed
 Radermachera sinica	inaturalist	250706956	1024	768	auto
 Rhaphidophora tetrasperma	inaturalist	226768258	768	1024	auto
 Rhapis excelsa	inaturalist	89818195	1024	768	auto
+Rheum rhabarbarum	inaturalist	39468663	576	1024	reviewed
 Rhipsalis baccifera	inaturalist	31742895	1024	683	auto
 Rhododendron	inaturalist	467845251	1024	768	auto
 Rhododendron japonicum	inaturalist	18864182	1024	768	auto
 Rhododendron simsii	inaturalist	274723629	1024	768	auto
+Ribes nigrum	inaturalist	395784526	768	1024	reviewed
 Ribes rubrum	inaturalist	76545329	768	1024	auto
+Ribes sanguineum	inaturalist	61398419	768	1024	reviewed
+Ribes uva-crispa	inaturalist	263241456	1024	576	reviewed
+Robinia pseudoacacia	inaturalist	1367237	1024	678	reviewed
 Rosa	inaturalist	742932391	1024	683	auto
+Rubus fruticosus	inaturalist	317570983	768	1024	reviewed
 Rubus idaeus	inaturalist	652968788	1024	1024	auto
 Rudbeckia fulgida	inaturalist	411598306	768	1024	auto
+Salix babylonica	inaturalist	244899392	1024	768	reviewed
+Salvia microphylla	inaturalist	512075267	1024	770	reviewed
 Salvia nemorosa	inaturalist	212367765	768	1024	reviewed
 Salvia officinalis	inaturalist	161068409	768	1024	auto
 Salvia rosmarinus	inaturalist	616791743	1024	768	auto
+Salvia yangii	inaturalist	711921036	768	1024	reviewed
+Sambucus nigra	inaturalist	207517452	1024	683	reviewed
 Saxifraga stolonifera	inaturalist	440105865	576	1024	auto
 Scaevola aemula	inaturalist	176998115	1024	1024	auto
 Schlumbergera gaertneri	inaturalist	71133141	1024	683	auto
@@ -244,21 +363,28 @@ Sempervivum tectorum	inaturalist	320824408	1024	683	auto
 Sinningia speciosa	inaturalist	167794779	576	1024	reviewed
 Skimmia japonica	inaturalist	66094272	768	1024	auto
 Solanum lycopersicum	inaturalist	344995518	683	1024	auto
+Solanum tuberosum	inaturalist	268762594	577	1024	reviewed
 Soleirolia soleirolii	inaturalist	528370711	768	1024	reviewed
 Spathiphyllum wallisii	inaturalist	27760499	1024	732	auto
 Spiraea japonica	inaturalist	44018249	770	1024	reviewed
+Stachys byzantina	inaturalist	151860294	1024	768	reviewed
 Strelitzia nicolai	inaturalist	15492324	1024	683	auto
 Strelitzia reginae	inaturalist	387549553	1024	683	auto
 Streptocarpus	inaturalist	0	0	0	none
 Streptocarpus ionanthus	inaturalist	28359660	1024	768	reviewed
 Stromanthe thalia	inaturalist	70247273	1024	684	auto
+Symphoricarpos albus	inaturalist	229116856	768	1024	reviewed
+Symphyotrichum novi-belgii	inaturalist	160387825	768	1024	reviewed
 Syngonium podophyllum	inaturalist	47052751	768	1024	auto
 Syringa vulgaris	inaturalist	73716439	768	1024	reviewed
+Tagetes erecta	inaturalist	396424230	768	1024	reviewed
 Tagetes patula	inaturalist	106121270	1024	768	auto
 Taxus baccata	inaturalist	52683994	1024	1024	auto
 Thaumatophyllum bipinnatifidum	inaturalist	198386648	1024	768	auto
 Thuja occidentalis	inaturalist	55772842	1024	683	auto
+Thuja plicata	inaturalist	581820363	577	1024	reviewed
 Thymus vulgaris	inaturalist	379598122	1024	768	auto
+Tiarella cordifolia	inaturalist	16784336	768	1024	reviewed
 Tillandsia	inaturalist	607181428	768	1024	reviewed
 Trachelospermum jasminoides	inaturalist	287597163	1024	768	auto
 Trachycarpus fortunei	inaturalist	477325382	768	1024	auto
@@ -269,8 +395,11 @@ Tulipa gesneriana	inaturalist	17276630	358	444	auto
 Vaccinium corymbosum	inaturalist	189123483	1024	683	auto
 Vanda	inaturalist	378224511	768	1024	auto
 Verbena bonariensis	inaturalist	569966072	768	1024	auto
+Veronica speciosa	inaturalist	490897646	1024	768	reviewed
+Viburnum opulus	inaturalist	7855412	768	1024	reviewed
 Viburnum tinus	inaturalist	33502557	768	1024	auto
 Vinca minor	inaturalist	389432806	1024	768	auto
+Viola cornuta	inaturalist	620564507	768	1024	reviewed
 Viola × wittrockiana	inaturalist	68112621	768	1024	reviewed
 Vitis vinifera	inaturalist	238371100	768	1024	reviewed
 Vriesea splendens	inaturalist	36845162	1024	768	auto
@@ -279,4 +408,5 @@ Wisteria sinensis	inaturalist	481508332	646	1024	auto
 Yucca gigantea	inaturalist	233657272	1024	1024	reviewed
 Zamioculcas zamiifolia	inaturalist	18580354	1024	1024	auto
 Zantedeschia aethiopica	inaturalist	36391939	576	1024	auto
+Zea mays	inaturalist	288339683	1024	768	reviewed
 Zinnia elegans	inaturalist	21924710	1024	683	auto

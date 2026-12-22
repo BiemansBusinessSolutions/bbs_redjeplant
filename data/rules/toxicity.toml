@@ -7,10 +7,19 @@
 # Sources:
 #   ASPCA   = https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants (cats, dogs)
 #   NCPC    = https://www.poison.org/articles/plant (National Capital Poison Center, people)
+#   UC ANR  = https://ucanr.edu/sites/default/files/2022-02/363609.pdf, Toxic Plants (University of California; people), and
+#             https://class.ucanr.edu/sites/default/files/2020-08/331780.pdf, Poisonous plants of home and garden.
+#             "Major toxicity" is `toxic` here; "minor toxicity", "oxalates" and "dermatitis" are `mild`.
+#   RHS     = https://www.rhs.org.uk/prevention-protection/potentially-harmful-garden-plants (people)
+#   NPIC    = https://poisons.ie/637-2, Low toxicity plants for the garden (Irish poison centre; children). "Low toxicity"
+#             means at most mild symptoms after more than a small amount, so it is `mild` here, never `none`.
+#   NC State= https://plants.ces.ncsu.edu (North Carolina Extension plant toolbox; people, cats, dogs)
 #   CULINARY= the plant or its named part is a common food or kitchen herb, so it is not poisonous to people
 #             (https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices,
 #              https://en.wikipedia.org/wiki/List_of_culinary_fruits)
 # Where a genus has species that differ, the rule only says what holds for every species we list.
+# A [species."<scientific name>"] rule replaces its genus's rule for that plant.
+# A plant that is harmful to people when eaten and is not on the ASPCA list gets the same level for pets, as a precaution.
 
 # --- Known safe for pets (ASPCA non-toxic) and, where marked, for people (NCPC) ---
 [genus.Chlorophytum]
@@ -578,3 +587,264 @@ source = "Agave sap (saponins, oxalates) irritant"
 [genus.Gardenia]
 pets = "mild"
 source = "ASPCA gardenia toxic (mild)"
+
+# --- Garden plants added 2026-12-22 (all levels, by genus) ---
+[genus.Acer]
+children = "mild"
+source = "UC ANR maple (skin irritant)"
+[genus.Alcea]
+pets = "none"
+children = "mild"
+source = "ASPCA hollyhock non-toxic; UC ANR hollyhock (skin irritant)"
+[genus.Anemonoides]
+pets = "toxic"
+children = "mild"
+source = "As Anemone, its former genus; UC ANR anemone (minor toxicity, skin irritant)"
+[genus.Antirrhinum]
+pets = "none"
+children = "mild"
+source = "ASPCA snapdragon non-toxic; NPIC snapdragon low toxicity"
+[genus.Astrantia]
+children = "mild"
+source = "NPIC masterwort low toxicity"
+[genus.Aucuba]
+pets = "mild"
+children = "mild"
+source = "UC ANR Japanese aucuba (minor toxicity)"
+[genus.Berberis]
+pets = "mild"
+children = "mild"
+source = "UC ANR barberry (minor toxicity, skin irritant); NPIC Oregon grape low toxicity"
+[genus.Beta]
+pets = "none"
+children = "none"
+source = "ASPCA beets non-toxic; CULINARY"
+[genus.Betula]
+pets = "mild"
+children = "mild"
+source = "UC ANR birch (minor toxicity, skin irritant)"
+[genus.Borago]
+pets = "toxic"
+children = "mild"
+source = "ASPCA borage toxic; NC State borage (low severity, pyrrolizidine alkaloids)"
+[genus.Brassica]
+children = "none"
+source = "CULINARY"
+[genus.Campsis]
+children = "mild"
+source = "UC ANR trumpet creeper (skin irritant)"
+[genus.Canna]
+pets = "none"
+source = "ASPCA canna non-toxic"
+[genus.Centaurea]
+pets = "none"
+source = "ASPCA cornflower non-toxic"
+[genus.Cornus]
+children = "mild"
+source = "UC ANR dogwood (skin irritant); NPIC dogwood low toxicity"
+[genus.Cortaderia]
+pets = "none"
+source = "ASPCA pampas grass non-toxic"
+[genus.Corylus]
+children = "none"
+source = "CULINARY hazelnut"
+[genus.Cotinus]
+children = "mild"
+source = "UC ANR smoke bush (skin irritant)"
+[genus.Cotoneaster]
+pets = "mild"
+children = "mild"
+source = "UC ANR cotoneaster (minor toxicity)"
+[genus.Crataegus]
+pets = "none"
+source = "ASPCA hawthorn (Crataegus species) non-toxic"
+[genus.Cucumis]
+pets = "none"
+children = "none"
+source = "ASPCA cucumber non-toxic; CULINARY"
+[genus.Cucurbita]
+pets = "none"
+children = "mild"
+source = "ASPCA squash non-toxic; RHS edible kinds harmful if bitter, ornamental gourds toxic if eaten"
+[genus.Cynara]
+children = "none"
+source = "CULINARY artichoke"
+[genus.Cydonia]
+pets = "mild"
+children = "mild"
+source = "RHS quince seeds contain toxins"
+[genus.Dasiphora]
+pets = "none"
+source = "ASPCA shrubby cinquefoil (Potentilla) non-toxic"
+[genus.Daucus]
+pets = "none"
+children = "none"
+source = "ASPCA garden carrot non-toxic; CULINARY"
+[genus.Delphinium]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA larkspur toxic; UC ANR delphinium (major toxicity)"
+[genus.Echinops]
+pets = "none"
+source = "ASPCA globe thistle non-toxic"
+[genus.Elaeagnus]
+pets = "none"
+source = "ASPCA silverberry (Elaeagnus species) non-toxic"
+[genus.Erigeron]
+pets = "toxic"
+children = "mild"
+source = "ASPCA fleabane toxic; UC ANR fleabane (skin irritant)"
+[genus.Fritillaria]
+pets = "toxic"
+children = "toxic"
+source = "UC ANR checkered lily (major toxicity)"
+[genus.Ginkgo]
+pets = "mild"
+children = "mild"
+source = "RHS seeds harmful if eaten; UC ANR ginkgo (skin irritant)"
+[genus.Gladiolus]
+pets = "toxic"
+children = "mild"
+source = "ASPCA gladiola toxic; UC ANR gladiolus (minor toxicity, skin irritant)"
+[genus.Hamamelis]
+children = "mild"
+source = "NPIC witch hazel low toxicity"
+[genus.Helenium]
+pets = "mild"
+children = "mild"
+source = "UC ANR sneezeweed (whole plant, stomach and gut)"
+[genus.Hyacinthoides]
+pets = "toxic"
+children = "toxic"
+source = "NC State Hyacinthoides hispanica (high severity, cardiac glycosides); RHS bluebell harmful if eaten"
+[genus.Hypericum]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA St. John's wort toxic; UC ANR Hypericum calycinum (major toxicity, skin irritant)"
+[genus.Iberis]
+children = "mild"
+source = "UC ANR evergreen candytuft (skin irritant)"
+[genus.Iris]
+pets = "toxic"
+children = "mild"
+source = "ASPCA iris toxic; NCPC iris poisonous; UC ANR iris (minor toxicity, skin irritant)"
+[genus.Jacobaea]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA ragwort (Senecio species) toxic; NC State Jacobaea maritima (high severity); UC ANR dusty miller (minor toxicity, skin irritant)"
+[genus.Juglans]
+pets = "toxic"
+children = "mild"
+source = "ASPCA black walnut toxic to dogs; UC ANR walnut (skin irritant)"
+[genus.Lactuca]
+children = "none"
+source = "CULINARY"
+[genus.Lamprocapnos]
+pets = "mild"
+children = "mild"
+source = "UC ANR bleeding heart (Dicentra: skin irritant, alkaloids in leaves and roots)"
+[genus.Lathyrus]
+pets = "mild"
+children = "mild"
+source = "UC ANR sweet pea seeds (minor toxicity); RHS pods and seeds not edible"
+[genus.Lavandula]
+pets = "mild"
+children = "mild"
+source = "ASPCA lavender toxic (nausea, vomiting); NPIC lavender low toxicity"
+[genus.Lobularia]
+pets = "none"
+source = "NC State sweet alyssum non-toxic to cats and dogs"
+[genus.Lupinus]
+pets = "toxic"
+children = "toxic"
+source = "UC ANR lupine (major toxicity); RHS harmful if eaten"
+[genus.Magnolia]
+children = "mild"
+source = "NPIC magnolia low toxicity"
+[genus.Myosotis]
+children = "mild"
+source = "NPIC forget-me-not low toxicity"
+[genus.Nandina]
+pets = "toxic"
+children = "mild"
+source = "ASPCA nandina toxic (cyanogenic glycosides); RHS harmful if eaten"
+[genus.Nassella]
+children = "mild"
+source = "NPIC Mexican feathergrass low toxicity"
+[genus.Nigella]
+pets = "mild"
+children = "mild"
+source = "UC ANR love-in-a-mist (minor toxicity)"
+[genus.Papaver]
+pets = "mild"
+children = "mild"
+source = "UC ANR poppy (minor toxicity, skin irritant)"
+[genus.Phaseolus]
+pets = "mild"
+children = "mild"
+source = "RHS raw pods and beans harmful if eaten"
+[genus.Phyllostachys]
+pets = "none"
+source = "ASPCA golden bamboo non-toxic"
+[genus.Pisum]
+children = "none"
+source = "CULINARY"
+[genus.Pyracantha]
+pets = "mild"
+children = "mild"
+source = "UC ANR firethorn (minor toxicity, skin irritant)"
+[genus.Pyrus]
+pets = "toxic"
+children = "mild"
+source = "UC ANR pear seeds (cyanogenic glycosides), as Malus"
+[genus.Rheum]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA rhubarb toxic; NCPC rhubarb leaves poisonous"
+[genus.Robinia]
+pets = "toxic"
+children = "toxic"
+source = "ASPCA locust toxic; UC ANR black locust (major toxicity)"
+[genus.Sambucus]
+pets = "toxic"
+children = "toxic"
+source = "UC ANR elderberry (major toxicity; ripe fruit is not)"
+[genus.Symphoricarpos]
+pets = "mild"
+children = "mild"
+source = "UC ANR snowberry (minor toxicity); RHS harmful if eaten"
+[genus.Symphyotrichum]
+children = "mild"
+source = "NPIC Michaelmas daisy low toxicity"
+[genus.Zea]
+children = "none"
+source = "CULINARY"
+
+# --- Species that differ from their genus ---
+[species."Berberis aquifolium"]
+pets = "none"
+children = "mild"
+source = "ASPCA Oregon grape (Mahonia aquifolium) non-toxic; NPIC Oregon grape low toxicity"
+[species."Cupressus × leylandii"]
+children = "mild"
+source = "RHS Leyland cypress skin allergen"
+[species."Magnolia stellata"]
+pets = "none"
+children = "mild"
+source = "ASPCA star magnolia non-toxic; NPIC magnolia low toxicity"
+[species."Phlox subulata"]
+pets = "none"
+source = "ASPCA moss phlox non-toxic"
+[species."Salvia microphylla"]
+children = "mild"
+source = "NPIC sage (Salvia species) low toxicity"
+[species."Salvia yangii"]
+children = "mild"
+source = "NPIC sage (Salvia species) low toxicity"
+[species."Solanum tuberosum"]
+pets = "toxic"
+children = "toxic"
+source = "UC ANR potato plant, green parts (major toxicity); NCPC nightshades (Solanum) poisonous"
+[species."Viola cornuta"]
+children = "mild"
+source = "UC ANR violet seeds (minor toxicity); NPIC violet low toxicity"

@@ -6,7 +6,7 @@ Builds the read-only plant database (`plant.db`) that both apps ship and downloa
 |---|---|
 | `curated/plants.tsv` | One row per plant: names and care profile (CC BY-NC-SA 4.0). |
 | `curated/ids.toml` | Pins a plant's id to a Wikidata or GBIF key (ambiguous or hybrid names). |
-| `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). |
+| `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). A toxicity rule is per genus, or per species where one differs. |
 | `curated/images.tsv` | The reference photo per plant (iNaturalist photo id, detail size, `auto` or `reviewed`). |
 | `sources/*.json` | Cached answers from Wikidata (CC0), GBIF (CC BY 4.0) and iNaturalist (photo candidates with licence and attribution), committed. |
 | `pipeline/` | `enrich`, `images`, `validate`, `build`, `sign.sh`, `verify.sh`. |
