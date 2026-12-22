@@ -2,23 +2,23 @@
 
 - Date: 2026-12-22
 - Decision: [ADR 0017](../../adr/0017-on-device-identification-only.md)
-- Status: proposal; nothing here is built yet
+- Status: approved 2026-12-22; nothing here is built yet
 
 ## What the user gets
-1. **In the app, for everyone:** the model, the recognition data and the care information of all plants. Taking a photo,
-   getting a name and getting advice work without internet.
-2. **Photos when needed:** a reference photo loads from redjeplant.nl when it is shown and stays on the device.
-   Without internet the user still gets the name and the advice, with the existing placeholder instead of a photo.
-3. **Optional photo packs:** *Kamerplanten* and *Tuin*, chosen at first use or later in the settings. Plants kept both
+1. **In the app, for everyone:** the model, the recognition data, the care information and a small thumbnail of all
+   plants. Taking a photo, comparing the likely plants by picture and getting advice work without internet.
+2. **Large photos when needed:** they load from redjeplant.nl when shown and stay on the device. Without internet the
+   user sees the thumbnail instead.
+3. **Optional photo packs** with the large photos: *Kamerplanten* and *Tuin*, chosen at first use or later in the settings. Plants kept both
    indoors and outdoors are in both packs; each photo is downloaded once.
 4. **Unsure or not in the list:** the app shows the five most likely plants plus "none of these", which leads to search
    or to a plant with a name of the user's own.
 
 ### Texts
 The app names what the user gains and what it costs, and nothing else. Proposed text for the packs (nl, en):
-> **Foto's ook zonder internet.** Download de foto's van kamerplanten (13 MB) of tuinplanten (22 MB).
+> **Grote foto's ook zonder internet.** Download de foto's van kamerplanten (11 MB) of tuinplanten (18 MB).
 >
-> **Photos without internet too.** Download the photos of houseplants (13 MB) or garden plants (22 MB).
+> **Large photos without internet too.** Download the photos of houseplants (11 MB) or garden plants (18 MB).
 
 The sizes come from the actual packs. No statements about logging or about what happens to photo requests (charter P7).
 
@@ -29,12 +29,14 @@ The sizes come from the actual packs. No statements about logging or about what 
 | Recognition vectors (768 × fp16) | 0.43 MB | 0.63 MB |
 | Plant DB with care information, gzip | 0.27 MB | about 0.4 MB |
 | Web only: ONNX Runtime (WASM, gzip) | 3.8 MB | 3.8 MB |
-| Photo pack houseplants | 13.3 MB | about 13 MB |
-| Photo pack garden | 12.0 MB | about 22 MB |
+| Thumbnails of all plants | 4.0 MB | about 6 MB |
+| Photo pack houseplants (large photos) | 10.9 MB | about 11 MB |
+| Photo pack garden (large photos) | 9.8 MB | about 18 MB |
 | All photos | 22.0 MB | about 32 MB |
 
 Current sizes are measured from the releases and `onnxruntime-web` 1.31.1; the photo sizes with 412 plants assume the
-current average of 81 KB per plant. On the web, the first photo identification therefore downloads about 23 MB once.
+current averages of 14 KB per thumbnail and 64 KB per large photo. The web app fetches the thumbnails together with
+the model, so the first photo identification downloads about 30 MB once.
 
 ## Measurements
 Current model (`id-model-2026.12.22`), one text vector per plant made with the same prompt and text encoder as the release.
@@ -70,11 +72,6 @@ Each step is its own pull request.
    plants separately. An added plant that stays weak is kept in search but listed in the model card.
 4. **Release:** model and vectors pinned by the signed data manifest.
 5. **Apps:** camera, candidate list, photo packs. The Android work is paused, so the web app comes first.
-
-## Open point for the owner
-**Small photos for everyone?** The candidate list is where people compare photos, and about one in five first guesses is
-wrong. Thumbnails of all plants take 4 MB now and about 6 MB with 412 plants. Recommendation: put the thumbnails in the
-app and let the packs hold only the large photos. This document follows the owner's choice so far: all photos are optional.
 
 ## Plants to add
 130 plants: 29 perennials, 27 shrubs, 19 trees, 16 kitchen garden plants, 15 annuals, 8 bulbs, 7 conifers, 5 grasses, 4 climbers. Together with the current list: 412.
