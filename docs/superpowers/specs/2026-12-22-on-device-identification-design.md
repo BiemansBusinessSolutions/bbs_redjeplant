@@ -77,7 +77,7 @@ wrong. Thumbnails of all plants take 4 MB now and about 6 MB with 412 plants. Re
 app and let the packs hold only the large photos. This document follows the owner's choice so far: all photos are optional.
 
 ## Plants to add
-130 plants: 29 perennials, 27 shrubs, 19 trees, 16 kitchen garden, 15 annuals, 8 bulbs, 7 conifers, 5 grasss, 4 climbers. Together with the current list: 412.
+130 plants: 29 perennials, 27 shrubs, 19 trees, 16 kitchen garden plants, 15 annuals, 8 bulbs, 7 conifers, 5 grasses, 4 climbers. Together with the current list: 412.
 
 **How they are ranked.** There is no public sales ranking per garden plant that we could use. The list is a judgement of
 what garden centres here commonly sell and people commonly grow, in two priority groups. Within a group, the order
