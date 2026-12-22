@@ -5,9 +5,11 @@ plugins {
 
 val sharedDir = rootProject.layout.projectDirectory.dir("../../shared")
 val plantDbDir = rootProject.layout.projectDirectory.dir("plant-db")
+val idModelDir = rootProject.layout.projectDirectory.dir("id-model")
 
 // Assets taken straight from shared/ (care rules, user-DB migrations and their lock, the plant-DB public key)
-// and the signed plant-DB release fetched by scripts/fetch-plant-db.sh. Nothing is copied into the source tree.
+// the signed plant-DB release with its thumbnails (scripts/fetch-plant-db.sh) and the identification model
+// (scripts/fetch-id-model.sh). Nothing is copied into the source tree.
 val sharedAssets = tasks.register<Sync>("sharedAssets") {
     into(layout.buildDirectory.dir("generated/rjp-assets"))
     from(sharedDir.dir("care-rules/rules")) { into("care-rules") }
@@ -19,9 +21,14 @@ val sharedAssets = tasks.register<Sync>("sharedAssets") {
         include("plant.db", "manifest.json", "manifest.sig")
         into("plant-db")
     }
+    from(plantDbDir.dir("thumbs")) { into("plant-photos") }
+    from(sharedDir.file("identification/model.json")) { into("identify") }
+    from(idModelDir) { into("identify") }
     doLast {
         val db = destinationDir.resolve("plant-db/plant.db")
         check(db.isFile) { "No bundled plant DB. Run apps/android/scripts/fetch-plant-db.sh first." }
+        check(destinationDir.resolve("plant-photos").isDirectory) { "No thumbnails. Run apps/android/scripts/fetch-plant-db.sh again." }
+        check(destinationDir.resolve("identify/preprocess.json").isFile) { "No identification model. Run apps/android/scripts/fetch-id-model.sh first." }
     }
 }
 
@@ -131,6 +138,8 @@ android {
         localeFilters += listOf("nl", "en")
         // The plant DB is opened from a copy in app storage, so keep it uncompressed in the APK.
         noCompress += "db"
+        // Compressing the model saves next to nothing, and it would have to be unpacked for every photo.
+        noCompress += "onnx"
     }
 
     signingConfigs {
@@ -172,20 +181,24 @@ android {
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             it.systemProperty("roborazzi.test.record", "true")
+            it.systemProperty("rjp.shared", sharedDir.asFile.absolutePath)
             it.maxHeapSize = "3g"
             it.outputs.dir(layout.buildDirectory.dir("screenshots")).withPropertyName("screenshots")
         }
     }
 
+    // The photos and what the model must say about them, for IdentifyDeviceTest.
+    sourceSets["androidTest"].assets.directories += sharedDir.dir("conformance/identification").asFile.path
     sourceSets["main"].assets.directories += sharedAssets.map { it.destinationDir.path }.get()
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-colours").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-icons").get().asFile.path
 }
 
-// The Android build of the bundled SQLite does not load on a computer; its JVM build has the same classes.
+// The Android builds of the bundled SQLite and ONNX Runtime do not load on a computer; their JVM builds have the same classes.
 configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
     exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
+    exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
 }
 
 tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours, factIcons) }
@@ -200,6 +213,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.onnxruntime.android)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -214,6 +228,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testRuntimeOnly(libs.androidx.sqlite.bundled.jvm)
+    testRuntimeOnly(libs.onnxruntime.jvm)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.compose.ui.test.junit4.accessibility)

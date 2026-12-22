@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.content.res.AssetManager
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,6 +55,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
 import nl.redjeplant.app.ui.common.Gutter
@@ -198,10 +202,18 @@ private fun About(legal: LegalDetails?) {
 
 /** What the app is built with, and under which licence file in assets/licences/. */
 private val SOFTWARE = listOf(
-    "Android Jetpack, Kotlin, Guava, JSpecify" to "apache-2.0.txt",
+    "Android Jetpack, Kotlin, Guava, JSpecify, MobileNetV4 (timm)" to "apache-2.0.txt",
+    "BioCLIP 2" to "bioclip-2-MIT.txt",
     "Bouncy Castle" to "bouncy-castle-MIT.txt",
+    "ONNX Runtime" to "onnx-runtime-MIT.txt",
     "Rethink Sans" to "rethink-sans-OFL.txt",
 )
+
+/** The release of the identification model. It lists the maker and licence of every photo that the model learned from. */
+private fun modelRelease(assets: AssetManager): String {
+    val model = Json.parseToJsonElement(assets.open("identify/model.json").use { it.readBytes().decodeToString() }).jsonObject
+    return "https://github.com/BiemansBusinessSolutions/bbs_redjeplant/releases/tag/" + model.getValue("release").jsonPrimitive.content
+}
 
 @Composable
 private fun Software() {
@@ -214,6 +226,9 @@ private fun Software() {
         if (shown) Licence(file)
     }
     Text("SQLite", Modifier.padding(vertical = 12.dp))
+    val links = LocalUriHandler.current
+    val assets = LocalContext.current.assets
+    Link(stringResource(R.string.settings_training_photos)) { links.openUri(modelRelease(assets)) }
 }
 
 @Composable
