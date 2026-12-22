@@ -17,6 +17,10 @@ They are made in the browser from a short recipe per species; there are no image
 | `plant.ts` | Turns a recipe into SVG, scaled to fit 300 × 400. `droop` runs from 0 (upright) to 1 (hangs over the pot). |
 | `Plant.svelte` | Puts a drawing on the page. It is hidden from screen readers, so the plant's name always stands next to it. |
 
+The native apps draw the same plants. The recipes go to them through [`shared/drawings/`](../../shared/drawings/README.md),
+and the Android app has a Kotlin port of `plant.ts` and `shapes.ts` that must give the same result. After a change to a
+drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts`, change the port too.
+
 - A species without a recipe borrows the one of its genus, or else a plain leafy plant. New species can go live before
   they have a drawing.
 - Make a plant recognisable by one or two things people know it by (the holes in a monstera, the yellow edge of a snake
