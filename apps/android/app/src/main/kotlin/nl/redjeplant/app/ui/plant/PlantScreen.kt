@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -69,13 +70,14 @@ import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
 import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.UserRepo
 
 @Composable
-fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onRemoved: () -> Unit) {
+fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: (sizeFirst: Boolean) -> Unit, onRemoved: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -125,6 +127,9 @@ interface PlantActions {
     fun deleteEvent(event: CareEventRow)
     fun setReminder(kind: ReminderKind, intervalDays: Int)
     fun deleteReminder(kind: ReminderKind)
+    /** [own] is the rhythm the user chose (null: what we suggest); a water reminder follows with [days]. */
+    fun setRhythm(own: Int?, days: Int)
+    fun keepRhythm()
     fun save(nickname: String, location: String)
     fun remove(onRemoved: () -> Unit)
 }
@@ -135,16 +140,18 @@ fun PlantContent(
     actions: PlantActions,
     onBack: () -> Unit,
     onOpenSpecies: (String) -> Unit,
-    onLook: () -> Unit,
+    onLook: (sizeFirst: Boolean) -> Unit,
     onRemoved: () -> Unit,
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies, onLook) { actions.log("watered") }
+        Top(state, onBack, onOpenSpecies, { onLook(false) }, actions::log)
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
+            state.offer?.let { Offer(it, actions) }
             OtherCare(actions::log)
             Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
+            WhyRhythm(state, actions) { onLook(true) }
             Section(stringResource(R.string.reminders_title)) { RemindersContent(state, actions) }
             Section(stringResource(R.string.plants_history)) {
                 if (state.events.isEmpty()) {
@@ -172,7 +179,7 @@ fun PlantContent(
 
 /** The plant itself: its name, when it wants water, the button for that, and its drawing. */
 @Composable
-private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onWatered: () -> Unit) {
+private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onLog: (String) -> Unit) {
     val plant = state.plant
     val species = state.species
     val name = plant.nickname ?: species?.primaryName ?: stringResource(R.string.plants_unknown_species)
@@ -190,7 +197,13 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         }
         thirstText(state.thirst)?.let { Text(it, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium) }
         Text(wateredText(plant.lastWateredAt, state.today), Modifier.padding(top = 2.dp, bottom = 16.dp))
-        MainButton(stringResource(R.string.plants_water_now), onWatered, Modifier.fillMaxWidth())
+        Watering.amount(species, plant.look.potDiameterCm)?.let {
+            Text(stringResource(R.string.water_amount, it.toString()), Modifier.padding(bottom = 16.dp))
+        }
+        MainButton(stringResource(R.string.plants_water_now), { onLog("watered") }, Modifier.fillMaxWidth())
+        if (state.thirst.now) {
+            LineButton(stringResource(R.string.water_still_wet), { onLog("soil_wet") }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp))
+        }
         LinkButton(stringResource(R.string.look_open), onLook)
         Plant(
             species?.scientificName.orEmpty(),
@@ -201,7 +214,7 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
 }
 
 @Composable
-private fun LinkButton(text: String, onClick: () -> Unit) {
+internal fun LinkButton(text: String, onClick: () -> Unit) {
     TextButton(
         onClick, contentPadding = PaddingValues(end = 12.dp), shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.textButtonColors(contentColor = Rjp.colours.text),

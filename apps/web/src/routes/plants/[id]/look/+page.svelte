@@ -193,7 +193,7 @@
   .controls { max-width: 640px; margin: 0 auto; padding-top: 20px; }
 
   .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--rjp-radius-md); background: var(--surface); }
-  .tabs button { flex: 1; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button { flex: 1 1 auto; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
   .tabs button[aria-selected='true'] { background: var(--text); color: var(--bg); }
 
   fieldset { min-width: 0; margin: 28px 0 0; padding: 0; border: 0; }

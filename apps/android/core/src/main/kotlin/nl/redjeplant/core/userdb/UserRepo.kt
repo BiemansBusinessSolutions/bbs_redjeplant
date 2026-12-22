@@ -10,11 +10,12 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.ids.Uuids
 import java.time.Clock
 import java.time.LocalDate
 
-/** What someone chose for how their plant looks, and its size; null is "not filled in". */
+/** What someone chose for how their plant looks, its size and its place; null is "not filled in". */
 data class PlantLook(
     val potColour: String? = null,
     val potShape: String? = null,
@@ -23,6 +24,8 @@ data class PlantLook(
     val heightCm: Int? = null,
     /** Scientific name of the species whose drawing to use. */
     val drawing: String? = null,
+    /** The light where it stands: a `light` value of the plant DB. */
+    val light: String? = null,
 )
 
 data class PlantRow(
@@ -35,6 +38,12 @@ data class PlantRow(
     val lastFertilisedAt: String?,
     val lastRepottedAt: String?,
     val look: PlantLook = PlantLook(),
+    /** The last time the soil was still wet when it wanted water. */
+    val lastWetAt: String? = null,
+    /** The days between waterings the user chose; null is what the app suggests. */
+    val waterIntervalDays: Int? = null,
+    /** When the user last chose or kept a rhythm (UTC). */
+    val rhythmSince: String? = null,
 )
 
 data class CareEventRow(val id: String, val plantId: String, val type: String, val occurredAt: String, val note: String?)
@@ -46,7 +55,8 @@ enum class ReminderKind(val eventType: String) {
     ;
 
     companion object {
-        fun ofEvent(type: String): ReminderKind? = entries.firstOrNull { it.eventType == type }
+        /** The reminder that a care event moves. */
+        fun ofEvent(type: String): ReminderKind? = if (type == "soil_wet") water else entries.firstOrNull { it.eventType == type }
     }
 }
 
@@ -64,7 +74,7 @@ class UserRepo private constructor(
     companion object {
         /** The care event types, in the order the log buttons show them. */
         val QUICK_EVENTS = listOf("watered", "fertilised", "repotted", "pruned", "pest_treated", "moved")
-        val EVENT_TYPES = QUICK_EVENTS + "note"
+        val EVENT_TYPES = QUICK_EVENTS + "soil_wet" + "note"
         const val MAX_INTERVAL_DAYS = 3650
 
         private val HLC_TABLES = listOf("plant", "care_event", "photo", "observation", "reminder")
@@ -87,7 +97,8 @@ class UserRepo private constructor(
 
         private val PLANT_SELECT = """SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
             ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")},
-            p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing
+            p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
+            ${lastOf("soil_wet")}, p.water_interval_days, p.rhythm_since
             FROM plant p WHERE p.deleted_at IS NULL"""
 
         /** Trimmed text, with an empty result stored as null. */
@@ -142,7 +153,8 @@ class UserRepo private constructor(
 
     private fun toPlant(st: SQLiteStatement) = PlantRow(
         st.getText(0), st.text(1), st.text(2), st.text(3), st.getText(4), st.text(5), st.text(6), st.text(7),
-        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13)),
+        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13), st.text(14)),
+        st.text(15), st.int(16), st.text(17),
     )
 
     fun addPlant(speciesId: String?, nickname: String? = null, location: String? = null): String {
@@ -167,10 +179,32 @@ class UserRepo private constructor(
     fun setLook(id: String, look: PlantLook) = write { (at, hlc) ->
         exec(
             """UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
-               updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
-            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, at, hlc, id,
+               light_at_location = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
+            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, at, hlc, id,
         )
     }
+
+    /** Sets a rhythm of the user's own (null: what the app suggests); a live water reminder follows with [days]. */
+    fun setRhythm(id: String, own: Int?, days: Int) {
+        require(days in 1..MAX_INTERVAL_DAYS) { "invalid interval $days" }
+        write { (at, hlc) ->
+            exec(
+                "UPDATE plant SET water_interval_days = ?, rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL",
+                own, at, at, hlc, id,
+            )
+            exec(
+                """UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ?
+                   WHERE plant_id = ? AND kind = 'water' AND deleted_at IS NULL""",
+                days, dueDate(id, ReminderKind.water, days).toString(), at, hlc, id,
+            )
+        }
+    }
+
+    /** The user keeps the rhythm as it is: offering another one starts from scratch. */
+    fun keepRhythm(id: String) = write { rhythmSince(id, it) }
+
+    private fun rhythmSince(id: String, stamp: Stamp) =
+        exec("UPDATE plant SET rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", stamp.at, stamp.at, stamp.hlc, id)
 
     /** Tombstones the plant with its care events and reminders. */
     fun deletePlant(id: String) = write { (at, hlc) ->
@@ -299,13 +333,13 @@ class UserRepo private constructor(
 
     // --- Reminders (next_due_at rule: shared/user-db/README.md) ---
 
-    /** The last matching event's local date + interval, else today. */
+    /** The last matching event's local date + interval, else today; for water also after "still wet". */
     private fun dueDate(plantId: String, kind: ReminderKind, intervalDays: Int): LocalDate {
-        val last = query(
-            "SELECT max(substr(occurred_at, 1, 10)) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL",
-            plantId, kind.eventType,
+        fun last(type: String) = query(
+            "SELECT max(occurred_at) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL", plantId, type,
         ) { it.text(0) }.first()
-        return last?.let { LocalDate.parse(it).plusDays(intervalDays.toLong()) } ?: LocalDate.now(time)
+        val wet = if (kind == ReminderKind.water) last("soil_wet") else null
+        return Watering.due(last(kind.eventType), wet, intervalDays) ?: LocalDate.now(time)
     }
 
     private fun recompute(plantId: String, type: String, at: String, hlc: String) {
@@ -330,10 +364,12 @@ class UserRepo private constructor(
         return write { (at, hlc) ->
             check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
             val due = dueDate(plantId, kind, intervalDays).toString()
-            val existing = query("SELECT id FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL", plantId, kind.name) {
-                it.getText(0)
+            val row = query("SELECT id, interval_days FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL", plantId, kind.name) {
+                it.getText(0) to it.getLong(1).toInt()
             }.firstOrNull()
-            if (existing != null) {
+            if (row != null) {
+                val (existing, before) = row
+                if (kind == ReminderKind.water && before != intervalDays) rhythmSince(plantId, Stamp(at, hlc))
                 exec("UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?", intervalDays, due, at, hlc, existing)
                 existing
             } else {

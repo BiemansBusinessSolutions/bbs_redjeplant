@@ -153,6 +153,7 @@
   const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
   // What a reminder asks for today belongs in the advice, or the page would say there is nothing to do.
   const due = $derived(reminders.filter((r) => r.nextDueAt <= localToday()));
+  const tasks = $derived(REMINDER_KINDS.filter((kind) => due.some((r) => r.kind === kind) || (kind === 'water' && wantsWater)));
   let intervals = $state<Partial<Record<ReminderKind, number>>>({});
   $effect(() => {
     for (const kind of REMINDER_KINDS) {
@@ -258,13 +259,13 @@
           <p class="card">{t('advice.no_profile')}</p>
         {:else}
           <div class="advice">
-            {#each due as r (r.id)}
-              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${r.kind}`)}</strong></p>
+            {#each tasks as kind (kind)}
+              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${kind}`)}</strong></p>
             {/each}
             {#if dark}
               <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t('advice.too_dark')}</strong></p>
             {/if}
-            {#if advice.urgent.length === 0 && due.length === 0 && !dark}
+            {#if advice.urgent.length === 0 && tasks.length === 0 && !dark}
               <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
             {:else if advice.urgent.length > 0}
               <ul class="urgent">

@@ -101,8 +101,11 @@ class ScreenshotTest(private val qualifiers: String) {
                 repo.logCare(id, "watered", "${today.minusDays(wateredDaysAgo)}T09:00:00+01:00")
                 return id
             }
-            plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
+            val monstera = plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
             plant("Dracaena trifasciata", null, null, 6)
+            // The soil was still wet at the last watering, and it is today.
+            repo.logCare(monstera, "soil_wet", "${today.minusDays(2)}T09:00:00+01:00")
+            repo.logCare(monstera, "soil_wet", "${today}T00:00:01+01:00")
             val fern = plant("Spathiphyllum wallisii", "Greet", null, 14)
             repo.setReminder(fern, ReminderKind.water, 7)
             val pilea = plant("Pilea peperomioides", null, null, 2)
@@ -110,7 +113,7 @@ class ScreenshotTest(private val qualifiers: String) {
             repo.setReminder(pilea, ReminderKind.fertilise, 30)
             val ficus = plant("Ficus lyrata", null, null, 0)
             // Someone who chose a pot, a size and something on the pot; the others keep what the app picks.
-            repo.setLook(fern, PlantLook("lilac", "belly", "face", 15, 45))
+            repo.setLook(fern, PlantLook("lilac", "belly", "face", 12, 40, light = "bright_indirect"))
             repo.setLook(pilea, PlantLook("terracotta", "classic", "zigzag", 12, 25))
             repo.setLook(ficus, PlantLook(heightCm = 150, potDiameterCm = 25, potDecoration = "stripes"))
         }
@@ -172,6 +175,13 @@ class ScreenshotTest(private val qualifiers: String) {
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")
         }
+        compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
+        waitFor("Greet")
+        compose.onAllNodes(hasText("Monstera", substring = true)).onFirst().performScrollTo().performClick()
+        waitFor(string(R.string.rhythm_title))
+        shot("9-rhythm-1")
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.3f, durationMillis = 2000) }
+        shot("9-rhythm-2")
         compose.onNodeWithText(string(R.string.nav_settings)).performClick()
         waitFor(string(R.string.backup_save))
         shot("a-settings")

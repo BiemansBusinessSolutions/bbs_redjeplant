@@ -57,6 +57,9 @@ internal object Backup {
     // The shape alone lets month 19 through, and the app would get stuck on such a date.
     private val date = string { s -> DATE.matches(s) && parses { LocalDate.parse(s) } }
     private val local = string { s -> LOCAL.matches(s) && parses { OffsetDateTime.parse(s) } }
+
+    /** The user chose or kept a rhythm at this moment: the app compares with it, so it must exist. */
+    private val realUtc = string { s -> UTC.matches(s) && LOCAL.matches(s) && parses { OffsetDateTime.parse(s) } }
     private fun intUpTo(max: Long) = Check { v -> v.longOrNull?.takeIf { !v.isString && it in 1..max } }
 
     /** A name from a list that may grow; an app that does not know it draws what it would without one. */
@@ -75,10 +78,11 @@ internal object Backup {
             optional("light_at_location", oneOf("full_sun", "bright_indirect", "partial_shade", "shade")), optional("acquired_on", date),
             optional("pot_colour", name), optional("pot_shape", name), optional("pot_decoration", name),
             optional("pot_diameter_cm", intUpTo(200)), optional("height_cm", intUpTo(1000)), optional("drawing", text),
+            optional("water_interval_days", intUpTo(3650)), optional("rhythm_since", realUtc),
         ) + record,
         "care_event" to listOf(
             needed("id", uuid), needed("plant_id", uuid),
-            needed("type", oneOf("watered", "fertilised", "repotted", "moved", "pruned", "pest_treated", "note")),
+            needed("type", oneOf("watered", "soil_wet", "fertilised", "repotted", "moved", "pruned", "pest_treated", "note")),
             needed("occurred_at", local), optional("note", text),
         ) + record,
         "reminder" to listOf(

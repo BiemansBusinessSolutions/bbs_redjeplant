@@ -83,10 +83,10 @@ private object Routes {
     const val IDENTIFY = "identify"
     const val SPECIES = "species/{id}"
     const val PLANT = "plant/{id}"
-    const val LOOK = "plant/{id}/look"
+    const val LOOK = "plant/{id}/look?size={size}"
     fun species(id: String) = "species/$id"
     fun plant(id: String) = "plant/$id"
-    fun look(id: String) = "plant/$id/look"
+    fun look(id: String, sizeFirst: Boolean) = "plant/$id/look?size=$sizeFirst"
 }
 
 @Composable
@@ -180,12 +180,12 @@ private fun AppNav(app: RedJePlantApp) {
                     }
                 })
                 PlantScreen(model, onBack = { nav.popBackStack() }, onOpenSpecies = { nav.navigate(Routes.species(it)) },
-                    onLook = { nav.navigate(Routes.look(id)) }, onRemoved = { nav.popBackStack() })
+                    onLook = { sizeFirst -> nav.navigate(Routes.look(id, sizeFirst)) }, onRemoved = { nav.popBackStack() })
             }
             composable(Routes.LOOK) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
                 val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, id, lang) } })
-                LookScreen(model, onBack = { nav.popBackStack() })
+                LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() })
             }
         }
     }
