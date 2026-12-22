@@ -194,7 +194,7 @@ def cmd_pool(a):
     for r in test_rows:
         o = test_obs.get(int(r["observation_id"])); p = o and find_photo(o, int(r["photo_id"]))
         if p:
-            test.append(photo_row(o, p, r["scientific_name"]) | {"captive": r["captive"]})
+            test.append(photo_row(o, p, r["scientific_name"]) | {"captive": r["captive"], "plant_set": r.get("plant_set", "")})
         else:
             log("test photo no longer available:", r["photo_id"])
     # pool: the eval train split first, then more observations per species, then any plants. New rows are appended.
@@ -230,7 +230,8 @@ def cmd_pool(a):
     json.dump(names, open(W / "names.json", "w"))
 
 
-POOL_FIELDS = ["photo_id", "observation_id", "source", "licence", "attribution", "captive", "url", "user", "excluded"]
+POOL_FIELDS = ["photo_id", "observation_id", "source", "licence", "attribution", "captive", "url", "user", "excluded", "plant_set"]
+PLANT_SETS = {"d5": "existing plants", "added-2026-12-22": "added plants"}  # plant_set column of eval-set.tsv
 
 
 def download(W, parts, threads):
@@ -394,7 +395,7 @@ def cmd_teacher(a):
     Tx = np.load(T / "text.npy"); X = load_chunks(T, "test")[:, 0].astype(np.float32)
     test = read_tsv(W / "test.tsv"); y = np.array([idx[r["source"]] for r in test])
     t1, t5 = topk(X @ Tx.T, y)
-    json.dump({"top1": t1, "top5": t5, "n": len(y)}, open(T / "test_metrics.json", "w"))
+    json.dump(groups(test, y, X, Tx) | {"top1": t1, "top5": t5, "n": len(y)}, open(T / "test_metrics.json", "w"))
     log(f"teacher (BioCLIP 2) on test: top-1 {t1:.3f} top-5 {t5:.3f} (n={len(y)})")
 
 
@@ -566,8 +567,9 @@ def onnx_embed(path, W, rows, size, mean, std, a):
 def groups(test, y, X, T):
     S = X @ T.T; r = (S > S[np.arange(len(y)), y][:, None]).sum(1)
     cap = np.array([t["captive"] == "true" for t in test])
+    sets = [(label, np.array([t.get("plant_set") == key for t in test])) for key, label in PLANT_SETS.items()]
     out = {}
-    for g, k in (("all", np.ones(len(y), bool)), ("cultivated", cap), ("wild", ~cap)):
+    for g, k in [("all", np.ones(len(y), bool)), ("cultivated", cap), ("wild", ~cap)] + sets:
         if k.any():
             out[g] = {"n": int(k.sum()), "top1": float(np.mean(r[k] < 1)), "top5": float(np.mean(r[k] < 5))}
     return out
@@ -585,8 +587,12 @@ def cmd_evaluate(a):
         log(f, json.dumps(res[f]))
     res["teacher (BioCLIP 2, PyTorch)"] = json.load(open(W / "teacher/test_metrics.json"))
     s = res["student.fp16.onnx"]
-    res["go"] = {"top1>=0.75": s["all"]["top1"] >= 0.75, "top5>=0.90": s["all"]["top5"] >= 0.90, "size<=30MB": s["mb"] <= 30}
-    res["decision"] = "GO: ship the student" if all(res["go"].values()) else "NO GO: use the BioCLIP fallback (ADR 0015)"
+    # go criterion (ADR 0015, ADR 0017): every plant set in the test split on its own, else the whole split
+    parts = [g for g in PLANT_SETS.values() if g in s] or ["all"]
+    res["go"] = {f"{g} top1>=0.75": s[g]["top1"] >= 0.75 for g in parts} | {f"{g} top5>=0.90": s[g]["top5"] >= 0.90 for g in parts}
+    res["go"]["size<=30MB"] = s["mb"] <= 30
+    res["decision"] = "GO: ship the student" if all(res["go"].values()) else \
+        "NO GO: " + ", ".join(k for k, ok in res["go"].items() if not ok)
     if (O / "fallback/metrics.json").exists():
         res["fallback"] = json.load(open(O / "fallback/metrics.json"))
     json.dump(res, open(O / "metrics.json", "w"), indent=1)

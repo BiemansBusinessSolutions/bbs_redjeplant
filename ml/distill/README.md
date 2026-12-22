@@ -7,7 +7,8 @@ this well for species it was trained on: add new species to `plant.db` first, th
 in case the student misses the go criterion.
 
 **Go criterion:** top-1 ≥ 75%, top-5 ≥ 90% and ≤ 30 MB on the test split of
-[`ml/spike-d5/eval-set.tsv`](../spike-d5/eval-set.tsv). `metrics.json` says `GO` or `NO GO`.
+[`ml/spike-d5/eval-set.tsv`](../spike-d5/eval-set.tsv), for the existing and the added plants separately (column
+`plant_set`). `metrics.json` says `GO` or `NO GO` and which part failed.
 
 **Result of the first run (2026-12-22, default settings):** GO, 79.3% top-1 / 92.5% top-5 at 18.8 MB. See
 [ADR 0015](../../docs/adr/0015-on-device-identification-model.md#result-2026-12-22-go).
