@@ -33,6 +33,8 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 - **Start and guide:** the question "Hoe heet je plant?", three plants to press at once, and below them every plant on
   shelves. While you type, the best match is drawn. The three plants change every day (`frontRow.ts`).
 - **A plant's page:** the drawing on peach, with water, light, soil and toxicity pointing at it. The photo is below.
+  Each fact starts with a coloured icon: sun and cloud for light, a drop that is more or less full for water, a paw and
+  a person for toxicity. The set and its rules are in [shared/icons](../../shared/icons/README.md), for all apps.
 - **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
   Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
   (`thirst.ts`).
