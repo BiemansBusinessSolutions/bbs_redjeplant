@@ -30,6 +30,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.plant.PlantScreen
 import nl.redjeplant.app.ui.plant.PlantViewModel
@@ -107,7 +108,7 @@ private fun AppNav(app: RedJePlantApp) {
     ) { padding ->
         NavHost(nav, startDestination = Routes.PLANTS, modifier = Modifier.padding(padding)) {
             composable(Routes.PLANTS) {
-                val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, lang) } })
+                val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, app.careRules, lang) } })
                 PlantsScreen(model, onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) })
             }
             composable(Routes.SEARCH) {
@@ -125,7 +126,11 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.PLANT) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
-                val model: PlantViewModel = viewModel(factory = viewModelFactory { initializer { PlantViewModel(app.userDb, app.plantDb, id, lang) } })
+                val model: PlantViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        PlantViewModel(app.userDb, app.plantDb, app.careRules, id, lang, onReminderSet = { ReminderWorker.start(app) })
+                    }
+                })
                 PlantScreen(model, onOpenSpecies = { nav.navigate(Routes.species(it)) }, onRemoved = { nav.popBackStack() })
             }
         }

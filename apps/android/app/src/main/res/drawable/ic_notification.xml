@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon's plant (apps/web/icons/icon.svg) as a silhouette: the system only uses the shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M27,41C17,36 11,29 9,19C20,24 25,31 27,41zM37,41C47,36 53,29 55,19C44,24 39,31 37,41z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,41C27,28 28,16 32,4C36,16 37,28 34,41z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.5,45h25v3.5a12.5,12.5 0 0 1,-25 0z" />
+</vector>

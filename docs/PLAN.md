@@ -200,6 +200,11 @@ conformance vectors and an emulator smoke test. Slice 2 (My plants and care log)
 of the web app's repository (with reminder due dates, ahead of slice 3), and the care vocabulary strings are generated
 from `shared/i18n` at build time.
 
+**Status (2026-12-22):** slices 1 and 2 merged. Slice 3 built: advice from the shared rules, reminders per plant, and
+one notification around 9:00 with everything that is due (WorkManager; Android may run it somewhat later). My plants
+lists the thirstiest plant first. Order for the first release, agreed with the owner: slice 3, the drawn design
+([drawn-plants.md](design/drawn-plants.md)), slice 5, slice 7. Slices 4 and 6 and identification come after it.
+
 Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
 the Play Billing Library.
 
