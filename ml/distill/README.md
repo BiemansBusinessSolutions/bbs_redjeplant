@@ -33,6 +33,25 @@ with a verified phone number, for GPU and internet.
 
 To try the notebook first without a GPU, set `SMOKE = True`: a few photos of three species, about 5 minutes.
 
+## Build on an earlier run (Kaggle)
+
+With `SAVE_STATE = True` (the default) a run keeps what a later run can reuse in its Output, folder `state/`
+(about 3–4 GB: the photos, the iNaturalist answers, the teacher embeddings and the training checkpoint). To use it:
+
+1. Open the notebook in Kaggle's editor (*Edit*), and in the right panel choose **Add Input → Your Work**, then this
+   notebook. Kaggle attaches the output of its latest version.
+2. Change `EXTRA_ARGS` if you want other settings, then **Save Version → Save & Run All**.
+
+The run then skips the photo search and downloads, computes only teacher views it does not have yet (for example
+views 4–7 when `--views` goes from 4 to 8), and continues training if the training settings are the same.
+New training settings (another `--arch`, `--epochs`, `--lr`, …) start training from scratch but still skip the
+first two steps, which take about 1¾ hours.
+
+An output from before this feature (only `redjeplant-student/`) works too: its `pool.tsv` and `test.tsv` skip the
+photo search (about 25 minutes); the photos are downloaded again.
+
+To download only the results to your computer, take the `redjeplant-student` folder from the Output, not `state/`.
+
 ## What it does
 
 | Step | What | Time on a T4 (estimate) |
