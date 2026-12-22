@@ -15,6 +15,7 @@ import unicodedata
 import uuid
 from pathlib import Path
 
+from data.pipeline.checks import SEASONS, SYMPTOMS, UNKNOWN, Knowledge, Routes, place
 from data.pipeline.curated import Plant, load
 from data.pipeline.ids import NAMESPACE, species_id
 from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
@@ -22,8 +23,9 @@ from data.pipeline.validate import Rules, check
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "shared/plant-db/schema.sql"
-SCHEMA_VERSION = "2"  # 2: species_image has thumbnails, sizes and sources
+SCHEMA_VERSION = "3"  # 2: species_image has thumbnails, sizes and sources; 3: the plant check
 DATA_VERSION = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\Z")
+CHECKS = ROOT / "data/rules/checks.toml"
 CONSENSUS = ("redjeplant-consensus", "CC-BY-NC-SA-4.0")
 
 
@@ -58,11 +60,13 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
     db = sqlite3.connect(db_path)
     try:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        ids = {}
         for p in sorted(plants, key=lambda p: p.scientific_name):
-            sid = _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
+            ids[p.scientific_name] = sid = _insert(db, p, wikidata.get(p.scientific_name, {}), gbif.get(p.scientific_name, {}), day,
                           overrides.get(p.scientific_name))
             if p.scientific_name in by_name:
                 _insert_image(db, sid, by_name[p.scientific_name], inaturalist or {})
+        _insert_checks(db, sorted(plants, key=lambda p: p.scientific_name), ids)
         db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
             ("built_at", day), ("data_version", data_version), ("schema_version", SCHEMA_VERSION)])
         db.commit()
@@ -130,6 +134,22 @@ def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinn
     db.executemany("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)",
                    [(str(uuid.uuid5(NAMESPACE, f"provenance:{r[0]}:{r[2]}")), *r) for r in rows])
     return sid
+
+
+def _insert_checks(db: sqlite3.Connection, plants: list[Plant], ids: dict[str, str]) -> None:
+    routes = Routes(Knowledge.load(CHECKS))
+    sets: dict[tuple, int] = {}  # the first nodes for every season and symptom -> number
+    for p in plants:
+        starts = tuple(routes.start(p, season, symptom) for season in SEASONS for symptom in SYMPTOMS)
+        number = sets.setdefault(starts, len(sets) + 1)
+        db.execute("INSERT INTO species_check VALUES (?, ?, ?, ?, ?)",
+                   (ids[p.scientific_name], p.plant_group, p.leaf_cycle, place(p), number))
+    db.executemany("INSERT INTO check_question VALUES (?, ?)", [
+        (name, json.dumps([*q.answers, UNKNOWN])) for name, q in routes.know.questions.items()])
+    db.executemany("INSERT INTO check_node VALUES (?, ?)", enumerate(routes.nodes))
+    keys = [(season, symptom) for season in SEASONS for symptom in SYMPTOMS]
+    db.executemany("INSERT INTO check_route VALUES (?, ?, ?, ?)", [
+        (number, *key, node) for starts, number in sets.items() for key, node in zip(keys, starts)])
 
 
 def _insert_image(db: sqlite3.Connection, sid: str, c: Chosen, inaturalist: dict) -> None:

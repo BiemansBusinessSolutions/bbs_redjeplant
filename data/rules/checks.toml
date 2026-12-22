@@ -1,0 +1,605 @@
+# The plant check ("Red mij"): which causes fit which symptom, and what is usual for each kind of plant.
+#
+# data/pipeline/checks.py turns these numbers into ready-made question routes per plant. The apps only walk the routes.
+#
+# What the numbers are: hand-set weights, not measurements. The DIRECTION of a rule (a cactus rots sooner than it
+# dries out, a weeping fig drops leaf after a move) comes from the source next to it. The SIZE is our judgement.
+# Sources are read for facts only, no text is copied.
+#
+# Source keys:
+[sources]
+isu-environment = "https://yardandgarden.extension.iastate.edu/how-to/diagnosing-houseplant-problems-improper-environmental-conditions"
+isu-culture = "https://yardandgarden.extension.iastate.edu/how-to/diagnosing-houseplant-problems-related-poor-culture"
+isu-succulents = "https://yardandgarden.extension.iastate.edu/how-to/common-problems-and-issues-succulents"
+isu-orchids = "https://yardandgarden.extension.iastate.edu/how-to/diagnosing-issues-orchids-grown-indoors"
+rhs-leaf-damage = "https://www.rhs.org.uk/prevention-protection/leaf-damage-on-houseplants"
+rhs-calathea = "https://www.rhs.org.uk/plants/calathea/how-to-grow-calatheas"
+rhs-citrus = "https://www.rhs.org.uk/advice/profile?PID=355"
+rhs-acer = "https://www.rhs.org.uk/problems/acer-leaf-scorch"
+rhs-chlorosis = "https://www.rhs.org.uk/problems/chlorosis"
+rhs-nutrients = "https://www.rhs.org.uk/prevention-protection/nutrient-deficiencies"
+rhs-box = "https://www.rhs.org.uk/advice/profile?pid=760"
+rhs-conifers = "https://www.rhs.org.uk/problems/conifers-brown-patches"
+rhs-rose = "https://www.rhs.org.uk/disease/rose-black-spot"
+rhs-blight = "https://www.rhs.org.uk/disease/tomato-blight"
+rhs-tomato = "https://www.rhs.org.uk/problems/tomatoes-leaf-problems"
+rhs-slugs = "https://www.rhs.org.uk/biodiversity/slugs-and-snails"
+rhs-potatoes = "https://www.rhs.org.uk/vegetables/potatoes/grow-your-own"
+rhs-onions = "https://www.rhs.org.uk/vegetables/onions/grow-your-own"
+hgic-ficus = "https://hgic.clemson.edu/factsheet/weeping-ficus/"
+hgic-aroids = "https://hgic.clemson.edu/factsheet/philodendron-pothos-monstera/"
+hgic-bromeliad = "https://hgic.clemson.edu/factsheet/bromeliad/"
+hgic-palms = "https://hgic.clemson.edu/factsheet/indoor-palms/"
+hgic-violet = "https://hgic.clemson.edu/factsheet/african-violet-diseases-insect-pests/"
+ucipm = "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+umn-ferns = "https://extension.umn.edu/house-plants/tropical-ferns"
+umd = "https://extension.umd.edu/resource/diagnose-indoor-plant-problems"
+judgement = "our own judgement, no source"
+
+# How usual a cause is before anything is known. 0 = only for the plants that a rule below names.
+[causes]
+too_wet = 3
+too_dry = 3
+too_dark = 2
+too_sunny = 1
+too_cold = 0.8
+dry_air = 1
+moved = 1
+salts = 0.7
+hungry = 1
+old_leaf = 1.5
+leaf_spot = 0.8
+spider_mites = 0.6
+sap_pests = 0.7
+lime = 0.05
+mealybugs = 1
+scale = 1
+aphids = 1
+fungus_gnats = 1
+eaten = 0
+box_moth = 0
+spent = 0
+black_spot = 0
+blight = 0
+ripening = 0
+cold_water = 0
+
+# How well a symptom fits a cause. A cause that is not listed does not give the symptom.
+[symptoms.yellow_leaves]
+too_wet = 6
+too_dry = 3
+too_dark = 3
+too_sunny = 1
+too_cold = 2
+dry_air = 0.3
+moved = 2
+salts = 1
+hungry = 4
+old_leaf = 5
+lime = 8
+leaf_spot = 2
+spider_mites = 2
+sap_pests = 2
+box_moth = 1.5
+spent = 4
+black_spot = 5
+blight = 1.5
+ripening = 8
+
+[symptoms.dull_leaves]
+too_wet = 2
+too_dry = 3
+too_dark = 4
+too_sunny = 3
+too_cold = 1
+dry_air = 1.5
+moved = 1
+salts = 1
+hungry = 4
+old_leaf = 0.2
+lime = 2
+leaf_spot = 1
+spider_mites = 6
+sap_pests = 2.5
+box_moth = 1.5
+spent = 3
+
+[symptoms.drooping]
+too_wet = 5
+too_dry = 7
+too_dark = 1
+too_sunny = 2
+too_cold = 3
+dry_air = 0.5
+moved = 2.5
+salts = 0.7
+hungry = 0.2
+old_leaf = 0.2
+leaf_spot = 0.5
+spider_mites = 0.7
+sap_pests = 0.7
+spent = 3
+blight = 2
+ripening = 5
+
+[symptoms.brown_leaves]
+too_wet = 3
+too_dry = 5
+too_dark = 0.3
+too_sunny = 5
+too_cold = 3
+dry_air = 5
+moved = 0.6
+salts = 3
+hungry = 0.6
+old_leaf = 2
+lime = 0.4
+leaf_spot = 4
+spider_mites = 1.5
+sap_pests = 1
+box_moth = 6
+spent = 5
+black_spot = 3
+blight = 7
+ripening = 4
+cold_water = 1
+
+[symptoms.small_leaves]
+too_wet = 1.5
+too_dry = 2
+too_dark = 7
+too_sunny = 0.4
+too_cold = 1
+dry_air = 0.7
+moved = 0.3
+salts = 1
+hungry = 4
+lime = 1
+spider_mites = 1
+sap_pests = 1.5
+
+[symptoms.leaf_drop]
+too_wet = 4
+too_dry = 4
+too_dark = 3
+too_sunny = 0.6
+too_cold = 4
+dry_air = 0.7
+moved = 5
+salts = 0.5
+hungry = 0.7
+old_leaf = 1.5
+lime = 0.3
+leaf_spot = 2
+spider_mites = 2
+sap_pests = 2
+box_moth = 9
+black_spot = 6
+blight = 1
+
+[symptoms.spots]
+too_wet = 2
+too_sunny = 4
+too_cold = 1.5
+salts = 0.5
+hungry = 0.5
+leaf_spot = 7
+spider_mites = 5
+sap_pests = 2
+eaten = 4
+black_spot = 10
+blight = 7
+cold_water = 7
+
+[symptoms.pests]
+spider_mites = 3
+mealybugs = 3
+scale = 2.5
+aphids = 3
+fungus_gnats = 3
+eaten = 3
+box_moth = 12
+
+# "Something else": nothing is known about the look, so the check only goes through the basics.
+[symptoms.other]
+too_wet = 3
+too_dry = 3
+too_dark = 3
+too_sunny = 2
+too_cold = 2
+dry_air = 1
+moved = 3
+salts = 1
+hungry = 2
+spider_mites = 2
+sap_pests = 2
+
+# The questions. `usual` is how often people give each answer when the cause has nothing to do with the question.
+# "I don't know" is always possible, it is not listed. `only` limits a question to certain symptoms;
+# `on_request` means that only plants with an `ask` rule below get it.
+[questions.soil]
+answers = ["wet", "moist", "dry"]
+usual = [0.2, 0.5, 0.3]
+too_wet = [0.8, 0.18, 0.02]
+too_dry = [0.01, 0.14, 0.85]
+fungus_gnats = [0.6, 0.35, 0.05]
+
+[questions.touch]
+on_request = true
+answers = ["mushy", "wrinkled", "firm"]
+usual = [0.05, 0.15, 0.8]
+too_wet = [0.8, 0.1, 0.1]
+too_dry = [0.02, 0.83, 0.15]
+too_cold = [0.5, 0.1, 0.4]
+old_leaf = [0.02, 0.4, 0.58]
+
+[questions.roots]
+on_request = true
+answers = ["mushy", "silver", "green"]
+usual = [0.1, 0.25, 0.65]
+too_wet = [0.8, 0.05, 0.15]
+too_dry = [0.03, 0.82, 0.15]
+
+[questions.which]
+only = ["yellow_leaves", "dull_leaves", "leaf_drop"]
+answers = ["oldest", "newest", "all"]
+usual = [0.35, 0.2, 0.45]
+old_leaf = [0.95, 0.01, 0.04]
+hungry = [0.7, 0.1, 0.2]
+lime = [0.05, 0.8, 0.15]
+too_wet = [0.35, 0.1, 0.55]
+too_dry = [0.6, 0.05, 0.35]
+too_cold = [0.2, 0.4, 0.4]
+ripening = [0.3, 0.02, 0.68]
+black_spot = [0.6, 0.05, 0.35]
+spent = [0.4, 0.05, 0.55]
+
+[questions.where]
+only = ["brown_leaves"]
+answers = ["tips", "patches", "whole"]
+usual = [0.33, 0.33, 0.34]
+dry_air = [0.88, 0.02, 0.1]
+salts = [0.85, 0.05, 0.1]
+too_dry = [0.45, 0.05, 0.5]
+too_sunny = [0.1, 0.75, 0.15]
+leaf_spot = [0.05, 0.85, 0.1]
+black_spot = [0.02, 0.93, 0.05]
+blight = [0.1, 0.55, 0.35]
+cold_water = [0.02, 0.93, 0.05]
+too_wet = [0.25, 0.4, 0.35]
+too_cold = [0.15, 0.4, 0.45]
+old_leaf = [0.1, 0.05, 0.85]
+spent = [0.1, 0.05, 0.85]
+spider_mites = [0.1, 0.7, 0.2]
+sap_pests = [0.1, 0.7, 0.2]
+
+[questions.spot_look]
+only = ["spots"]
+answers = ["dots", "ring", "bleached", "holes"]
+usual = [0.25, 0.25, 0.25, 0.25]
+spider_mites = [0.93, 0.02, 0.05, 0]
+sap_pests = [0.6, 0.2, 0.2, 0]
+leaf_spot = [0.1, 0.85, 0.05, 0]
+black_spot = [0.08, 0.9, 0.02, 0]
+blight = [0.03, 0.92, 0.05, 0]
+too_sunny = [0.03, 0.15, 0.82, 0]
+cold_water = [0.05, 0.4, 0.55, 0]
+too_wet = [0.25, 0.65, 0.1, 0]
+too_cold = [0.05, 0.45, 0.5, 0]
+salts = [0.2, 0.5, 0.3, 0]
+hungry = [0.2, 0.5, 0.3, 0]
+eaten = [0, 0, 0, 1]
+
+[questions.light]
+answers = ["sun", "bright", "half", "dark"]
+usual = [0.2, 0.4, 0.25, 0.15]
+too_dark = [0.01, 0.07, 0.32, 0.6]
+too_sunny = [0.85, 0.13, 0.01, 0.01]
+
+[questions.change]
+answers = ["moved", "cold", "no"]
+usual = [0.12, 0.1, 0.78]
+moved = [0.93, 0.02, 0.05]
+too_cold = [0.05, 0.88, 0.07]
+too_sunny = [0.4, 0.02, 0.58]
+
+[questions.pest]
+answers = ["web", "sticky", "none"]
+usual = [0.02, 0.03, 0.95]
+spider_mites = [0.8, 0.05, 0.15]
+sap_pests = [0.05, 0.85, 0.1]
+
+[questions.pest_kind]
+only = ["pests"]
+answers = ["web", "fluff", "bumps", "lice", "flies", "caterpillars", "holes"]
+usual = [0, 0, 0, 0, 0, 0, 0]
+spider_mites = [1, 0, 0, 0, 0, 0, 0]
+mealybugs = [0, 1, 0, 0, 0, 0, 0]
+scale = [0, 0, 1, 0, 0, 0, 0]
+aphids = [0, 0, 0, 1, 0, 0, 0]
+fungus_gnats = [0, 0, 0, 0, 1, 0, 0]
+box_moth = [0, 0, 0, 0, 0, 1, 0]
+eaten = [0, 0, 0, 0, 0, 0, 1]
+
+[questions.fed]
+answers = ["season", "long_ago"]
+usual = [0.55, 0.45]
+hungry = [0.05, 0.95]
+salts = [0.95, 0.05]
+
+[questions.caterpillars]
+on_request = true
+answers = ["yes", "no"]
+usual = [0.03, 0.97]
+box_moth = [0.9, 0.1]
+
+[questions.flowered]
+on_request = true
+answers = ["yes", "no"]
+usual = [0.4, 0.6]
+spent = [0.97, 0.03]
+
+[questions.harvest]
+on_request = true
+answers = ["yes", "no"]
+usual = [0.35, 0.65]
+ripening = [0.97, 0.03]
+
+[questions.cold_drops]
+on_request = true
+answers = ["yes", "no"]
+usual = [0.25, 0.75]
+cold_water = [0.95, 0.05]
+
+# What we know about the plant. Each rule multiplies (`times`) or replaces (`set`) the weights of the plants that
+# match every condition in `when`; `ask` and `skip` change their questions. Rules run from top to bottom.
+# place = "outdoor" covers garden plants and hardy plants of category both. season: growing (April to September),
+# autumn (October, November), winter (December to March).
+
+[[rule]]
+when = { soil_moisture = "dry_between" }
+times = { too_wet = 1.7, too_dry = 0.7 }
+source = ["judgement"]
+
+[[rule]]
+when = { soil_moisture = "moist" }
+times = { too_wet = 0.7, too_dry = 1.7 }
+source = ["judgement"]
+
+[[rule]]
+when = { light = "full_sun" }
+times = { too_dark = 1.8, too_sunny = 0.4 }
+source = ["judgement"]
+
+[[rule]]
+when = { light = ["partial_shade", "shade"] }
+times = { too_dark = 0.6, too_sunny = 1.6 }
+source = ["judgement"]
+
+[[rule]]
+when = { humidity = "low" }
+times = { dry_air = 0.2 }
+source = ["judgement"]
+
+[[rule]]
+when = { humidity = "medium" }
+times = { dry_air = 0.7 }
+source = ["judgement"]
+
+[[rule]]
+when = { humidity = "high" }
+times = { dry_air = 1.8 }
+source = ["isu-environment"]
+
+[[rule]]
+when = { hardiness = "hardy" }
+times = { too_cold = 0.4 }
+source = ["judgement"]
+
+[[rule]]
+when = { place = "outdoor" }
+times = { dry_air = 0.1, salts = 0.3, moved = 0.5, leaf_spot = 1.4 }
+set = { fungus_gnats = 0, mealybugs = 0, eaten = 1 }
+source = ["rhs-slugs", "judgement"]
+
+[[rule]]
+when = { place = "indoor", season = "winter" }
+times = { too_dark = 1.5, too_wet = 1.2, too_sunny = 0.4, dry_air = 1.4, hungry = 0.3 }
+source = ["isu-environment", "isu-culture"]
+
+# Groups.
+
+[[rule]]
+when = { plant_group = "cactus" }
+times = { too_wet = 2, too_dark = 2, dry_air = 0.05, salts = 0.3, hungry = 0.4, moved = 0.4 }
+ask = ["touch"]
+source = ["isu-succulents"]
+
+[[rule]]
+when = { plant_group = "succulent" }
+times = { too_wet = 2, too_dark = 1.6, dry_air = 0.05, salts = 0.3, hungry = 0.4, moved = 0.6 }
+ask = ["touch"]
+source = ["isu-succulents"]
+
+[[rule]]
+when = { plant_group = "storage" }
+times = { too_wet = 3, too_dry = 0.6, dry_air = 0.1, too_dark = 0.6, hungry = 0.4 }
+ask = ["touch"]
+source = ["isu-culture", "judgement"]
+
+[[rule]]
+when = { plant_group = "jungle_cactus" }
+times = { moved = 1.6, dry_air = 0.6 }
+ask = ["touch"]
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "prayer_plant" }
+times = { dry_air = 2, too_sunny = 1.5, spider_mites = 1.8, salts = 1.3 }
+source = ["rhs-calathea"]
+
+[[rule]]
+when = { plant_group = "fern" }
+times = { dry_air = 2, too_dry = 1.6, too_sunny = 1.4, salts = 1.3 }
+source = ["umn-ferns"]
+
+[[rule]]
+when = { plant_group = "palm" }
+times = { dry_air = 1.5, spider_mites = 2, scale = 1.4, salts = 1.5 }
+source = ["hgic-palms"]
+
+[[rule]]
+when = { plant_group = "ficus" }
+times = { moved = 1.8, too_cold = 1.4, sap_pests = 1.4, scale = 1.4 }
+source = ["hgic-ficus"]
+
+[[rule]]
+when = { plant_group = "orchid" }
+times = { too_wet = 1.8, dry_air = 0.6, too_sunny = 1.3 }
+source = ["isu-orchids"]
+
+[[rule]]
+when = { plant_group = "bromeliad" }
+times = { hungry = 0.3, old_leaf = 0.7 }
+source = ["hgic-bromeliad"]
+
+[[rule]]
+when = { plant_group = "dracaena" }
+times = { too_wet = 1.5, dry_air = 1.2, salts = 1.5 }
+source = ["umd", "judgement"]
+
+[[rule]]
+when = { plant_group = "aroid" }
+times = { too_wet = 1.5, dry_air = 0.9 }
+source = ["hgic-aroids"]
+
+[[rule]]
+when = { plant_group = "mediterranean" }
+times = { too_wet = 1.4, too_cold = 1.4, hungry = 1.5, scale = 1.4 }
+source = ["rhs-citrus", "judgement"]
+
+[[rule]]
+when = { plant_group = "acid_lover" }
+times = { lime = 25, too_dry = 1.5 }
+source = ["rhs-chlorosis", "rhs-nutrients"]
+
+[[rule]]
+when = { plant_group = "deciduous_woody" }
+times = { too_dry = 1.4 }
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "evergreen_woody" }
+times = { too_dry = 1.3, too_cold = 1.4 }
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "conifer" }
+times = { too_dry = 1.6, too_cold = 1.3, old_leaf = 1.6, sap_pests = 1.8 }
+source = ["rhs-conifers"]
+
+[[rule]]
+when = { plant_group = "vegetable" }
+times = { hungry = 2, leaf_spot = 1.6, sap_pests = 1.4, aphids = 1.4 }
+source = ["rhs-nutrients", "judgement"]
+
+[[rule]]
+when = { plant_group = "herb" }
+times = { aphids = 1.3 }
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "flowering_pot" }
+times = { too_wet = 1.3, too_cold = 1.3 }
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "bedding" }
+times = { too_dry = 1.4, hungry = 1.3, aphids = 1.3 }
+source = ["judgement"]
+
+[[rule]]
+when = { plant_group = "perennial" }
+times = { leaf_spot = 1.3 }
+source = ["judgement"]
+
+# Genera and single plants.
+
+[[rule]]
+when = { scientific_name = "Ficus benjamina" }
+times = { moved = 1.8 }
+source = ["hgic-ficus"]
+
+[[rule]]  # sold in clear pots or without soil, so the roots tell more than the soil
+when = { genus = ["Phalaenopsis", "Dendrobium", "Oncidium", "Vanda"] }
+ask = ["roots"]
+skip = ["soil"]
+source = ["isu-orchids"]
+
+[[rule]]  # grows without soil
+when = { genus = "Tillandsia" }
+ask = ["touch"]
+skip = ["soil"]
+set = { fungus_gnats = 0 }
+source = ["hgic-bromeliad"]
+
+[[rule]]  # a bromeliad flowers once, then the mother plant dies slowly and leaves offsets
+when = { plant_group = "bromeliad" }
+set = { spent = 2 }
+ask = ["flowered"]
+source = ["hgic-bromeliad"]
+
+[[rule]]
+when = { genus = "Buxus" }
+set = { box_moth = 5 }
+times = { leaf_spot = 2 }
+ask = ["caterpillars"]
+source = ["rhs-box"]
+
+[[rule]]  # leaf edges burn from wind, sun or drought
+when = { genus = "Acer" }
+times = { too_dry = 1.4, too_sunny = 2.5 }
+source = ["rhs-acer"]
+
+[[rule]]
+when = { genus = "Rosa" }
+set = { black_spot = 2.5 }
+times = { leaf_spot = 0.4, aphids = 1.6 }
+source = ["rhs-rose"]
+
+[[rule]]
+when = { scientific_name = ["Solanum lycopersicum", "Solanum tuberosum"], season = "growing" }
+set = { blight = 2 }
+source = ["rhs-blight"]
+
+[[rule]]  # lack of magnesium in the oldest leaves is common
+when = { scientific_name = "Solanum lycopersicum" }
+times = { hungry = 1.5 }
+source = ["rhs-tomato", "rhs-nutrients"]
+
+[[rule]]  # yellow leaves are the sign that the crop is ready
+when = { scientific_name = ["Solanum tuberosum", "Allium cepa"], season = "growing" }
+set = { ripening = 4 }
+ask = ["harvest"]
+source = ["rhs-potatoes", "rhs-onions"]
+
+[[rule]]  # cold drops on the leaves leave pale or brown marks
+when = { genus = "Streptocarpus" }
+set = { cold_water = 3 }
+ask = ["cold_drops"]
+source = ["hgic-violet"]
+
+[[rule]]  # leaves drop in winter when the roots are cold or wet, or the plant stands too warm and dark
+when = { genus = "Citrus" }
+times = { lime = 10, hungry = 1.4, too_wet = 1.2 }
+source = ["rhs-citrus"]
+
+[[rule]]
+when = { genus = "Hosta" }
+times = { eaten = 4 }
+source = ["rhs-slugs"]
+
+[[rule]]
+when = { genus = "Hydrangea" }
+times = { too_dry = 1.5, lime = 6 }
+source = ["judgement"]
