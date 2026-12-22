@@ -2,8 +2,8 @@
 
 Training and evaluation for [ADR 0015](../../docs/adr/0015-on-device-identification-model.md). A small image model
 (`mobilenetv4_conv_medium`, 18.8 MB as fp16 ONNX) learns to reproduce BioCLIP 2's image embedding. It then
-identifies a species by comparing that embedding with one BioCLIP 2 text vector per species, so a new species in
-`plant.db` needs no retraining. The run also exports the fallback (BioCLIP's image encoder, fp16, about 173 MB)
+identifies a species by comparing that embedding with one BioCLIP 2 text vector per species, but it only does
+this well for species it was trained on: add new species to `plant.db` first, then train ([ADR 0017](../../docs/adr/0017-on-device-identification-only.md)). The run also exports the fallback (BioCLIP's image encoder, fp16, about 173 MB)
 in case the student misses the go criterion.
 
 **Go criterion:** top-1 ≥ 75%, top-5 ≥ 90% and ≤ 30 MB on the test split of
