@@ -7,7 +7,7 @@
   const href = $derived(details.email ? mailto(details.email) : undefined);
 </script>
 
-<address class:compact>
+<address class={{ compact }}>
   <strong>{details.name}</strong>
   {#if details.address}{#each details.address as line, i (i)}<span>{line}</span>{/each}{/if}
   {#if details.kvk}<span>{t('legal.kvk')} {details.kvk}</span>{/if}

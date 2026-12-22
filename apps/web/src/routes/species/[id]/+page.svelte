@@ -78,11 +78,11 @@
   <div class="sign bleed light-{species.care?.light ?? 'none'}">
     <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
     <h1>{species.primaryName}</h1>
-    <div class="cols" class:nophoto={!species.image}>
+    <div class={['cols', { nophoto: !species.image }]}>
       <div class="needs">
         <p class="latin"><em>{species.scientificName}</em>{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
         {#if species.care}
-          {@const c = species.care}
+          {const c = $derived(species.care)}
           <ul>
             <li><span class="icon"><Pictogram kind="water" level={c.water_need} size={30} /></span>
               <div><strong>{t(`water_need.${c.water_need}`)}</strong>{t(`soil_moisture.${c.soil_moisture}`)}</div></li>
@@ -107,7 +107,7 @@
 
   <div class="rest">
       {#if species.care}
-        {@const c = species.care}
+        {const c = $derived(species.care)}
         <section aria-labelledby="care">
           <h2 id="care">{t('species.care')}</h2>
           <dl class="rows">

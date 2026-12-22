@@ -194,7 +194,7 @@
 {:else}
   <div class="sign bleed light-{species?.care?.light ?? 'none'}">
     <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
-    <h1 class:long={name.length > 30}>{name}</h1>
+    <h1 class={{ long: name.length > 30 }}>{name}</h1>
     <div class="cols">
       <div class="needs">
         {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
@@ -254,7 +254,7 @@
         <h2 id="reminders">{t('reminders.title')}</h2>
         <div class="reminders">
           {#each REMINDER_KINDS as kind (kind)}
-            {@const r = reminderOf(kind)}
+            {const r = $derived(reminderOf(kind))}
             <div class="reminder">
               <label class="toggle">
                 <input type="checkbox" checked={!!r} onchange={(e) => toggleReminder(kind, e.currentTarget.checked)} />
