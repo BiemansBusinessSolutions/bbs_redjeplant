@@ -2,6 +2,7 @@ package nl.redjeplant.core.draw
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
@@ -57,6 +58,10 @@ class Recipes private constructor(
     private val genera: Map<String, String>,
     private val plain: JsonArray,
     private val pots: List<String>,
+    /** The species the guide opens with, by scientific name; the rest follows by name. */
+    val frontRow: List<String>,
+    /** Three plants for the start screen; another trio every day. */
+    val trios: List<List<String>>,
 ) {
     private val known = HashMap<String, Recipe>()
 
@@ -83,13 +88,17 @@ class Recipes private constructor(
     }
 
     companion object {
+        private fun texts(json: JsonElement) = json.jsonArray.map { it.jsonPrimitive.content }
+
         fun parse(json: String): Recipes {
             val root = Json.parseToJsonElement(json).jsonObject
             return Recipes(
                 recipes = root.getValue("recipes").jsonObject.mapValues { it.value.jsonArray },
                 genera = root.getValue("genera").jsonObject.mapValues { it.value.jsonPrimitive.content },
                 plain = root.getValue("plain").jsonArray,
-                pots = root.getValue("pots").jsonArray.map { it.jsonPrimitive.content },
+                pots = texts(root.getValue("pots")),
+                frontRow = texts(root.getValue("frontRow")),
+                trios = root.getValue("trios").jsonArray.map(::texts),
             )
         }
     }

@@ -11,6 +11,7 @@ val plantDbDir = rootProject.layout.projectDirectory.dir("plant-db")
 val sharedAssets = tasks.register<Sync>("sharedAssets") {
     into(layout.buildDirectory.dir("generated/rjp-assets"))
     from(sharedDir.dir("care-rules/rules")) { into("care-rules") }
+    from(sharedDir.file("drawings/recipes.json")) { into("drawings") }
     from(sharedDir.dir("user-db/migrations")) { into("user-db/migrations") }
     from(sharedDir.file("user-db/migrations.lock.json")) { into("user-db") }
     from(sharedDir.file("plant-db/keys/plant-db-mldsa65.pub.pem")) { into("plant-db") }
@@ -51,6 +52,33 @@ val domainStrings = tasks.register("domainStrings") {
             }
             out.resolve(dir).mkdirs()
             out.resolve("$dir/domain_strings.xml").writeText(xml)
+        }
+    }
+}
+
+// The colours of shared/design-tokens/tokens.json as colour resources (rjp_background, ...), light and dark.
+// The window background and Compose both use them.
+val tokenColours = tasks.register("tokenColours") {
+    val input = sharedDir.file("design-tokens/tokens.json")
+    val output = layout.buildDirectory.dir("generated/rjp-colours")
+    inputs.file(input).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        @Suppress("UNCHECKED_CAST")
+        val tokens = groovy.json.JsonSlurper().parse(input.asFile) as Map<String, Map<String, Map<String, Map<String, String>>>>
+        for ((theme, dir) in listOf("light" to "values", "dark" to "values-night")) {
+            val colours = tokens.getValue("color").getValue(theme)
+            val xml = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<!-- Generated from shared/design-tokens/tokens.json. Do not edit. -->")
+                appendLine("<resources>")
+                for ((name, token) in colours) appendLine("    <color name=\"rjp_${name.replace('-', '_')}\">${token.getValue("\$value")}</color>")
+                appendLine("</resources>")
+            }
+            out.resolve(dir).mkdirs()
+            out.resolve("$dir/token_colours.xml").writeText(xml)
         }
     }
 }
@@ -108,11 +136,30 @@ android {
         compose = true
     }
 
+    // Screenshots of the real app without a device (src/test, ScreenshotTest). They are pictures to look at
+    // and for the store listing, not a check: `./gradlew :app:testDebugUnitTest`, then app/build/screenshots/.
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all {
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            it.systemProperty("roborazzi.test.record", "true")
+            it.maxHeapSize = "3g"
+            it.outputs.dir(layout.buildDirectory.dir("screenshots")).withPropertyName("screenshots")
+        }
+    }
+
     sourceSets["main"].assets.directories += sharedAssets.map { it.destinationDir.path }.get()
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
+    sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-colours").get().asFile.path
 }
 
-tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings) }
+// The Android build of the bundled SQLite does not load on a computer; its JVM build has the same classes.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    exclude(group = "androidx.sqlite", module = "sqlite-bundled-android")
+}
+
+tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours) }
 
 dependencies {
     implementation(project(":core"))
@@ -131,6 +178,13 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testRuntimeOnly(libs.androidx.sqlite.bundled.jvm)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)

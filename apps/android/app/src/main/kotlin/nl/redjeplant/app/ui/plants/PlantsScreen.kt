@@ -1,20 +1,29 @@
 package nl.redjeplant.app.ui.plants
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -24,27 +33,40 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.LineButton
+import nl.redjeplant.app.ui.common.MainButton
+import nl.redjeplant.app.ui.common.ShelfRow
+import nl.redjeplant.app.ui.common.columnsFor
+import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.userdb.LocalTime
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
+/** Your plants on a dark shelf, thirstiest first. [start] is what someone without plants sees. */
 @Composable
-fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (String) -> Unit, start: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -72,83 +94,153 @@ fun PlantsScreen(model: PlantsViewModel, onFindPlant: () -> Unit, onOpen: (Strin
         }
     }
 
-    Column(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val s = state) {
-                PlantsState.Loading -> CircularProgressIndicator(Modifier.padding(24.dp))
-                PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.padding(16.dp))
-                is PlantsState.Loaded -> if (s.plants.isEmpty()) Empty(onFindPlant) else PlantList(s, model, onOpen)
+                PlantsState.Loading -> CircularProgressIndicator(Modifier.statusBarsPadding().padding(24.dp))
+                PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.statusBarsPadding().padding(Gutter), color = Rjp.colours.text)
+                is PlantsState.Loaded ->
+                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, model::log)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
+/** [onLog] gets the plant's id, its name and the care event. */
 @Composable
-private fun PlantList(state: PlantsState.Loaded, model: PlantsViewModel, onOpen: (String) -> Unit) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (state.due.isNotEmpty()) {
-            item(key = "today") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun PlantsContent(state: PlantsState.Loaded, onFindPlant: () -> Unit, onOpen: (String) -> Unit, onLog: (String, String?, String) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = columnsFor(maxWidth)
+        LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "title") {
+                Row(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Gutter).padding(top = 20.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        stringResource(R.string.reminders_today),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
+                        stringResource(R.string.plants_title), Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.displaySmall, color = Rjp.colours.text,
                     )
-                    for (item in state.due) {
-                        DueRow(item, state.today, onOpen) { model.log(item.reminder.plantId, item.name, item.reminder.kind.eventType) }
+                    LineButton(stringResource(R.string.plants_add_another), onFindPlant)
+                }
+            }
+            if (state.due.isNotEmpty()) item(key = "today") { Today(state, onOpen, onLog) }
+            items(state.plants.chunked(columns), key = { it.first().plant.id }) { row ->
+                ShelfRow(row, columns, empty = { EmptyShelf(it) }) { card, modifier ->
+                    key(card.plant.id) {
+                        OnShelf(card, state.today, modifier, { onOpen(card.plant.id) }) { onLog(card.plant.id, card.name, "watered") }
                     }
                 }
             }
         }
-        items(state.plants, key = { it.plant.id }) { card ->
-            PlantCardView(card, state.today, onOpen) { model.log(card.plant.id, card.name, "watered") }
-        }
     }
 }
 
+/** What is due besides water: the plants show that themselves. */
 @Composable
-private fun DueRow(item: DueItem, today: LocalDate, onOpen: (String) -> Unit, onDone: () -> Unit) {
-    val task = stringResource(Labels.of("reminders.task", item.reminder.kind.name))
-    val name = item.name ?: stringResource(R.string.plants_unknown_species)
-    val doneFor = stringResource(R.string.reminders_done_for, task, name)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).clickable { onOpen(item.reminder.plantId) }.padding(vertical = 4.dp)) {
-            Text(task, style = MaterialTheme.typography.titleMedium)
-            Text(if (item.reminder.nextDueAt < today) "$name, ${stringResource(R.string.reminders_overdue)}" else name)
-        }
-        FilledTonalButton(onClick = onDone, modifier = Modifier.semantics { contentDescription = doneFor }) {
-            Text(stringResource(R.string.reminders_done))
-        }
-    }
-}
-
-@Composable
-private fun PlantCardView(card: PlantCard, today: LocalDate, onOpen: (String) -> Unit, onWatered: () -> Unit) {
-    val name = card.name ?: stringResource(R.string.plants_unknown_species)
-    val wateredToday = card.plant.lastWateredAt?.let { LocalTime.dateOf(it) >= today } ?: false
-    val wateredFor = stringResource(R.string.plants_water_now_for, name)
-    Card(Modifier.fillMaxWidth().clickable { onOpen(card.plant.id) }) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                card.scientificName?.let { Text(it, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Text(thirstText(card.thirst) ?: wateredText(card.plant.lastWateredAt, today), style = MaterialTheme.typography.bodyMedium)
-                // A thirsty plant already says so in the line above.
-                if (card.attention && card.thirst.droop == 0.0) {
-                    Text(stringResource(R.string.advice_needs_attention), color = MaterialTheme.colorScheme.error)
+private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onLog: (String, String?, String) -> Unit) {
+    Column(
+        Modifier.padding(horizontal = Gutter).padding(bottom = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(Rjp.colours.surface).padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 8.dp),
+    ) {
+        Text(
+            stringResource(R.string.reminders_today), Modifier.padding(bottom = 8.dp).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, color = Rjp.colours.text,
+        )
+        for (item in state.due) {
+            val reminder = item.reminder
+            val task = stringResource(Labels.of("reminders.task", reminder.kind.name))
+            val name = item.name ?: stringResource(R.string.plants_unknown_species)
+            val doneFor = stringResource(R.string.reminders_done_for, task, name)
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clickable { onOpen(reminder.plantId) }.padding(vertical = 4.dp)) {
+                    Text(task, style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text)
+                    Text(
+                        if (reminder.nextDueAt < state.today) "$name, ${stringResource(R.string.reminders_overdue)}" else name,
+                        color = Rjp.colours.text,
+                    )
                 }
+                MainButton(
+                    stringResource(R.string.reminders_done), { onLog(reminder.plantId, item.name, reminder.kind.eventType) },
+                    Modifier.semantics { contentDescription = doneFor },
+                )
             }
-            // A second watering on the same day can be logged on the plant's own page.
-            FilledTonalButton(
-                onClick = onWatered,
-                enabled = !wateredToday,
-                modifier = Modifier.semantics { contentDescription = wateredFor },
-            ) { Text(stringResource(R.string.plants_water_now)) }
+        }
+    }
+}
+
+// The space above a drawing, and its share of the width of its place.
+private val ABOVE = 18.dp
+private const val WIDTH = 0.86f
+
+@Composable
+private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpen: () -> Unit, onWatered: () -> Unit) {
+    val name = card.name ?: stringResource(R.string.plants_unknown_species)
+    Column(modifier.clickable(onClick = onOpen), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The pot stands in front of the edge of the shelf.
+        Plant(
+            card.scientificName.orEmpty(), Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f),
+            seed = card.plant.id, droop = card.thirst.droop.toFloat(),
+        )
+        Column(
+            Modifier.fillMaxWidth().weight(1f).background(Rjp.colours.shelf).padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                name, style = MaterialTheme.typography.titleLarge, color = Rjp.colours.onShelf, textAlign = TextAlign.Center,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                thirstText(card.thirst) ?: wateredText(card.plant.lastWateredAt, today), Modifier.padding(top = 4.dp),
+                color = Rjp.colours.onShelf, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+            )
+            // A thirsty plant already says so in the line above.
+            if (card.attention && card.thirst.droop == 0.0) {
+                Text(stringResource(R.string.advice_needs_attention), color = Rjp.colours.accent, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+            WaterButton(card, name, today, onWatered)
+        }
+    }
+}
+
+@Composable
+private fun WaterButton(card: PlantCard, name: String, today: LocalDate, onWatered: () -> Unit) {
+    // A second watering on the same day can be logged on the plant's own page.
+    val done = card.plant.lastWateredAt?.let { LocalTime.dateOf(it) >= today } ?: false
+    val due = card.thirst.droop > 0
+    val wateredFor = stringResource(R.string.plants_water_now_for, name)
+    Button(
+        onWatered,
+        Modifier.padding(top = 12.dp).heightIn(min = 48.dp).semantics { if (!done) contentDescription = wateredFor },
+        enabled = !done,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (due) Rjp.colours.accent else Color.Transparent,
+            contentColor = if (due) Rjp.colours.onAccent else Rjp.colours.onShelf,
+            disabledContainerColor = Color.Transparent, disabledContentColor = Rjp.colours.onShelf,
+        ),
+        border = if (due || done) null else BorderStroke(2.dp, Rjp.colours.onShelf.copy(alpha = 0.55f)),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            stringResource(if (done) R.string.plants_watered_today_short else R.string.plants_water_now),
+            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The shelf runs on past the last plant, at the same height. */
+@Composable
+private fun EmptyShelf(places: Int) {
+    Row {
+        repeat(places) {
+            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).aspectRatio(3f / 4f))
+                Spacer(Modifier.fillMaxWidth().weight(1f).background(Rjp.colours.shelf))
+            }
         }
     }
 }
@@ -174,14 +266,5 @@ fun wateredText(lastWateredAt: String?, today: LocalDate): String {
         days <= 0 -> stringResource(R.string.plants_watered_today)
         days == 1L -> stringResource(R.string.plants_watered_yesterday)
         else -> stringResource(R.string.plants_watered_days_ago, days.toString())
-    }
-}
-
-@Composable
-private fun Empty(onFindPlant: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.plants_empty_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.plants_empty_body))
-        Button(onClick = onFindPlant) { Text(stringResource(R.string.plants_empty_action)) }
     }
 }

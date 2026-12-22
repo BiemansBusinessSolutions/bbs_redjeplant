@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Compose draws the UI; this theme only sets the window before the first frame. -->
     <style name="Theme.RedJePlant" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowBackground">@color/rjp_background</item>
     </style>
-    <color name="background">#0A1A11</color>
 </resources>

@@ -26,10 +26,13 @@ class Drawing internal constructor(
     val rim: Double,
 ) {
     /** The same text as the web app's drawPlant: the inside of an `<svg viewBox="0 0 300 400">`. */
-    fun svg(): String {
+    fun svg(): String = "<defs>${defs.entries.joinToString("") { "<g id=\"${it.key}\">${it.value}</g>" }}</defs>${body()}"
+
+    /** The drawing without its [defs]. */
+    fun body(): String {
         fun sized(inner: String) = if (inner.isEmpty()) "" else
             "<g class=\"growth\"><g transform=\"translate(150 ${raw(rim)})scale(${n3(scale)})translate(-150 ${raw(-rim)})\">$inner</g></g>"
-        return "<defs>${defs.entries.joinToString("") { "<g id=\"${it.key}\">${it.value}</g>" }}</defs>$stool${sized(behind)}$pot${sized(front)}"
+        return "$stool${sized(behind)}$pot${sized(front)}"
     }
 }
 

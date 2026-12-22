@@ -3,7 +3,8 @@
 How every plant is drawn, shared by the web app and the native apps. What the drawings should look like is in
 [docs/design/drawn-plants.md](../../docs/design/drawn-plants.md).
 
-`recipes.json` is **generated**. Recipes are written in `apps/web/src/lib/draw/species.ts`; after a change there, or in
+`recipes.json` is **generated**. Recipes are written in `apps/web/src/lib/draw/species.ts`, and
+the two lists of the start screen in `apps/web/src/lib/search/frontRow.ts`; after a change there, or in
 `plant.ts` or `shapes.ts`, run
 
 ```sh
@@ -18,6 +19,8 @@ The web tests fail while the generated files are out of date.
 | `genera` | Per genus, the species whose drawing a relative without its own recipe borrows. |
 | `plain` | The layers for a plant with no recipe and no relative. |
 | `pots` | The pot colours; `potFor` in `species.ts` picks one. |
+| `frontRow` | The species the guide opens with; the rest follows by name. |
+| `trios` | Three plants for the start screen, a new trio every day: `trios[day of the month % length]`. |
 
 A leaf is `[shape, colours, pattern?, pattern colour?]`, a flower `[shape, main colour, second colour, heart]`.
 

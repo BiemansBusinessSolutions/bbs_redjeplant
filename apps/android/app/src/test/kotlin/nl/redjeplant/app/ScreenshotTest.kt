@@ -1,0 +1,126 @@
+package nl.redjeplant.app
+
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.runBlocking
+import nl.redjeplant.core.plantdb.Lang
+import nl.redjeplant.core.userdb.LocalTime
+import nl.redjeplant.core.userdb.ReminderKind
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/** Pictures of the whole app with a few plants in it, per language and theme, in build/screenshots/. */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@Config(sdk = [36])
+class ScreenshotTest(private val qualifiers: String) {
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight").map { arrayOf(it) }
+    }
+
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    // The language and the plants must be there before the app starts.
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(
+        TestRule { base, _ ->
+            object : org.junit.runners.model.Statement() {
+                override fun evaluate() {
+                    val (lang, night) = qualifiers.split("-")
+                    RuntimeEnvironment.setQualifiers("$lang-w411dp-h891dp-$night-420dpi")
+                    base.evaluate()
+                }
+            }
+        },
+    ).around(compose)
+
+    private fun string(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+
+    private fun shot(name: String, wait: Int = 6) {
+        // Drawings are made in the background; give them the time.
+        repeat(wait) { Thread.sleep(150); compose.waitForIdle() }
+        captureScreenRoboImage("build/screenshots/$qualifiers/$name.png")
+    }
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun addPlants() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
+        val lang = if (qualifiers.startsWith("nl")) Lang.nl else Lang.en
+        val ids = app.plantDb.use { db -> db.browse(lang, emptySet()).associate { it.scientificName to it.id } }
+        val today = LocalDate.now()
+        app.userDb.write { repo ->
+            fun plant(species: String, nickname: String?, place: String?, wateredDaysAgo: Long): String {
+                val id = repo.addPlant(ids.getValue(species), nickname, place)
+                repo.logCare(id, "watered", "${today.minusDays(wateredDaysAgo)}T09:00:00+01:00")
+                return id
+            }
+            plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
+            plant("Dracaena trifasciata", null, null, 6)
+            val fern = plant("Spathiphyllum wallisii", "Greet", null, 14)
+            repo.setReminder(fern, ReminderKind.water, 7)
+            val pilea = plant("Pilea peperomioides", null, null, 2)
+            repo.logCare(pilea, "fertilised", "${today.minusDays(40)}T09:00:00+01:00")
+            repo.setReminder(pilea, ReminderKind.fertilise, 30)
+            plant("Ficus lyrata", null, null, 0)
+        }
+    }
+
+    @Test
+    fun screens() {
+        waitFor(string(R.string.finder_browse))
+        shot("1-start")
+        compose.onNode(hasSetTextAction()).performTextInput("monst")
+        waitFor("monst")
+        shot("2-search", wait = 14)
+        compose.onNodeWithText(string(R.string.nav_search)).performClick()
+        waitFor(string(R.string.finder_browse))
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(1)
+        shot("3-guide")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
+        compose.onNode(hasSetTextAction()).performTextInput("monstera")
+        waitFor("Monstera deliciosa")
+        compose.onAllNodes(hasText("Monstera deliciosa")).onFirst().performClick()
+        waitFor(string(R.string.plants_add))
+        shot("4-species")
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        shot("5-species-care")
+
+        addPlants()
+        compose.onNodeWithText(string(R.string.nav_plants)).performClick()
+        waitFor("Greet")
+        shot("6-plants")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(3)
+        shot("7-plants-more")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
+        compose.onNodeWithText("Greet").performClick()
+        waitFor(string(R.string.plants_log_other))
+        shot("8-plant")
+        repeat(4) { i ->
+            compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
+            shot("9-plant-${i + 1}")
+        }
+    }
+}

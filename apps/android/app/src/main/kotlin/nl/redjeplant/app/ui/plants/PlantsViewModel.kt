@@ -66,14 +66,18 @@ class PlantsViewModel(
 
     private val resumed = MutableStateFlow(0)
 
+    /** The plants in the order they stand in. It stays the same while the screen is open: a watered plant keeps its place. */
+    private var order: List<String> = emptyList()
+    private var orderedFor = -1
+
     init {
-        viewModelScope.launch { combine(userDb.revision, resumed) { _, _ -> }.collect { load() } }
+        viewModelScope.launch { combine(userDb.revision, resumed) { _, visit -> visit }.collect { load(it) } }
     }
 
     /** Loads again when the screen comes back: it may be another day by then. */
     fun refresh() = resumed.update { it + 1 }
 
-    private suspend fun load() {
+    private suspend fun load(visit: Int) {
         _state.value = runCatching {
             val today = LocalDate.now()
             val (plants, reminders) = userDb.read { it.listPlants() to it.listReminders() }
@@ -98,9 +102,13 @@ class PlantsViewModel(
                     attention = s?.care?.let { PlantAdvice.of(it, events, today, rules.all).urgent.isNotEmpty() } ?: false,
                 )
             }
-            PlantsState.Loaded(
+            if (visit != orderedFor || order.toSet() != cards.map { it.plant.id }.toSet()) {
                 // Whatever wants water first comes first; without a rhythm it goes to the back.
-                plants = cards.sortedBy { it.thirst.days ?: Int.MAX_VALUE },
+                order = cards.sortedBy { it.thirst.days ?: Int.MAX_VALUE }.map { it.plant.id }
+                orderedFor = visit
+            }
+            PlantsState.Loaded(
+                plants = cards.sortedBy { order.indexOf(it.plant.id) },
                 due = Reminders.due(reminders, today).filter { it.kind != ReminderKind.water }
                     .map { r -> DueItem(r, cards.find { it.plant.id == r.plantId }?.name) },
                 today = today,

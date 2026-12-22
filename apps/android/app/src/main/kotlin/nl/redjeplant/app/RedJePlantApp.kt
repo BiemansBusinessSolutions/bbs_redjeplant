@@ -5,11 +5,15 @@ import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.reminders.ReminderNotifications
+import nl.redjeplant.app.ui.draw.PlantDrawings
 
 class RedJePlantApp : Application() {
     /** Opened lazily on a background dispatcher by whoever needs them first. */
     val plantDb: PlantDbStore by lazy { PlantDbStore(this) }
     val userDb: UserDbStore by lazy { UserDbStore(this) }
+    val drawings: PlantDrawings by lazy {
+        PlantDrawings { assets.open("drawings/recipes.json").use { it.readBytes().decodeToString() } }
+    }
     val careRules: CareRules by lazy { CareRules(this) }
 
     override fun onCreate() {

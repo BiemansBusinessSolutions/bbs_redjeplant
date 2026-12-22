@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { drawPlant, plantSpots, type Recipe } from '../src/lib/draw/plant.ts';
+import { FRONT_ROW, TRIOS } from '../src/lib/search/frontRow.ts';
 import { DRAWN, POTS, potFor, recipeFor } from '../src/lib/draw/species.ts';
 
 const DIR = '../../../shared/drawings';
@@ -37,7 +38,9 @@ describe('shared/drawings', () => {
   "recipes": ${lines(DRAWN.map((name) => [name, recipeFor(name).layers]))},
   "genera": ${lines([...genera])},
   "plain": ${JSON.stringify(recipeFor(PLAIN).layers)},
-  "pots": ${JSON.stringify(POTS)}
+  "pots": ${JSON.stringify(POTS)},
+  "frontRow": ${JSON.stringify(FRONT_ROW)},
+  "trios": ${JSON.stringify(TRIOS)}
 }
 `;
     expect(JSON.parse(json).recipes[DRAWN[0]!]).toEqual(recipeFor(DRAWN[0]!).layers);

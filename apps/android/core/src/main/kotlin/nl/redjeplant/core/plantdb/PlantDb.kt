@@ -7,6 +7,19 @@ import java.util.Locale
 
 enum class Lang { nl, en }
 
+/**
+ * What the guide can be narrowed down to; each is a condition on care_profile (c). A species without a profile
+ * matches no filter.
+ */
+enum class SpeciesFilter(internal val sql: String) {
+    indoor("c.category IN ('indoor', 'both')"),
+    outdoor("c.category IN ('outdoor', 'both')"),
+    dry("c.water_need = 'low'"),
+    /** Only plants known to be safe: 'unknown' must never pass as not toxic. */
+    petsafe("c.toxicity_pets = 'none'"),
+    easy("c.difficulty = 'easy'"),
+}
+
 data class SpeciesHit(
     val id: String,
     val scientificName: String,
@@ -71,7 +84,20 @@ class PlantDb(private val db: SQLiteConnection) {
         db.prepare("SELECT key, value FROM db_meta").use { st -> while (st.step()) put(st.getText(0), st.getText(1)) }
     }
 
-    fun search(query: String, lang: Lang): List<SpeciesHit> {
+    /** All species that pass every filter, by name in the UI language. */
+    fun browse(lang: Lang, filters: Set<SpeciesFilter> = emptySet()): List<SpeciesHit> {
+        val where = if (filters.isEmpty()) "" else "WHERE " + filters.joinToString(" AND ") { it.sql }
+        val hits = mutableListOf<SpeciesHit>()
+        db.prepare("SELECT s.id, s.scientific_name, $PRIMARY FROM species s LEFT JOIN care_profile c ON c.species_id = s.id $where").use { st ->
+            st.bindText(1, lang.name)
+            while (st.step()) hits += SpeciesHit(st.getText(0), st.getText(1), st.getText(2), st.getText(2))
+        }
+        val collator = java.text.Collator.getInstance(Locale.forLanguageTag(lang.name))
+        return hits.sortedWith { a, b -> collator.compare(a.primaryName, b.primaryName) }
+    }
+
+    /** Species whose name matches the query and that pass every filter, best match first. */
+    fun search(query: String, lang: Lang, filters: Set<SpeciesFilter> = emptySet()): List<SpeciesHit> {
         val q = query.trim().replace(Regex("\\s+"), " ")
         if (q.isEmpty()) return emptyList()
         val plain = stripAccents(q)
@@ -99,6 +125,12 @@ class PlantDb(private val db: SQLiteConnection) {
                 st.bindText(2, like)
                 while (st.step()) rows += hit(st)
             }
+        }
+        if (filters.isNotEmpty()) {
+            val allowed = HashSet<String>()
+            db.prepare("SELECT c.species_id FROM care_profile c WHERE " + filters.joinToString(" AND ") { it.sql })
+                .use { st -> while (st.step()) allowed += st.getText(0) }
+            rows.retainAll { it.id in allowed }
         }
         val hits = rank(rows, plain)
         val thumbs = primaryThumbs(hits.map { it.id })

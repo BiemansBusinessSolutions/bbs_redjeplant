@@ -1,6 +1,7 @@
 package nl.redjeplant.app
 
 import android.os.Build
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -53,12 +54,12 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_add)).performClick()
 
         // The plant page, with an empty history.
-        waitFor(string(R.string.plants_log_title))
+        waitFor(string(R.string.plants_log_other))
         compose.onNodeWithText(string(R.string.plants_history_empty)).assertExists()
         compose.onNodeWithText(string(R.string.plants_never_watered)).assertExists()
 
         // Log watering, then undo it from the snackbar.
-        compose.onNodeWithText(watered).performClick()
+        compose.onNodeWithText(string(R.string.plants_water_now)).performScrollTo().performClick()
         waitFor(string(R.string.plants_logged, watered))
         waitFor(string(R.string.plants_watered_today))
         compose.onNodeWithText(string(R.string.plants_undo)).performClick()
@@ -66,7 +67,7 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_history_empty)).assertExists()
 
         // Log it again; it stays.
-        compose.onNodeWithText(watered).performClick()
+        compose.onNodeWithText(string(R.string.plants_water_now)).performScrollTo().performClick()
         waitFor(string(R.string.plants_watered_today))
         waitGone(string(R.string.plants_history_empty))
 
@@ -78,15 +79,16 @@ class PlantFlowTest {
         waitGone(string(R.string.reminders_every))
 
         // Rename.
-        compose.onNode(hasSetTextAction() and hasText(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
+        compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
         compose.onNodeWithText(string(R.string.plants_save)).performScrollTo().performClick()
         waitFor("Testplant")
 
         // Remove, confirm, and land on My plants without it.
         compose.onNodeWithText(string(R.string.plants_remove)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.plants_remove_yes)).performClick()
-        // Back on My plants (its title and tab label share one text, so don't look it up by text).
-        waitGone(string(R.string.plants_log_title))
+        // Without plants, My plants asks what yours is called.
+        waitGone(string(R.string.plants_log_other))
+        waitFor(string(R.string.finder_title))
         waitGone("Testplant")
     }
 }

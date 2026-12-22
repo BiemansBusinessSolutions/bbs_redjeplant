@@ -204,6 +204,7 @@ from `shared/i18n` at build time.
 one notification around 9:00 with everything that is due (WorkManager; Android may run it somewhat later). My plants
 lists the thirstiest plant first. Order for the first release, agreed with the owner: slice 3, the drawn design
 ([drawn-plants.md](design/drawn-plants.md)), slice 5, slice 7. Slices 4 and 6 and identification come after it.
+Slice 3 merged (PR #42). The drawn design is built: the drawings in Kotlin, all screens, the font and the icon.
 
 Identification (Phase 5) adds the LiteRT student model and the camera; billing for sync comes in Phase 8 with
 the Play Billing Library.

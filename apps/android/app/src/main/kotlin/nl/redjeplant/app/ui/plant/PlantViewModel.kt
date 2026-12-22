@@ -59,7 +59,7 @@ class PlantViewModel(
     private val lang: Lang,
     /** Called after a reminder is switched on, to start the daily check. */
     private val onReminderSet: () -> Unit,
-) : ViewModel() {
+) : ViewModel(), PlantActions {
     private val _state = MutableStateFlow<PlantState>(PlantState.Loading)
     val state: StateFlow<PlantState> = _state.asStateFlow()
 
@@ -104,12 +104,12 @@ class PlantViewModel(
     }
 
     /** Logs a care event now, in the device's local time with that moment's offset. */
-    fun log(type: String) = attempt {
+    override fun log(type: String) = attempt {
         val at = LocalTime.local(Instant.now(), ZoneId.systemDefault())
         PlantMessage.Logged(userDb.write { it.logCare(plantId, type, at) }, type)
     }
 
-    fun deleteEvent(event: CareEventRow) = attempt {
+    override fun deleteEvent(event: CareEventRow) = attempt {
         userDb.write { it.deleteCareEvent(event.id) }
         PlantMessage.Deleted(event.id, event.type)
     }
@@ -123,23 +123,23 @@ class PlantViewModel(
         null
     }
 
-    fun setReminder(kind: ReminderKind, intervalDays: Int) = attempt {
+    override fun setReminder(kind: ReminderKind, intervalDays: Int) = attempt {
         userDb.write { it.setReminder(plantId, kind, intervalDays) }
         onReminderSet()
         null
     }
 
-    fun deleteReminder(kind: ReminderKind) = attempt {
+    override fun deleteReminder(kind: ReminderKind) = attempt {
         userDb.write { it.deleteReminder(plantId, kind) }
         null
     }
 
-    fun save(nickname: String, location: String) = attempt {
+    override fun save(nickname: String, location: String) = attempt {
         userDb.write { it.updatePlant(plantId, nickname, location) }
         PlantMessage.Saved
     }
 
-    fun remove(onRemoved: () -> Unit) {
+    override fun remove(onRemoved: () -> Unit) {
         viewModelScope.launch {
             runCatching { userDb.write { it.deletePlant(plantId) } }
                 .onSuccess { onRemoved() }
