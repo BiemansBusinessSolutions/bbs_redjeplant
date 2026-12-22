@@ -27,7 +27,7 @@
 
 <style>
   .hint { display: flex; align-items: flex-start; gap: var(--rjp-spacing-sm); max-width: 680px; margin-top: 40px; padding-top: 16px; border-top: 2px solid var(--text); }
-  strong { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1; }
+  strong { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; line-height: 1; }
   .text { flex: 1; display: grid; gap: var(--rjp-spacing-xs); }
   .text p { margin: 0; }
   .text :global(svg) { vertical-align: text-bottom; }

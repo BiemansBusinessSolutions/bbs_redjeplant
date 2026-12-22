@@ -191,10 +191,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/sofia-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/sofia-sans-extra-condensed':
+      '@fontsource-variable/rethink-sans':
         specifier: ^5.3.1
         version: 5.3.1
       '@lucide/svelte':
@@ -295,11 +292,8 @@ packages:
   '@bundled-es-modules/memfs@4.17.0':
     resolution: {integrity: sha512-ykdrkEmQr9BV804yd37ikXfNnvxrwYfY9Z2/EtMHFEFadEjsQXJ1zL9bVZrKNLDtm91UdUOEHso6Aweg93K6xQ==}
 
-  '@fontsource-variable/sofia-sans-extra-condensed@5.3.1':
-    resolution: {integrity: sha512-+JhyCYCVBTiDXlJFJtPqPlYyGkPWoSfdhKoJn0gHbVdDLvnBlIbbZ8ub2VscyFbbIjjpPmw6iS2oSsBQQTfKxQ==}
-
-  '@fontsource-variable/sofia-sans@5.3.1':
-    resolution: {integrity: sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ==}
+  '@fontsource-variable/rethink-sans@5.3.1':
+    resolution: {integrity: sha512-LpDiLUYVVZwPa7mz0YJBKTbMPngYUwIAzjSGLZKlWJcyGq6CRff1tBAGmOAgqt3hsk3zR3E7Lg3oW6y3U9PA7g==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1492,9 +1486,7 @@ snapshots:
       stream: 0.0.3
       util: 0.12.5
 
-  '@fontsource-variable/sofia-sans-extra-condensed@5.3.1': {}
-
-  '@fontsource-variable/sofia-sans@5.3.1': {}
+  '@fontsource-variable/rethink-sans@5.3.1': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 

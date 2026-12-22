@@ -161,7 +161,7 @@
   h2 { margin: 44px 0 0; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
   section { padding-top: 12px; }
   fieldset { border: 0; margin: 0; padding: 0; }
-  legend { width: 100%; padding: 0 0 10px; margin-bottom: 8px; border-bottom: 2px solid var(--text); font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+  legend { width: 100%; padding: 0 0 10px; margin-bottom: 8px; border-bottom: 2px solid var(--text); font-weight: 800; font-size: 1.8rem; letter-spacing: -0.04em; line-height: 1; }
   label { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
   input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
   .stack { display: grid; gap: 12px; }
