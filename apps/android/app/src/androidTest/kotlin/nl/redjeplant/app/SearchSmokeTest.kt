@@ -25,7 +25,7 @@ class SearchSmokeTest {
     @Test
     fun searchAndOpenASpecies() {
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera")
+        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("Monstera deliciosa")).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(string(R.string.species_care))).fetchSemanticsNodes().isNotEmpty() }

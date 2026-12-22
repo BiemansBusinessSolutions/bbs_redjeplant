@@ -47,11 +47,11 @@ class PlantFlowTest {
         val watered = string(R.string.care_event_watered)
 
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera")
+        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
         waitFor("Monstera deliciosa")
         compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
         waitFor(string(R.string.plants_add))
-        compose.onNodeWithText(string(R.string.plants_add)).performClick()
+        compose.onNodeWithText(string(R.string.plants_add)).performScrollTo().performClick()
 
         // The plant page, with an empty history.
         waitFor(string(R.string.plants_log_other))
