@@ -33,7 +33,7 @@
 {/snippet}
 
 {#if !failed}
-  <figure class:compact>
+  <figure class={{ compact }}>
     <button type="button" class="open" onclick={() => dialog?.showModal()} aria-label={i18n.t('photo.enlarge')}>
       <img src={image.url} {alt} width={image.width} height={image.height} decoding="async"
         onerror={() => (failed = true)} />
