@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -21,6 +22,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.userdb.LocalTime
+import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.ReminderKind
 import org.junit.Rule
 import org.junit.Test
@@ -106,7 +108,11 @@ class ScreenshotTest(private val qualifiers: String) {
             val pilea = plant("Pilea peperomioides", null, null, 2)
             repo.logCare(pilea, "fertilised", "${today.minusDays(40)}T09:00:00+01:00")
             repo.setReminder(pilea, ReminderKind.fertilise, 30)
-            plant("Ficus lyrata", null, null, 0)
+            val ficus = plant("Ficus lyrata", null, null, 0)
+            // Someone who chose a pot, a size and something on the pot; the others keep what the app picks.
+            repo.setLook(fern, PlantLook("lilac", "belly", "face", 15, 45))
+            repo.setLook(pilea, PlantLook("terracotta", "classic", "zigzag", 12, 25))
+            repo.setLook(ficus, PlantLook(heightCm = 150, potDiameterCm = 25, potDecoration = "stripes"))
         }
     }
 
@@ -153,6 +159,15 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.onNodeWithText("Greet").performClick()
         waitFor(string(R.string.plants_log_other))
         shot("8-plant")
+        compose.onNodeWithText(string(R.string.look_open)).performScrollTo().performClick()
+        waitFor(string(R.string.look_colour))
+        shot("8-look-1-pot")
+        compose.onNodeWithText(string(R.string.look_tab_size)).performClick()
+        shot("8-look-2-size")
+        compose.onNodeWithText(string(R.string.look_tab_drawing)).performClick()
+        shot("8-look-3-drawing", wait = 14)
+        compose.onNodeWithText("Greet").performClick()
+        waitFor(string(R.string.plants_log_other))
         repeat(4) { i ->
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")

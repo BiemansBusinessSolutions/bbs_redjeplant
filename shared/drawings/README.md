@@ -18,7 +18,9 @@ The web tests fail while the generated files are out of date.
 | `recipes` | Per scientific name, the layers of growth from back to front. The fields of a layer are those of `Layer` in `plant.ts`. |
 | `genera` | Per genus, the species whose drawing a relative without its own recipe borrows. |
 | `plain` | The layers for a plant with no recipe and no relative. |
-| `pots` | The pot colours; `potFor` in `species.ts` picks one. |
+| `pots` | The pot colours the app picks from; `potFor` in `species.ts` picks one. |
+| `potColours` | Every pot colour people can choose, by its name in the user DB. |
+| `potShapes`, `potDecorations` | The names in the user DB; the place of a shape in the list is its number in the drawing. |
 | `frontRow` | The species the guide opens with; the rest follows by name. |
 | `trios` | Three plants for the start screen, a new trio every day: `trios[day of the month % length]`. |
 
@@ -33,6 +35,9 @@ Both write the same SVG text. [`conformance/drawings/drawings.json`](../conforma
 the first 16 hex digits of the SHA-256 of that text at three amounts of droop, and the rounded places the care facts
 point at. The pot is `#FF5A36`, with the shape `index % 3`; the id prefix (`p0`, `p1`, …) is written as `p`. A changed
 renderer therefore needs the same change in the other one.
+
+`looks` in the same file has the checksums for what people can choose for their own plant (pot, size), drawn for each
+plant in `looksOn` at a droop of 0 and 0.4, with the plant's name as the seed.
 
 The Kotlin port uses `StrictMath`, which gives the same digits as JavaScript. A platform whose `sin`, `cos` or `pow`
 differs in the last digit can round a number to the other side; compare the numbers with a tolerance of 0.1 there.

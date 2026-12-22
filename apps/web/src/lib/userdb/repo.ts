@@ -8,6 +8,17 @@ import { addDays, localDate, nowUtc } from './time.ts';
 
 export type { CareEventType };
 
+/** What someone chose for how their plant looks, and its size; null is "not filled in". */
+export interface PlantLook {
+  potColour: string | null;
+  potShape: string | null;
+  potDecoration: string | null;
+  potDiameterCm: number | null;
+  heightCm: number | null;
+  /** Scientific name of the species whose drawing to use. */
+  drawing: string | null;
+}
+
 export interface PlantRow {
   id: string;
   speciesId: string | null;
@@ -17,6 +28,7 @@ export interface PlantRow {
   lastWateredAt: string | null;
   lastFertilisedAt: string | null;
   lastRepottedAt: string | null;
+  look: PlantLook;
 }
 
 export interface CareEventRow {
@@ -57,6 +69,7 @@ const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
      ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)`;
 
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
+  p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing,
   ${lastOf('watered')} AS last_watered_at, ${lastOf('fertilised')} AS last_fertilised_at,
   ${lastOf('repotted')} AS last_repotted_at
   FROM plant p WHERE p.deleted_at IS NULL`;
@@ -64,6 +77,8 @@ const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.creat
 type Row = Record<string, SqlValue>;
 
 const text = (v: SqlValue | undefined): string | null => (v === null || v === undefined ? null : String(v));
+
+const int = (v: SqlValue | undefined): number | null => (v === null || v === undefined ? null : Number(v));
 
 /** Trimmed text, with an empty result stored as null. */
 const clean = (v: string | null | undefined): string | null => {
@@ -80,7 +95,11 @@ function toPlant(r: Row): PlantRow {
     createdAt: String(r.created_at),
     lastWateredAt: text(r.last_watered_at),
     lastFertilisedAt: text(r.last_fertilised_at),
-    lastRepottedAt: text(r.last_repotted_at)
+    lastRepottedAt: text(r.last_repotted_at),
+    look: {
+      potColour: text(r.pot_colour), potShape: text(r.pot_shape), potDecoration: text(r.pot_decoration),
+      potDiameterCm: int(r.pot_diameter_cm), heightCm: int(r.height_cm), drawing: text(r.drawing)
+    }
   };
 }
 
@@ -134,6 +153,17 @@ export class UserRepo {
         bind: [...bind, at, hlc, id]
       });
     });
+  }
+
+  /** Replaces the whole look; the database refuses values out of range. */
+  setLook(id: string, look: PlantLook): void {
+    this.#write(({ at, hlc }) =>
+      this.#db.exec({
+        sql: `UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
+              updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
+        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, at, hlc, id]
+      })
+    );
   }
 
   deletePlant(id: string): void {

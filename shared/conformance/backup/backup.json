@@ -5,7 +5,8 @@
   "version": 1,
   "exported_at": "2026-01-31T09:00:00.000Z",
   "migrations": [
-   "0001_init.sql"
+   "0001_init.sql",
+   "0002_plant_look.sql"
   ],
   "plant": [
    {
@@ -15,6 +16,12 @@
     "location": "Keuken",
     "light_at_location": "bright_indirect",
     "acquired_on": "2024-02-29",
+    "pot_colour": "lilac",
+    "pot_shape": "belly",
+    "pot_decoration": "face",
+    "pot_diameter_cm": 15,
+    "height_cm": 45,
+    "drawing": "Ficus lyrata",
     "created_at": "2026-01-01T09:00:00.000Z",
     "updated_at": "2026-01-02T09:00:00.000Z",
     "deleted_at": null,
@@ -358,6 +365,76 @@
     "next_due_at"
    ],
    "value": "2026-13-01",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a pot colour with markup",
+   "path": [
+    "plant",
+    0,
+    "pot_colour"
+   ],
+   "value": "red\"/><script>",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a pot shape that is a number",
+   "path": [
+    "plant",
+    0,
+    "pot_shape"
+   ],
+   "value": 2,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an empty decoration",
+   "path": [
+    "plant",
+    0,
+    "pot_decoration"
+   ],
+   "value": "",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a pot of 0 cm",
+   "path": [
+    "plant",
+    0,
+    "pot_diameter_cm"
+   ],
+   "value": 0,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a height that is text",
+   "path": [
+    "plant",
+    0,
+    "height_cm"
+   ],
+   "value": "45",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a height of 1001 cm",
+   "path": [
+    "plant",
+    0,
+    "height_cm"
+   ],
+   "value": 1001,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a drawing that is a number",
+   "path": [
+    "plant",
+    0,
+    "drawing"
+   ],
+   "value": 7,
    "error": "not_a_backup"
   }
  ]

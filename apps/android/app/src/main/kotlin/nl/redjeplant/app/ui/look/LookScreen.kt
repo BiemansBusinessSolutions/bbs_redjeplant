@@ -1,0 +1,278 @@
+package nl.redjeplant.app.ui.look
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.redjeplant.app.R
+import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.common.BackButton
+import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.LineButton
+import nl.redjeplant.app.ui.common.Notice
+import nl.redjeplant.app.ui.common.Page
+import nl.redjeplant.app.ui.common.Stage
+import nl.redjeplant.app.ui.common.fieldColours
+import nl.redjeplant.app.ui.common.hyphenated
+import nl.redjeplant.app.ui.draw.EmptyPot
+import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.userdb.PlantLook
+import kotlin.math.roundToInt
+
+private enum class Tab { Pot, Size, Drawing }
+
+private val WIDTHS = listOf(null, 9, 12, 15, 17, 21, 25, 30)
+private val HEIGHTS = 5f..250f
+private const val HEIGHT_STEP = 5
+private const val HEIGHT_START = 40
+
+/** The pot, the size and the drawing of a plant of your own. The plant stays in view and shows every choice. */
+@Composable
+fun LookScreen(model: LookViewModel, onBack: () -> Unit) {
+    val state by model.state.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize().background(Rjp.colours.background)) {
+        when (val s = state) {
+            LookState.Loading -> Unit
+            LookState.NotFound -> Notice(R.string.look_back, R.string.plants_not_found, onBack)
+            LookState.Error -> Notice(R.string.look_back, R.string.userdb_error, onBack)
+            is LookState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
+                LookContent(s, model::change, model::onQuery, onBack)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookContent(state: LookState.Loaded, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Pot) }
+    val name = state.plant.nickname ?: state.species?.primaryName ?: stringResource(R.string.plants_unknown_species)
+    BoxWithConstraints {
+        val plantWidth = minOf(maxWidth * 0.5f, maxHeight * 0.28f)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 56.dp) {
+                BackButton(name, onBack)
+                Plant(
+                    state.species?.scientificName.orEmpty(), Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).width(plantWidth),
+                    seed = state.plant.id, look = state.look,
+                )
+            }
+            Column(
+                Modifier.widthIn(max = Page).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gutter)
+                    .padding(top = 16.dp, bottom = 40.dp),
+            ) {
+                Tabs(tab) { tab = it }
+                if (state.failed) {
+                    Text(stringResource(R.string.plants_action_failed), Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                when (tab) {
+                    Tab.Pot -> PotTab(state) { onChange(true, it) }
+                    Tab.Size -> SizeTab(state.look, onChange)
+                    Tab.Drawing -> DrawingTab(state, onQuery) { onChange(true, it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tabs(open: Tab, onOpen: (Tab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Rjp.colours.surface).padding(4.dp).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (tab in Tab.entries) {
+            val on = tab == open
+            Box(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.small).background(if (on) Rjp.colours.text else Color.Transparent)
+                    .selectable(on, role = Role.Tab) { onOpen(tab) }.heightIn(min = 48.dp).padding(4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Labels.of("look.tab", tab.name.lowercase())), textAlign = TextAlign.Center,
+                    color = if (on) Rjp.colours.background else Rjp.colours.text, style = MaterialTheme.typography.labelLarge.hyphenated(),
+                )
+            }
+        }
+    }
+}
+
+/** Choices of which one is on, under their heading. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(title: String, content: @Composable () -> Unit) {
+    Text(title, Modifier.padding(top = 28.dp, bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) { content() }
+}
+
+@Composable
+private fun PotTab(state: LookState.Loaded, onChange: ((PlantLook) -> PlantLook) -> Unit) {
+    val recipes = state.recipes
+    // At its usual size: these pictures are about the colour, the shape and what stands on it.
+    val pot = recipes.pot(state.plant.id, state.look.copy(potDiameterCm = null, heightCm = null))
+
+    Choices(stringResource(R.string.look_colour)) {
+        for ((name, colour) in recipes.potColours) {
+            val on = pot.colour == colour
+            val label = stringResource(Labels.of("look.colour", name))
+            Box(
+                Modifier.size(54.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { onChange { it.copy(potColour = name) } }
+                    .semantics { contentDescription = label }
+                    .border(if (on) 3.dp else 0.dp, if (on) Rjp.colours.text else Color.Transparent, CircleShape).padding(if (on) 6.dp else 3.dp)
+                    .clip(CircleShape).background(Color(android.graphics.Color.parseColor(colour)))
+                    .border(2.dp, if (on) Color.Transparent else Rjp.colours.muted, CircleShape),
+            )
+        }
+    }
+    Choices(stringResource(R.string.look_shape)) {
+        recipes.potShapes.forEachIndexed { i, name ->
+            PotChoice(pot.shape == i, stringResource(Labels.of("look.shape", name)), { onChange { it.copy(potShape = name) } }) {
+                EmptyPot(pot.copy(shape = i, decoration = null), it)
+            }
+        }
+    }
+    Choices(stringResource(R.string.look_decoration)) {
+        for (name in listOf(null) + recipes.potDecorations) {
+            PotChoice(pot.decoration == name, stringResource(Labels.of("look.decoration", name ?: "none")), { onChange { it.copy(potDecoration = name) } }) {
+                EmptyPot(pot.copy(decoration = name), it)
+            }
+        }
+    }
+    if (pot.decoration == "face") Text(stringResource(R.string.look_face_hint), Modifier.padding(top = 12.dp), color = Rjp.colours.muted)
+}
+
+@Composable
+private fun PotChoice(on: Boolean, label: String, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
+    Box(
+        Modifier.size(78.dp, 70.dp).clip(MaterialTheme.shapes.medium).background(Rjp.colours.floor)
+            .border(3.dp, if (on) Rjp.colours.text else Color.Transparent, MaterialTheme.shapes.medium)
+            .selectable(on, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { picture(Modifier.width(60.dp)) }
+}
+
+@Composable
+private fun SizeTab(look: PlantLook, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit) {
+    val title = stringResource(R.string.look_height)
+    val value = look.heightCm?.let { stringResource(R.string.look_cm, it.toString()) } ?: stringResource(R.string.look_not_set)
+    // The slider itself says both to TalkBack.
+    Row(Modifier.fillMaxWidth().padding(top = 28.dp).clearAndSetSemantics {}, verticalAlignment = Alignment.Bottom) {
+        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleLarge)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+    Slider(
+        value = (look.heightCm ?: HEIGHT_START).toFloat().coerceIn(HEIGHTS),
+        onValueChange = { cm -> onChange(false) { it.copy(heightCm = (cm / HEIGHT_STEP).roundToInt() * HEIGHT_STEP) } },
+        onValueChangeFinished = { onChange(true) { it } },
+        valueRange = HEIGHTS,
+        colors = SliderDefaults.colors(thumbColor = Rjp.colours.text, activeTrackColor = Rjp.colours.text, inactiveTrackColor = Rjp.colours.floor),
+        modifier = Modifier.semantics { contentDescription = title; stateDescription = value },
+    )
+    Text(stringResource(R.string.look_height_hint), color = Rjp.colours.muted)
+    if (look.heightCm != null) {
+        LineButton(stringResource(R.string.look_clear_height), { onChange(true) { it.copy(heightCm = null) } }, Modifier.padding(top = 8.dp))
+    }
+    Choices(stringResource(R.string.look_width)) {
+        for (cm in WIDTHS) {
+            val on = look.potDiameterCm == cm
+            Surface(
+                Modifier.selectable(on, role = Role.RadioButton) { onChange(true) { it.copy(potDiameterCm = cm) } },
+                shape = MaterialTheme.shapes.medium,
+                color = if (on) Rjp.colours.text else Color.Transparent,
+                contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
+                border = BorderStroke(2.dp, Rjp.colours.text),
+            ) {
+                Text(
+                    cm?.let { stringResource(R.string.look_cm, it.toString()) } ?: stringResource(R.string.look_width_unknown),
+                    Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawingTab(state: LookState.Loaded, onQuery: (String) -> Unit, onChange: ((PlantLook) -> PlantLook) -> Unit) {
+    val title = stringResource(R.string.look_drawing)
+    Text(title, Modifier.padding(top = 28.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    OutlinedTextField(
+        state.query, onQuery, singleLine = true, shape = MaterialTheme.shapes.small, colors = fieldColours(),
+        placeholder = { Text(stringResource(R.string.look_drawing_search)) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
+    )
+    if (state.look.drawing != null) {
+        LineButton(stringResource(R.string.look_drawing_reset), { onChange { it.copy(drawing = null) } }, Modifier.padding(top = 10.dp))
+    }
+    if (state.hits.isEmpty() && state.query.isNotBlank()) {
+        Text(stringResource(R.string.search_none, state.query.trim()), Modifier.padding(top = 16.dp), color = Rjp.colours.muted)
+    }
+    val chosen = state.look.drawing ?: state.species?.scientificName
+    Column(Modifier.padding(top = 12.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in state.hits.chunked(3)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (hit in row) {
+                    val on = hit.scientificName == chosen
+                    Column(
+                        Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                            .border(3.dp, if (on) Rjp.colours.text else Color.Transparent, MaterialTheme.shapes.medium)
+                            .selectable(on, role = Role.RadioButton) { onChange { it.copy(drawing = hit.scientificName) } }
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Plant(hit.scientificName, Modifier.fillMaxWidth())
+                        Text(hit.primaryName, Modifier.padding(top = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.hyphenated())
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}

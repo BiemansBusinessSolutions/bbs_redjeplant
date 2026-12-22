@@ -321,7 +321,7 @@ system SQLite can't load anyway. Results are merged with FTS5 results by
 
 | Table | Key fields |
 |-------|------------|
-| `plant` | `id` (v7), `species_id` (v5), `nickname`, `location`, `light_at_location`, `acquired_on` |
+| `plant` | `id` (v7), `species_id` (v5), `nickname`, `location`, `light_at_location`, `acquired_on`; chosen by the user: `pot_colour`, `pot_shape`, `pot_decoration`, `pot_diameter_cm`, `height_cm`, `drawing` |
 | `care_event` | `id`, `plant_id`, `type` (`watered`, `fertilised`, `repotted`, `moved`, `pruned`, `pest_treated`, `note`), `occurred_at`, `note` |
 | `observation` | `id`, `plant_id`, `symptoms` (JSON array of vocabulary keys), `source` (`user`/`photo`), `photo_id`, `occurred_at` |
 | `photo` | `id`, `plant_id`, `local_path`, `sha256`, `width`, `height`, `blob_key` (sync only) |

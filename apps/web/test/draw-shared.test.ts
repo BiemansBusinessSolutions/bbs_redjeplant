@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { drawPlant, plantSpots, type Recipe } from '../src/lib/draw/plant.ts';
 import { FRONT_ROW, TRIOS } from '../src/lib/search/frontRow.ts';
-import { DRAWN, POTS, potFor, recipeFor } from '../src/lib/draw/species.ts';
+import type { PlantLook } from '../src/lib/userdb/repo.ts';
+import { DRAWN, lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES, POTS, potFor, recipeFor } from '../src/lib/draw/species.ts';
 
 const DIR = '../../../shared/drawings';
 const PLAIN = 'Planta incognita';
@@ -32,6 +33,17 @@ function vector(recipe: Recipe, i: number) {
   };
 }
 
+/** What people can choose for their own plant, on an upright and on a hanging plant. Every colour, shape, decoration and size. */
+const LOOKS: PlantLook[] = [
+  ...[...Object.keys(POT_COLOURS), 'unknown'].map((potColour, i) => ({
+    potColour, potShape: POT_SHAPES[i % 5] ?? null, potDecoration: POT_DECORATIONS[i % 7] ?? null,
+    potDiameterCm: [null, 5, 9, 12, 15, 17, 21, 25, 30, 60][i % 10]!, heightCm: [20, null, 5, 45, 90, 150, 400][i % 7]!, drawing: null
+  })),
+  ...POT_SHAPES.flatMap((potShape) => POT_DECORATIONS.map((potDecoration) => ({ potColour: 'green', potShape, potDecoration, potDiameterCm: null, heightCm: null, drawing: null }))),
+  { potColour: null, potShape: null, potDecoration: 'unknown', potDiameterCm: null, heightCm: null, drawing: null }
+];
+const ON = ['Monstera deliciosa', 'Epipremnum aureum'];
+
 describe('shared/drawings', () => {
   it('has every recipe', async () => {
     const json = `{
@@ -39,6 +51,9 @@ describe('shared/drawings', () => {
   "genera": ${lines([...genera])},
   "plain": ${JSON.stringify(recipeFor(PLAIN).layers)},
   "pots": ${JSON.stringify(POTS)},
+  "potColours": ${JSON.stringify(POT_COLOURS)},
+  "potShapes": ${JSON.stringify(POT_SHAPES)},
+  "potDecorations": ${JSON.stringify(POT_DECORATIONS)},
   "frontRow": ${JSON.stringify(FRONT_ROW)},
   "trios": ${JSON.stringify(TRIOS)}
 }
@@ -51,7 +66,11 @@ describe('shared/drawings', () => {
     const json = `{
   "droops": ${JSON.stringify(DROOPS)},
   "drawings": ${lines([...DRAWN, PLAIN].map((name, i) => [name, vector(recipeFor(name), i)]))},
-  "pots": ${lines(SEEDS.map((seed) => [seed, potFor(seed)]))}
+  "pots": ${lines(SEEDS.map((seed) => [seed, potFor(seed)]))},
+  "looks": [
+${LOOKS.map((look) => `    ${JSON.stringify({ look, svg: ON.flatMap((name) => [0, 0.4].map((droop) => checksum(drawPlant(recipeFor(name), { ...lookOptions(name, look), droop })))) })}`).join(',\n')}
+  ],
+  "looksOn": ${JSON.stringify(ON)}
 }
 `;
     await expect(json).toMatchFileSnapshot(`${DIR.replace('drawings', 'conformance/drawings')}/drawings.json`);

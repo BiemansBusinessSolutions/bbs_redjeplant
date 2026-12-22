@@ -1,6 +1,7 @@
 // How each plant in the plant database is drawn, by scientific name. A new species needs a line here; until it has
 // one, `recipeFor` falls back on a relative (same genus), then on a plain leafy plant.
-import type { Flower, Layer, Leaf, Recipe } from './plant.ts';
+import type { DrawOptions, Flower, Layer, Leaf, PotDecoration, PotShape, Recipe } from './plant.ts';
+import type { PlantLook } from '../userdb/repo.ts';
 import type { FlowerShape, LeafPattern, LeafShape } from './shapes.ts';
 
 const G = ['#1F8451', '#17603B', '#2FA866'];
@@ -518,11 +519,43 @@ export function recipeFor(scientificName: string): Recipe {
   return recipe;
 }
 
+/** Every colour a pot can have, by the name in the user DB. */
+export const POT_COLOURS = {
+  orange: '#FF5A36', blue: '#3D6BFF', white: '#FFFFFF', yellow: '#FFC933', pink: '#F08BC0',
+  green: '#1F8451', lilac: '#9B7BE8', sky: '#9FD3F0', terracotta: '#B8613C', cream: '#F3E3C8'
+} as const;
+/** The colours the app picks from itself. Adding one here would change the pots people already have. */
 export const POTS = ['#FF5A36', '#3D6BFF', '#FFFFFF', '#FFC933', '#F08BC0'];
+/** Names in the user DB, in the order of `PotShape`. */
+export const POT_SHAPES = ['classic', 'round', 'square', 'belly'] as const;
+export const POT_DECORATIONS: readonly PotDecoration[] = ['face', 'heart', 'star', 'dots', 'stripes', 'zigzag'];
 
 /** The same plant always stands in the same pot. Two of a kind differ, because `seed` is the id of the plant. */
 export function potFor(seed: string): { pot: string; potShape: 0 | 1 | 2 } {
   let h = 7;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { pot: POTS[h % POTS.length]!, potShape: ((h >>> 5) % 3) as 0 | 1 | 2 };
+}
+
+/** How to draw a pot and its plant: what was chosen, and for the rest what the app picks for this seed. */
+export function lookOptions(seed: string, look?: PlantLook | null): Omit<DrawOptions, 'droop'> {
+  const own = potFor(seed);
+  if (!look) return own;
+  const shape = (POT_SHAPES as readonly (string | null)[]).indexOf(look.potShape);
+  return {
+    pot: Object.entries(POT_COLOURS).find(([name]) => name === look.potColour)?.[1] ?? own.pot,
+    potShape: shape < 0 ? own.potShape : (shape as PotShape),
+    decoration: POT_DECORATIONS.find((d) => d === look.potDecoration),
+    ...sizes(look.heightCm, look.potDiameterCm)
+  };
+}
+
+/**
+ * Centimetres to sizes on the drawing. The steps are smaller than in real life, so that a plant of 20 cm can still be
+ * seen next to one of 150 cm. Without a pot width, the pot follows the plant half way.
+ */
+export function sizes(heightCm: number | null, potDiameterCm: number | null): { growth: number; potScale: number } {
+  const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+  const growth = heightCm === null ? 1 : clamp(Math.sqrt(heightCm / 150), 0.25, 1);
+  return { growth, potScale: potDiameterCm === null ? (1 + growth) / 2 : clamp(Math.sqrt(potDiameterCm / 17), 0.6, 1.4) };
 }

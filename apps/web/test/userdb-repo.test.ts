@@ -38,6 +38,32 @@ describe('plants', () => {
     expect(repo.getPlant(id)).toMatchObject({ nickname: 'Fikkie', location: null });
   });
 
+  const LOOK = { potColour: 'green', potShape: 'belly', potDecoration: 'face', potDiameterCm: 12, heightCm: 45, drawing: 'Ficus lyrata' };
+  const NO_LOOK = { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null };
+
+  it('has no look until someone chooses one', () => {
+    const id = repo.addPlant({ speciesId: SPECIES });
+    expect(repo.getPlant(id)!.look).toEqual(NO_LOOK);
+    repo.setLook(id, LOOK);
+    expect(repo.getPlant(id)).toMatchObject({ look: LOOK, speciesId: SPECIES });
+    repo.setLook(id, NO_LOOK);
+    expect(repo.listPlants()[0]!.look).toEqual(NO_LOOK);
+  });
+
+  it.each([{ heightCm: 0 }, { heightCm: 1001 }, { potDiameterCm: 201 }, { potColour: '#fff"/>' }, { potShape: '' }])('refuses the look %j', (patch) => {
+    const id = repo.addPlant({ speciesId: SPECIES });
+    expect(() => repo.setLook(id, { ...LOOK, ...patch })).toThrow();
+    expect(repo.getPlant(id)!.look).toEqual(NO_LOOK);
+  });
+
+  it('keeps the look in a backup', async () => {
+    const id = repo.addPlant({ speciesId: SPECIES });
+    repo.setLook(id, LOOK);
+    const other = UserRepo.open(await openMemoryUserDb());
+    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    expect(other.getPlant(id)!.look).toEqual(LOOK);
+  });
+
   it('tombstones a plant and its care events', () => {
     const id = repo.addPlant({ speciesId: SPECIES });
     repo.logCare(id, 'watered', '2026-01-30T00:30:00+01:00');

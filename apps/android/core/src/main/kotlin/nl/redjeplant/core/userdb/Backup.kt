@@ -57,7 +57,10 @@ internal object Backup {
     // The shape alone lets month 19 through, and the app would get stuck on such a date.
     private val date = string { s -> DATE.matches(s) && parses { LocalDate.parse(s) } }
     private val local = string { s -> LOCAL.matches(s) && parses { OffsetDateTime.parse(s) } }
-    private val interval = Check { v -> v.longOrNull?.takeIf { !v.isString && it in 1..MAX_INTERVAL } }
+    private fun intUpTo(max: Long) = Check { v -> v.longOrNull?.takeIf { !v.isString && it in 1..max } }
+
+    /** A name from a list that may grow; an app that does not know it draws what it would without one. */
+    private val name = string(Regex("[a-z0-9_]{1,40}")::matches)
 
     private fun needed(name: String, check: Check) = Column(name, false, check)
     private fun optional(name: String, check: Check) = Column(name, true, check)
@@ -70,6 +73,8 @@ internal object Backup {
         "plant" to listOf(
             needed("id", uuid), optional("species_id", uuid), optional("nickname", text), optional("location", text),
             optional("light_at_location", oneOf("full_sun", "bright_indirect", "partial_shade", "shade")), optional("acquired_on", date),
+            optional("pot_colour", name), optional("pot_shape", name), optional("pot_decoration", name),
+            optional("pot_diameter_cm", intUpTo(200)), optional("height_cm", intUpTo(1000)), optional("drawing", text),
         ) + record,
         "care_event" to listOf(
             needed("id", uuid), needed("plant_id", uuid),
@@ -78,7 +83,7 @@ internal object Backup {
         ) + record,
         "reminder" to listOf(
             needed("id", uuid), needed("plant_id", uuid), needed("kind", oneOf("water", "fertilise", "repot")),
-            needed("interval_days", interval), needed("next_due_at", date),
+            needed("interval_days", intUpTo(MAX_INTERVAL)), needed("next_due_at", date),
         ) + record,
     )
 
