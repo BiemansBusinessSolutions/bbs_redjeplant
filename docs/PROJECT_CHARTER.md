@@ -394,8 +394,8 @@ sources (e.g. garden-centre websites, books).
   Sun yellow marks what is due today; a red-orange marks the page you are on.
   Values live in `shared/design-tokens/tokens.json`. Support dark mode.
 - **Visual idea:** every plant is **drawn**, in flat shapes made by code, never a stock illustration. The drawing
-  does work: it droops when the plant wants water, and on a plant's page the care facts point at the part they are
-  about. A real photo stays on every plant's page. The start page shows plants to press before you type anything.
+  does work: it droops when the plant wants water, and on a plant's page the care facts stand beside it, and on a
+  wide screen they point at the part they are about. A real photo stays on every plant's page. The start page shows plants to press before you type anything.
   See [design/drawn-plants.md](design/drawn-plants.md).
 - **Icons:** one consistent open-licence icon set, e.g. [Lucide](https://lucide.dev/) (ISC) or
   [Phosphor](https://phosphoricons.com/) (MIT), plus custom plant/status icons in the same style.
