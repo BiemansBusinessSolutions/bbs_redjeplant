@@ -31,8 +31,7 @@ It follows the same model as [mijnenquete.nl](https://mijnenquete.nl):
 ### 1.2 Success criteria
 - A first-time user can identify a plant and get useful care advice within one minute, with no account.
 - Core features work offline once the app is loaded and installed.
-- No personal data leaves the device unless the user explicitly opts in to paid sync. Opt-in online
-  identification sends only a stripped photo, without any identifiers.
+- No personal data leaves the device unless the user explicitly opts in to paid sync.
 
 ---
 
@@ -47,9 +46,9 @@ They are **hard constraints**, not preferences.
 | P2 | **Source-available, personal use only** | Anyone may read, run, modify and contribute to the code, for **non-commercial / personal use only**. See [§3 Licensing](#3-licensing). |
 | P3 | **No account required** | Every core feature works without an account. |
 | P4 | **Local-first data** | User data is stored on the user's device by default and never leaves it unless the user opts in to sync. |
-| P5 | **Personal AI runs on the device** | All AI that works with the user's *own* context — care advice, symptom analysis, generative advice, semantic search — runs **locally on the user's device**. The plant list, care log, notes and context never go to a third-party AI service. **One exception:** *species identification* may use an external recognition service, only on explicit **opt-in**, and only with a stripped photo (see [§7.1](#71-add-a-plant-by-photo-r8)). |
+| P5 | **AI runs on the device** | All AI runs **locally on the user's device**: species identification, care advice, symptom analysis, generative advice and semantic search. Photos, the plant list, care log, notes and context never go to an AI service, except one the user connects and pays for themselves (§7.3). (Until 2026-12-22, opt-in online identification was an exception; [ADR 0017](adr/0017-on-device-identification-only.md) removed it.) |
 | P6 | **Free logic, paid hosting** | Identification, care advice, the plant database and local storage are free forever. Only cross-device/cross-browser **sync** (an account) is paid. |
-| P7 | **Honest communication** | The app explains clearly *why* sync costs money (see the quote in §1). No dark patterns, no nagging upsells. |
+| P7 | **Honest communication** | The app explains clearly *why* sync costs money (see the quote in §1). No dark patterns, no nagging upsells. App texts say what the user needs to know or do, and never overstate. No reassurances about things that are normal and expected (such as what we do not log): they only raise doubt. |
 | P8 | **Simple, calm design** | Clean UI, good icons, **dark green** theme. See [§10](#10-design-and-ux). |
 
 ---
@@ -133,9 +132,7 @@ easy to stumble upon.
   are fine on the website.
 - **Privacy labels:** the App Store listing must declare data collection accurately
   ([App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)). The goal is
-  "Data Not Collected" for users without an account. Apple does not count data that is only processed
-  in real time and not retained as "collected", so this depends on the identification provider's
-  retention terms (D8).
+  "Data Not Collected" for users without an account.
 
 ### 4.2 Google Play requirements (must be planned for)
 - **Closed test first:** a *personal* Play developer account created after 13 November 2023 must run a
@@ -189,7 +186,7 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
 ┌──────────────────────── User device (free, no account) ────────────────────────┐
 │  UI (SwiftUI app / web PWA)                                                     │
 │   ├─ Camera / photo picker                                                      │
-│   ├─ Identification: on-device model and/or opt-in online service ──► top-N     │
+│   ├─ Identification: on-device model ──► top-N                                  │
 │   ├─ On-device language model (where available) phrases the care advice         │
 │   ├─ Plant knowledge DB (bundled, versioned, offline)                           │
 │   │    ├─ Full-text index (SQLite FTS5)                                         │
@@ -200,9 +197,6 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
                                        │ only if the user opts in to paid sync
                                        ▼  end-to-end encrypted blobs
                          Sync API (PHP on Infomaniak, behind Cloudflare)
-
-Opt-in online identification (free, no account):
-  stripped photo ──► ID proxy (PHP, stores nothing) ──► recognition service ──► candidates
 ```
 
 ---
@@ -211,47 +205,21 @@ Opt-in online identification (free, no account):
 
 ### 7.1 Add a plant by photo (R8)
 1. The user takes or chooses a photo.
-2. The photo is identified in one of two ways, depending on the user's setting
-   (*never online* / *ask every time* (default) / *always online*):
-   - **On-device model:** works offline, private, limited to a few hundred to a thousand common
-     houseplants and garden plants.
-   - **Online recognition service (opt-in):** much larger species coverage and higher accuracy.
-3. Both return the top-N candidates with confidence scores, mapped to species in our own plant database.
+2. The model on the device compares the photo with every plant in our database. This works offline.
+3. It returns the top-N candidates with confidence scores.
 4. **High confidence:** suggest the top match and let the user confirm it.
 5. **Low confidence:** show a **list of likely plants** (photo, common Dutch name, scientific name).
-   The user picks one, or searches the database manually.
+   The user picks one, searches the database, or adds the plant under a name of their own.
 6. The user's own copy of the photo stays on the device. With sync on, it is end-to-end encrypted.
 
-**Why identification may go online (decided 2026-12-15):** identification is a *generic* question
-("what species is this?") that needs no personal context, and large services are trained on tens of
-millions of observations that a small app model cannot match. The *personal* AI (care advice based on
-the user's plants, logs and context, §7.3) stays on the device.
-
-**Rules for online identification:**
-- Only after explicit consent, explained in plain Dutch (which service, what is sent, why).
-- Send **only the photo**: re-encode it, strip EXIF/GPS metadata, downscale it. No user ID, no plant
-  list, no care log.
-- Calls go through a thin **ID proxy** on our PHP backend. It keeps the API key secret, rate-limits
-  per IP, and **does not store or log photos**.
-- The provider must be EU-based or GDPR-compliant, must not keep or train on photos without consent
-  (check their terms), and must allow use in our app under its licence/plan.
-- The proxy costs money per request at scale, while identification is a free feature. Run the on-device
-  model first and only call the service when local confidence is low. Monitor usage against the provider's quota.
-- The app works fully without online identification (offline, or the user declines).
-
-**Provider (decided 2026-12-15): [Pl@ntNet API](https://my.plantnet.org/).** It is run by a French/EU
-research consortium, has very large flora coverage, and its free plan allows commercial use up to
-**500 identifications per day**.
-- The quota is **per API key, so it is shared by all users of the app**, not per user. The proxy
-  counts calls per day. When the quota is close to its limit, it stops calling Pl@ntNet and the app
-  falls back to the on-device model, with a neutral message: **"online herkenning is nu niet
-  beschikbaar"** ("online recognition is unavailable right now"). Do **not** mention a daily limit, a
-  quota or "full for today". The text lives in the i18n files as a single string, so it can change
-  later (e.g. if a paid plan with more identifications is chosen).
-- The on-device-first rule above keeps usage within the quota. If demand regularly exceeds it, consider
-  a paid Pl@ntNet plan (re-check their terms and pricing then).
-- Attribute Pl@ntNet in the app as their terms require.
-- Alternative if ever needed: [Plant.id by Kindwise](https://www.kindwise.com/plant-id) (EU/Czech, paid per request, with plant-health detection).
+**Only on the device (decided 2026-12-22, [ADR 0017](adr/0017-on-device-identification-only.md)):** there is no
+online recognition service. This replaces the decision of 2026-12-15 to use the Pl@ntNet API as an opt-in.
+- Every user gets the model and the recognition data and care information of **all** plants. There are no
+  recognition packs to choose from, so a plant is never missed because of a wrong choice.
+- The model only knows the plants in our database. The database therefore covers the common garden plants as well
+  as houseplants, and the app always offers "none of these".
+- **Reference photos** load from our own server when shown, and stay on the device afterwards. A user can download
+  a photo pack (houseplants or garden) to see them offline too.
 
 **On-device ML options:**
 - Web: [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/),
@@ -266,7 +234,8 @@ research consortium, has very large flora coverage, and its free plan allows com
 - Model size budget: aim for **≤ 30 MB** on the web; download lazily and cache it. A zero-shot
   model like BioCLIP is much larger and would need quantisation or a distilled version.
 - **Chosen model (D5, decided 2026-12-18):** a compact student distilled from BioCLIP 2 that outputs an
-  embedding, matched against one precomputed vector per species, so new species need no retraining. It ships
+  embedding, matched against one precomputed vector per species. New species do need a new training run: without
+  one, the model recognised only 16% of them (measured 2026-12-22, [ADR 0017](adr/0017-on-device-identification-only.md)). It ships
   only if it reaches top-1 ≥ 75% and top-5 ≥ 90% on the shared evaluation set; otherwise BioCLIP's image
   encoder (~90 MB) becomes an opt-in download, as the one exception to the 30 MB budget. The same model runs
   on the web and on iOS. See [ADR 0015](adr/0015-on-device-identification-model.md).
@@ -437,9 +406,7 @@ sources (e.g. garden-centre websites, books).
 
 - **GDPR / AVG compliance:** [GDPR text](https://eur-lex.europa.eu/eli/reg/2016/679/oj),
   Dutch regulator: [Autoriteit Persoonsgegevens](https://autoriteitpersoonsgegevens.nl/).
-- **Data minimisation:** without an account we process **no** personal data on our servers. The only
-  exception is the opt-in identification proxy (§7.1), which forwards a stripped photo and stores nothing.
-  Mention the provider in the privacy statement and in the App Store privacy labels.
+- **Data minimisation:** no feature sends a user's content to our servers without an account.
   With an account: only an e-mail address (or passkey), payment status and encrypted blobs.
 - **No third-party trackers or analytics.** If usage statistics are ever needed, use privacy-friendly,
   cookieless, self-hosted tooling, and mention it in the privacy statement.
@@ -470,8 +437,7 @@ sources (e.g. garden-centre websites, books).
 ## 13. Out of scope (for now)
 
 - Social features, plant marketplaces, community feeds.
-- Server-side AI of any kind that sees the user's personal context (care log, plant list, notes).
-  Online species identification is the only, opt-in exception (§7.1).
+- Server-side AI of any kind, including online species identification (§7.1).
 - Ads or affiliate links.
 - Smart-sensor / IoT integrations (could be considered later).
 
@@ -486,13 +452,13 @@ sources (e.g. garden-centre websites, books).
 | D13 | ~~Launch scope and order~~ | **Decided 2026-12-15:** release 1 = iOS + web, free and local-only; release 1.1 = paid E2E sync. **Amended 2026-12-16:** the Google Play app joins release 1 | ARCHITECTURE.md §12 |
 | D16 | ~~Android / Google Play~~ | **Decided 2026-12-16:** the PWA as a Trusted Web Activity in Google Play. **Revised 2026-12-21:** a native Kotlin + Jetpack Compose app instead | [ADR 0016](adr/0016-native-android-app.md) (supersedes [0013](adr/0013-android-trusted-web-activity.md)) |
 | D14 | ~~Subscription rules~~ | **Decided 2026-12-15:** one subscription for all platforms; 90-day retention after it ends; ~2 GB fair use | ARCHITECTURE.md §12 |
-| D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4) | ARCHITECTURE.md §12 |
+| D15 | ~~Launch content~~ | **Decided 2026-12-15:** 200–300 common plants, profiles compiled from public-source consensus with automated checks (owner review dropped the same day, see §8.4). **Extended 2026-12-22:** about 130 garden plants added, to about 410 | ARCHITECTURE.md §12, [ADR 0017](adr/0017-on-device-identification-only.md) |
 | D3 | Web framework | Proposed: Svelte 5 + SvelteKit (static) | [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §10 |
 | D4 | ~~iOS implementation~~ | **Decided 2026-12-15:** fully native SwiftUI; shares specs and data with the web app, not code | ARCHITECTURE.md §2 |
 | D5 | ~~On-device identification model~~ | **Decided 2026-12-18:** both: a compact student (≤ 30 MB) distilled from BioCLIP 2, with BioCLIP as an opt-in download if the student misses BioCLIP's accuracy | [ADR 0015](adr/0015-on-device-identification-model.md), [spike](spikes/2026-12-18-d5-identification-model.md) |
 | D6 | Sync price and billing period | — | Must cover hosting plus Apple's commission |
 | D7 | Exact theme colours and logo | — | Design tokens file |
-| D8 | ~~Online identification provider~~ | **Decided 2026-12-15:** Pl@ntNet API, free plan (500/day, commercial use allowed) | Quota shared by all users (§7.1) |
+| D8 | ~~Online identification provider~~ | **Decided 2026-12-22:** none, identification runs only on the device. Replaces the Pl@ntNet API (decided 2026-12-15) | [ADR 0017](adr/0017-on-device-identification-only.md) |
 | D9 | ~~Local generative model~~ | **Decided 2026-12-15:** whatever the device/browser provides, template fallback; optional user-paid MCP later | §7.3 |
 | D10 | ~~Copyright holder~~ | **Decided 2026-12-15:** Biemans Business Solutions | `LICENSE`, §3.4 |
 | D11 | Where the legal details come from at build/run time | Untracked server config / environment variables / build secret | Keeps them out of the repo (§3.5) |
@@ -510,7 +476,7 @@ The founder's original requirements (2026-12-15), numbered R1–R14, mapped to t
 | R2a | Public repository with proper licensing; personal use only, no making money from it | P2, §3 |
 | R2b | Hosted on Infomaniak (Apache/PHP), proxied via Cloudflare, Porkbun as registrar | §5 |
 | R3 | Will also be published in the App Store | §4 |
-| R4 | Any AI runs locally on the user's device. *Clarified 2026-12-15:* this applies to the personal care-advice AI; species identification may use an online service on opt-in | P5, §7.1, §7.3, §8.2 |
+| R4 | Any AI runs locally on the user's device. *Clarified 2026-12-15:* this applies to the personal care-advice AI; species identification may use an online service on opt-in. *Revised 2026-12-22:* it applies to identification too | P5, §7.1, §7.3, §8.2 |
 | R5 | Same model as mijnenquete.nl: logic free, pay only if we handle your data | P6, §9 |
 | R6 | No account needed; local on iPhone, never synced; paid account for cross-device sync, with a clear explanation why | P3, P4, P7, §7.6, §9 |
 | R7 | Neatly designed, simple, nice icons, dark green theme | P8, §10 |
