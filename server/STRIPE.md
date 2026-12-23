@@ -39,3 +39,9 @@ All but `price` and `webhook` need the `Authorization` header of the garden.
 Another price: change `AMOUNT` in `stripe-setup.php`, deploy, and run it again without a key. Who pays already keeps the old price until you move them in Stripe.
 
 Tests: `php server/site/tests/run.php stripe`.
+
+## On the site
+
+`apps/web/src/lib/sync/Subscribe.svelte` holds the pay button, managing and withdrawing; `pay.ts` next to it talks to the endpoints
+above. `LostCode.svelte` links to Stripe's sign-in by e-mail, for who pays but no longer has the plant code. While Stripe is not set
+up (503), the page says that subscribing is not possible now.
