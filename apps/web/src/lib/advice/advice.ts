@@ -26,7 +26,9 @@ export function buildAdvice(
   profile: CareProfile,
   events: readonly CareEventLike[],
   today: string,
-  rules: readonly Rule[] = RULES
+  rules: readonly Rule[] = RULES,
+  /** The plant's own rhythm says it does not want water yet, which beats a rule for all plants. */
+  notThirsty = false
 ): CareAdvice {
   const facts = computeFacts({
     profile: {
@@ -58,7 +60,7 @@ export function buildAdvice(
   );
 
   return {
-    urgent: evaluateRules(facts, rules),
+    urgent: evaluateRules(facts, rules).filter((a) => !(notThirsty && a.cause === 'cause.thirsty')),
     tips,
     last: {
       watered: facts.days_since_watered,

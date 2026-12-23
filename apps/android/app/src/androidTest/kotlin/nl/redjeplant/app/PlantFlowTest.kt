@@ -96,6 +96,7 @@ class PlantFlowTest {
         }
         compose.onNodeWithText(string(R.string.look_tab_size)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithText(string(R.string.look_tab_drawing)).performScrollTo().performClick()
         waitFor(string(R.string.look_drawing))
         compose.onNodeWithText("Testplant").performClick()
@@ -107,6 +108,10 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().assertIsSelected()
         compose.onNodeWithText("Testplant").performClick()
         waitFor(string(R.string.plants_log_other))
+        // The size of the pot and the place count: how much, how often and why.
+        waitFor(string(R.string.water_amount, "150"))
+        waitFor(string(R.string.rhythm_why, "11"))
+        compose.onNodeWithText(string(R.string.advice_too_dark)).performScrollTo()
 
         // Remove, confirm, and land on My plants without it.
         compose.onNodeWithText(string(R.string.plants_remove)).performScrollTo().performClick()

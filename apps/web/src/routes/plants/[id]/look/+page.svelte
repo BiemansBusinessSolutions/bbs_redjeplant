@@ -15,6 +15,7 @@
 
   const TABS = ['pot', 'size', 'drawing'] as const;
   const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
+  const LIGHTS = ['full_sun', 'bright_indirect', 'partial_shade', 'shade'] as const;
   const HEIGHT = { min: 5, max: 250, step: 5, start: 40 };
   const SHOWN = 30;
 
@@ -25,7 +26,7 @@
   let look = $state.raw<PlantLook | null>(null);
   let failed = $state(false);
   let loadFailed = $state(false);
-  let tab = $state<(typeof TABS)[number]>('pot');
+  let tab = $state<(typeof TABS)[number]>(TABS.find((key) => key === page.url.searchParams.get('tab')) ?? 'pot');
   let query = $state('');
 
   $effect(() => {
@@ -152,6 +153,15 @@
               {/each}
             </div>
           </fieldset>
+          <fieldset>
+            <legend>{t('look.light')}</legend>
+            <div class="options">
+              {#each [null, ...LIGHTS] as light (light)}
+                <label class="chip"><input type="radio" name="light" checked={look.light === light} onchange={() => change({ light })} />
+                  <span>{t(`look.light.${light ?? 'unknown'}`)}</span></label>
+              {/each}
+            </div>
+          </fieldset>
         {:else}
           <div class="field">
             <label for="drawing">{t('look.drawing')}</label>
@@ -183,7 +193,7 @@
   .controls { max-width: 640px; margin: 0 auto; padding-top: 20px; }
 
   .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--rjp-radius-md); background: var(--surface); }
-  .tabs button { flex: 1; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button { flex: 1 1 auto; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
   .tabs button[aria-selected='true'] { background: var(--text); color: var(--bg); }
 
   fieldset { min-width: 0; margin: 28px 0 0; padding: 0; border: 0; }

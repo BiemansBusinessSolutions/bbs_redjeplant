@@ -15,7 +15,10 @@ import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.core.care.CareEventInput
 import nl.redjeplant.core.care.PlantAdvice
+import nl.redjeplant.core.care.Rhythm
+import nl.redjeplant.core.care.RhythmOffer
 import nl.redjeplant.core.care.Thirst
+import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.CareEventRow
@@ -40,7 +43,16 @@ sealed interface PlantState {
         val advice: PlantAdvice?,
         val thirst: Thirst,
         val today: LocalDate,
-    ) : PlantState
+        /** The days between waterings that count for this plant, or null when there is nothing to go by. */
+        val interval: Int?,
+        /** What we suggest for this plant; null when the species is unknown. */
+        val suggested: Rhythm?,
+        /** Another rhythm that fits the care log better. */
+        val offer: RhythmOffer?,
+    ) : PlantState {
+        val waterReminder get() = reminders.find { it.kind == ReminderKind.water }
+        val tooDark get() = species?.care?.let { Watering.tooDark(it.light, plant.look.light) } ?: false
+    }
 }
 
 /** Messages for the snackbar; [eventId] is set when the action can be undone. */
@@ -87,11 +99,17 @@ class PlantViewModel(
             }
             val today = LocalDate.now()
             val care = species?.care
+            val waterReminder = reminders.find { it.kind == ReminderKind.water }
+            val thirst = Thirst.of(plant, care, waterReminder, today)
+            val interval = Thirst.interval(plant, care, waterReminder)
             PlantState.Loaded(
                 plant, species, events, reminders,
-                advice = care?.let { c -> PlantAdvice.of(c, events.map { CareEventInput(it.type, it.occurredAt) }, today, rules.all) },
-                thirst = Thirst.of(plant.lastWateredAt, care, reminders.find { it.kind == ReminderKind.water }, today),
+                advice = care?.let { c -> PlantAdvice.of(c, events.map { CareEventInput(it.type, it.occurredAt) }, today, rules.all, thirst.days != null && !thirst.now) },
+                thirst = thirst,
                 today = today,
+                interval = interval,
+                suggested = care?.let { Watering.suggest(it.waterNeed, plant.look) },
+                offer = interval?.let { Watering.offer(events, it, plant.rhythmSince) },
             )
         }.getOrElse { PlantState.Error }
     }
@@ -131,6 +149,16 @@ class PlantViewModel(
 
     override fun deleteReminder(kind: ReminderKind) = attempt {
         userDb.write { it.deleteReminder(plantId, kind) }
+        null
+    }
+
+    override fun setRhythm(own: Int?, days: Int) = attempt {
+        userDb.write { it.setRhythm(plantId, own, days) }
+        null
+    }
+
+    override fun keepRhythm() = attempt {
+        userDb.write { it.keepRhythm(plantId) }
         null
     }
 

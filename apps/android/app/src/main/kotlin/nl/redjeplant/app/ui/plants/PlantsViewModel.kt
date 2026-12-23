@@ -91,15 +91,13 @@ class PlantsViewModel(
                 // The latest event of each kind is all the care engine looks at.
                 val events = listOf("watered" to p.lastWateredAt, "fertilised" to p.lastFertilisedAt, "repotted" to p.lastRepottedAt)
                     .mapNotNull { (type, at) -> at?.let { CareEventInput(type, it) } }
+                val thirst = Thirst.of(p, s?.care, reminders.find { it.plantId == p.id && it.kind == ReminderKind.water }, today)
                 PlantCard(
                     plant = p,
                     name = p.nickname ?: s?.primaryName,
                     scientificName = s?.scientificName,
-                    thirst = Thirst.of(
-                        p.lastWateredAt, s?.care,
-                        reminders.find { it.plantId == p.id && it.kind == ReminderKind.water }, today,
-                    ),
-                    attention = s?.care?.let { PlantAdvice.of(it, events, today, rules.all).urgent.isNotEmpty() } ?: false,
+                    thirst = thirst,
+                    attention = s?.care?.let { PlantAdvice.of(it, events, today, rules.all, thirst.days != null && !thirst.now).urgent.isNotEmpty() } ?: false,
                 )
             }
             if (visit != orderedFor || order.toSet() != cards.map { it.plant.id }.toSet()) {

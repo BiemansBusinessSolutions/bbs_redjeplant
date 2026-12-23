@@ -9,7 +9,8 @@
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
   import Plant from '#lib/draw/Plant.svelte';
-  import { thirst, thirstText } from '#lib/plants/thirst.ts';
+  import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
+  import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
@@ -66,7 +67,6 @@
   const name = $derived(
     plant?.nickname ?? species?.primaryName ?? (plant?.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species'))
   );
-  const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday()) : undefined);
 
   const watered = $derived.by(() => {
     const last = events.find((e) => e.type === 'watered');
@@ -75,9 +75,17 @@
     return days <= 0 ? t('plants.watered_today') : days === 1 ? t('plants.watered_yesterday') : t('plants.watered_days_ago', { days });
   });
 
-  const thirsty = $derived(
-    thirst(events.find((e) => e.type === 'watered')?.occurredAt ?? null, species?.care, reminders.find((r) => r.kind === 'water'), localToday())
-  );
+  const waterReminder = $derived(reminders.find((r) => r.kind === 'water'));
+  const thirsty = $derived(plant ? thirst(plant, species?.care, waterReminder, localToday()) : { days: null, wet: false, droop: 0 });
+  const wantsWater = $derived(thirsty.days !== null && thirsty.days <= 0);
+  const advice = $derived(species?.care ? buildAdvice(species.care, events, localToday(), undefined, thirsty.days !== null && !wantsWater) : undefined);
+  const amount = $derived(waterAmount(species, plant?.look.potDiameterCm ?? null));
+
+  // The days between waterings: what we suggest and why, what the user chose, and what their log says.
+  const interval = $derived(plant ? waterInterval(plant, species?.care, waterReminder) : null);
+  const suggested = $derived(plant && species?.care ? suggestRhythm(species.care, plant.look) : null);
+  const offer = $derived(plant && interval ? rhythmOffer(events, interval, plant.rhythmSince) : null);
+  const dark = $derived(!!plant && !!species?.care && tooDark(species.care, plant.look.light));
   const next = $derived(thirstText(thirsty));
 
   // The last quick log or deleted event, offered for undo for a few seconds; or a failed action.
@@ -97,6 +105,9 @@
       const eventId = await userDb.call('logCare', id, type, localTimestamp());
       toast.show({ text: t('plants.logged', { event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo('deleteCareEvent', eventId) });
     });
+
+  const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
+  const keepRhythm = () => attempt(async () => void (await userDb.call('keepRhythm', id)));
 
   const deleteEvent = (e: CareEventRow) =>
     attempt(async () => {
@@ -142,14 +153,15 @@
   const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
   // What a reminder asks for today belongs in the advice, or the page would say there is nothing to do.
   const due = $derived(reminders.filter((r) => r.nextDueAt <= localToday()));
+  const tasks = $derived(REMINDER_KINDS.filter((kind) => due.some((r) => r.kind === kind) || (kind === 'water' && wantsWater)));
   let intervals = $state<Partial<Record<ReminderKind, number>>>({});
   $effect(() => {
     for (const kind of REMINDER_KINDS) {
       const stored = reminderOf(kind)?.intervalDays;
       if (stored !== undefined) intervals[kind] = stored;
       else if (intervals[kind] === undefined) {
-        const suggested = suggestInterval(kind, species?.care);
-        if (suggested !== null) intervals[kind] = suggested;
+        const days = kind === 'water' ? interval : suggestInterval(kind, species?.care);
+        if (days !== null) intervals[kind] = days;
       }
     }
   });
@@ -208,12 +220,25 @@
           <p class="latin">{species.scientificName}{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
         {/if}
         <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
+        {#if amount}<p class="amount">{t('water.amount', { ml: amount })}</p>{/if}
         <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
+        {#if wantsWater}<button type="button" class="button secondary big" onclick={() => log('soil_wet')}>{t('water.still_wet')}</button>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
       <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} look={plant.look} droop={thirsty.droop} /></div>
     </div>
   </div>
+
+  {#if offer}
+    <section class="card offer" aria-labelledby="offer" role="status">
+      <h2 id="offer">{t('rhythm.title')}</h2>
+      <p>{t(`rhythm.${offer.kind}`, { days: offer.days })}</p>
+      <div class="actions">
+        <button type="button" class="button" onclick={() => acceptRhythm(offer.days, offer.days)}>{t('rhythm.every', { days: offer.days })}</button>
+        <button type="button" class="button secondary" onclick={keepRhythm}>{t('rhythm.keep')}</button>
+      </div>
+    </section>
+  {/if}
 
   <section class="else" aria-labelledby="else">
     <h2 id="else">{t('plants.log_other')}</h2>
@@ -234,10 +259,13 @@
           <p class="card">{t('advice.no_profile')}</p>
         {:else}
           <div class="advice">
-            {#each due as r (r.id)}
-              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${r.kind}`)}</strong></p>
+            {#each tasks as kind (kind)}
+              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t(`reminders.task.${kind}`)}</strong></p>
             {/each}
-            {#if advice.urgent.length === 0 && due.length === 0}
+            {#if dark}
+              <p class="status warn-text"><CircleAlert size={22} aria-hidden="true" /><strong>{t('advice.too_dark')}</strong></p>
+            {/if}
+            {#if advice.urgent.length === 0 && tasks.length === 0 && !dark}
               <p class="status ok"><CircleCheck size={22} aria-hidden="true" />{t('advice.nothing_urgent')}</p>
             {:else if advice.urgent.length > 0}
               <ul class="urgent">
@@ -259,6 +287,23 @@
           </div>
         {/if}
       </section>
+
+      {#if suggested && interval && interval > 1}
+        <section aria-labelledby="rhythm">
+          <h2 id="rhythm">{t('rhythm.why', { days: interval })}</h2>
+          <p>
+            {t('rhythm.species', { days: suggested.base })}
+            {#if plant.look.light && plant.look.light !== 'bright_indirect'}{t(`rhythm.light.${plant.look.light}`)}{/if}
+            {#if suggested.size}{t(`rhythm.size.${suggested.size}`)}{/if}
+            {#if interval !== suggested.days}{t('rhythm.own', { days: interval })}{/if}
+          </p>
+          {#if interval !== suggested.days}
+            <button type="button" class="button secondary" onclick={() => acceptRhythm(null, suggested.days)}>{t('rhythm.back', { days: suggested.days })}</button>
+          {:else if !plant.look.light || !plant.look.potDiameterCm}
+            <p><a href="/plants/{plant.id}/look?tab=size">{t('rhythm.fill_in')}</a></p>
+          {/if}
+        </section>
+      {/if}
 
       <section aria-labelledby="reminders">
         <h2 id="reminders">{t('reminders.title')}</h2>
@@ -344,12 +389,18 @@
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .now .button { width: 100%; }
+  .amount { margin: -8px 0 16px; }
+  .now .secondary { margin-top: 10px; }
+  .offer { margin-top: 24px; }
+  .offer h2 { margin: 0 0 6px; font-size: 1.25rem; }
+  .offer p { margin: 0 0 14px; }
   .look { margin: 6px 0 0; }
   .look a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
   @media (min-width: 860px) {
     .cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
     .now { align-self: center; padding: 10px 0 150px; }
     .now .button { width: auto; }
+    .now .secondary { margin: 0 0 0 10px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
     .drawing { width: min(440px, 66svh); margin: 0 auto -14px; }

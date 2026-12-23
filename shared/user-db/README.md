@@ -37,10 +37,11 @@ the drawing data.
 
 ## Reminders
 A plant has at most one live reminder per `kind`. Each kind is reset by one care event type:
-`water` by `watered`, `fertilise` by `fertilised`, `repot` by `repotted`.
+`water` by `watered` (and moved by `soil_wet`, see [Watering](#watering)), `fertilise` by `fertilised`, `repot` by `repotted`.
 
 - `next_due_at` is a **local date**. It equals the local date (the first 10 characters of
   `occurred_at`) of the latest live event of the matching type, plus `interval_days`.
+- For `water`, a later `soil_wet` can move it further: see [Watering](#watering).
 - If there is no such event, `next_due_at` is the local date of the moment it was computed. In other words, the reminder is due now.
 - Every write that adds, deletes or restores a matching care event recomputes `next_due_at` in the same transaction, and so does changing the interval. That way, undoing a logged watering also moves the due date back.
 - Deleting a plant tombstones its reminders.
@@ -49,9 +50,33 @@ A plant has at most one live reminder per `kind`. Each kind is reset by one care
 
   | Kind | Suggestion |
   |------|------------|
-  | `water` | `water_need` `low` 14 days, `medium` 7, `high` 4 |
+  | `water` | the rhythm of the plant: see [Watering](#watering) |
   | `fertilise` | `fertilize_weeks × 7` days; no suggestion when the profile has none |
   | `repot` | `repot_interval_months × 30` days |
+
+## Watering
+How often and how much to water a plant of your own. Everything here is an estimate that only suggests: it never changes a
+reminder or a rhythm by itself. The [shared vectors](../conformance/watering/watering.json) hold for every app.
+
+- **Suggested rhythm.** The species gives the base: `water_need` `low` 14 days, `medium` 7, `high` 4. Multiply it by the light where the
+  plant stands (`light_at_location`: `full_sun` 0.75, `bright_indirect` 1, `partial_shade` 1.25, `shade` 1.5) and by its size for
+  its pot (`height_cm` more than 3 × `pot_diameter_cm`: 0.8; less than 1.5 ×: 1.2). Round to whole days, half up. What is
+  not filled in counts as 1.
+- **The rhythm that counts** is the interval of the live `water` reminder, else `water_interval_days` (what the user chose), else
+  the suggestion.
+- **When it wants water:** the last `watered` plus the rhythm. A `soil_wet` after the last `watered` moves this to at
+  least 2 days after that `soil_wet`. `soil_wet` can be logged when the plant wants water.
+- **Another rhythm** is offered from the log. Only events after `rhythm_since` count.
+  - *Longer*, after `soil_wet` on two days on which water was due, before one watering or before waterings in a row: the rhythm
+    × 1.2 (at least a day more), or the longest time after which the soil was still wet, and at most twice the rhythm.
+  - *Shorter*, after watering twice in a row at 80% of the rhythm or sooner: the average of those two, and never less than
+    2 days. Waterings on one day count as one.
+  - Accepting writes `water_interval_days` and the interval of a live reminder. Accepting, declining and changing the
+    interval of the reminder by hand all set `rhythm_since`.
+- **Amount:** the soil in the pot is about 0.527 × 0.9 × width³ ml (width in cm). Of that, 20% for `dry_between` and 15% for the
+  others, rounded to 25 ml below 100 ml and to 50 ml from there. No amount without a width, for pots over 21 cm, for
+  `outdoor` plants, orchids (`Orchidaceae`, in bark) and air plants (`Tillandsia`).
+- **Too dark:** the plant stands two or more steps darker than the `light` of its species.
 
 ## Backups
 Export and import use one JSON format, the same on every platform: [EXPORT.md](EXPORT.md).

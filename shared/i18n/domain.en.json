@@ -15,6 +15,7 @@
   "action.check_drainage": "Check that excess water can drain away.",
   "action.repot": "Repot into a pot one size larger.",
   "care_event.watered": "Watered",
+  "care_event.soil_wet": "Soil still wet",
   "care_event.fertilised": "Fertilised",
   "care_event.repotted": "Repotted",
   "care_event.moved": "Moved",

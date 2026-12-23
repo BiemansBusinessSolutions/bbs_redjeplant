@@ -71,13 +71,14 @@ import kotlin.math.roundToInt
 private enum class Tab { Pot, Size, Drawing }
 
 private val WIDTHS = listOf(null, 9, 12, 15, 17, 21, 25, 30)
+private val LIGHTS = listOf(null, "full_sun", "bright_indirect", "partial_shade", "shade")
 private val HEIGHTS = 5f..250f
 private const val HEIGHT_STEP = 5
 private const val HEIGHT_START = 40
 
 /** The pot, the size and the drawing of a plant of your own. The plant stays in view and shows every choice. */
 @Composable
-fun LookScreen(model: LookViewModel, onBack: () -> Unit) {
+fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         when (val s = state) {
@@ -85,15 +86,17 @@ fun LookScreen(model: LookViewModel, onBack: () -> Unit) {
             LookState.NotFound -> Notice(R.string.look_back, R.string.plants_not_found, onBack)
             LookState.Error -> Notice(R.string.look_back, R.string.userdb_error, onBack)
             is LookState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                LookContent(s, model::change, model::onQuery, onBack)
+                LookContent(s, sizeFirst, model::change, model::onQuery, onBack)
             }
         }
     }
 }
 
 @Composable
-private fun LookContent(state: LookState.Loaded, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Pot) }
+private fun LookContent(
+    state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit,
+) {
+    var tab by rememberSaveable { mutableStateOf(if (sizeFirst) Tab.Size else Tab.Pot) }
     val name = state.plant.nickname ?: state.species?.primaryName ?: stringResource(R.string.plants_unknown_species)
     BoxWithConstraints {
         val plantWidth = minOf(maxWidth * 0.5f, maxHeight * 0.28f)
@@ -222,21 +225,26 @@ private fun SizeTab(look: PlantLook, onChange: (Boolean, (PlantLook) -> PlantLoo
     }
     Choices(stringResource(R.string.look_width)) {
         for (cm in WIDTHS) {
-            val on = look.potDiameterCm == cm
-            Surface(
-                Modifier.selectable(on, role = Role.RadioButton) { onChange(true) { it.copy(potDiameterCm = cm) } },
-                shape = MaterialTheme.shapes.medium,
-                color = if (on) Rjp.colours.text else Color.Transparent,
-                contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
-                border = BorderStroke(2.dp, Rjp.colours.text),
-            ) {
-                Text(
-                    cm?.let { stringResource(R.string.look_cm, it.toString()) } ?: stringResource(R.string.look_width_unknown),
-                    Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge,
-                )
-            }
+            val label = cm?.let { stringResource(R.string.look_cm, it.toString()) } ?: stringResource(R.string.look_width_unknown)
+            Chip(label, look.potDiameterCm == cm) { onChange(true) { it.copy(potDiameterCm = cm) } }
         }
     }
+    Choices(stringResource(R.string.look_light)) {
+        for (light in LIGHTS) {
+            Chip(stringResource(Labels.of("look.light", light ?: "unknown")), look.light == light) { onChange(true) { it.copy(light = light) } }
+        }
+    }
+}
+
+@Composable
+private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+    Surface(
+        Modifier.selectable(on, role = Role.RadioButton, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = if (on) Rjp.colours.text else Color.Transparent,
+        contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
+        border = BorderStroke(2.dp, Rjp.colours.text),
+    ) { Text(label, Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable

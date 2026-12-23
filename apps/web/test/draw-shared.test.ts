@@ -34,7 +34,7 @@ function vector(recipe: Recipe, i: number) {
 }
 
 /** What people can choose for their own plant, on an upright and on a hanging plant. Every colour, shape, decoration and size. */
-const LOOKS: PlantLook[] = [
+const LOOKS: Omit<PlantLook, 'light'>[] = [
   ...[...Object.keys(POT_COLOURS), 'unknown'].map((potColour, i) => ({
     potColour, potShape: POT_SHAPES[i % 5] ?? null, potDecoration: POT_DECORATIONS[i % 7] ?? null,
     potDiameterCm: [null, 5, 9, 12, 15, 17, 21, 25, 30, 60][i % 10]!, heightCm: [20, null, 5, 45, 90, 150, 400][i % 7]!, drawing: null

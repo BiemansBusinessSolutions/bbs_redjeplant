@@ -46,6 +46,8 @@ const realLocal: Check = (v) => {
   const offset = /[+-](\d\d):(\d\d)$/.exec(v);
   return !offset || Number(offset[1]) * 60 + Number(offset[2]) <= 18 * 60;
 };
+/** The user chose or kept a rhythm at this moment: apps compare with it, so it must exist. */
+const realUtc: Check = (v) => str(UTC)(v) && realLocal(v);
 const intUpTo = (max: number): Check => (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
 /** A name from a list that may grow; an app that does not know it draws what it would without one. */
 const name = str(/^[a-z0-9_]{1,40}$/);
@@ -67,12 +69,14 @@ export const TABLES = {
     pot_diameter_cm: nullable(intUpTo(200)),
     height_cm: nullable(intUpTo(1000)),
     drawing: nullable(text),
+    water_interval_days: nullable(intUpTo(3650)),
+    rhythm_since: nullable(realUtc),
     ...RECORD
   },
   care_event: {
     id: str(UUID),
     plant_id: str(UUID),
-    type: oneOf('watered', 'fertilised', 'repotted', 'moved', 'pruned', 'pest_treated', 'note'),
+    type: oneOf('watered', 'soil_wet', 'fertilised', 'repotted', 'moved', 'pruned', 'pest_treated', 'note'),
     occurred_at: realLocal,
     note: nullable(text),
     ...RECORD
