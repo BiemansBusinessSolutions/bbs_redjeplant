@@ -365,7 +365,9 @@ def cmd_teacher(a):
         # embeddings are stored in row order: check that the rows they were made for are still the first rows
         ids, idf = [r["photo_id"] for r in rows], T / f"{part}_ids.json"
         old = json.load(open(idf)) if idf.exists() else None
-        if old is not None and ids[:len(old)] != old:
+        # a test split saved before ids were kept may have changed since: embed it again
+        unknown_test = part == "test" and old is None and any(T.glob("test_0*.npy"))
+        if unknown_test or (old is not None and ids[:len(old)] != old):
             if part == "test":  # cheap: embed the test split again
                 log("test split changed: embedding it again")
                 for f in T.glob("test_0*.npy"):
@@ -549,8 +551,10 @@ def model_card(meta, n, lic, size, n_species):
   Photographers of the test split are excluded.
 - File: `student.fp16.onnx`, {size / 1e6:.1f} MB. Input {meta['size']}×{meta['size']} RGB, see `preprocess.json`.
 - Species: {n_species} text vectors (`text_vectors.npy`, rows in the order of `species.json`), computed with BioCLIP 2.
-  A new species only needs a new text vector.
-- Evaluation: `metrics.json`, on the test split of `ml/spike-d5/eval-set.tsv` (go: top-1 ≥ 75%, top-5 ≥ 90%, ADR 0015).
+  A new species needs a text vector and a training run that includes its photos: without training the student
+  recognises new plants poorly (ADR 0017).
+- Evaluation: `metrics.json`, on the test split of `ml/spike-d5/eval-set.tsv`, for the existing and the added plants
+  separately (go: top-1 ≥ 75%, top-5 ≥ 90% for each, ADR 0015 and ADR 0017).
 """
 
 
@@ -595,6 +599,19 @@ def cmd_evaluate(a):
         "NO GO: " + ", ".join(k for k, ok in res["go"].items() if not ok)
     if (O / "fallback/metrics.json").exists():
         res["fallback"] = json.load(open(O / "fallback/metrics.json"))
+    # plants the student often gets wrong: kept in the list, but named in the model card (ADR 0017)
+    X = onnx_embed(O / "student.fp16.onnx", W, test, pre["size"], pre["mean"], pre["std"], a)
+    S = X @ T.T; ok = S.argmax(1) == y; names = list(sp)
+    per = defaultdict(list)
+    for i, k in enumerate(y):
+        per[names[k]].append(bool(ok[i]))
+    res["weak_plants"] = {n: {"n": len(v), "top1": round(float(np.mean(v)), 2)} for n, v in sorted(per.items(), key=lambda kv: np.mean(kv[1]))
+                          if len(v) >= 3 and np.mean(v) < 0.5}
+    if (O / "MODEL_CARD.md").exists() and res["weak_plants"]:
+        card = (O / "MODEL_CARD.md").read_text().split("\n- Weak plants")[0].rstrip("\n") + "\n"
+        card += "- Weak plants (top-1 below 50% on at least 3 test photos; still in the list): " + ", ".join(
+            f"{n} ({v['top1']:.0%} of {v['n']})" for n, v in res["weak_plants"].items()) + ".\n"
+        (O / "MODEL_CARD.md").write_text(card)
     json.dump(res, open(O / "metrics.json", "w"), indent=1)
     log(res["decision"], json.dumps(res["go"]))
 
