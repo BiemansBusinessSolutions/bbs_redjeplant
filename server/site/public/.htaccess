@@ -21,7 +21,7 @@ AddType image/webp .webp
   # Cloudflare's Browser Cache TTL rewrites no-cache to max-age=14400 on cacheable types (.js), but
   # its edge still revalidates every request and browsers skip the HTTP cache when they check for
   # a new service worker, so a release reaches them at once.
-  <If "%{REQUEST_URI} =~ m#(^/$|\.html$|/manifest\.json$|service-worker\.js$|version\.json$)#">
+  <If "%{REQUEST_URI} =~ m#(^/$|\.html$|/manifest\.(json|sig)$|service-worker\.js$|version\.json$)#">
     Header set Cache-Control "no-cache"
   </If>
   # The page's own <meta> CSP (with script hashes) does the rest; these cannot be set by a meta tag.

@@ -18,6 +18,15 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
   they are served under `/data/plant-images/` and their SHA-384s are in `images.json`, which the signed manifest pins.
 - **Provenance:** every imported fact has a `provenance` row (source, licence, retrieval date).
 
+## Schema version
+
+Installed Android apps fetch new releases by themselves, and take only the schema version they were made for
+([ADR 0021](../../docs/adr/0021-plant-data-updates-on-android.md)). So raise `SCHEMA_VERSION` in `data/pipeline/build.py`
+for every change that an installed app could not read: a table or column, but also a new value for a care field, a symptom or a
+kind of result. Raise `PlantDbUpdates.SCHEMA` in the Android app with it. New plants, facts, questions, causes and texts need no
+new version. A plant keeps its id, and after a new scientific name the former one stays as a synonym;
+`data/pipeline/compatible.py` checks this at each release.
+
 ## Care profile fields (v1)
 
 | Column | Values | Meaning |
@@ -58,7 +67,8 @@ A route never has more than four questions.
 | `feel_soil_first` | It could be too much or too little water, and nobody looked. Other likely causes may follow |
 | `normal` | The plant does this every year in this season. The next item is not a cause but the node to go on with when the user says there is something else |
 
-**Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), where `{plant}` is `species_check.name_<lang>`:
+**Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), and since schema v4 also in `check_text`, for apps that
+fetch new data by themselves. A changed text reaches those apps with the next data release. In a text, `{plant}` is `species_check.name_<lang>`:
 `symptom.<symptom>`, `question.<question>` (some have a `.hint`), `answer.<question>.<answer>`, `answer.unknown`,
 `result.<result>.title` and `.text`, `result.normal.more` (the button to go on), and `cause.<cause>.name`, `.likely` (a sentence) and `.steps` (one step per
 line). A key can have a version for certain plants after an `@`. Take the first that exists:

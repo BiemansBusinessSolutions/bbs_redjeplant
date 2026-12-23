@@ -131,7 +131,7 @@ fun SettingsContent(
                 state.outcome?.let { Text(outcomeText(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium) }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Section(stringResource(R.string.settings_language)) { Language() }
-            Section(stringResource(R.string.settings_about)) { About(state.legal) }
+            Section(stringResource(R.string.settings_about)) { About(state.legal, state.plantData) }
         }
     }
     state.pending?.let { pending ->
@@ -170,7 +170,7 @@ private fun Language() {
 }
 
 @Composable
-private fun About(legal: LegalDetails?) {
+private fun About(legal: LegalDetails?, plantData: String?) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     Text(stringResource(R.string.settings_about_body))
@@ -196,6 +196,7 @@ private fun About(legal: LegalDetails?) {
     Link(stringResource(R.string.legal_details)) { links.openUri(COMPANY) }
     Link(stringResource(R.string.settings_privacy)) { links.openUri(PRIVACY) }
     Text(stringResource(R.string.settings_version, version))
+    if (plantData != null) Text(stringResource(R.string.settings_plant_data, plantData))
     Text(stringResource(R.string.legal_licence))
     Software()
 }

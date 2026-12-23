@@ -6,6 +6,7 @@ import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.LegalStore
 import nl.redjeplant.app.data.PlantCutter
 import nl.redjeplant.app.data.PlantDbStore
+import nl.redjeplant.app.data.PlantDbUpdater
 import nl.redjeplant.app.data.PlantIdentifier
 import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
@@ -27,8 +28,9 @@ class RedJePlantApp : Application() {
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val identifier: PlantIdentifier by lazy { PlantIdentifier(this) }
     val cutter: PlantCutter by lazy { PlantCutter(this) }
+    val plantDbUpdater: PlantDbUpdater by lazy { PlantDbUpdater(this, plantDb, identifier) }
     val careRules: CareRules by lazy { CareRules(this) }
-    val checkTexts: CheckTextStore by lazy { CheckTextStore(this) }
+    val checkTexts: CheckTextStore by lazy { CheckTextStore(this, plantDb) }
 
     override fun onCreate() {
         super.onCreate()

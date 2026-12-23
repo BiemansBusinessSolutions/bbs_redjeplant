@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.data.LegalStore
+import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.core.legal.LegalDetails
 import nl.redjeplant.core.userdb.BackupException
@@ -39,12 +40,15 @@ data class SettingsState(
     val outcome: BackupOutcome? = null,
     val pending: PendingRestore? = null,
     val legal: LegalDetails? = null,
+    /** The version of the plant data in use. */
+    val plantData: String? = null,
 )
 
 class SettingsViewModel(
     private val userDb: UserDbStore,
     private val files: ContentResolver,
     legal: LegalStore,
+    plantDb: PlantDbStore,
     /** Called when a restore brought reminders, to start the daily check. */
     private val onReminders: () -> Unit,
 ) : ViewModel() {
@@ -53,6 +57,7 @@ class SettingsViewModel(
 
     init {
         viewModelScope.launch { legal.details.collect { details -> _state.update { it.copy(legal = details) } } }
+        viewModelScope.launch { runCatching { plantDb.manifest().dataVersion }.onSuccess { v -> _state.update { it.copy(plantData = v) } } }
     }
 
     /** Writes a backup into the document that the user just created. */

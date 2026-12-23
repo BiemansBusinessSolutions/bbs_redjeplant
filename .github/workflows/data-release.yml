@@ -89,6 +89,16 @@ jobs:
           # images.json must name exactly the photos in images.tsv; verify.sh below checks every file against it.
           python3 -m data.pipeline.build "$RUNNER_TEMP/db" --data-version "$DATA_VERSION" --images "$RUNNER_TEMP/photos"
           cp "$RUNNER_TEMP/photos/images.json" "$RUNNER_TEMP/photos/plant-images.tar" "$RUNNER_TEMP/db/"
+      - name: Installed apps can take this data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          previous=$(gh release list --limit 200 --json tagName,isDraft \
+            --jq '[.[] | select(.isDraft | not) | .tagName | select(startswith("plant-db-"))] | sort | last // empty')
+          [ -n "$previous" ] || { echo "no earlier plant-db release found"; exit 1; }
+          gh release download "$previous" --dir "$RUNNER_TEMP/previous" --pattern plant.db
+          python3 -m data.pipeline.compatible "$RUNNER_TEMP/db/plant.db" "$RUNNER_TEMP/previous/plant.db"
       - name: Sign
         env:
           PLANT_DB_SIGNING_KEY: ${{ secrets.PLANT_DB_SIGNING_KEY }}

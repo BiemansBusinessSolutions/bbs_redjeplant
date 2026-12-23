@@ -5,7 +5,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from data.pipeline.build import BuildError, build
+from data.pipeline.build import CHECK_TEXTS, BuildError, build
 from data.tests.test_curated import plant
 
 WD = {"Monstera deliciosa": {"qid": "Q161077", "labels": {"nl": "gatenplant", "en": "Monstera deliciosa"}, "retrieved_on": "2026-12-15"},
@@ -100,6 +100,12 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(len(answers["soil"]), len(body) - 1)
         for node in body[1:]:
             self.assertEqual(1, db.execute("SELECT count(*) FROM check_node WHERE id = ?", (node,)).fetchone()[0])
+
+    def test_plant_check_texts_are_in_the_database(self):
+        _, _, db = run()
+        for lang in ("nl", "en"):
+            texts = json.loads((CHECK_TEXTS / f"checks.{lang}.json").read_text(encoding="utf-8"))
+            self.assertEqual(texts, dict(db.execute("SELECT key, text FROM check_text WHERE lang = ?", (lang,))))
 
     def test_ambiguous_wikidata_fails_without_override(self):
         wd = dict(WD, **{"Monstera deliciosa": {"ambiguous": ["Q1", "Q161077"], "retrieved_on": "2026-12-15"}})

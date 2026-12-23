@@ -48,4 +48,5 @@ python -m data.pipeline.images render img   # WebP files + images.json (Pillow)
 python -m data.pipeline.build out --data-version YYYY.MM.DD [--images img]
 python -m unittest discover -s data/tests -t .
 ```
-Releases are made by the `data-release` workflow (signed with ML-DSA-65, owner approval).
+Releases are made by the `data-release` workflow (signed with ML-DSA-65, owner approval). Installed Android apps fetch them by
+themselves once the site has them, which is after the next push to `main`; `data.pipeline.compatible` checks that they can.

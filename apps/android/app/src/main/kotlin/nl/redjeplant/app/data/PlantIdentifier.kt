@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nl.redjeplant.core.identify.Matches
@@ -25,6 +26,9 @@ class PlantIdentifier(private val context: Context) {
 
     private val config by lazy { text("model.json") }
     private val input by lazy { PhotoInput.parse(text("preprocess.json")) }
+
+    /** The scientific names of the plants that the model knows. */
+    val species: List<String> by lazy { Json.parseToJsonElement(text("species.json")).jsonArray.map { it.jsonPrimitive.content } }
     private val matcher by lazy { PlantMatcher.parse(config, text("species.json"), bytes("text_vectors.npy"), input.logitScale) }
 
     suspend fun identify(photo: Bitmap): Matches = withContext(Dispatchers.Default) {

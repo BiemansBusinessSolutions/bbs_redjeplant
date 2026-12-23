@@ -259,8 +259,8 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
   - App Transport Security on, no exceptions; no third-party SDKs.
   - Photos are taken in-app and stripped of metadata before any upload.
   - App Attest for sign-up.
-- **Downloaded data:** the plant DB and models are verified (SHA-384 always; on iOS also the ML-DSA-65
-  manifest signature) *before* use. A failed check keeps the previous version.
+- **Downloaded data:** the plant DB and models are verified (SHA-384 always; in the native apps also the ML-DSA-65
+  manifest signature) *before* use. The native apps also refuse a release that is older than the data they have. A failed check keeps the previous version.
 
 ---
 

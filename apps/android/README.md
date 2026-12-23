@@ -26,6 +26,8 @@ Like the iOS app, it shares specifications and data with the other apps through 
   (`scripts/fetch-plant-db.sh`, into the git-ignored `plant-db/`). On first use the app checks the ML-DSA-65
   signature over `manifest.json`, copies `plant.db` into no-backup storage under its SHA-384, and checks the
   size and SHA-384 of the copy; it checks the copy again on every start.
+  When it comes on the screen, at most once a day, the app looks for a newer release on the site and uses it from its next start
+  (`PlantDbUpdater`, [ADR 0021](../../docs/adr/0021-plant-data-updates-on-android.md)).
   The thumbnails of all plants come from the same release; the script checks them against `images.json`.
 - **Identification:** the model of [`shared/identification/model.json`](../../shared/identification/README.md)
   (`scripts/fetch-id-model.sh`, into the git-ignored `id-model/`). The photo comes from the phone's camera app or photo
@@ -37,8 +39,8 @@ Like the iOS app, it shares specifications and data with the other apps through 
   Users move their data with a backup or, from release 1.1, with encrypted sync.
 - **Backup:** Settings saves and restores the file of [EXPORT.md](../../shared/user-db/EXPORT.md), the same as the web app.
   `shared/conformance/backup/` has a file both must accept and changes both must refuse.
-- **Network:** the app only fetches `https://redjeplant.nl/v1/legal`, when Settings opens, to show who makes it
-  (charter §3.5). The last copy is kept for offline use.
+- **Network:** the app fetches two things from redjeplant.nl: newer plant data (above), and `/v1/legal` when Settings opens,
+  to show who makes it (charter §3.5). The last copy of that is kept for offline use.
 - **Licences:** Settings lists the software in the app; the texts are in `assets/licences/`. A new dependency under
   another licence needs a line in `SettingsScreen.kt` (`SOFTWARE`).
 
@@ -69,7 +71,7 @@ Android 13+ offers the app's languages in its own settings (`res/xml/locales_con
 Dutch is the default (`res/values/`), English in `res/values-en/`. Keys follow the web app's i18n keys
 (dots become underscores) so translations stay recognisable across apps. The care vocabulary (care events,
 causes, actions, symptoms) is generated at build time from `shared/i18n/domain.<lang>.json`. The questions and advice of
-the plant check are an asset, copied from `shared/i18n/checks.<lang>.json`.
+the plant check are an asset, copied from `shared/i18n/checks.<lang>.json`; downloaded plant data brings its own.
 
 ## Build
 

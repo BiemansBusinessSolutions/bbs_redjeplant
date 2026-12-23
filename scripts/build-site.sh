@@ -23,6 +23,7 @@ if [ -d "$root/server/site/src" ]; then cp -R "$root/server/site/src/." "$stage/
 if [ -n "$plantdb" ]; then
   mkdir -p "$stage/public/data/plant-db"
   cp "$plantdb"/*.db "$plantdb/manifest.json" "$stage/public/data/plant-db/"
+  cp -R "$plantdb/signed" "$stage/public/data/plant-db/"
   if [ -d "$plantdb/images" ]; then
     mkdir -p "$stage/public/data/plant-images"
     cp "$plantdb"/images/*.webp "$stage/public/data/plant-images/"
