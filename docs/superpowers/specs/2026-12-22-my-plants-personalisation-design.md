@@ -22,6 +22,8 @@ field is optional: someone who fills in nothing keeps the shelf they have.
      to dry out and 15% for others. None for pots over 21 cm, orchids in bark, air plants and garden plants.
 3. **Own photo in a frame.** Made smaller and kept on the device; shown in the overview if the user wants. The backup
    includes photos before this ships.
+   - The picture is a row in the user DB, not a file: it is saved, deleted and restored together with its plant.
+   - The rules are in [`shared/user-db/README.md`](../../../shared/user-db/README.md#photos).
 4. **Cut-out.** The background removed on the device, after plant recognition is in the app, with the same engine. The
    framed photo stays available, because a cut-out does not always work.
 

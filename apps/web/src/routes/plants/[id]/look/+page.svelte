@@ -295,7 +295,7 @@
   .photo label:focus-within { outline: 3px solid var(--text); outline-offset: 4px; }
   .photo[aria-busy='true'] { opacity: 0.6; }
   @media (hover: hover) and (pointer: fine) { .camera { display: none; } }
-  h2 { margin: 28px 0 12px; font-size: 1.15rem; letter-spacing: -0.02em; }
+  h2 { margin: 28px 0 12px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
 
   .field { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; margin-top: 28px; }
   .field > :not(label, output) { grid-column: 1 / -1; }

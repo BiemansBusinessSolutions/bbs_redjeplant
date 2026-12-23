@@ -1,13 +1,16 @@
 package nl.redjeplant.core.userdb
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
+import java.io.InputStream
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
@@ -28,6 +31,8 @@ internal object Backup {
     const val VERSION = 1
 
     private const val MAX_TEXT = 2000
+    /** 2 MiB in base64. */
+    private const val MAX_JPEG = (2 * 1024 * 1024 + 2) / 3 * 4
     private const val MAX_ROWS = 100_000
     private const val MAX_INTERVAL = 36_500L
 
@@ -36,6 +41,8 @@ internal object Backup {
     private val LOCAL = Regex("[0-9]{4}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,9})?(Z|[+-][0-2][0-9]:[0-5][0-9])")
     private val DATE = Regex("[0-9]{4}-[01][0-9]-[0-3][0-9]")
     private val HLC = Regex("[0-9]{13}-[0-9a-f]{4}-${UUID.pattern}")
+
+    private val JPEG = Regex("/9j/[A-Za-z0-9+/]*+={0,2}")
 
     /** Checks one value (never null) and returns it as it goes into the database, or null when it is invalid. */
     fun interface Check {
@@ -65,6 +72,9 @@ internal object Backup {
     /** A name from a list that may grow; an app that does not know it draws what it would without one. */
     private val name = string(Regex("[a-z0-9_]{1,40}")::matches)
 
+    /** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
+    private val jpeg = string { it.length <= MAX_JPEG && it.length % 4 == 0 && JPEG.matches(it) }
+
     private fun needed(name: String, check: Check) = Column(name, false, check)
     private fun optional(name: String, check: Check) = Column(name, true, check)
     private val record = listOf(
@@ -78,7 +88,7 @@ internal object Backup {
             optional("light_at_location", oneOf("full_sun", "bright_indirect", "partial_shade", "shade")), optional("acquired_on", date),
             optional("pot_colour", name), optional("pot_shape", name), optional("pot_decoration", name),
             optional("pot_diameter_cm", intUpTo(200)), optional("height_cm", intUpTo(1000)), optional("drawing", text),
-            optional("water_interval_days", intUpTo(3650)), optional("rhythm_since", realUtc),
+            optional("water_interval_days", intUpTo(3650)), optional("rhythm_since", realUtc), optional("shown_as", name),
         ) + record,
         "care_event" to listOf(
             needed("id", uuid), needed("plant_id", uuid),
@@ -89,14 +99,21 @@ internal object Backup {
             needed("id", uuid), needed("plant_id", uuid), needed("kind", oneOf("water", "fertilise", "repot")),
             needed("interval_days", intUpTo(MAX_INTERVAL)), needed("next_due_at", date),
         ) + record,
+        // Its picture comes with it as `jpeg`, and lives in a table of its own.
+        "photo" to listOf(needed("id", uuid), needed("plant_id", uuid), needed("width", intUpTo(2048)), needed("height", intUpTo(2048))) + record,
     )
 
-    /** Rows per table, with their values in the order of the columns; [skipped] counts rows this app does not know yet. */
-    class Content(val rows: Map<String, List<List<Any?>>>, val skipped: Int)
+    /**
+     * Rows per table, with their values in the order of the columns; [pictures] holds the base64 text of each photo that is
+     * not deleted; [skipped] counts rows this app does not know yet.
+     */
+    class Content(val rows: Map<String, List<List<Any?>>>, val pictures: Map<String, String>, val skipped: Int)
 
-    fun parse(json: String, knownMigrations: Collection<String>): Content {
+    @OptIn(ExperimentalSerializationApi::class)
+    fun parse(json: InputStream, knownMigrations: Collection<String>): Content {
         // Text that is nested absurdly deep ends in a StackOverflowError, which is just as invalid.
-        val doc = runCatching { Json.parseToJsonElement(json) }.getOrElse { refuse("no JSON", it) } as? JsonObject ?: refuse("no object")
+        val doc = runCatching { Json.decodeFromStream<JsonElement>(json) }
+            .getOrElse { if (it is OutOfMemoryError) throw it else refuse("no JSON", it) } as? JsonObject ?: refuse("no object")
         val format = doc["format"] as? JsonPrimitive
         if (format?.isString != true || format.content != FORMAT) refuse("format")
         val version = doc["version"] as? JsonPrimitive
@@ -119,7 +136,12 @@ internal object Backup {
                 }
             }
         }
-        return Content(rows, list(doc, "photo").size + list(doc, "observation").size)
+        val deletedAt = TABLES.getValue("photo").indexOfFirst { it.name == "deleted_at" }
+        val pictures = list(doc, "photo").zip(rows.getValue("photo")).filter { (_, row) -> row[deletedAt] == null }.associate { (photo, row) ->
+            val picture = ((photo as JsonObject)["jpeg"] as? JsonPrimitive)?.let { jpeg(it) } ?: refuse("photo.jpeg")
+            row[0] as String to picture as String
+        }
+        return Content(rows, pictures, list(doc, "observation").size)
     }
 
     private fun list(doc: JsonObject, table: String): List<JsonElement> = when (val rows = doc[table]) {

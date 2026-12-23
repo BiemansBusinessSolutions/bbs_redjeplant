@@ -276,7 +276,7 @@
   "look.photo_other": "Another photo",
   "look.photo_take": "Take a photo",
   "look.photo_choose": "Choose a photo",
-  "look.photo_error": "This photo can't be opened. Choose another one.",
+  "look.photo_error": "This photo could not be read. Try another one.",
   "look.photo_remove": "Delete photo",
   "look.photo_undo": "Put the photo back",
   "look.shown": "On your shelf",

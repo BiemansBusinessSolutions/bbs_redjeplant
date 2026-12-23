@@ -4,16 +4,16 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.execSQL
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.add
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.ids.Uuids
+import java.io.InputStream
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Base64
 
 /** What someone chose for how their plant looks, its size and its place; null is "not filled in". */
 data class PlantLook(
@@ -26,7 +26,16 @@ data class PlantLook(
     val drawing: String? = null,
     /** The light where it stands: a `light` value of the plant DB. */
     val light: String? = null,
-)
+    /** How My plants shows it: [FRAMED] is its photo in a frame; null is the drawing. */
+    val shownAs: String? = null,
+) {
+    companion object {
+        const val FRAMED = "framed"
+    }
+}
+
+/** A picture of someone's own plant, already made smaller. */
+class Picture(val jpeg: ByteArray, val width: Int, val height: Int)
 
 data class PlantRow(
     val id: String,
@@ -44,6 +53,8 @@ data class PlantRow(
     val waterIntervalDays: Int? = null,
     /** When the user last chose or kept a rhythm (UTC). */
     val rhythmSince: String? = null,
+    /** Its own photo, for [UserRepo.getPhoto]. */
+    val photoId: String? = null,
 )
 
 data class CareEventRow(val id: String, val plantId: String, val type: String, val occurredAt: String, val note: String?)
@@ -98,7 +109,8 @@ class UserRepo private constructor(
         private val PLANT_SELECT = """SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
             ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")},
             p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
-            ${lastOf("soil_wet")}, p.water_interval_days, p.rhythm_since
+            ${lastOf("soil_wet")}, p.water_interval_days, p.rhythm_since, p.shown_as,
+            (SELECT f.id FROM photo f WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
             FROM plant p WHERE p.deleted_at IS NULL"""
 
         /** Trimmed text, with an empty result stored as null. */
@@ -134,6 +146,7 @@ class UserRepo private constructor(
                 is String -> st.bindText(i + 1, a)
                 is Int -> st.bindLong(i + 1, a.toLong())
                 is Long -> st.bindLong(i + 1, a)
+                is ByteArray -> st.bindBlob(i + 1, a)
                 else -> error("cannot bind ${a::class}")
             }
         }
@@ -153,8 +166,8 @@ class UserRepo private constructor(
 
     private fun toPlant(st: SQLiteStatement) = PlantRow(
         st.getText(0), st.text(1), st.text(2), st.text(3), st.getText(4), st.text(5), st.text(6), st.text(7),
-        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13), st.text(14)),
-        st.text(15), st.int(16), st.text(17),
+        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13), st.text(14), st.text(18)),
+        st.text(15), st.int(16), st.text(17), st.text(19),
     )
 
     fun addPlant(speciesId: String?, nickname: String? = null, location: String? = null): String {
@@ -179,8 +192,8 @@ class UserRepo private constructor(
     fun setLook(id: String, look: PlantLook) = write { (at, hlc) ->
         exec(
             """UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
-               light_at_location = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
-            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, at, hlc, id,
+               light_at_location = ?, shown_as = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
+            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id,
         )
     }
 
@@ -206,13 +219,51 @@ class UserRepo private constructor(
     private fun rhythmSince(id: String, stamp: Stamp) =
         exec("UPDATE plant SET rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", stamp.at, stamp.at, stamp.hlc, id)
 
-    /** Tombstones the plant with its care events and reminders. */
+    /** Tombstones the plant with its care events, reminders and photos. */
     fun deletePlant(id: String) = write { (at, hlc) ->
         exec("UPDATE plant SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", at, at, hlc, id)
         for (table in listOf("care_event", "reminder")) {
             exec("UPDATE $table SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL", at, at, hlc, id)
         }
+        dropPhotos(id, at, hlc)
     }
+
+    // --- The photo of a plant (shared/user-db/README.md, Photos) ---
+
+    /** Tombstones the plant's photos; the pictures themselves are gone for good. */
+    private fun dropPhotos(plantId: String, at: String, hlc: String) {
+        exec("DELETE FROM photo_file WHERE photo_id IN (SELECT id FROM photo WHERE plant_id = ?)", plantId)
+        exec("UPDATE photo SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL", at, at, hlc, plantId)
+    }
+
+    private fun showAs(plantId: String, shownAs: String?, at: String, hlc: String) =
+        exec("UPDATE plant SET shown_as = ?, updated_at = ?, hlc = ? WHERE id = ?", shownAs, at, hlc, plantId)
+
+    /** Stores the plant's photo, in place of the one it had, and shows it in a frame. Returns the photo's id. */
+    fun setPhoto(plantId: String, picture: Picture): String {
+        val id = Uuids.v7(time.millis())
+        write { (at, hlc) ->
+            check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
+            dropPhotos(plantId, at, hlc)
+            exec(
+                "INSERT INTO photo (id, plant_id, width, height, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                id, plantId, picture.width, picture.height, at, at, hlc,
+            )
+            exec("INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)", id, picture.jpeg)
+            showAs(plantId, PlantLook.FRAMED, at, hlc)
+        }
+        return id
+    }
+
+    fun removePhoto(plantId: String) = write { (at, hlc) ->
+        dropPhotos(plantId, at, hlc)
+        showAs(plantId, null, at, hlc)
+    }
+
+    fun getPhoto(photoId: String): Picture? =
+        query("SELECT f.jpeg, p.width, p.height FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?", photoId) {
+            Picture(it.getBlob(0), it.getLong(1).toInt(), it.getLong(2).toInt())
+        }.firstOrNull()
 
     fun listPlants(): List<PlantRow> = query("$PLANT_SELECT ORDER BY p.created_at DESC, p.hlc DESC", row = ::toPlant)
 
@@ -257,36 +308,41 @@ class UserRepo private constructor(
 
     private fun migrations(): List<String> = query("SELECT name FROM rjp_migrations ORDER BY name") { it.getText(0) }
 
-    /** Everything the user entered, deleted rows included, as the text of a backup file. */
-    fun exportBackup(): String = buildJsonObject {
-        put("format", Backup.FORMAT)
-        put("version", Backup.VERSION)
-        put("exported_at", LocalTime.utc(time.instant()))
-        putJsonArray("migrations") { migrations().forEach { add(it) } }
+    /** Writes everything the user entered, deleted rows included, as a backup file. Row by row: photos make it large. */
+    fun exportBackup(out: Appendable) {
+        out.append("""{"format":"${Backup.FORMAT}","version":${Backup.VERSION},"exported_at":"${LocalTime.utc(time.instant())}","migrations":""")
+        out.append(migrations().joinToString(",", "[", "]") { JsonPrimitive(it).toString() })
         for ((table, columns) in Backup.TABLES) {
-            val rows = query("SELECT ${columns.joinToString { it.name }} FROM $table ORDER BY id") { st ->
-                buildJsonObject {
-                    columns.forEachIndexed { i, column ->
-                        when {
-                            st.isNull(i) -> put(column.name, JsonNull)
-                            st.getColumnType(i) == SQLITE_DATA_INTEGER -> put(column.name, st.getLong(i))
-                            else -> put(column.name, st.getText(i))
+            out.append(",\n\"$table\":[")
+            db.prepare("SELECT ${columns.joinToString { it.name }} FROM $table ORDER BY id").use { st ->
+                var first = true
+                while (st.step()) {
+                    out.append(if (first) "\n" else ",\n")
+                    first = false
+                    val row = buildJsonObject {
+                        columns.forEachIndexed { i, column ->
+                            when {
+                                st.isNull(i) -> put(column.name, JsonNull)
+                                st.getColumnType(i) == SQLITE_DATA_INTEGER -> put(column.name, st.getLong(i))
+                                else -> put(column.name, st.getText(i))
+                            }
                         }
+                        if (table == "photo") put("jpeg", getPhoto(st.getText(0))?.let { Base64.getEncoder().encodeToString(it.jpeg) })
                     }
+                    out.append(row.toString())
                 }
             }
-            put(table, JsonArray(rows))
+            out.append("]")
         }
-        putJsonArray("photo") {}
-        putJsonArray("observation") {}
-    }.toString() + "\n"
+        out.append(",\n\"observation\":[]}\n")
+    }
 
     /**
      * Merges a backup file: per id, the row with the larger `hlc` wins, so an old backup cannot bring back something
      * deleted later. All or nothing: a file with one invalid value changes nothing.
      * @throws BackupException when the file is refused.
      */
-    fun importBackup(json: String): RestoreResult {
+    fun importBackup(json: InputStream): RestoreResult {
         val content = Backup.parse(json, migrations())
         var inserted = 0
         var updated = 0
@@ -311,6 +367,10 @@ class UserRepo private constructor(
                         stored == null -> { exec(insert, *row.toTypedArray()); inserted++ }
                         hlc > stored -> { exec(update, *row.drop(1).toTypedArray(), row[0]); updated++ }
                         else -> { skipped++; continue }
+                    }
+                    if (table == "photo") {
+                        exec("DELETE FROM photo_file WHERE photo_id = ?", row[0])
+                        content.pictures[row[0]]?.let { exec("INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)", row[0], Base64.getDecoder().decode(it)) }
                     }
                     if (hlc > newest) newest = hlc
                 }

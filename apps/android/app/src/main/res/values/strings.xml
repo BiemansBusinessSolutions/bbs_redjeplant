@@ -155,7 +155,7 @@
     <string name="settings_about">Over Red je plant</string>
     <string name="settings_about_body">Red je plant is gratis.</string>
     <string name="backup_title">Back-up</string>
-    <string name="backup_body">Je planten staan alleen op dit apparaat. Met een back-up zet je ze ook op een andere telefoon of computer.</string>
+    <string name="backup_body">Je planten en foto’s staan alleen op dit apparaat. Met een back-up zet je ze ook op een andere telefoon of computer.</string>
     <string name="backup_save">Back-up opslaan</string>
     <string name="backup_restore">Back-up terugzetten</string>
     <string name="backup_confirm">%1$s terugzetten? De planten komen erbij. Wat je hier later hebt veranderd, blijft zo.</string>
@@ -173,7 +173,7 @@
     <string name="settings_version">Versie %1$s</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_software">Gebruikte software</string>
-    <string name="look_open">Pot, maat en plek aanpassen</string>
+    <string name="look_open">Pot, plek of foto aanpassen</string>
     <string name="look_back">Terug naar je plant</string>
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Maat en plek</string>
@@ -239,6 +239,14 @@
     <string name="look_light_bright_indirect">Licht, geen felle zon</string>
     <string name="look_light_partial_shade">Halfschaduw</string>
     <string name="look_light_shade">Schaduw</string>
+    <string name="look_tab_photo">Foto</string>
+    <string name="look_photo">Een foto van je plant</string>
+    <string name="look_photo_other">Een andere foto</string>
+    <string name="look_photo_remove">Foto verwijderen</string>
+    <string name="look_photo_undo">Foto terugzetten</string>
+    <string name="look_shown">Zo staat hij op je plank</string>
+    <string name="look_shown_framed">In een lijst</string>
+    <string name="look_shown_drawing">Tekening</string>
     <string name="identify_take">Maak een foto</string>
     <string name="identify_choose">Kies een foto</string>
     <string name="identify_photo">Jouw foto</string>

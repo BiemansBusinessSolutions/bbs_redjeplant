@@ -12,13 +12,17 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import nl.redjeplant.app.data.PlantDbStore
+import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.ui.draw.PlantDrawings
 import nl.redjeplant.core.draw.Recipes
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.plantdb.SpeciesHit
+import nl.redjeplant.core.userdb.Picture
 import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.PlantRow
 
@@ -31,6 +35,11 @@ sealed interface LookState {
         val species: Species?,
         val look: PlantLook,
         val recipes: Recipes,
+        val photoId: String?,
+        /** The photo that was just deleted, until another one comes in its place. */
+        val removed: Picture? = null,
+        /** The new photo could not be read. */
+        val badPhoto: Boolean = false,
         /** To find another drawing by the name of its plant. */
         val query: String = "",
         val hits: List<SpeciesHit> = emptyList(),
@@ -39,11 +48,12 @@ sealed interface LookState {
     ) : LookState
 }
 
-/** The pot, the size and the drawing of one plant. Every choice is saved at once. */
+/** The pot, the size, the photo and the drawing of one plant. Every choice is saved at once. */
 class LookViewModel(
     private val userDb: UserDbStore,
     private val plantDb: PlantDbStore,
     private val drawings: PlantDrawings,
+    private val photo: PlantPhoto,
     private val plantId: String,
     private val lang: Lang,
 ) : ViewModel() {
@@ -55,7 +65,7 @@ class LookViewModel(
             _state.value = runCatching {
                 val plant = userDb.read { it.getPlant(plantId) } ?: return@runCatching LookState.NotFound
                 val species = plant.speciesId?.let { id -> runCatching { plantDb.use { it.species(id, lang) } }.getOrNull() }
-                LookState.Loaded(plant, species, plant.look, drawings.recipes())
+                LookState.Loaded(plant, species, plant.look, drawings.recipes(), plant.photoId)
             }.getOrElse { LookState.Error }
             _state.filterIsInstance<LookState.Loaded>().map { it.query.trim() }.distinctUntilChanged().collectLatest(::search)
         }
@@ -84,6 +94,37 @@ class LookViewModel(
         if (!save) return
         viewModelScope.launch {
             val saved = runCatching { userDb.write { it.setLook(plantId, look) } }.isSuccess
+            loaded { it.copy(failed = !saved) }
+        }
+    }
+
+    /** Keeps the photo that was just taken or chosen. */
+    fun onPhoto() = photoChange {
+        val picture = runCatching { photo.picture() }.getOrNull()
+        photo.delete()
+        if (picture == null) loaded { it.copy(badPhoto = true) } else store(picture)
+    }
+
+    /** Deletes the photo; [restorePhoto] brings it back as long as this screen is open. */
+    fun removePhoto() = photoChange {
+        val id = (state.value as? LookState.Loaded)?.photoId ?: return@photoChange
+        val picture = userDb.write { repo -> repo.getPhoto(id).also { repo.removePhoto(plantId) } }
+        loaded { it.copy(photoId = null, removed = picture, look = it.look.copy(shownAs = null)) }
+    }
+
+    fun restorePhoto() = photoChange { (state.value as? LookState.Loaded)?.removed?.let { store(it) } }
+
+    private suspend fun store(picture: Picture) {
+        val id = userDb.write { it.setPhoto(plantId, picture) }
+        loaded { it.copy(photoId = id, removed = null, look = it.look.copy(shownAs = PlantLook.FRAMED)) }
+    }
+
+    private val photoChanges = Mutex()
+
+    private fun photoChange(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            loaded { it.copy(badPhoto = false) }
+            val saved = photoChanges.withLock { runCatching { action() } }.isSuccess
             loaded { it.copy(failed = !saved) }
         }
     }
