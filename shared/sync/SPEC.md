@@ -80,6 +80,9 @@ and nothing changed; pull, merge, and try again.
 | `429 try_tomorrow` | Too many new gardens from one address |
 | `503` | Not set up, or busy |
 
+`epoch` changes when the history of the server does. **Whoever puts back a backup of the server's database gives every garden a new epoch**, with
+`UPDATE garden SET epoch = RANDOM_BYTES(16);`, or devices miss changes that were made after the backup.
+
 ## 5. What a device does
 
 Bookkeeping is in the user DB, never synced itself: `sync_meta` per record (the version on the server, and the `hlc` it had there), `sync_held`
@@ -97,12 +100,15 @@ bothering the user.
 **Applying a record.** Decrypt it, and check the row like a row of a backup. What cannot be decrypted is an error in the round. A version lower than the one known is skipped.
 - Not known here: insert it. Known: the larger `hlc` wins and replaces the whole row; the smaller loses. Either way, remember the version, and as
   `synced_hlc` the `hlc` that is *on the server*. If the row here won, it is then pushed by itself.
+- **The answer to a push got lost.** The pull then brings the row that is here, with the same `hlc`. For a deleted photo, leave `synced_hlc` empty: it is pushed once
+  more, and its picture gets deleted after all.
 - **From a newer app.** Columns this app does not know are kept in `sync_meta.extra` and go along with the next push of that row. A table or a value it does not know: the
   whole record is kept in `sync_held`, and tried again after an update of the app.
 - **Too early.** A row whose plant is not here yet goes to `sync_held` too, and is tried at the end of the pull.
 
 **After a pull that changed something**, in the same transaction, for the plants concerned:
 - A plant has at most one live reminder per kind and one live photo. When there are more, the one with the largest `hlc` stays and the others are deleted. All devices choose the same.
+- A live photo of a deleted plant is deleted.
 - `next_due_at` is computed again for reminders with an event that counts. Without such an event it stays, or two devices would keep changing each other's date.
 - The clock moves above the largest `hlc` that came in.
 

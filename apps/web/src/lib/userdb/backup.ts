@@ -129,6 +129,24 @@ export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder', 'pho
 
 const MAX_ROWS = 100_000;
 
+/**
+ * One row from another device (shared/sync/SPEC.md §5), checked like a row of a backup. `extra` has the columns that this
+ * app does not know. Undefined when a value does not pass: a newer app may know what it means.
+ */
+export function validateRow(table: TableName, row: unknown): { row: ExportRow; extra: Record<string, unknown> } | undefined {
+  if (typeof row !== 'object' || row === null || Array.isArray(row)) return undefined;
+  const checks = TABLES[table] as Record<string, Check>;
+  const clean: ExportRow = {};
+  const extra: Record<string, unknown> = {};
+  for (const [column, value] of Object.entries(row)) if (!(column in checks)) extra[column] = value;
+  for (const [column, check] of Object.entries(checks)) {
+    const value = (row as Record<string, unknown>)[column] ?? null;
+    if (!check(value)) return undefined;
+    clean[column] = value as Cell;
+  }
+  return { row: clean, extra };
+}
+
 /** Checks the whole document; throws ImportError with a readable reason, or returns it typed. */
 export function validateExport(doc: unknown, knownMigrations: readonly string[]): ExportV1 {
   if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) throw new ImportError('not a backup file');

@@ -1,6 +1,6 @@
 // The app's user DB: one tab owns it (Web Lock); screens call the repository through the worker.
 import { UserDbClient, type RepoArgs, type RepoResult } from './client.ts';
-import { WRITE_METHODS, type RepoMethod } from './protocol.ts';
+import { MERGE_METHODS, WRITE_METHODS, type RepoMethod } from './protocol.ts';
 
 export type UserDbStatus = 'idle' | 'loading' | 'ready' | 'other-tab' | 'unsupported' | 'error';
 
@@ -11,6 +11,8 @@ class UserDbState {
   error = $state<string | undefined>(undefined);
   /** Bumped after every write so screens re-query. */
   revision = $state(0);
+  /** Bumped after every write of the user, and not after what sync brings in. */
+  ownChanges = $state(0);
   #client: UserDbClient | undefined;
   #starting: Promise<void> | undefined;
 
@@ -69,7 +71,8 @@ class UserDbState {
   async call<M extends RepoMethod>(method: M, ...args: RepoArgs<M>): Promise<RepoResult<M>> {
     if (!this.#client) throw new Error('User DB is not open');
     const value = await this.#client.call(method, ...args);
-    if (WRITE_METHODS.has(method)) this.revision++;
+    if (WRITE_METHODS.has(method)) this.ownChanges++;
+    if (WRITE_METHODS.has(method) || (MERGE_METHODS.has(method) && value === true)) this.revision++;
     return value;
   }
 }
