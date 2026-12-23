@@ -2,5 +2,6 @@
   "0001_init.sql": "39d214ea0c7f5e545d28ac7823c64df2f1099a9094bb751f0371a97f56ced4b4",
   "0002_plant_look.sql": "ea4b3184e7e396d17b52cbca5a569e9ec4044a359ad41616b9190cb341d70dbb",
   "0003_watering.sql": "d9fdb2f01eb6baabbfc6f123db2e01e442bc2f4edafc7152c800c72837a75ddf",
-  "0004_plant_photo.sql": "25b37547e3031a5444ec5cd1e2157a3f49bc6d768cffa43f2d00b581faeddab9"
+  "0004_plant_photo.sql": "25b37547e3031a5444ec5cd1e2157a3f49bc6d768cffa43f2d00b581faeddab9",
+  "0006_plant_cutout.sql": "5df97575f749e011598103ac6b610d37c3006e0437541961ea182e99c2dffc1e"
 }

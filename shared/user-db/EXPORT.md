@@ -8,7 +8,7 @@ unless the user moves the file themselves. Every platform writes and reads this 
   "format": "redjeplant-export",
   "version": 1,
   "exported_at": "2026-12-16T10:33:00.000Z",
-  "migrations": ["0001_init.sql", "0002_plant_look.sql", "0003_watering.sql", "0004_plant_photo.sql"],
+  "migrations": ["0001_init.sql", "0002_plant_look.sql", "0003_watering.sql", "0004_plant_photo.sql", "0006_plant_cutout.sql"],
   "plant": [ { "id": "…", "species_id": "…", "nickname": null, "location": null,
                "light_at_location": null, "acquired_on": null,
                "pot_colour": "lilac", "pot_shape": "belly", "pot_decoration": "face",
@@ -21,7 +21,7 @@ unless the user moves the file themselves. Every platform writes and reads this 
   "reminder": [ { "id": "…", "plant_id": "…", "kind": "water", "interval_days": 7,
                   "next_due_at": "2026-02-06",
                   "created_at": "…", "updated_at": "…", "deleted_at": null, "hlc": "…" } ],
-  "photo": [ { "id": "…", "plant_id": "…", "width": 768, "height": 1024, "jpeg": "/9j/4AAQ…",
+  "photo": [ { "id": "…", "plant_id": "…", "width": 768, "height": 1024, "cutout": null, "jpeg": "/9j/4AAQ…",
                "created_at": "…", "updated_at": "…", "deleted_at": null, "hlc": "…" } ],
   "observation": []
 }
@@ -36,6 +36,7 @@ platform must refuse.
 - `migrations` lists the migrations applied to the exporting database.
 - **`setting` and `sync_meta` are never exported.** They are device-local, and a copied `device_id` would make two devices share HLC identities.
 - `photo.jpeg` is the picture itself (`photo_file.jpeg`) in standard base64 with padding, on one line. A deleted photo has no picture: `null`.
+- `photo.cutout` is its 8192 bytes in the same base64, or `null`.
 - `photo.blob_key` belongs to sync and is not exported.
 - `observation` is an empty list: no app stores observations yet.
 
@@ -46,6 +47,7 @@ A backup file is untrusted input.
    - every name in `migrations` must be known locally. Otherwise the file comes from a newer app, so refuse it;
    - every column of every row: lowercase UUIDs, enums, timestamp shapes, dates and times that exist (`acquired_on`, `next_due_at`, `rhythm_since`, `occurred_at`, with an offset of at most 18 hours), the `hlc` shape, and text at most 2000 characters;
    - every photo that is not deleted has a `jpeg`: base64 of a JPEG (it starts with `/9j/`) of at most 2 MiB, with sides of at most 2048 pixels. A picture with a deleted photo is ignored;
+   - `photo.cutout`, when there is one, is base64 of exactly 8192 bytes;
    - a missing optional column counts as `null`.
 
    Any problem refuses the whole file, and nothing is written.

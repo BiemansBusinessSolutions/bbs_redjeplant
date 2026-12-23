@@ -9,6 +9,7 @@ export const REPO_METHODS = [
   'keepRhythm',
   'deletePlant',
   'setPhoto',
+  'setCutout',
   'removePhoto',
   'getPhoto',
   'listPlants',
@@ -27,7 +28,7 @@ export const REPO_METHODS = [
 export type RepoMethod = (typeof REPO_METHODS)[number];
 
 /** Methods that change data; the page re-queries after them. */
-export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'setLook', 'setRhythm', 'keepRhythm', 'deletePlant', 'setPhoto', 'removePhoto', 'logCare', 'deleteCareEvent', 'restoreCareEvent',
+export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'setLook', 'setRhythm', 'keepRhythm', 'deletePlant', 'setPhoto', 'setCutout', 'removePhoto', 'logCare', 'deleteCareEvent', 'restoreCareEvent',
   'setReminder', 'deleteReminder', 'importData']);
 
 export type Request = { id: number; method: RepoMethod; args: unknown[] };

@@ -40,8 +40,10 @@ A plant has at most one photo of its own that is not deleted. If a restore bring
 - The app makes a picture smaller before it stores it: at most 1024 pixels on the long side, as a JPEG, without the metadata
   of the camera (which can hold the place where it was taken).
 - `photo_file` holds the picture. It is written with its `photo` row, and removed when the photo or its plant is deleted.
-- `plant.shown_as` is what the user wants to see in My plants: `NULL` for the drawing, `framed` for the photo in a frame. A new
-  photo sets `framed`; deleting the photo sets `NULL`.
+- `photo.cutout` says which part of the photo is the plant: 256 × 256 bits ([`shared/cutout/`](../cutout/README.md)). `NULL` when it has not been cut out.
+- `plant.shown_as` is what the user wants to see in My plants: `NULL` for the drawing, `framed` for the photo in a frame, `cutout`
+  for the plant without its background. A new photo sets `framed`; a new cut-out sets `cutout`; deleting the photo sets `NULL`. An app
+  that finds `cutout` without a `photo.cutout` shows the photo in a frame.
 - Pictures are part of a [backup](EXPORT.md).
 
 ## Reminders

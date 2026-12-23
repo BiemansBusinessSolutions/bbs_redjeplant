@@ -13,6 +13,7 @@ import kotlinx.serialization.json.longOrNull
 import java.io.InputStream
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.util.Base64
 
 /** Why a backup is refused. Nothing is written then. */
 class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
@@ -42,6 +43,7 @@ internal object Backup {
     private val DATE = Regex("[0-9]{4}-[01][0-9]-[0-3][0-9]")
     private val HLC = Regex("[0-9]{13}-[0-9a-f]{4}-${UUID.pattern}")
 
+    private val CUTOUT = Regex("[A-Za-z0-9+/]{10923}=")
     private val JPEG = Regex("/9j/[A-Za-z0-9+/]*+={0,2}")
 
     /** Checks one value (never null) and returns it as it goes into the database, or null when it is invalid. */
@@ -75,6 +77,9 @@ internal object Backup {
     /** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
     private val jpeg = string { it.length <= MAX_JPEG && it.length % 4 == 0 && JPEG.matches(it) }
 
+    /** Base64 of 8192 bytes (shared/cutout/README.md). */
+    private val cutout = Check { v -> v.content.takeIf { v.isString && CUTOUT.matches(it) }?.let(Base64.getDecoder()::decode) }
+
     private fun needed(name: String, check: Check) = Column(name, false, check)
     private fun optional(name: String, check: Check) = Column(name, true, check)
     private val record = listOf(
@@ -100,7 +105,7 @@ internal object Backup {
             needed("interval_days", intUpTo(MAX_INTERVAL)), needed("next_due_at", date),
         ) + record,
         // Its picture comes with it as `jpeg`, and lives in a table of its own.
-        "photo" to listOf(needed("id", uuid), needed("plant_id", uuid), needed("width", intUpTo(2048)), needed("height", intUpTo(2048))) + record,
+        "photo" to listOf(needed("id", uuid), needed("plant_id", uuid), needed("width", intUpTo(2048)), needed("height", intUpTo(2048)), optional("cutout", cutout)) + record,
     )
 
     /**
