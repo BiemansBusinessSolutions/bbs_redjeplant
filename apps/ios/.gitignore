@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+build/
+RedJePlant/Generated/
+plant-db/
+id-model/

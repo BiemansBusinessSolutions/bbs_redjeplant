@@ -1,0 +1,14 @@
+{
+ "schema_version": "2",
+ "data_version": "2026.12.18",
+ "species_count": 282,
+ "file": "plant.db",
+ "size": 860160,
+ "sha384": "707a060057a2ad117d347ce51ecc2a4d42ec94ed43416adbe65b19e69d468bd5087efa55f9b58c726df94e6de6a7060a",
+ "images": {
+  "file": "images.json",
+  "count": 558,
+  "size": 91285,
+  "sha384": "a9fd236332cb283eedbbdad142d85cca06dbc2610ac9e280015e1624dfd6e923254276a40aaaa60fe1d9235649502a3b"
+ }
+}
