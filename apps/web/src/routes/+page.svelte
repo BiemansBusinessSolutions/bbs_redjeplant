@@ -66,8 +66,8 @@
       // The latest event of each kind is all the care engine looks at.
       const latest: [CareEventType, string | null][] = [['watered', p.lastWateredAt], ['fertilised', p.lastFertilisedAt], ['repotted', p.lastRepottedAt]];
       const events = latest.flatMap(([type, occurredAt]) => (occurredAt ? [{ type, occurredAt }] : []));
-      const attention = species?.care ? buildAdvice(species.care, events, today).urgent.length > 0 : false;
-      const need = thirst(p.lastWateredAt, species?.care, reminders.find((r) => r.plantId === p.id && r.kind === 'water'), today);
+      const need = thirst(p, species?.care, reminders.find((r) => r.plantId === p.id && r.kind === 'water'), today);
+      const attention = species?.care ? buildAdvice(species.care, events, today, undefined, need.days !== null && need.days > 0).urgent.length > 0 : false;
       return {
         id: p.id,
         species: species?.scientificName ?? '',

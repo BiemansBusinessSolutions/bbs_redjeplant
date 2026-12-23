@@ -8,11 +8,12 @@ unless the user moves the file themselves. Every platform writes and reads this 
   "format": "redjeplant-export",
   "version": 1,
   "exported_at": "2026-12-16T10:33:00.000Z",
-  "migrations": ["0001_init.sql", "0002_plant_look.sql"],
+  "migrations": ["0001_init.sql", "0002_plant_look.sql", "0003_watering.sql"],
   "plant": [ { "id": "…", "species_id": "…", "nickname": null, "location": null,
                "light_at_location": null, "acquired_on": null,
                "pot_colour": "lilac", "pot_shape": "belly", "pot_decoration": "face",
                "pot_diameter_cm": 15, "height_cm": 45, "drawing": null,
+               "water_interval_days": null, "rhythm_since": null,
                "created_at": "…", "updated_at": "…", "deleted_at": null, "hlc": "…" } ],
   "care_event": [ { "id": "…", "plant_id": "…", "type": "watered",
                     "occurred_at": "2026-01-30T00:30:00+01:00", "note": null,
@@ -40,7 +41,7 @@ A backup file is untrusted input.
 1. **Validate everything first:**
    - `format` and `version`;
    - every name in `migrations` must be known locally. Otherwise the file comes from a newer app, so refuse it;
-   - every column of every row: lowercase UUIDs, enums, timestamp shapes, dates and times that exist (`acquired_on`, `next_due_at`, `occurred_at`, with an offset of at most 18 hours), the `hlc` shape, and text at most 2000 characters;
+   - every column of every row: lowercase UUIDs, enums, timestamp shapes, dates and times that exist (`acquired_on`, `next_due_at`, `rhythm_since`, `occurred_at`, with an offset of at most 18 hours), the `hlc` shape, and text at most 2000 characters;
    - a missing optional column counts as `null`.
 
    Any problem refuses the whole file, and nothing is written.

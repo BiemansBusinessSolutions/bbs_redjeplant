@@ -538,7 +538,7 @@ export function potFor(seed: string): { pot: string; potShape: 0 | 1 | 2 } {
 }
 
 /** How to draw a pot and its plant: what was chosen, and for the rest what the app picks for this seed. */
-export function lookOptions(seed: string, look?: PlantLook | null): Omit<DrawOptions, 'droop'> {
+export function lookOptions(seed: string, look?: Omit<PlantLook, 'light'> | null): Omit<DrawOptions, 'droop'> {
   const own = potFor(seed);
   if (!look) return own;
   const shape = (POT_SHAPES as readonly (string | null)[]).indexOf(look.potShape);

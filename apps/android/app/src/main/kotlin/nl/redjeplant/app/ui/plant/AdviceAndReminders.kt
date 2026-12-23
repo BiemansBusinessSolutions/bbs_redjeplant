@@ -34,8 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -45,9 +48,13 @@ import java.time.format.DateTimeFormatter
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.common.LineButton
+import nl.redjeplant.app.ui.common.MainButton
+import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Reminders
+import nl.redjeplant.core.care.RhythmOffer
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.ReminderRow
 import nl.redjeplant.core.userdb.UserRepo
@@ -61,10 +68,12 @@ internal fun AdviceContent(state: PlantState.Loaded) {
         Text(stringResource(R.string.advice_no_profile))
         return
     }
-    val due = Reminders.due(state.reminders, state.today)
+    val due = Reminders.due(state.reminders, state.today).map { it.kind }
+    val tasks = ReminderKind.entries.filter { it in due || (it == ReminderKind.water && state.thirst.now) }
     // What a reminder asks for today belongs here too, or the page would say there is nothing to do.
-    for (r in due) Todo(stringResource(Labels.of("reminders.task", r.kind.name)))
-    if (due.isEmpty() && advice.urgent.isEmpty()) Text(stringResource(R.string.advice_nothing_urgent))
+    for (kind in tasks) Todo(stringResource(Labels.of("reminders.task", kind.name)))
+    if (state.tooDark) Todo(stringResource(R.string.advice_too_dark))
+    if (tasks.isEmpty() && !state.tooDark && advice.urgent.isEmpty()) Text(stringResource(R.string.advice_nothing_urgent))
     for (item in advice.urgent) Todo(stringResource(Labels.of(item.cause)), item.actions.map { stringResource(Labels.of(it)) })
     Text(stringResource(R.string.advice_how_to_care), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
     for (tip in advice.tips) {
@@ -93,6 +102,45 @@ private fun Todo(what: String, how: List<String> = emptyList()) {
     }
 }
 
+/** The care log says that another rhythm fits this plant better. */
+@Composable
+internal fun Offer(offer: RhythmOffer, actions: PlantActions) {
+    val days = offer.days.toString()
+    Column(
+        Modifier.padding(top = 24.dp).fillMaxWidth().background(Rjp.colours.surface, MaterialTheme.shapes.medium).padding(20.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(stringResource(R.string.rhythm_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(if (offer.longer) R.string.rhythm_longer else R.string.rhythm_shorter, days))
+        MainButton(stringResource(R.string.rhythm_every, days), { actions.setRhythm(offer.days, offer.days) }, Modifier.fillMaxWidth())
+        LineButton(stringResource(R.string.rhythm_keep), actions::keepRhythm, Modifier.fillMaxWidth().heightIn(min = 60.dp))
+    }
+}
+
+/** Where the days between waterings come from. */
+@Composable
+internal fun WhyRhythm(state: PlantState.Loaded, actions: PlantActions, onFillIn: () -> Unit) {
+    val suggested = state.suggested ?: return
+    val interval = state.interval?.takeIf { it > 1 } ?: return
+    val look = state.plant.look
+    val own = interval != suggested.days
+    val why = listOfNotNull(
+        stringResource(R.string.rhythm_species, suggested.base.toString()),
+        look.light?.takeIf { it != "bright_indirect" }?.let { stringResource(Labels.of("rhythm.light", it)) },
+        suggested.large?.let { stringResource(if (it) R.string.rhythm_size_large else R.string.rhythm_size_small) },
+        if (own) stringResource(R.string.rhythm_own, interval.toString()) else null,
+    )
+    Section(stringResource(R.string.rhythm_why, interval.toString())) {
+        Text(why.joinToString(" "))
+        if (own) {
+            LineButton(stringResource(R.string.rhythm_back, suggested.days.toString()), { actions.setRhythm(null, suggested.days) })
+        } else if (look.light == null || look.potDiameterCm == null) {
+            LinkButton(stringResource(R.string.rhythm_fill_in), onFillIn)
+        }
+    }
+}
+
 @Composable
 internal fun RemindersContent(state: PlantState.Loaded, actions: PlantActions) {
     val context = LocalContext.current
@@ -110,7 +158,8 @@ internal fun RemindersContent(state: PlantState.Loaded, actions: PlantActions) {
         val reminder = state.reminders.find { it.kind == kind }
         ReminderToggle(kind, reminder != null) { on ->
             if (on) {
-                actions.setReminder(kind, Reminders.suggestInterval(kind, state.species?.care) ?: 7)
+                val days = if (kind == ReminderKind.water) state.interval else Reminders.suggestInterval(kind, state.species?.care)
+                actions.setReminder(kind, days ?: 7)
                 // Android asks at most twice; after that this does nothing and the button below leads to the settings.
                 if (!notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -147,7 +196,7 @@ private val DUE_DATE = DateTimeFormatter.ofPattern("d MMMM")
 
 @Composable
 private fun ReminderInterval(reminder: ReminderRow, today: LocalDate, onChange: (Int) -> Unit) {
-    var text by rememberSaveable(reminder.id) { mutableStateOf(reminder.intervalDays.toString()) }
+    var text by rememberSaveable(reminder.id, reminder.intervalDays) { mutableStateOf(reminder.intervalDays.toString()) }
     val days = text.toIntOrNull()?.takeIf { it in 1..UserRepo.MAX_INTERVAL_DAYS }
     val label = "${stringResource(Labels.of("reminders.kind", reminder.kind.name))}: ${stringResource(R.string.reminders_every)}"
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

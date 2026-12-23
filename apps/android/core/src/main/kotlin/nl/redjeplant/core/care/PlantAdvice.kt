@@ -12,8 +12,11 @@ data class Tip(val key: String, val number: Int? = null)
  */
 data class PlantAdvice(val urgent: List<Advice>, val tips: List<Tip>) {
     companion object {
-        /** A port of apps/web/src/lib/advice/advice.ts; keep the two in step. */
-        fun of(profile: CareProfile, events: List<CareEventInput>, today: LocalDate, rules: List<Rule>): PlantAdvice {
+        /**
+         * [notThirsty]: the plant's own rhythm says it does not want water yet, which beats a rule for all plants.
+         * A port of apps/web/src/lib/advice/advice.ts; keep the two in step.
+         */
+        fun of(profile: CareProfile, events: List<CareEventInput>, today: LocalDate, rules: List<Rule>, notThirsty: Boolean = false): PlantAdvice {
             val facts = FactsComputer.compute(
                 FactsInput(
                     CareProfileInput(profile.waterNeed, profile.soilMoisture, profile.light, profile.repotIntervalMonths),
@@ -39,7 +42,7 @@ data class PlantAdvice(val urgent: List<Advice>, val tips: List<Tip>) {
                     },
                 )
             }
-            return PlantAdvice(CareEngine.evaluate(facts, rules), tips)
+            return PlantAdvice(CareEngine.evaluate(facts, rules).filterNot { notThirsty && it.cause == "cause.thirsty" }, tips)
         }
     }
 }

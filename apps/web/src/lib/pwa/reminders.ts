@@ -1,15 +1,14 @@
 // Pure reminder helpers: what is due, and the suggested interval (shared/user-db/README.md, Reminders).
 import type { CareProfile } from '../plantdb/query.ts';
+import { BASE_DAYS } from '../plants/watering.ts';
 import type { ReminderKind, ReminderRow } from '../userdb/repo.ts';
 
 export const REMINDER_KINDS: readonly ReminderKind[] = ['water', 'fertilise', 'repot'];
 
-const WATER_DAYS: Record<CareProfile['water_need'], number> = { low: 14, medium: 7, high: 4 };
-
-/** The suggested interval in days, or null when the profile gives none. */
+/** The suggested interval in days for this species, or null when the profile gives none. */
 export function suggestInterval(kind: ReminderKind, profile: CareProfile | undefined): number | null {
   if (!profile) return null;
-  if (kind === 'water') return WATER_DAYS[profile.water_need];
+  if (kind === 'water') return BASE_DAYS[profile.water_need];
   if (kind === 'fertilise') return profile.fertilize_weeks === null ? null : profile.fertilize_weeks * 7;
   return profile.repot_interval_months * 30;
 }

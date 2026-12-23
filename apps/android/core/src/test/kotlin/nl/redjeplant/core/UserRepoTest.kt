@@ -22,6 +22,7 @@ import nl.redjeplant.core.userdb.RestoreResult
 import nl.redjeplant.core.userdb.UserRepo
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -68,7 +69,7 @@ class UserRepoTest {
 
     @Test
     fun keepsTheChosenLookAlsoInABackup() {
-        val look = PlantLook("green", "belly", "face", 12, 45, "Ficus lyrata")
+        val look = PlantLook("green", "belly", "face", 12, 45, "Ficus lyrata", "shade")
         val id = repo.addPlant(species)
         assertEquals(PlantLook(), repo.getPlant(id)!!.look)
         repo.setLook(id, look)
@@ -179,6 +180,51 @@ class UserRepoTest {
         val p = repo.addPlant(species)
         repo.setReminder(p, ReminderKind.water, 7)
         assertEquals(LocalDate.parse("2026-02-01"), repo.listReminders(p).single().nextDueAt)
+    }
+
+    @Test
+    fun asksAgainTwoDaysAfterTheSoilWasStillWet() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-24T08:00:00+01:00")
+        repo.setReminder(p, ReminderKind.water, 7)
+        fun due() = repo.listReminders(p).single().nextDueAt.toString()
+        val e = repo.logCare(p, "soil_wet", "2026-01-31T08:00:00+01:00")
+        assertEquals("2026-02-02", due())
+        assertEquals("2026-01-31T08:00:00+01:00", repo.getPlant(p)!!.lastWetAt)
+        repo.deleteCareEvent(e)
+        assertEquals("2026-01-31", due())
+        repo.restoreCareEvent(e)
+        repo.logCare(p, "watered", "2026-02-02T08:00:00+01:00")
+        assertEquals("2026-02-09", due())
+    }
+
+    @Test
+    fun aChosenRhythmMovesTheWaterReminder() {
+        val p = repo.addPlant(species)
+        repo.logCare(p, "watered", "2026-01-30T08:00:00+01:00")
+        repo.setRhythm(p, 9, 9)
+        assertEquals(9, repo.getPlant(p)!!.waterIntervalDays)
+        assertNotNull(repo.getPlant(p)!!.rhythmSince)
+        assertTrue(repo.listReminders(p).isEmpty())
+        repo.setReminder(p, ReminderKind.water, 9)
+        repo.setRhythm(p, null, 7)
+        assertNull(repo.getPlant(p)!!.waterIntervalDays)
+        val reminder = repo.listReminders(p).single()
+        assertEquals(7 to "2026-02-06", reminder.intervalDays to reminder.nextDueAt.toString())
+        assertThrows(IllegalArgumentException::class.java) { repo.setRhythm(p, 0, 0) }
+    }
+
+    @Test
+    fun remembersWhenTheRhythmWasKeptOrChangedByHand() {
+        val p = repo.addPlant(species)
+        repeat(2) { repo.setReminder(p, ReminderKind.water, 7) }
+        assertNull(repo.getPlant(p)!!.rhythmSince)
+        repo.setReminder(p, ReminderKind.water, 8)
+        assertNotNull(repo.getPlant(p)!!.rhythmSince)
+        val other = repo.addPlant(species)
+        repo.keepRhythm(other)
+        assertNotNull(repo.getPlant(other)!!.rhythmSince)
+        assertNull(repo.getPlant(other)!!.waterIntervalDays)
     }
 
     @Test

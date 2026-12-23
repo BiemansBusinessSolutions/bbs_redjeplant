@@ -8,6 +8,7 @@ import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.core.care.PlantAdvice
 import nl.redjeplant.core.plantdb.CareProfile
 import nl.redjeplant.core.userdb.ReminderKind
+import nl.redjeplant.core.userdb.UserRepo
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,9 @@ class LabelsTest {
                 add("reminders.kind.${kind.name}")
                 add("reminders.task.${kind.name}")
             }
+            addAll(UserRepo.EVENT_TYPES.map { "care_event.$it" })
+            addAll(listOf("full_sun", "partial_shade", "shade").map { "rhythm.light.$it" })
+            addAll(listOf("unknown", "full_sun", "bright_indirect", "partial_shade", "shade").map { "look.light.$it" })
             for (soil in listOf("dry_between", "slightly_moist", "moist")) {
                 for (light in listOf("full_sun", "bright_indirect", "partial_shade", "shade")) {
                     for (months in listOf(12, 18, 24)) {

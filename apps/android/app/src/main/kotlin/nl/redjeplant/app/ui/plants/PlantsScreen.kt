@@ -270,8 +270,8 @@ private fun EmptyShelf(places: Int) {
 fun thirstText(thirst: Thirst): String? {
     val days = thirst.days ?: return null
     return when {
-        days > 1 -> stringResource(R.string.thirst_in_days, days.toString())
-        days == 1 -> stringResource(R.string.thirst_tomorrow)
+        days > 1 -> stringResource(if (thirst.wet) R.string.thirst_feel_in_days else R.string.thirst_in_days, days.toString())
+        days == 1 -> stringResource(if (thirst.wet) R.string.thirst_feel_tomorrow else R.string.thirst_tomorrow)
         days == 0 -> stringResource(R.string.thirst_today)
         else -> stringResource(R.string.thirst_late)
     }

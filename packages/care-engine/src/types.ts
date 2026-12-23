@@ -1,6 +1,6 @@
 /** Shared care-engine contract types. Keys are snake_case to match shared/care-rules JSON. */
 
-export type CareEventType = 'watered' | 'fertilised' | 'repotted' | 'moved' | 'pruned' | 'pest_treated' | 'note';
+export type CareEventType = 'watered' | 'soil_wet' | 'fertilised' | 'repotted' | 'moved' | 'pruned' | 'pest_treated' | 'note';
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 

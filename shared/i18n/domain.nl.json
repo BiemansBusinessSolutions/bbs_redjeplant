@@ -15,6 +15,7 @@
   "action.check_drainage": "Controleer of overtollig water weg kan.",
   "action.repot": "Verpot in een pot die een maat groter is.",
   "care_event.watered": "Water gegeven",
+  "care_event.soil_wet": "Grond nog nat",
   "care_event.fertilised": "Gevoed",
   "care_event.repotted": "Verpot",
   "care_event.moved": "Verplaatst",

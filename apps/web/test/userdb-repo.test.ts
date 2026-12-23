@@ -38,8 +38,8 @@ describe('plants', () => {
     expect(repo.getPlant(id)).toMatchObject({ nickname: 'Fikkie', location: null });
   });
 
-  const LOOK = { potColour: 'green', potShape: 'belly', potDecoration: 'face', potDiameterCm: 12, heightCm: 45, drawing: 'Ficus lyrata' };
-  const NO_LOOK = { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null };
+  const LOOK = { potColour: 'green', potShape: 'belly', potDecoration: 'face', potDiameterCm: 12, heightCm: 45, drawing: 'Ficus lyrata', light: 'shade' as const };
+  const NO_LOOK = { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null, light: null };
 
   it('has no look until someone chooses one', () => {
     const id = repo.addPlant({ speciesId: SPECIES });

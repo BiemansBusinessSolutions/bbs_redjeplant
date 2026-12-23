@@ -4,11 +4,14 @@ import type { Database, SqlValue } from '@sqlite.org/sqlite-wasm';
 import type { CareEventType } from '@rjp/care-engine';
 import { EXPORT_FORMAT, EXPORT_VERSION, TABLE_ORDER, TABLES, validateExport, type ExportRow, type ExportV1 } from './backup.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
-import { addDays, localDate, nowUtc } from './time.ts';
+import { waterDue } from '../plants/watering.ts';
+import { localDate, nowUtc } from './time.ts';
 
 export type { CareEventType };
 
-/** What someone chose for how their plant looks, and its size; null is "not filled in". */
+export type Light = 'full_sun' | 'bright_indirect' | 'partial_shade' | 'shade';
+
+/** What someone chose for how their plant looks, its size and its place; null is "not filled in". */
 export interface PlantLook {
   potColour: string | null;
   potShape: string | null;
@@ -17,6 +20,8 @@ export interface PlantLook {
   heightCm: number | null;
   /** Scientific name of the species whose drawing to use. */
   drawing: string | null;
+  /** The light where it stands. */
+  light: Light | null;
 }
 
 export interface PlantRow {
@@ -26,9 +31,15 @@ export interface PlantRow {
   location: string | null;
   createdAt: string;
   lastWateredAt: string | null;
+  /** The last time the soil was still wet when it wanted water. */
+  lastWetAt: string | null;
   lastFertilisedAt: string | null;
   lastRepottedAt: string | null;
   look: PlantLook;
+  /** The days between waterings the user chose; null is what the app suggests. */
+  waterIntervalDays: number | null;
+  /** When the user last chose or kept a rhythm (UTC). */
+  rhythmSince: string | null;
 }
 
 export interface CareEventRow {
@@ -58,7 +69,7 @@ export interface ImportResult {
 
 /** The care event that resets each reminder kind. */
 export const REMINDER_EVENT: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
-const KIND_OF_EVENT = new Map<string, ReminderKind>(Object.entries(REMINDER_EVENT).map(([k, t]) => [t, k as ReminderKind]));
+const KIND_OF_EVENT = new Map<string, ReminderKind>([...Object.entries(REMINDER_EVENT).map(([k, t]) => [t, k as ReminderKind] as const), ['soil_wet', 'water']]);
 const MAX_INTERVAL_DAYS = 3650;
 
 /** Tables that carry an `hlc`; the clock must continue above every value stored in them. */
@@ -69,8 +80,9 @@ const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
      ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)`;
 
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
-  p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing,
-  ${lastOf('watered')} AS last_watered_at, ${lastOf('fertilised')} AS last_fertilised_at,
+  p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
+  p.water_interval_days, p.rhythm_since,
+  ${lastOf('watered')} AS last_watered_at, ${lastOf('soil_wet')} AS last_wet_at, ${lastOf('fertilised')} AS last_fertilised_at,
   ${lastOf('repotted')} AS last_repotted_at
   FROM plant p WHERE p.deleted_at IS NULL`;
 
@@ -86,6 +98,10 @@ const clean = (v: string | null | undefined): string | null => {
   return t ? t : null;
 };
 
+function checkInterval(days: number): void {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_INTERVAL_DAYS) throw new Error(`Invalid interval ${days}`);
+}
+
 function toPlant(r: Row): PlantRow {
   return {
     id: String(r.id),
@@ -94,12 +110,16 @@ function toPlant(r: Row): PlantRow {
     location: text(r.location),
     createdAt: String(r.created_at),
     lastWateredAt: text(r.last_watered_at),
+    lastWetAt: text(r.last_wet_at),
     lastFertilisedAt: text(r.last_fertilised_at),
     lastRepottedAt: text(r.last_repotted_at),
     look: {
       potColour: text(r.pot_colour), potShape: text(r.pot_shape), potDecoration: text(r.pot_decoration),
-      potDiameterCm: int(r.pot_diameter_cm), heightCm: int(r.height_cm), drawing: text(r.drawing)
-    }
+      potDiameterCm: int(r.pot_diameter_cm), heightCm: int(r.height_cm), drawing: text(r.drawing),
+      light: text(r.light_at_location) as Light | null
+    },
+    waterIntervalDays: int(r.water_interval_days),
+    rhythmSince: text(r.rhythm_since)
   };
 }
 
@@ -160,10 +180,34 @@ export class UserRepo {
     this.#write(({ at, hlc }) =>
       this.#db.exec({
         sql: `UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
-              updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
-        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, at, hlc, id]
+              light_at_location = ?,               updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
+        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, at, hlc, id]
       })
     );
+  }
+
+  /** Sets a rhythm of the user's own (null: what the app suggests); a live water reminder follows with `days`. */
+  setRhythm(id: string, own: number | null, days: number): void {
+    checkInterval(days);
+    this.#write(({ at, hlc }) => {
+      this.#db.exec({
+        sql: 'UPDATE plant SET water_interval_days = ?, rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
+        bind: [own, at, at, hlc, id]
+      });
+      this.#db.exec({
+        sql: "UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND kind = 'water' AND deleted_at IS NULL",
+        bind: [days, this.#dueDate(id, 'water', days), at, hlc, id]
+      });
+    });
+  }
+
+  /** The user keeps the rhythm as it is: offering another one starts from scratch. */
+  keepRhythm(id: string): void {
+    this.#write((stamp) => this.#rhythmSince(id, stamp));
+  }
+
+  #rhythmSince(id: string, { at, hlc }: { at: string; hlc: string }): void {
+    this.#db.exec({ sql: 'UPDATE plant SET rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL', bind: [at, at, hlc, id] });
   }
 
   deletePlant(id: string): void {
@@ -250,16 +294,11 @@ export class UserRepo {
 
   // --- Reminders (next_due_at rule: shared/user-db/README.md) ---
 
-  /** The due date for a reminder: the last matching event's local date + interval, else today. */
+  /** The due date for a reminder: the last matching event's local date + interval, else today; for water also after "still wet". */
   #dueDate(plantId: string, kind: ReminderKind, intervalDays: number): string {
-    const last = text(
-      this.#db.selectValue(
-        `SELECT max(substr(occurred_at, 1, 10)) FROM care_event
-         WHERE plant_id = ? AND type = ? AND deleted_at IS NULL`,
-        [plantId, REMINDER_EVENT[kind]]
-      )
-    );
-    return last ? addDays(last, intervalDays) : localDate(this.#now());
+    const last = (type: CareEventType) =>
+      text(this.#db.selectValue('SELECT max(occurred_at) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL', [plantId, type]));
+    return waterDue(last(REMINDER_EVENT[kind]), kind === 'water' ? last('soil_wet') : null, intervalDays) ?? localDate(this.#now());
   }
 
   /** Brings the plant's live reminder for this event type up to date, inside the caller's write. */
@@ -284,17 +323,15 @@ export class UserRepo {
   /** Sets (or changes) the plant's reminder of this kind; returns its id. */
   setReminder(plantId: string, kind: ReminderKind, intervalDays: number): string {
     if (!(kind in REMINDER_EVENT)) throw new Error(`Unknown reminder kind ${String(kind)}`);
-    if (!Number.isInteger(intervalDays) || intervalDays < 1 || intervalDays > MAX_INTERVAL_DAYS) {
-      throw new Error(`Invalid interval ${intervalDays}`);
-    }
+    checkInterval(intervalDays);
     return this.#write(({ at, hlc }) => {
       const live = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL', [plantId]);
       if (live !== 1) throw new Error(`No plant ${plantId}`);
       const due = this.#dueDate(plantId, kind, intervalDays);
-      const existing = text(
-        this.#db.selectValue('SELECT id FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL', [plantId, kind])
-      );
-      if (existing) {
+      const row = this.#db.selectObject('SELECT id, interval_days FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL', [plantId, kind]);
+      if (row) {
+        const existing = String(row.id);
+        if (kind === 'water' && row.interval_days !== intervalDays) this.#rhythmSince(plantId, { at, hlc });
         this.#db.exec({
           sql: 'UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?',
           bind: [intervalDays, due, at, hlc, existing]

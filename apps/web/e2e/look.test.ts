@@ -27,10 +27,12 @@ test('a chosen pot and size stay', async ({ page }) => {
   await expect(page.locator('#tab-size')).toBeFocused();
   await page.locator('.chip input').nth(2).press('Space');
   await page.locator('#height').press('ArrowRight');
+  await page.locator('input[name=light]').nth(4).press('Space');
 
   await page.reload();
   await expect(page.locator('.swatch input').nth(5)).toBeChecked();
   await page.locator('#tab-size').click();
   await expect(page.locator('.chip input').nth(2)).toBeChecked();
   await expect(page.locator('#height')).toHaveValue('45');
+  await expect(page.locator('input[name=light]').nth(4)).toBeChecked();
 });

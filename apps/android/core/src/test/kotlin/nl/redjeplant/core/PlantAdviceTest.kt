@@ -7,6 +7,8 @@ import nl.redjeplant.core.care.Reminders
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.care.Tip
 import nl.redjeplant.core.plantdb.CareProfile
+import nl.redjeplant.core.userdb.PlantLook
+import nl.redjeplant.core.userdb.PlantRow
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.ReminderRow
 import org.junit.Assert.assertEquals
@@ -74,6 +76,27 @@ class PlantAdviceTest {
 
     private fun reminder(due: String, interval: Int = 30) = ReminderRow(due, "p", ReminderKind.water, interval, LocalDate.parse(due))
 
+    private fun plant(watered: String?, wet: String? = null, own: Int? = null, light: String? = null) = PlantRow(
+        "p", null, null, null, "2026-12-01T00:00:00.000Z", watered, null, null, PlantLook(light = light), wet, own,
+    )
+
+    @Test
+    fun thirstGoesByThePlaceUnlessTheOwnerChoseARhythm() {
+        val last = "2026-12-20T10:00:00+01:00"
+        assertEquals(9, Thirst.of(plant(last, light = "shade"), weekly, null, today).days)
+        assertEquals(2, Thirst.of(plant(last, own = 4, light = "shade"), weekly, null, today).days)
+    }
+
+    @Test
+    fun thirstWaitsWhenTheSoilWasStillWet() =
+        assertEquals(Thirst(2, 0.0, true), Thirst.of(plant("2026-12-10T10:00:00+01:00", "2026-12-22T09:00:00+01:00"), weekly, null, today))
+
+    @Test
+    fun doesNotCallAPlantThirstyBeforeItsOwnRhythm() {
+        val events = listOf(CareEventInput("watered", "2026-07-01T09:00:00+02:00"))
+        assertTrue(PlantAdvice.of(moist, events, LocalDate.parse("2026-07-09"), rules, notThirsty = true).urgent.isEmpty())
+    }
+
     @Test
     fun dueIncludesTodayAndOverdue() {
         val rows = listOf("2026-12-21", "2026-12-22", "2026-12-23").map { reminder(it) }
@@ -92,7 +115,7 @@ class PlantAdviceTest {
 
     @Test
     fun thirstCountsDownThenDroops() {
-        fun at(last: String) = Thirst.of("${last}T10:00:00+01:00", weekly, null, today)
+        fun at(last: String) = Thirst.of(plant("${last}T10:00:00+01:00"), weekly, null, today)
         assertEquals(Thirst(5, 0.0), at("2026-12-20"))
         assertEquals(Thirst(0, 0.4), at("2026-12-15"))
         assertTrue(at("2026-12-11").droop > 0.4)
@@ -101,11 +124,11 @@ class PlantAdviceTest {
 
     @Test
     fun thirstFollowsTheReminder() =
-        assertEquals(Thirst(3, 0.0), Thirst.of("2026-12-01T10:00:00+01:00", weekly, reminder("2026-12-25"), today))
+        assertEquals(Thirst(3, 0.0), Thirst.of(plant("2026-12-01T10:00:00+01:00"), weekly, reminder("2026-12-25"), today))
 
     @Test
     fun thirstIsUnknownWithoutARhythm() {
-        assertEquals(Thirst(null, 0.0), Thirst.of(null, weekly, null, today))
-        assertEquals(Thirst(null, 0.0), Thirst.of("2026-12-01T10:00:00+01:00", null, null, today))
+        assertEquals(Thirst(null, 0.0), Thirst.of(plant(null), weekly, null, today))
+        assertEquals(Thirst(null, 0.0), Thirst.of(plant("2026-12-01T10:00:00+01:00"), null, null, today))
     }
 }
