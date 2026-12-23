@@ -24,7 +24,7 @@ class CheckHistoryTest {
     private fun JsonObject.advised() = Advised(text("result")!!, texts(getValue("causes")))
     private fun texts(json: JsonElement) = json.jsonArray.map { it.jsonPrimitive.content }
     private fun JsonObject.past() = getValue("past").jsonArray.map { it.jsonObject }.map {
-        PastCheck(it.text("id")!!, it.text("symptom")!!, emptyList(), it.advised(), it.text("occurred_at")!!, it.text("outcome")?.let(Outcome::valueOf))
+        PastCheck(it.text("id")!!, it.text("symptom")!!, emptyList(), it.advised(), it.text("occurred_at")!!, it.text("outcome")?.let(Outcome::valueOf), "")
     }
 
     private fun each(group: String, check: (String, JsonObject) -> Unit) {

@@ -30,6 +30,7 @@ data class PastCheck(
     val occurredAt: String,
     /** Null as long as nobody asked. */
     val outcome: Outcome?,
+    val plantId: String,
 )
 
 object CheckHistory {

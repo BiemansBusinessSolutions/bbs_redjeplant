@@ -4,11 +4,16 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.execSQL
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import nl.redjeplant.core.care.Watering
+import nl.redjeplant.core.check.Advised
+import nl.redjeplant.core.check.Answer
+import nl.redjeplant.core.check.Outcome
+import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.ids.Uuids
 import java.io.InputStream
 import java.time.Clock
@@ -219,10 +224,10 @@ class UserRepo private constructor(
     private fun rhythmSince(id: String, stamp: Stamp) =
         exec("UPDATE plant SET rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", stamp.at, stamp.at, stamp.hlc, id)
 
-    /** Tombstones the plant with its care events, reminders and photos. */
+    /** Tombstones the plant with its care events, reminders, checks and photos. */
     fun deletePlant(id: String) = write { (at, hlc) ->
         exec("UPDATE plant SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", at, at, hlc, id)
-        for (table in listOf("care_event", "reminder")) {
+        for (table in listOf("care_event", "reminder", "observation")) {
             exec("UPDATE $table SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL", at, at, hlc, id)
         }
         dropPhotos(id, at, hlc)
@@ -264,6 +269,69 @@ class UserRepo private constructor(
         query("SELECT f.jpeg, p.width, p.height FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?", photoId) {
             Picture(it.getBlob(0), it.getLong(1).toInt(), it.getLong(2).toInt())
         }.firstOrNull()
+
+    // --- Plant checks (shared/user-db/README.md, Plant checks) ---
+
+    /** Keeps a finished check. A later one for the same symptom on the same day replaces it, unless its outcome is known. */
+    fun saveCheck(plantId: String, symptom: String, answers: List<Answer>, advised: Advised, occurredAt: String): String {
+        val new = Uuids.v7(time.millis())
+        val symptoms = Json.encodeToString(listOf(symptom))
+        val given = Json.encodeToString(answers.map { listOf(it.question, it.answer) })
+        val causes = Json.encodeToString(advised.causes)
+        return write { (at, hlc) ->
+            check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
+            val same = query(
+                """SELECT id FROM observation WHERE plant_id = ? AND symptoms = ? AND substr(occurred_at, 1, 10) = ?
+                   AND result IS NOT NULL AND outcome IS NULL AND deleted_at IS NULL""",
+                plantId, symptoms, occurredAt.take(10),
+            ) { it.getText(0) }.firstOrNull()
+            if (same != null) {
+                exec(
+                    "UPDATE observation SET occurred_at = ?, answers = ?, result = ?, causes = ?, updated_at = ?, hlc = ? WHERE id = ?",
+                    occurredAt, given, advised.result, causes, at, hlc, same,
+                )
+            } else {
+                exec(
+                    """INSERT INTO observation (id, plant_id, symptoms, source, occurred_at, answers, result, causes, created_at, updated_at, hlc)
+                       VALUES (?, ?, ?, 'user', ?, ?, ?, ?, ?, ?, ?)""",
+                    new, plantId, symptoms, occurredAt, given, advised.result, causes, at, at, hlc,
+                )
+            }
+            same ?: new
+        }
+    }
+
+    /** How it went after the check; null takes the answer back. */
+    fun setOutcome(checkId: String, outcome: Outcome?) = write { (at, hlc) ->
+        exec("UPDATE observation SET outcome = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", outcome?.name, at, hlc, checkId)
+    }
+
+    fun deleteCheck(checkId: String) = write { (at, hlc) ->
+        exec("UPDATE observation SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL", at, at, hlc, checkId)
+    }
+
+    /** Brings back a deleted check (undo of [deleteCheck]), but not that of a deleted plant. */
+    fun restoreCheck(checkId: String) = write { (at, hlc) ->
+        exec(
+            """UPDATE observation SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL
+               AND plant_id IN (SELECT id FROM plant WHERE deleted_at IS NULL)""",
+            at, hlc, checkId,
+        )
+    }
+
+    /** The checks of one plant, or of all, newest first. */
+    fun listChecks(plantId: String? = null): List<PastCheck> = query(
+        """SELECT id, symptoms, answers, result, causes, occurred_at, outcome, plant_id FROM observation
+           WHERE deleted_at IS NULL AND result IS NOT NULL AND (?1 IS NULL OR plant_id = ?1) ORDER BY occurred_at DESC, hlc DESC""",
+        plantId,
+    ) { st ->
+        PastCheck(
+            st.getText(0), Json.decodeFromString<List<String>>(st.getText(1)).first(),
+            Json.decodeFromString<List<List<String>>>(st.text(2) ?: "[]").map { (question, answer) -> Answer(question, answer) },
+            Advised(st.getText(3), Json.decodeFromString(st.text(4) ?: "[]")),
+            st.getText(5), st.text(6)?.let(Outcome::valueOf), st.getText(7),
+        )
+    }
 
     fun listPlants(): List<PlantRow> = query("$PLANT_SELECT ORDER BY p.created_at DESC, p.hlc DESC", row = ::toPlant)
 
@@ -334,7 +402,7 @@ class UserRepo private constructor(
             }
             out.append("]")
         }
-        out.append(",\n\"observation\":[]}\n")
+        out.append("}\n")
     }
 
     /**
@@ -346,7 +414,7 @@ class UserRepo private constructor(
         val content = Backup.parse(json, migrations())
         var inserted = 0
         var updated = 0
-        var skipped = content.skipped
+        var skipped = 0
         db.execSQL("BEGIN IMMEDIATE")
         try {
             var newest = ""

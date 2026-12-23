@@ -170,7 +170,7 @@
             </li>
           {/each}
           {#each toAsk as c (c.id)}
-            <li><a href="/plants/{c.id}"><strong>{t('check.follow_up')}</strong><span>{c.name}</span></a></li>
+            <li><a href="/plants/{c.id}#how"><strong>{t('check.follow_up')}</strong><span>{c.name}</span></a></li>
           {/each}
         </ul>
       </section>

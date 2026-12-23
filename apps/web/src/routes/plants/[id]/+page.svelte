@@ -125,6 +125,10 @@
       toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`).toLowerCase() }), undo: () => void undo('restoreCareEvent', e.id) });
     });
 
+  /** The overview links to this question, which comes after the plant itself. */
+  const showAsked = (section: HTMLElement) => {
+    if (page.url.hash === '#how') section.scrollIntoView({ block: 'center' });
+  };
   const answerFollowUp = (c: CheckRow, outcome: Outcome) =>
     attempt(async () => {
       await userDb.call('setOutcome', c.id, outcome);
@@ -265,7 +269,7 @@
   </div>
 
   {#if askAbout}
-    <section class="card offer" aria-labelledby="how">
+    <section class="card offer" aria-labelledby="how" {@attach showAsked}>
       <h2 id="how">{checkWords(`again.${askAbout.symptom}`)}</h2>
       <p>{t('check.last_time', { date: dueFormatter.format(asWritten(askAbout.occurred_at)), found: foundIn(askAbout) })}</p>
       <div class="actions">
