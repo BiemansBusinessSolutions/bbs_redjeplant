@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.FactIcons
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.check.CheckButton
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.FactRow
 import nl.redjeplant.app.ui.common.Gutter
@@ -65,7 +68,7 @@ import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.ReminderKind
 
 @Composable
-fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit, @StringRes back: Int = R.string.species_back) {
+fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit, onCheck: () -> Unit, @StringRes back: Int = R.string.species_back) {
     val state by model.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         when (val s = state) {
@@ -73,14 +76,14 @@ fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String)
             SpeciesState.NotFound -> Notice(back, R.string.species_not_found, onBack)
             SpeciesState.Error -> Notice(back, R.string.plantdb_error, onBack)
             is SpeciesState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                SpeciesContent(s.species, onBack, back) { model.addToMyPlants(onAdded) }
+                SpeciesContent(s.species, onBack, back, onCheck.takeIf { s.canCheck }) { model.addToMyPlants(onAdded) }
             }
         }
     }
 }
 
 @Composable
-fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, onAdd: () -> Unit) {
+fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, onCheck: (() -> Unit)?, onAdd: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 128.dp) {
             BackButton(stringResource(back), onBack)
@@ -88,7 +91,9 @@ fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, o
             val category = species.care?.let { ", " + stringResource(Labels.of("category", it.category)).replaceFirstChar { c -> c.lowercase() } }.orEmpty()
             Text(species.scientificName + category, Modifier.padding(top = 8.dp))
             PlantAndFacts(species)
-            MainButton(stringResource(R.string.plants_add), onAdd, Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 24.dp))
+            MainButton(stringResource(R.string.plants_add), onAdd, Modifier.fillMaxWidth().padding(top = 20.dp))
+            if (onCheck != null) CheckButton(onCheck)
+            Spacer(Modifier.height(24.dp))
         }
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
             species.care?.let { Care(it) }

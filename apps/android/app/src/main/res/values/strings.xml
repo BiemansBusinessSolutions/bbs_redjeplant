@@ -256,4 +256,15 @@
     <string name="identify_credits">Van wie zijn deze foto’s?</string>
     <string name="photo_alt">Foto van %1$s</string>
     <string name="settings_training_photos">Foto’s waarvan de herkenning heeft geleerd</string>
+    <string name="check_open">Red mij</string>
+    <string name="check_what">Wat zie je?</string>
+    <string name="check_progress">Stap %1$s van hooguit %2$s</string>
+    <string name="check_previous">Vorige</string>
+    <string name="check_do">Doe dit</string>
+    <string name="check_also">Kijk ook hiernaar</string>
+    <string name="check_again">Opnieuw beginnen</string>
+    <string name="check_answers">Je antwoorden</string>
+    <string name="check_own">Staat deze plant bij jou?</string>
+    <string name="check_own_text">Zet hem bij je planten. Dan houd je bij wanneer je water geeft.</string>
+    <string name="check_done">Terug naar je plant</string>
 </resources>

@@ -35,6 +35,8 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
   a light pot and light on a dark one. The face looks sad when the plant hangs.
 - The plant grows with its height and the pot with its width, in smaller steps than in real life (`sizes` in
   `species.ts`): a plant of 20 cm must still be clear next to one of 150 cm.
+- In the plant check the same drawing shows the symptom: leaves turn yellow, brown or dull, get smaller, hang or are gone
+  (`lib/draw/symptoms.ts`, `core/draw/Symptoms.kt`). It works on the recipe, so a new plant needs nothing extra.
 - A drawing does not replace a photo for telling plants apart: the photo stays on the plant's page.
 
 ## Screens
