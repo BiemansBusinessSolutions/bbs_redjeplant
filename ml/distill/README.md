@@ -12,6 +12,9 @@ in case the student misses the go criterion.
 
 **Result of the first run (2026-12-22, default settings):** GO, 79.3% top-1 / 92.5% top-5 at 18.8 MB. See
 [ADR 0015](../../docs/adr/0015-on-device-identification-model.md#result-2026-12-22-go).
+**412 plants (2026-12-23, `--arch mobilenetv4_hybrid_medium.ix_e550_r256_in1k --epochs 40 --views 8`):** GO, existing
+plants 80.1% / 92.2%, added plants 86.0% / 94.6%, at 21.8 MB. See
+[ADR 0017](../../docs/adr/0017-on-device-identification-only.md#result-of-the-training-run-2026-12-23-go).
 
 ## Start it (one click, free GPU)
 
