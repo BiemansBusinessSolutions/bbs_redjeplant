@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawPlant, plantSpots } from '../src/lib/draw/plant.ts';
+import { DRAWN_SYMPTOMS, symptomPose, withSymptom } from '../src/lib/draw/symptoms.ts';
 import { DRAWN, potFor, recipeFor } from '../src/lib/draw/species.ts';
 import { FRONT_ROW, TRIOS } from '../src/lib/search/frontRow.ts';
 
@@ -9,6 +10,12 @@ const withoutIds = (svg: string) => svg.replaceAll(/(id="|href="#|url\(#)[^")]+/
 describe('plant drawings', () => {
   it.each([0, 1])('draws every recipe at droop %i with real numbers', (droop) => {
     const broken = DRAWN.filter((name) => /NaN|undefined|Infinity/.test(drawPlant(recipeFor(name), { droop, ...potFor(name) })));
+    expect(broken).toEqual([]);
+  });
+
+  it('has a whole drawing with every symptom', () => {
+    const broken = DRAWN.flatMap((name) => DRAWN_SYMPTOMS.filter((symptom) =>
+      /NaN|undefined|Infinity/i.test(drawPlant(withSymptom(recipeFor(name), symptom), symptomPose(symptom)))).map((symptom) => `${name}: ${symptom}`));
     expect(broken).toEqual([]);
   });
 

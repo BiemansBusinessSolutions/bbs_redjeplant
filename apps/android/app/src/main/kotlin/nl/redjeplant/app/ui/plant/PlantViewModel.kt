@@ -19,6 +19,7 @@ import nl.redjeplant.core.care.Rhythm
 import nl.redjeplant.core.care.RhythmOffer
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.care.Watering
+import nl.redjeplant.core.check.checkPlant
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.CareEventRow
@@ -49,6 +50,8 @@ sealed interface PlantState {
         val suggested: Rhythm?,
         /** Another rhythm that fits the care log better. */
         val offer: RhythmOffer?,
+        /** The plant DB has a plant check for it. */
+        val canCheck: Boolean = false,
     ) : PlantState {
         val waterReminder get() = reminders.find { it.kind == ReminderKind.water }
         val tooDark get() = species?.care?.let { Watering.tooDark(it.light, plant.look.light) } ?: false
@@ -79,6 +82,7 @@ class PlantViewModel(
     val messages = _messages.receiveAsFlow()
 
     private var species: Species? = null
+    private var canCheck = false
 
     private val resumed = MutableStateFlow(0)
 
@@ -96,6 +100,7 @@ class PlantViewModel(
             val speciesId = plant.speciesId
             if (speciesId != null && species?.id != speciesId) {
                 species = runCatching { plantDb.use { it.species(speciesId, lang) } }.getOrNull()
+                canCheck = runCatching { plantDb.use { it.checkPlant(speciesId, lang) } }.getOrNull() != null
             }
             val today = LocalDate.now()
             val care = species?.care
@@ -110,6 +115,7 @@ class PlantViewModel(
                 interval = interval,
                 suggested = care?.let { Watering.suggest(it.waterNeed, plant.look) },
                 offer = interval?.let { Watering.offer(events, it, plant.rhythmSince) },
+                canCheck = canCheck,
             )
         }.getOrElse { PlantState.Error }
     }

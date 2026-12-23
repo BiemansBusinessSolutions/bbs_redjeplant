@@ -36,12 +36,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.check.CheckScreen
+import nl.redjeplant.app.ui.check.CheckViewModel
+import nl.redjeplant.app.ui.draw.LocalOwnPhotos
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
 import nl.redjeplant.app.ui.identify.IdentifyScreen
 import nl.redjeplant.app.ui.identify.IdentifyViewModel
@@ -67,10 +71,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as RedJePlantApp
         // A new start has no use for a photo that was left behind when Android closed the app.
-        if (savedInstanceState == null) app.photo.delete()
+        if (savedInstanceState == null) listOf(app.photo, app.ownPhoto).forEach { it.delete() }
         setContent {
             RedJePlantTheme {
-                CompositionLocalProvider(LocalPlantDrawings provides app.drawings) { AppNav(app) }
+                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { AppNav(app) }
             }
         }
     }
@@ -84,7 +88,9 @@ private object Routes {
     const val SPECIES = "species/{id}"
     const val PLANT = "plant/{id}"
     const val LOOK = "plant/{id}/look?size={size}"
+    const val CHECK = "check/{species}?plant={plant}"
     fun species(id: String) = "species/$id"
+    fun check(species: String, plant: String? = null) = "check/$species" + plant?.let { "?plant=$it" }.orEmpty()
     fun plant(id: String) = "plant/$id"
     fun look(id: String, sizeFirst: Boolean) = "plant/$id/look?size=$sizeFirst"
 }
@@ -170,7 +176,7 @@ private fun AppNav(app: RedJePlantApp) {
                 val model: SpeciesViewModel = viewModel(factory = viewModelFactory { initializer { SpeciesViewModel(app.plantDb, app.userDb, id, lang) } })
                 // "Back" says where it goes.
                 val back = if (nav.previousBackStackEntry?.destination?.route == Routes.IDENTIFY) R.string.identify_photo else R.string.species_back
-                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, back)
+                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, onCheck = { nav.navigate(Routes.check(id)) }, back)
             }
             composable(Routes.PLANT) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
@@ -180,12 +186,23 @@ private fun AppNav(app: RedJePlantApp) {
                     }
                 })
                 PlantScreen(model, onBack = { nav.popBackStack() }, onOpenSpecies = { nav.navigate(Routes.species(it)) },
-                    onLook = { sizeFirst -> nav.navigate(Routes.look(id, sizeFirst)) }, onRemoved = { nav.popBackStack() })
+                    onLook = { sizeFirst -> nav.navigate(Routes.look(id, sizeFirst)) },
+                    onCheck = { species -> nav.navigate(Routes.check(species, id)) }, onRemoved = { nav.popBackStack() })
+            }
+            composable(Routes.CHECK, listOf(navArgument("plant") { nullable = true })) { backStack ->
+                val species = backStack.arguments?.getString("species").orEmpty()
+                val plant = backStack.arguments?.getString("plant")
+                val model: CheckViewModel = viewModel(factory = viewModelFactory {
+                    initializer { CheckViewModel(app.plantDb, app.userDb, app.checkTexts, species, plant, lang) }
+                })
+                CheckScreen(model, onBack = { nav.popBackStack() }, onAdded)
             }
             composable(Routes.LOOK) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
-                val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, id, lang) } })
-                LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() })
+                val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, app.ownPhoto, id, lang) } })
+                LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() }) {
+                    PhotoButtons(app.ownPhoto, onPhoto = model::onPhoto)
+                }
             }
         }
     }

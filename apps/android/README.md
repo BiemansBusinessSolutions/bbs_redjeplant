@@ -11,7 +11,7 @@ Like the iOS app, it shares specifications and data with the other apps through 
 
 | Module | What | Tests |
 |---|---|---|
-| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), comparing a photo with every plant (`identify`), the plant drawings (`draw`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
+| `core/` | Plain Kotlin on the JVM: UUIDv5/v7 (`ids`), the care engine and its JsonLogic evaluator (`care`), plant-DB verification and queries (`plantdb`), comparing a photo with every plant (`identify`), the plant drawings (`draw`), the plant check (`check`), the user-DB migration runner and the repository for plants, the care log and reminders (`userdb`) | `./gradlew :core:test`: every vector in `shared/conformance/`, the shared migrations on the bundled SQLite, ML-DSA-65 verification of a real signed release, search on the real plant DB |
 | `app/` | The Android app: Compose UI, storage, reminder notifications (`reminders`), and running the identification model | `./gradlew :app:connectedDebugAndroidTest` on a device or emulator |
 
 `core` reads `shared/` directly in its tests, and the app build copies the care rules, the user-DB migrations
@@ -59,6 +59,7 @@ as a vector drawable; change both together.
 
 `./gradlew :app:testDebugUnitTest` runs the whole app on the computer (Robolectric) and leaves pictures of every screen,
 in Dutch, English, dark and with large text, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
+With `RJP_PLANT_DB=<path of a plant.db>` they show plant data that is not released yet.
 
 The images and form answers for Google Play are in [`store/`](store/README.md).
 
@@ -67,7 +68,8 @@ The images and form answers for Google Play are in [`store/`](store/README.md).
 Android 13+ offers the app's languages in its own settings (`res/xml/locales_config.xml`).
 Dutch is the default (`res/values/`), English in `res/values-en/`. Keys follow the web app's i18n keys
 (dots become underscores) so translations stay recognisable across apps. The care vocabulary (care events,
-causes, actions, symptoms) is generated at build time from `shared/i18n/domain.<lang>.json`.
+causes, actions, symptoms) is generated at build time from `shared/i18n/domain.<lang>.json`. The questions and advice of
+the plant check are an asset, copied from `shared/i18n/checks.<lang>.json`.
 
 ## Build
 

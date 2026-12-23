@@ -14,6 +14,7 @@ val sharedAssets = tasks.register<Sync>("sharedAssets") {
     into(layout.buildDirectory.dir("generated/rjp-assets"))
     from(sharedDir.dir("care-rules/rules")) { into("care-rules") }
     from(sharedDir.file("drawings/recipes.json")) { into("drawings") }
+    from(sharedDir.dir("i18n")) { include("checks.*.json"); into("checks") }
     from(sharedDir.dir("user-db/migrations")) { into("user-db/migrations") }
     from(sharedDir.file("user-db/migrations.lock.json")) { into("user-db") }
     from(sharedDir.file("plant-db/keys/plant-db-mldsa65.pub.pem")) { into("plant-db") }

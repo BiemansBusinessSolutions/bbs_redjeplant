@@ -154,7 +154,7 @@
     <string name="settings_about">About Red je plant</string>
     <string name="settings_about_body">Red je plant is free.</string>
     <string name="backup_title">Backup</string>
-    <string name="backup_body">Your plants are only on this device. Use a backup to put them on another phone or computer too.</string>
+    <string name="backup_body">Your plants and photos are only on this device. Use a backup to put them on another phone or computer too.</string>
     <string name="backup_save">Save a backup</string>
     <string name="backup_restore">Restore a backup</string>
     <string name="backup_confirm">Restore %1$s? Its plants are added. Anything you changed here later stays as it is.</string>
@@ -172,7 +172,7 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_software">Software used</string>
-    <string name="look_open">Change the pot, size and place</string>
+    <string name="look_open">Change the pot, place or photo</string>
     <string name="look_back">Back to your plant</string>
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Size and place</string>
@@ -238,6 +238,14 @@
     <string name="look_light_bright_indirect">Bright, no harsh sun</string>
     <string name="look_light_partial_shade">Partial shade</string>
     <string name="look_light_shade">Shade</string>
+    <string name="look_tab_photo">Photo</string>
+    <string name="look_photo">A photo of your plant</string>
+    <string name="look_photo_other">Another photo</string>
+    <string name="look_photo_remove">Delete photo</string>
+    <string name="look_photo_undo">Put the photo back</string>
+    <string name="look_shown">On your shelf</string>
+    <string name="look_shown_framed">In a frame</string>
+    <string name="look_shown_drawing">Drawing</string>
     <string name="identify_take">Take a photo</string>
     <string name="identify_choose">Choose a photo</string>
     <string name="identify_photo">Your photo</string>
@@ -255,4 +263,15 @@
     <string name="identify_credits">Who took these photos?</string>
     <string name="photo_alt">Photo of %1$s</string>
     <string name="settings_training_photos">Photos that the recognition learned from</string>
+    <string name="check_open">Save me</string>
+    <string name="check_what">What do you see?</string>
+    <string name="check_progress">Step %1$s of at most %2$s</string>
+    <string name="check_previous">Back</string>
+    <string name="check_do">Do this</string>
+    <string name="check_also">Look at this too</string>
+    <string name="check_again">Start again</string>
+    <string name="check_answers">Your answers</string>
+    <string name="check_own">Do you have this plant?</string>
+    <string name="check_own_text">Add it to your plants. Then you can keep track of when you water it.</string>
+    <string name="check_done">Back to your plant</string>
 </resources>

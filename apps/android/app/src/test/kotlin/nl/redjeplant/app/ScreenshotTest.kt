@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -17,11 +18,17 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.content.FileProvider
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.runBlocking
+import nl.redjeplant.app.data.PlantDbStore
+import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.core.check.checkPlant
 import nl.redjeplant.core.plantdb.Lang
+import nl.redjeplant.core.plantdb.PlantDb
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.ReminderKind
@@ -37,7 +44,10 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.LocalDate
 
-/** Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/. */
+/**
+ * Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/.
+ * RJP_PLANT_DB=<path of a plant.db> shows the app with plant data that is not released yet.
+ */
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -81,14 +91,53 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     /** Presses "take a photo" and answers like the camera app. */
-    private fun photograph(name: String) {
+    private fun photograph(name: String, folder: String = "photo") {
         compose.onNodeWithText(string(R.string.identify_take)).performScrollTo().performClick()
         compose.waitForIdle()
         val activity = shadowOf(compose.activity)
         val request = activity.nextStartedActivityForResult
         val photo = File(System.getProperty("rjp.shared"), "conformance/identification/$name.jpg")
-        File(compose.activity.cacheDir, "photo/new.jpg").writeBytes(photo.readBytes())
+        File(compose.activity.cacheDir, "$folder/new.jpg").writeBytes(photo.readBytes())
         compose.runOnUiThread { activity.receiveResult(request.intent, Activity.RESULT_OK, null) }
+    }
+
+    private fun openUnreleasedPlantDb() = runBlocking {
+        val path = System.getenv("RJP_PLANT_DB") ?: return@runBlocking
+        val store = ApplicationProvider.getApplicationContext<RedJePlantApp>().plantDb
+        val manifest = store.manifest()
+        PlantDbStore::class.java.getDeclaredField("opened").apply { isAccessible = true }
+            .set(store, manifest to PlantDb(BundledSQLiteDriver().open(path, SQLITE_OPEN_READONLY)))
+    }
+
+    /** The plant check, for as far as the plant data has it. */
+    private fun check() {
+        if (compose.onAllNodes(hasText(string(R.string.check_open))).fetchSemanticsNodes().isEmpty()) return
+        val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
+        val texts = runBlocking { app.checkTexts.texts(Labels.lang()) }
+        val monstera = runBlocking { app.plantDb.use { db -> db.checkPlant(db.search("Monstera deliciosa", Labels.lang()).first().id, Labels.lang())!! } }
+        fun press(key: String) = compose.onNodeWithText(texts.of(key, monstera)!!).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.check_open)).performScrollTo().performClick()
+        waitFor(string(R.string.check_what))
+        shot("c-check-1", wait = 14)
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        shot("c-check-2")
+        press("symptom.yellow_leaves")
+        waitFor(texts.of("question.soil", monstera)!!)
+        shot("c-check-3-question")
+        press("answer.soil.wet")
+        while (compose.onAllNodes(hasText(string(R.string.check_answers))).fetchSemanticsNodes().isEmpty()) {
+            press("answer.unknown")
+            compose.waitForIdle()
+            Thread.sleep(200)
+        }
+        shot("c-check-4-advice")
+        compose.onNodeWithText(string(R.string.check_answers)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.check_again)).performScrollTo()
+        shot("c-check-5-answers")
+        compose.onNodeWithText(string(R.string.check_again)).performClick()
+        waitFor(string(R.string.check_what))
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor(string(R.string.plants_add))
     }
 
     private fun addPlants() = runBlocking {
@@ -123,6 +172,7 @@ class ScreenshotTest(private val qualifiers: String) {
     @Test
     fun screens() {
         waitFor(string(R.string.finder_browse))
+        openUnreleasedPlantDb()
         shot("1-start")
         compose.onNode(hasSetTextAction()).performTextInput("monst")
         waitFor("monst")
@@ -137,6 +187,7 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.onAllNodes(hasText("Monstera deliciosa")).onFirst().performClick()
         waitFor(string(R.string.plants_add))
         shot("4-species")
+        check()
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
         shot("5-species-care")
         // Once to close the plant's page, and once to clear the search.
@@ -170,8 +221,17 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-2-size")
         compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo()
         shot("8-look-2-size-more")
-        compose.onNodeWithText(string(R.string.look_tab_drawing)).performClick()
-        shot("8-look-3-drawing", wait = 14)
+        compose.onNodeWithText(string(R.string.look_tab_photo)).performScrollTo().performClick()
+        shot("8-look-3-photo")
+        photograph("monstera", folder = "photo/own")
+        waitFor(string(R.string.look_photo_remove))
+        compose.onNodeWithText(string(R.string.look_shown)).performScrollTo()
+        shot("8-look-3-photo-framed")
+        compose.onNodeWithText(string(R.string.look_photo_remove)).performScrollTo()
+        shot("8-look-3-photo-more")
+        // The tab comes before the choice with the same name.
+        compose.onAllNodesWithText(string(R.string.look_tab_drawing)).onFirst().performScrollTo().performClick()
+        shot("8-look-4-drawing", wait = 14)
         compose.onNodeWithText("Greet").performClick()
         waitFor(string(R.string.plants_log_other))
         repeat(4) { i ->
@@ -180,6 +240,7 @@ class ScreenshotTest(private val qualifiers: String) {
         }
         compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
+        shot("9-shelf-photo")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Frits"))
         compose.onNodeWithText("Frits").performClick()
         waitFor(string(R.string.rhythm_title))

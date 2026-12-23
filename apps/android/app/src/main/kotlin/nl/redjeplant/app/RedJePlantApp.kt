@@ -2,12 +2,14 @@ package nl.redjeplant.app
 
 import android.app.Application
 import nl.redjeplant.app.data.CareRules
+import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.LegalStore
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantIdentifier
 import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.reminders.ReminderNotifications
+import nl.redjeplant.app.ui.draw.OwnPhotos
 import nl.redjeplant.app.ui.draw.PlantDrawings
 
 class RedJePlantApp : Application() {
@@ -18,9 +20,13 @@ class RedJePlantApp : Application() {
         PlantDrawings { assets.open("drawings/recipes.json").use { it.readBytes().decodeToString() } }
     }
     val legal: LegalStore by lazy { LegalStore(this) }
-    val photo: PlantPhoto by lazy { PlantPhoto(this) }
+    /** The photo to identify, and the one that becomes the photo of a plant in My plants. */
+    val photo: PlantPhoto by lazy { PlantPhoto(this, "photo") }
+    val ownPhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/own") }
+    val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val identifier: PlantIdentifier by lazy { PlantIdentifier(this) }
     val careRules: CareRules by lazy { CareRules(this) }
+    val checkTexts: CheckTextStore by lazy { CheckTextStore(this) }
 
     override fun onCreate() {
         super.onCreate()

@@ -6,7 +6,7 @@ import { thirst, thirstText } from '../src/lib/plants/thirst.ts';
 const weekly = { water_need: 'medium' } as CareProfile;
 const plant = (lastWateredAt: string | null, lastWetAt: string | null = null, waterIntervalDays: number | null = null, light: Light | null = null) => ({
   lastWateredAt, lastWetAt, waterIntervalDays,
-  look: { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null, light }
+  look: { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null, shownAs: null, light }
 });
 const today = '2026-12-22';
 

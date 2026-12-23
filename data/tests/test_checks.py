@@ -5,8 +5,9 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from data.pipeline.checks import (MAX_QUESTIONS, RESULTS, SEASONS, SYMPTOMS, UNKNOWN, ChecksError, Knowledge, Routes,
-                                  is_normal, place)
+from data.pipeline.checks import (KEEP_CAPITAL, MAX_QUESTIONS, RESULTS, SEASONS, SYMPTOMS, UNKNOWN, ChecksError,
+                                  Knowledge, Routes, in_sentence, is_normal, place,
+                                  symptoms_of)
 from data.pipeline.curated import load
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +34,7 @@ class ChecksTest(unittest.TestCase):
         cls.by_name = {p.scientific_name: p for p in cls.plants}
         routes = Routes(cls.know)
         cls.starts = {(p.scientific_name, season, symptom): routes.start(p, season, symptom)
-                      for p in cls.plants for season in SEASONS for symptom in SYMPTOMS}
+                      for p in cls.plants for season in SEASONS for symptom in symptoms_of(p)}
         cls.nodes = [json.loads(n) for n in routes.nodes]
         cls.texts = {lang: json.loads((ROOT / f"shared/i18n/checks.{lang}.json").read_text(encoding="utf-8"))
                      for lang in ("nl", "en")}
@@ -149,6 +150,15 @@ class ChecksTest(unittest.TestCase):
             with self.subTest(f"{name} {season} {symptom}"):
                 self.assertEqual(expected, is_normal(self.by_name[name], season, symptom))
                 self.assertEqual(expected, self.nodes[self.starts[name, season, symptom]][0] == "normal")
+
+    def test_names_in_a_sentence(self):
+        for name, lang, expected in [("Vrouwentong", "nl", "vrouwentong"), ("Japanse esdoorn", "nl", "Japanse esdoorn"),
+                                     ("IJsbloem", "nl", "ijsbloem"), ("Swiss cheese plant", "en", "Swiss cheese plant"),
+                                     ("Snake plant", "en", "snake plant")]:
+            self.assertEqual(expected, in_sentence(name, lang))
+        first = {lang: {getattr(p, f"names_{lang}")[0].split(" ")[0] for p in self.plants} for lang in ("nl", "en")}
+        for lang, words in KEEP_CAPITAL.items():
+            self.assertEqual([], sorted(set(words) - first[lang]), lang)
 
     def test_every_rule_matches_a_plant(self):
         self.assertEqual([], self.know.unused_rules(self.plants))

@@ -56,6 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.check.CheckButton
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
@@ -66,7 +67,7 @@ import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.common.nameStyle
-import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
 import nl.redjeplant.app.ui.theme.Rjp
@@ -77,7 +78,7 @@ import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.UserRepo
 
 @Composable
-fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: (sizeFirst: Boolean) -> Unit, onRemoved: () -> Unit) {
+fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: (sizeFirst: Boolean) -> Unit, onCheck: (String) -> Unit, onRemoved: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -113,7 +114,7 @@ fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (Strin
                 PlantState.NotFound -> Notice(R.string.plants_back, R.string.plants_not_found, onBack)
                 PlantState.Error -> Notice(R.string.plants_back, R.string.userdb_error, onBack)
                 is PlantState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onRemoved)
+                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onCheck, onRemoved)
                 }
             }
         }
@@ -141,12 +142,13 @@ fun PlantContent(
     onBack: () -> Unit,
     onOpenSpecies: (String) -> Unit,
     onLook: (sizeFirst: Boolean) -> Unit,
+    onCheck: (speciesId: String) -> Unit,
     onRemoved: () -> Unit,
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies, { onLook(false) }, actions::log)
+        Top(state, onBack, onOpenSpecies, { onLook(false) }, onCheck, actions::log)
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
             state.offer?.let { Offer(it, actions) }
             OtherCare(actions::log)
@@ -179,7 +181,7 @@ fun PlantContent(
 
 /** The plant itself: its name, when it wants water, the button for that, and its drawing. */
 @Composable
-private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onLog: (String) -> Unit) {
+private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onCheck: (String) -> Unit, onLog: (String) -> Unit) {
     val plant = state.plant
     val species = state.species
     val name = plant.nickname ?: species?.primaryName ?: stringResource(R.string.plants_unknown_species)
@@ -204,11 +206,12 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         if (state.thirst.now) {
             LineButton(stringResource(R.string.water_still_wet), { onLog("soil_wet") }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp))
         }
+        if (species != null && state.canCheck) CheckButton { onCheck(species.id) }
         LinkButton(stringResource(R.string.look_open), onLook)
-        Plant(
-            species?.scientificName.orEmpty(),
+        MyPlant(
+            plant.id, species?.scientificName.orEmpty(), plant.look, plant.photoId,
             Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp),
-            seed = plant.id, look = plant.look, droop = state.thirst.droop.toFloat(),
+            droop = state.thirst.droop.toFloat(),
         )
     }
 }

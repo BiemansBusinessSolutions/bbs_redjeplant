@@ -75,6 +75,8 @@ CREATE TABLE species_check (
     plant_group TEXT NOT NULL,  -- which wording fits, for example 'cactus'
     leaf_cycle  TEXT NOT NULL CHECK (leaf_cycle IN ('evergreen', 'loses_leaves', 'dies_back', 'annual', 'summer_rest')),
     place       TEXT NOT NULL CHECK (place IN ('indoor', 'outdoor')),
+    name_nl     TEXT NOT NULL,  -- as it stands in the middle of a sentence: 'vrouwentong', 'Japanse esdoorn'
+    name_en     TEXT NOT NULL,
     routes      INTEGER NOT NULL  -- plants with the same routes share them
 ) STRICT;
 
