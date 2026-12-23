@@ -59,6 +59,10 @@ first two steps, which take about 1¾ hours.
 An output from before this feature (only `redjeplant-student/`) works too: its `pool.tsv` and `test.tsv` skip the
 photo search (about 25 minutes); the photos are downloaded again.
 
+The first lines of the log show the code version and the settings used (`code … | settings {…}`). In the train
+step, `training from scratch: {…}` means it trains; `resuming after epoch 40` with 40 epochs means the attached
+checkpoint already has the same settings and nothing is trained again.
+
 To download only the results to your computer, take the `redjeplant-student` folder from the Output, not `state/`.
 
 ## Use the species labels too (`--ce`)

@@ -16,7 +16,7 @@ DIR after each step; `--restore-from DIR` (a saved state, or a results folder wi
 back before the run. A later run then skips what it already has: the photo search and downloads, the teacher views it
 already computed (more `--views` only adds the new ones), and the training if its settings are unchanged.
 """
-import argparse, csv, hashlib, io, json, math, random, shutil, tarfile, time, urllib.parse, urllib.request
+import argparse, csv, hashlib, io, json, math, random, shutil, subprocess, tarfile, time, urllib.parse, urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -363,9 +363,10 @@ def cmd_teacher(a):
     json.dump({"chunk": chunk}, open(T / "chunks.json", "w"))
     for part, rows, nv in (("test", read_tsv(W / "test.tsv"), 1), ("pool", read_tsv(W / "pool.tsv"), a.views)):
         # embeddings are stored in row order: check that the rows they were made for are still the first rows
-        ids, idf = [r["photo_id"] for r in rows], T / f"{part}_ids.json"
+        # test ids live in test_rows.json: a test_ids.json from before 2026-12-23 may list ids that do not match its
+        # embeddings (written after reusing embeddings of an older, shorter test split), so it is not trusted
+        ids, idf = [r["photo_id"] for r in rows], T / ("test_rows.json" if part == "test" else "pool_ids.json")
         old = json.load(open(idf)) if idf.exists() else None
-        # a test split saved before ids were kept may have changed since: embed it again
         unknown_test = part == "test" and old is None and any(T.glob("test_0*.npy"))
         if unknown_test or (old is not None and ids[:len(old)] != old):
             if part == "test":  # cheap: embed the test split again
@@ -479,6 +480,8 @@ def cmd_train(a):
     ck = torch.load(R / "last.pt", map_location=dev) if (R / "last.pt").exists() else None
     if ck and ck.get("setting") != setting:
         log("checkpoint is from other settings, starting fresh:", ck.get("setting")); ck = None
+    if not ck:
+        log("training from scratch:", json.dumps(setting))
     if ck:
         model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"]); scaler.load_state_dict(ck["scaler"])
         start, hist = ck["epoch"], ck["hist"]; log(f"resuming after epoch {start}")
@@ -760,6 +763,8 @@ def main():
     Path(a.work).mkdir(parents=True, exist_ok=True)
     steps = {"pool": cmd_pool, "teacher": cmd_teacher, "train": cmd_train, "fallback": cmd_fallback, "export": cmd_export, "evaluate": cmd_evaluate}
     order = ["pool", "teacher", "train", "export"] + ([] if a.no_fallback else ["fallback"]) + ["evaluate"]
+    commit = subprocess.run(["git", "-C", str(Path(__file__).parent), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    log("code", commit or "unknown", "| settings", json.dumps({k: v for k, v in vars(a).items() if k not in ("work", "save_state", "restore_from")}))
     if a.restore_from:
         restore_state(a)
     for s in (order if a.step == "all" else [a.step]):
