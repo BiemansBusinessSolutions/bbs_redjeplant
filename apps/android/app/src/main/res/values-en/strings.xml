@@ -244,6 +244,13 @@
     <string name="look_photo_remove">Delete photo</string>
     <string name="look_photo_undo">Put the photo back</string>
     <string name="look_shown">On your shelf</string>
+    <string name="look_shown_cutout">Cut out</string>
+    <string name="look_cutting">Cutting…</string>
+    <string name="look_cutout_none">The plant could not be found in this photo. It works best with the plant in the middle.</string>
+    <string name="look_cutout_fix">Is something missing, or is there too much?</string>
+    <string name="look_cutout_hint">Tap what to add or remove in the photo.</string>
+    <string name="look_cutout_photo">Your photo. What is not cut out is faded.</string>
+    <string name="look_cutout_undo">Undo last tap</string>
     <string name="look_shown_framed">In a frame</string>
     <string name="look_shown_drawing">Drawing</string>
     <string name="identify_take">Take a photo</string>

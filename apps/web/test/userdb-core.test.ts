@@ -17,9 +17,9 @@ describe('runMigrations', () => {
   it('applies the shared migrations once', async () => {
     const db = await emptyDb();
     const { migrations, lock } = diskMigrations();
-    expect(await runMigrations(db, migrations, lock)).toEqual(['0001_init.sql', '0002_plant_look.sql', '0003_watering.sql', '0004_plant_photo.sql', '0005_plant_check.sql']);
+    expect(await runMigrations(db, migrations, lock)).toEqual(['0001_init.sql', '0002_plant_look.sql', '0003_watering.sql', '0004_plant_photo.sql', '0005_plant_check.sql', '0006_plant_cutout.sql']);
     expect(await runMigrations(db, migrations, lock)).toEqual([]);
-    expect(db.selectValue('SELECT count(*) FROM rjp_migration')).toBe(5);
+    expect(db.selectValue('SELECT count(*) FROM rjp_migration')).toBe(6);
     expect(tableExists(db, 'plant')).toBe(true);
   });
 
@@ -32,7 +32,7 @@ describe('runMigrations', () => {
     db.exec(`INSERT INTO plant (id, created_at, updated_at, hlc) VALUES ('${id}', 'c', 'u', 'h')`);
     db.exec(`INSERT INTO care_event VALUES ('${id}', '${id}', 'watered', '2026-01-30T00:30:00+01:00', 'note', 'c', 'u', 'd', 'h')`);
     const before = db.selectObject('SELECT * FROM care_event');
-    expect(await runMigrations(db, migrations, lock)).toEqual(['0003_watering.sql', '0004_plant_photo.sql', '0005_plant_check.sql']);
+    expect(await runMigrations(db, migrations, lock)).toEqual(['0003_watering.sql', '0004_plant_photo.sql', '0005_plant_check.sql', '0006_plant_cutout.sql']);
     expect(db.selectObject('SELECT * FROM care_event')).toEqual(before);
     expect(db.selectValue("SELECT count(*) FROM sqlite_master WHERE name = 'care_event_plant_type_time'")).toBe(1);
   });

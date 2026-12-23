@@ -16,7 +16,9 @@ const BYPASS = /^\/(v1|data)\/|^\/healthz$/;
 const PHOTOS = 'rjp-plant-images';
 const PHOTO = /^\/data\/plant-images\/inat-\d+-[td]\.webp$/;
 const abs = (path: string) => `/${path.replace(/^\/+/, '')}`;
-const ASSETS = [...immutable, ...assets].map((f) => abs(f.path)).filter((p) => !BYPASS.test(p));
+/** What cuts a plant out of its photo: 30 MB, only for who asks for it. The browser keeps it by itself. */
+const CUTOUT = /\.onnx$|\/ort-wasm[^/]*\.wasm$/;
+const ASSETS = [...immutable, ...assets].map((f) => abs(f.path)).filter((p) => !BYPASS.test(p) && !CUTOUT.test(p));
 const PRECACHED = new Set([...ASSETS, SHELL]);
 
 /** The built index.html; `/` where the server has no such file. Both use absolute asset paths (`paths.relative: false`), so the shell is valid at any depth. */

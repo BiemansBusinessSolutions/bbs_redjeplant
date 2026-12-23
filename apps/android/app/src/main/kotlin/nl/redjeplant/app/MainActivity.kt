@@ -203,7 +203,9 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.LOOK) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
-                val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, app.ownPhoto, id, lang) } })
+                val model: LookViewModel = viewModel(factory = viewModelFactory {
+                    initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, app.ownPhoto, app.ownPhotos, app.cutter, id, lang) }
+                })
                 LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() }) {
                     PhotoButtons(app.ownPhoto, onPhoto = model::onPhoto)
                 }

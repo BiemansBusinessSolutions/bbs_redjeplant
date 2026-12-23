@@ -245,6 +245,13 @@
     <string name="look_photo_remove">Foto verwijderen</string>
     <string name="look_photo_undo">Foto terugzetten</string>
     <string name="look_shown">Zo staat hij op je plank</string>
+    <string name="look_shown_cutout">Uitgeknipt</string>
+    <string name="look_cutting">Even knippen…</string>
+    <string name="look_cutout_none">De plant is op deze foto niet te vinden. Het lukt het best als hij midden op de foto staat.</string>
+    <string name="look_cutout_fix">Mist er iets, of staat er te veel op?</string>
+    <string name="look_cutout_hint">Tik op de foto aan wat erbij moet of wat weg moet.</string>
+    <string name="look_cutout_photo">Je foto. Wat niet is uitgeknipt, is vaag.</string>
+    <string name="look_cutout_undo">Laatste tik terug</string>
     <string name="look_shown_framed">In een lijst</string>
     <string name="look_shown_drawing">Tekening</string>
     <string name="identify_take">Maak een foto</string>

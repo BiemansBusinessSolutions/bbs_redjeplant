@@ -2,6 +2,7 @@ package nl.redjeplant.app.ui.look
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,9 +15,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nl.redjeplant.app.data.PlantCutter
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
+import nl.redjeplant.app.ui.draw.OwnPhotos
 import nl.redjeplant.app.ui.draw.PlantDrawings
 import nl.redjeplant.core.draw.Recipes
 import nl.redjeplant.core.plantdb.Lang
@@ -36,6 +39,14 @@ sealed interface LookState {
         val look: PlantLook,
         val recipes: Recipes,
         val photoId: String?,
+        /** Its photo, with which part of it is the plant. */
+        val picture: Picture? = null,
+        /** The app is looking for the plant in the photo, or for the part that was tapped. */
+        val cutting: Boolean = false,
+        /** No plant was found in the photo. */
+        val notFound: Boolean = false,
+        /** The cut-outs before the last taps. */
+        val before: List<ByteArray> = emptyList(),
         /** The photo that was just deleted, until another one comes in its place. */
         val removed: Picture? = null,
         /** The new photo could not be read. */
@@ -54,6 +65,8 @@ class LookViewModel(
     private val plantDb: PlantDbStore,
     private val drawings: PlantDrawings,
     private val photo: PlantPhoto,
+    private val ownPhotos: OwnPhotos,
+    private val cutter: PlantCutter,
     private val plantId: String,
     private val lang: Lang,
 ) : ViewModel() {
@@ -65,7 +78,7 @@ class LookViewModel(
             _state.value = runCatching {
                 val plant = userDb.read { it.getPlant(plantId) } ?: return@runCatching LookState.NotFound
                 val species = plant.speciesId?.let { id -> runCatching { plantDb.use { it.species(id, lang) } }.getOrNull() }
-                LookState.Loaded(plant, species, plant.look, drawings.recipes(), plant.photoId)
+                LookState.Loaded(plant, species, plant.look, drawings.recipes(), plant.photoId, plant.photoId?.let { id -> userDb.read { it.getPhoto(id) } })
             }.getOrElse { LookState.Error }
             _state.filterIsInstance<LookState.Loaded>().map { it.query.trim() }.distinctUntilChanged().collectLatest(::search)
         }
@@ -102,21 +115,75 @@ class LookViewModel(
     fun onPhoto() = photoChange {
         val picture = runCatching { photo.picture() }.getOrNull()
         photo.delete()
-        if (picture == null) loaded { it.copy(badPhoto = true) } else store(picture)
+        if (picture == null) loaded { it.copy(badPhoto = true) } else {
+            store(picture)
+            cut()
+        }
     }
 
     /** Deletes the photo; [restorePhoto] brings it back as long as this screen is open. */
     fun removePhoto() = photoChange {
         val id = (state.value as? LookState.Loaded)?.photoId ?: return@photoChange
         val picture = userDb.write { repo -> repo.getPhoto(id).also { repo.removePhoto(plantId) } }
-        loaded { it.copy(photoId = null, removed = picture, look = it.look.copy(shownAs = null)) }
+        loaded { it.copy(photoId = null, picture = null, removed = picture, notFound = false, before = emptyList(), look = it.look.copy(shownAs = null)) }
     }
 
     fun restorePhoto() = photoChange { (state.value as? LookState.Loaded)?.removed?.let { store(it) } }
 
     private suspend fun store(picture: Picture) {
         val id = userDb.write { it.setPhoto(plantId, picture) }
-        loaded { it.copy(photoId = id, removed = null, look = it.look.copy(shownAs = PlantLook.FRAMED)) }
+        val shownAs = if (picture.cutout != null) PlantLook.CUTOUT else PlantLook.FRAMED
+        seen = null
+        loaded { it.copy(photoId = id, picture = picture, removed = null, notFound = false, before = emptyList(), look = it.look.copy(shownAs = shownAs)) }
+    }
+
+    /** Shows the plant without its background. */
+    fun showCutout() {
+        val state = state.value as? LookState.Loaded ?: return
+        if (state.picture?.cutout != null) change { it.copy(shownAs = PlantLook.CUTOUT) } else photoChange { cut() }
+    }
+
+    /** Adds what was tapped to the cut-out, or takes it away; at fractions of the photo's width and height. */
+    fun tapPhoto(x: Double, y: Double) = photoChange {
+        val cutout = (state.value as? LookState.Loaded)?.picture?.cutout ?: return@photoChange
+        val next = cutting { cutter.tap(it, cutout, x, y) } ?: return@photoChange
+        // Taking everything away would leave nothing to show.
+        if (next.contentEquals(cutout) || next.all { it == 0.toByte() }) return@photoChange
+        keep(next)
+        loaded { it.copy(before = it.before + cutout) }
+    }
+
+    fun undoTap() = photoChange {
+        val before = (state.value as? LookState.Loaded)?.before?.lastOrNull() ?: return@photoChange
+        keep(before)
+        loaded { it.copy(before = it.before.dropLast(1)) }
+    }
+
+    /** What the model remembers of the photo on this screen. */
+    private var seen: PlantCutter.Seen? = null
+
+    private suspend fun cut() {
+        // The photo in its frame is there whatever happens here.
+        val cutout = runCatching { cutting(cutter::cut) }.getOrElse { if (it is CancellationException) throw it else null }
+        if (cutout == null) loaded { it.copy(notFound = true) } else keep(cutout)
+    }
+
+    private suspend fun <T> cutting(action: suspend (PlantCutter.Seen) -> T): T? {
+        val picture = (state.value as? LookState.Loaded)?.picture ?: return null
+        loaded { it.copy(cutting = true, notFound = false) }
+        return try {
+            action(seen ?: cutter.look(picture.jpeg).also { seen = it })
+        } finally {
+            loaded { it.copy(cutting = false) }
+        }
+    }
+
+    private suspend fun keep(cutout: ByteArray) {
+        val state = state.value as? LookState.Loaded ?: return
+        val (id, picture) = (state.photoId ?: return) to (state.picture ?: return)
+        userDb.write { it.setCutout(plantId, id, cutout) }
+        ownPhotos.changed(id)
+        loaded { it.copy(picture = Picture(picture.jpeg, picture.width, picture.height, cutout), look = it.look.copy(shownAs = PlantLook.CUTOUT)) }
     }
 
     private val photoChanges = Mutex()

@@ -24,7 +24,7 @@ export interface PlantLook {
   drawing: string | null;
   /** The light where it stands. */
   light: Light | null;
-  /** How My plants shows it: `framed` is its photo in a frame; null is the drawing. */
+  /** How My plants shows it: `framed` is its photo in a frame, `cutout` the plant without its background; null is the drawing. */
   shownAs: string | null;
 }
 
@@ -33,6 +33,8 @@ export interface Picture {
   jpeg: Uint8Array;
   width: number;
   height: number;
+  /** Which part of it is the plant (cutout/mask.ts). */
+  cutout?: Uint8Array;
 }
 
 export interface PlantRow {
@@ -266,21 +268,30 @@ export class UserRepo {
     this.#db.exec({ sql: 'UPDATE plant SET shown_as = ?, updated_at = ?, hlc = ? WHERE id = ?', bind: [shownAs, at, hlc, plantId] });
   }
 
-  /** Stores the plant's photo, in place of the one it had, and shows it in a frame. Returns the photo's id. */
-  setPhoto(plantId: string, { jpeg, width, height }: Picture): string {
+  /** Stores the plant's photo, in place of the one it had, and shows it. Returns the photo's id. */
+  setPhoto(plantId: string, { jpeg, width, height, cutout }: Picture): string {
     const id = uuidv7(this.#now().getTime());
     this.#write(({ at, hlc }) => {
       const live = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL', [plantId]);
       if (live !== 1) throw new Error(`No plant ${plantId}`);
       this.#dropPhotos(plantId, at, hlc);
       this.#db.exec({
-        sql: 'INSERT INTO photo (id, plant_id, width, height, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        bind: [id, plantId, width, height, at, at, hlc]
+        sql: 'INSERT INTO photo (id, plant_id, width, height, cutout, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        bind: [id, plantId, width, height, cutout ?? null, at, at, hlc]
       });
       this.#db.exec({ sql: 'INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)', bind: [id, jpeg] });
-      this.#showAs(plantId, 'framed', at, hlc);
+      this.#showAs(plantId, cutout ? 'cutout' : 'framed', at, hlc);
     });
     return id;
+  }
+
+  /** Keeps which part of the photo is the plant (shared/cutout/README.md), and shows only that. */
+  setCutout(plantId: string, photoId: string, cutout: Uint8Array): void {
+    this.#write(({ at, hlc }) => {
+      this.#db.exec({ sql: 'UPDATE photo SET cutout = ?, updated_at = ?, hlc = ? WHERE id = ? AND plant_id = ? AND deleted_at IS NULL', bind: [cutout, at, hlc, photoId, plantId] });
+      if (this.#db.changes() !== 1) throw new Error('No such photo');
+      this.#showAs(plantId, 'cutout', at, hlc);
+    });
   }
 
   removePhoto(plantId: string): void {
@@ -291,8 +302,10 @@ export class UserRepo {
   }
 
   getPhoto(photoId: string): Picture | undefined {
-    const row = this.#db.selectObject('SELECT p.width, p.height, f.jpeg FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?', [photoId]);
-    return row ? { jpeg: row.jpeg as Uint8Array, width: Number(row.width), height: Number(row.height) } : undefined;
+    const row = this.#db.selectObject('SELECT p.width, p.height, p.cutout, f.jpeg FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?', [photoId]);
+    if (!row) return undefined;
+    const picture = { jpeg: row.jpeg as Uint8Array, width: Number(row.width), height: Number(row.height) };
+    return row.cutout ? { ...picture, cutout: row.cutout as Uint8Array } : picture;
   }
 
   // --- Plant checks (shared/user-db/README.md, Plant checks) ---
@@ -547,7 +560,7 @@ export class UserRepo {
       reminder: rows('reminder'),
       photo: rows('photo').map((row) => {
         const picture = this.getPhoto(String(row.id));
-        return { ...row, jpeg: picture ? toBase64(picture.jpeg) : null };
+        return { ...row, cutout: picture?.cutout ? toBase64(picture.cutout) : null, jpeg: picture ? toBase64(picture.jpeg) : null };
       }),
       observation: rows('observation')
     };
@@ -573,7 +586,8 @@ export class UserRepo {
             }
           }
           const stored = this.#db.selectValue(`SELECT hlc FROM ${table} WHERE id = ?`, [row.id ?? null]);
-          const values = columns.map((c) => row[c] ?? null);
+          const value = (c: string) => (c === 'cutout' && row[c] ? fromBase64(String(row[c])) : (row[c] ?? null));
+          const values = columns.map(value);
           if (stored === undefined) {
             this.#db.exec({ sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, bind: values });
             result.inserted++;
@@ -581,7 +595,7 @@ export class UserRepo {
             const rest = columns.filter((c) => c !== 'id');
             this.#db.exec({
               sql: `UPDATE ${table} SET ${rest.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
-              bind: [...rest.map((c) => row[c] ?? null), row.id ?? null]
+              bind: [...rest.map(value), row.id ?? null]
             });
             result.updated++;
           } else {

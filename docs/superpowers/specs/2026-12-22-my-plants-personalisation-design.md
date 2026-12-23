@@ -26,6 +26,7 @@ field is optional: someone who fills in nothing keeps the shelf they have.
    - The rules are in [`shared/user-db/README.md`](../../../shared/user-db/README.md#photos).
 4. **Cut-out.** The background removed on the device, after plant recognition is in the app, with the same engine. The
    framed photo stays available, because a cut-out does not always work.
+   - The model, the steps and the test results: [ADR 0020](../../adr/0020-plant-cutouts.md).
 
 ## Approaches considered
 

@@ -299,7 +299,7 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
   GitHub over verified TLS. It accepts the bytes only if they match the sha256 sent by the same authenticated
   workflow run, so an asset swapped on GitHub afterwards is refused.
 - **How it is unpacked:** a strict ustar reader that accepts only regular files and folders under `public/` and
-  `src/` plus `REVISION`. No links, no `..`, at most 5,000 entries and 100 MiB. The release only goes live through an
+  `src/` plus `REVISION`. No links, no `..`, at most 5,000 entries and 200 MiB. The release only goes live through an
   atomic symlink switch, so a failure never leaves a half-deployed site.
 - **Blast radius:** the hook can only switch between releases that GitHub built from `main`. Taking over the deploy
   route needs write access to `main` (protected by branch rules and CODEOWNERS for `.github/`).

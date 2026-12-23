@@ -2,6 +2,7 @@ package nl.redjeplant.core.userdb
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.SQLITE_DATA_BLOB
 import androidx.sqlite.SQLITE_DATA_INTEGER
 import androidx.sqlite.execSQL
 import kotlinx.serialization.json.Json
@@ -31,16 +32,17 @@ data class PlantLook(
     val drawing: String? = null,
     /** The light where it stands: a `light` value of the plant DB. */
     val light: String? = null,
-    /** How My plants shows it: [FRAMED] is its photo in a frame; null is the drawing. */
+    /** How My plants shows it: [FRAMED] is its photo in a frame, [CUTOUT] the plant without its background; null is the drawing. */
     val shownAs: String? = null,
 ) {
     companion object {
         const val FRAMED = "framed"
+        const val CUTOUT = "cutout"
     }
 }
 
-/** A picture of someone's own plant, already made smaller. */
-class Picture(val jpeg: ByteArray, val width: Int, val height: Int)
+/** A picture of someone's own plant, already made smaller, and which part of it is the plant (shared/cutout/README.md). */
+class Picture(val jpeg: ByteArray, val width: Int, val height: Int, val cutout: ByteArray? = null)
 
 data class PlantRow(
     val id: String,
@@ -244,20 +246,27 @@ class UserRepo private constructor(
     private fun showAs(plantId: String, shownAs: String?, at: String, hlc: String) =
         exec("UPDATE plant SET shown_as = ?, updated_at = ?, hlc = ? WHERE id = ?", shownAs, at, hlc, plantId)
 
-    /** Stores the plant's photo, in place of the one it had, and shows it in a frame. Returns the photo's id. */
+    /** Stores the plant's photo, in place of the one it had, and shows it. Returns the photo's id. */
     fun setPhoto(plantId: String, picture: Picture): String {
         val id = Uuids.v7(time.millis())
         write { (at, hlc) ->
             check(count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", plantId) == 1L) { "no plant $plantId" }
             dropPhotos(plantId, at, hlc)
             exec(
-                "INSERT INTO photo (id, plant_id, width, height, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                id, plantId, picture.width, picture.height, at, at, hlc,
+                "INSERT INTO photo (id, plant_id, width, height, cutout, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                id, plantId, picture.width, picture.height, picture.cutout, at, at, hlc,
             )
             exec("INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)", id, picture.jpeg)
-            showAs(plantId, PlantLook.FRAMED, at, hlc)
+            showAs(plantId, if (picture.cutout != null) PlantLook.CUTOUT else PlantLook.FRAMED, at, hlc)
         }
         return id
+    }
+
+    /** Keeps which part of the photo is the plant (shared/cutout/README.md), and shows only that. */
+    fun setCutout(plantId: String, photoId: String, cutout: ByteArray) = write { (at, hlc) ->
+        exec("UPDATE photo SET cutout = ?, updated_at = ?, hlc = ? WHERE id = ? AND plant_id = ? AND deleted_at IS NULL", cutout, at, hlc, photoId, plantId)
+        check(count("SELECT changes()") == 1L) { "no photo $photoId" }
+        showAs(plantId, PlantLook.CUTOUT, at, hlc)
     }
 
     fun removePhoto(plantId: String) = write { (at, hlc) ->
@@ -266,8 +275,8 @@ class UserRepo private constructor(
     }
 
     fun getPhoto(photoId: String): Picture? =
-        query("SELECT f.jpeg, p.width, p.height FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?", photoId) {
-            Picture(it.getBlob(0), it.getLong(1).toInt(), it.getLong(2).toInt())
+        query("SELECT f.jpeg, p.width, p.height, p.cutout FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?", photoId) {
+            Picture(it.getBlob(0), it.getLong(1).toInt(), it.getLong(2).toInt(), if (it.isNull(3)) null else it.getBlob(3))
         }.firstOrNull()
 
     // --- Plant checks (shared/user-db/README.md, Plant checks) ---
@@ -392,6 +401,7 @@ class UserRepo private constructor(
                             when {
                                 st.isNull(i) -> put(column.name, JsonNull)
                                 st.getColumnType(i) == SQLITE_DATA_INTEGER -> put(column.name, st.getLong(i))
+                                st.getColumnType(i) == SQLITE_DATA_BLOB -> put(column.name, Base64.getEncoder().encodeToString(st.getBlob(i)))
                                 else -> put(column.name, st.getText(i))
                             }
                         }

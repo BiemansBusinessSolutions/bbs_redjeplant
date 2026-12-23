@@ -324,7 +324,7 @@ system SQLite can't load anyway. Results are merged with FTS5 results by
 | `plant` | `id` (v7), `species_id` (v5), `nickname`, `location`, `light_at_location`, `acquired_on`; chosen by the user: `pot_colour`, `pot_shape`, `pot_decoration`, `pot_diameter_cm`, `height_cm`, `drawing`, `water_interval_days`; `rhythm_since` |
 | `care_event` | `id`, `plant_id`, `type` (`watered`, `soil_wet`, `fertilised`, `repotted`, `moved`, `pruned`, `pest_treated`, `note`), `occurred_at`, `note` |
 | `observation` | `id`, `plant_id`, `symptoms` (JSON array of vocabulary keys), `source` (`user`/`photo`), `photo_id`, `occurred_at`; for a plant check also `answers`, `result`, `causes`, `outcome` |
-| `photo` | `id`, `plant_id`, `width`, `height`, `blob_key` (sync only) |
+| `photo` | `id`, `plant_id`, `width`, `height`, `cutout` (which part is the plant), `blob_key` (sync only) |
 | `photo_file` | `photo_id`, `jpeg`: the picture, made smaller and without camera metadata. Device-local; sync sends it as an encrypted blob |
 | `reminder` | `id`, `plant_id`, `kind`, `interval_days`, `next_due_at` |
 | `setting` | `key`, `value` (e.g. downloaded photo packs) |

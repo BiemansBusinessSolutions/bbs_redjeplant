@@ -32,8 +32,8 @@ export default defineConfig({
     })
   ],
   server: { fs: { allow: ['../../shared'] } },
-  // sqlite-wasm loads its .wasm and worker files itself; pre-bundling breaks those URLs.
-  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  // sqlite-wasm and onnxruntime-web load their .wasm and worker files themselves; pre-bundling breaks those URLs.
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm', 'onnxruntime-web'] },
   build: { target: 'es2023' },
   test: { include: ['test/**/*.test.ts'], environment: 'node' }
 });

@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 final class Hook
 {
-    public const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
+    public const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024;
     private const MAX_AUTHORIZATION = 8192;
     private const MAX_BODY = 256;
 

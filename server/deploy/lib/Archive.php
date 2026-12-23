@@ -12,7 +12,7 @@ declare(strict_types=1);
 final class Archive
 {
     public const MAX_ENTRIES = 5000;
-    public const MAX_BYTES = 100 * 1024 * 1024;
+    public const MAX_BYTES = 200 * 1024 * 1024;
 
     private const NAME = '~^(?:(?:public|src)(?:/[A-Za-z0-9._-]+)*/?|REVISION)$~D';
 

@@ -33,6 +33,7 @@
     "@fontsource-variable/rethink-sans": "^5.3.1",
     "@lucide/svelte": "^1.94.0",
     "@rjp/care-engine": "workspace:*",
-    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "onnxruntime-web": "1.23.0"
   }
 }

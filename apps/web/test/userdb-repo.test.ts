@@ -112,6 +112,26 @@ describe('the photo of a plant', () => {
     expect(() => repo.setPhoto(id, picture(1))).toThrow();
   });
 
+  it('can be cut out, and keeps that in a backup', async () => {
+    const photo = repo.setPhoto(id, picture(1));
+    const cutout = new Uint8Array(8192).fill(0x0f);
+    repo.setCutout(id, photo, cutout);
+    expect(repo.getPlant(id)!.look.shownAs).toBe('cutout');
+    expect(repo.getPhoto(photo)).toEqual({ ...picture(1), cutout });
+    const other = UserRepo.open(await openMemoryUserDb());
+    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    expect(other.getPhoto(photo)).toEqual({ ...picture(1), cutout });
+
+    expect(() => repo.setCutout(id, photo, new Uint8Array(100))).toThrow();
+    // Undoing a deletion stores the picture again, cut out as it was.
+    const kept = repo.getPhoto(photo)!;
+    repo.removePhoto(id);
+    expect(() => repo.setCutout(id, photo, cutout)).toThrow();
+    expect(repo.getPlant(id)!.look.shownAs).toBeNull();
+    expect(repo.getPhoto(repo.setPhoto(id, kept))).toEqual(kept);
+    expect(repo.getPlant(id)!.look.shownAs).toBe('cutout');
+  });
+
   it('comes back from a backup, and a newer deletion wins', async () => {
     const photo = repo.setPhoto(id, picture(7));
     const backup = JSON.parse(JSON.stringify(repo.exportData()));

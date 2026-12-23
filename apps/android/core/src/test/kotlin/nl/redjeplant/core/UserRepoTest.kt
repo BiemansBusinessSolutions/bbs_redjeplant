@@ -121,6 +121,29 @@ class UserRepoTest {
     }
 
     @Test
+    fun aPhotoCanBeCutOutAndKeepsThatInABackup() {
+        val p = repo.addPlant(null)
+        val photo = repo.setPhoto(p, picture(1))
+        assertNull(repo.getPhoto(photo)!!.cutout)
+        val cutout = ByteArray(8192) { 0x0f }
+        repo.setCutout(p, photo, cutout)
+        assertEquals(PlantLook.CUTOUT, repo.getPlant(p)!!.look.shownAs)
+        assertArrayEquals(cutout, repo.getPhoto(photo)!!.cutout)
+        val other = freshRepo()
+        other.restore(repo.backup())
+        assertArrayEquals(cutout, other.getPhoto(photo)!!.cutout)
+
+        assertThrows(Exception::class.java) { repo.setCutout(p, photo, ByteArray(100)) }
+        // Undoing a deletion stores the picture again, cut out as it was.
+        val kept = repo.getPhoto(photo)!!
+        repo.removePhoto(p)
+        assertThrows(IllegalStateException::class.java) { repo.setCutout(p, photo, cutout) }
+        assertNull(repo.getPlant(p)!!.look.shownAs)
+        assertArrayEquals(cutout, repo.getPhoto(repo.setPhoto(p, kept))!!.cutout)
+        assertEquals(PlantLook.CUTOUT, repo.getPlant(p)!!.look.shownAs)
+    }
+
+    @Test
     fun aPhotoComesBackFromABackupAndANewerDeletionWins() {
         val p = repo.addPlant(null)
         val photo = repo.setPhoto(p, picture(7))

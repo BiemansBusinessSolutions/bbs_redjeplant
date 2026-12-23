@@ -62,6 +62,9 @@ const jpeg: Check = (v) => typeof v === 'string' && v.length <= MAX_JPEG && v.le
 
 const RECORD = { created_at: str(UTC), updated_at: str(UTC), deleted_at: nullable(str(UTC)), hlc: str(HLC) };
 
+/** Base64 of 8192 bytes (shared/cutout/README.md). */
+const cutout = str(/^[A-Za-z0-9+/]{10923}=$/);
+
 /** Columns per table, in insert order, with their checks. */
 export const TABLES = {
   plant: {
@@ -104,6 +107,7 @@ export const TABLES = {
     plant_id: str(UUID),
     width: intUpTo(2048),
     height: intUpTo(2048),
+    cutout: nullable(cutout),
     ...RECORD
   },
   observation: {
