@@ -13,7 +13,7 @@
 2. **Resistance to "harvest now, decrypt later".** Synced data must stay confidential even if an
    adversary stores it today and has a cryptographically relevant quantum computer later.
 3. **Integrity of what the apps download** (plant DB, models, web code).
-4. **Account integrity.** Only the user can sign in, sync or manage billing.
+4. **Garden integrity.** Only who has the plant code can sync or manage billing.
 5. **Availability of the free features.** They work offline and do not depend on our server.
 6. **Privacy by design** under the GDPR/AVG (charter §11), including minimal collection.
 
@@ -23,9 +23,7 @@
 | Asset | Where | Sensitivity |
 |-------|-------|-------------|
 | User plant data, notes, photos | Device; server (ciphertext, sync only) | Personal |
-| Account Data Key (ADK) | Device only | Critical |
-| Passphrase / recovery key | User's head / paper | Critical |
-| E-mail address, passkey public keys, sessions | Server | Personal |
+| Plant code and the keys from it | Devices; paper | Critical |
 | Payment status | Server, Stripe, Apple, Google | Personal |
 | Plant DB, models, web code | Server/CDN, devices | Integrity-critical |
 | API keys (Stripe, Apple, Google), Stripe webhook signing secret, DB credentials, legal details | Untracked server config | Secret |
@@ -34,7 +32,7 @@
 - **Network attacker**, including one recording traffic for later quantum decryption.
 - **Server-side attacker:** a compromised Infomaniak account, SQL injection, a leaked backup, a rogue insider.
 - **Malicious web content:** XSS or a compromised npm dependency.
-- **Abusive clients:** credential stuffing, spam sign-ups.
+- **Abusive clients:** filling the server with gardens.
 - **Device thief** (a locked or unlocked phone).
 - **Supply chain:** a compromised dependency or CI workflow in this public repo.
 
@@ -43,14 +41,14 @@
 ```mermaid
 flowchart LR
   subgraph T1["Trusted: user's device"]
-    APP["App + local DBs + ADK"]
+    APP["App + local DBs + plant code"]
   end
   subgraph T2["Semi-trusted: transport + edge"]
     CF["Cloudflare (TLS terminates here)"]
   end
   subgraph T3["Untrusted for content: our server"]
     API["PHP API"]
-    DB[("MariaDB: ciphertext,<br/>accounts, billing")]
+    DB[("MariaDB: ciphertext,<br/>billing state")]
   end
   subgraph T4["Third parties"]
     PAY["Stripe / Apple / Google"]
@@ -81,91 +79,60 @@ path**, and uses PQ public-key algorithms only where public-key crypto is unavoi
 | Component | Algorithm | Quantum status | Notes |
 |-----------|-----------|----------------|-------|
 | Synced data at rest | XChaCha20-Poly1305, 256-bit keys | ✅ resistant | Symmetric only, no key exchange needed |
-| Passphrase → key | Argon2id ([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106)) | ✅ resistant | Grover gives no meaningful speed-up against memory-hard KDFs |
+| Plant code → key | Argon2id ([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106)) | ✅ resistant | Grover gives no meaningful speed-up against memory-hard KDFs |
 | Key derivation | BLAKE2b (libsodium `crypto_kdf`) | ✅ resistant | |
 | Browser → Cloudflare | TLS 1.3 hybrid **X25519MLKEM768** | ✅ hybrid PQ | Enabled by Cloudflare for clients that support it ([Cloudflare PQ docs](https://developers.cloudflare.com/ssl/post-quantum-cryptography/)) |
 | iOS app → Cloudflare | TLS 1.3 hybrid X25519MLKEM768 | ✅ hybrid PQ | iOS 26 networking offers it by default; verified in Phase 0 (see §10) |
 | Cloudflare → Infomaniak | TLS 1.3 | ⚠️ depends on the origin | PQ only if Infomaniak's TLS stack supports ML-KEM (e.g. OpenSSL ≥ 3.5); verify in Phase 0. Content is E2E-encrypted, so the impact is limited to metadata and billing |
 | Plant DB/model integrity (iOS) | **ML-DSA-65** signature ([CryptoKit `MLDSA65`](https://developer.apple.com/documentation/cryptokit/mldsa65), iOS 26+), signed in CI with [OpenSSL 3.5](https://openssl-library.org/news/openssl-3.5-notes/) | ✅ PQ | Public key pinned in the app; interop proven by a conformance vector |
 | Web code + data integrity | TLS + SHA-384 hashes in the manifest, plus Subresource Integrity | ✅ via hybrid TLS | A signature adds nothing on the web: whoever can alter the manifest can alter the JS |
-| Sign-in | Passkeys (WebAuthn, ECDSA P-256) | ❌ not PQ | Accepted risk: authentication is not "harvest now, decrypt later". A forged login yields only ciphertext. Move to PQ when WebAuthn/platforms support it |
-| Session tokens | 256-bit random; stored as SHA-256 hash | ✅ resistant | |
-| E-mail codes | 8 characters (~40 bits); stored as HMAC-SHA-256 with a server-side secret key | ✅ resistant | The secret key (in untracked config) prevents offline guessing from a DB dump alone |
+| Access to the server | 256-bit secret; stored as SHA-256 hash | ✅ resistant | |
 
 **Re-evaluation:** this table is reviewed yearly, and whenever WebCrypto, WebAuthn or Infomaniak gain
 PQ support. Algorithms are **versioned** in every stored format (§5.4), so they can be migrated.
 
 ---
 
-## 4. Authentication and sessions
+## 4. Access
 
-- **Primary:** passkeys ([WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/)); on iOS via
-  AuthenticationServices with an [associated domain](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
-  Server-side verification with [webauthn-framework](https://github.com/web-auth/webauthn-framework).
-- **Fallback and recovery:** an e-mail one-time code. 8 characters from an unambiguous 32-character
-  alphabet, valid for 10 minutes, at most 5 attempts, single use. Stored as
-  `HMAC-SHA-256(server_secret, code)`, so a database dump alone is not enough to guess it offline.
-- **No passwords for login.** The passphrase in §5 is *only* for encryption and is **never sent** to the server.
-- **Sessions** ([OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)):
-  opaque 256-bit random tokens; the server stores `SHA-256(token)`.
-  - Web: cookie `__Host-rjp_session`; `Secure; HttpOnly; SameSite=Strict; Path=/`.
-  - iOS: bearer token in the Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
-  - Idle timeout 30 days, absolute timeout 180 days; users can list and revoke sessions per device.
-- **CSRF:** `SameSite=Strict` plus an `Origin` header check on every state-changing request.
-- **Abuse protection:**
-  - Cloudflare WAF and rate-limiting rules, plus per-account and per-IP limits in PHP (using `CF-Connecting-IP`).
-  - [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on web sign-up.
-    Turnstile loads a script and iframe from `challenges.cloudflare.com`; this is
-    the **only** allowed third party, permitted by the CSP **only on the pages that need it** (§7).
-  - [App Attest](https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity)
-    for sign-up from iOS. App Attest requires the server to store, per app installation,
-    the attested key ID, its public key and a counter (table `app_attest_key`). This record is **not
-    linked to an account**, and is deleted after 180 days of inactivity. It is a
-    pseudonymous per-installation identifier and must be considered for the App Store privacy label (§9).
+There are no accounts, passwords or sessions ([ADR 0022](../adr/0022-sync-with-a-plant-code.md)). A garden is opened with a **plant code**: 112 random bits and a check of 8 bits, written
+as twelve plant names. The device derives from it an id and a 256-bit secret for the server, separate from the encryption keys.
+
+- **The server stores `SHA-256(secret)`.** Every request carries the id and the secret in the `Authorization` header. There are no cookies, so no CSRF.
+- An unknown garden and a wrong secret give the same answer.
+- **Who has the code has everything.** Access of one device cannot be taken back; after a loss, the garden moves to a new code ([SPEC §7](../../shared/sync/SPEC.md)).
+- **Abuse:** at most 20 new gardens a day from one address, counted with a keyed hash that is removed the day after. Nothing can be stored without a subscription.
 
 ---
 
 ## 5. End-to-end encryption (sync)
 
-Modelled on proven password-manager designs: a random data key, wrapped by keys derived from user
-secrets. **All primitives come from libsodium** ([docs](https://doc.libsodium.org/)), used through
-[swift-sodium](https://github.com/jedisct1/swift-sodium) on iOS and the
-[libsodium.js](https://github.com/jedisct1/libsodium.js) *sumo* build (which includes Argon2id) on the web.
+The exact formats are in [`shared/sync/SPEC.md`](../../shared/sync/SPEC.md). All algorithms are those of libsodium; the libraries per platform are in
+[ADR 0022](../adr/0022-sync-with-a-plant-code.md), and all are tested against vectors made by libsodium.
 
 ### 5.1 Key hierarchy
 
 ```mermaid
 flowchart TB
-  PP["Passphrase (user)"] -- "Argon2id<br/>salt 16 B, t=3, m=64 MiB" --> KEKP["KEK_pass (32 B)"]
-  RK["Recovery key (32 B random,<br/>shown once as printable code)"] --> KEKR["KEK_recovery"]
-  ADK["Account Data Key, ADK<br/>(32 B random, created on first device)"]
-  KEKP -- "wraps (XChaCha20-Poly1305)" --> W1["wrapped_adk_pass"]
-  KEKR -- "wraps" --> W2["wrapped_adk_recovery"]
-  ADK -.-> W1 & W2
-  ADK -- "crypto_kdf ctx 'rjp_recs'" --> RKEY["Record key"]
-  RKEY --> REC["Each record: XChaCha20-Poly1305<br/>random 24 B nonce"]
-  REC -- "photo record contains" --> PK["Per-photo key (32 B random)"]
-  PK --> PH["Photo blob: secretstream"]
+  CODE["Plant code (112 random bits)<br/>on the user's devices, or on paper"] -- "Argon2id, t=3, m=64 MiB" --> ROOT["root (32 B)"]
+  ROOT -- "crypto_kdf 'rjp_sync' 1, 2" --> AUTH["garden id + secret<br/>(to the server)"]
+  ROOT -- "3" --> REC["record key: XChaCha20-Poly1305"]
+  ROOT -- "4" --> NAME["name key: hides record ids"]
+  ROOT -- "5" --> PIC["photo key: XChaCha20-Poly1305"]
 ```
 
-- The **server stores** `wrapped_adk_pass`, `wrapped_adk_recovery`, the salt and the KDF parameters
-  (the `key_bundle` table). It **never** receives the passphrase, the recovery key or the ADK.
-- Downloading the key bundle requires an authenticated session, so an attacker without a DB dump
-  cannot even start an offline passphrase-guessing attack.
-- **Argon2id parameters:** t=3, m=64 MiB, p=1 (libsodium always uses p=1). This is well above
-  [OWASP's minimum](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
-  (m=19 MiB, t=2) and still fast enough on phones. Both apps use libsodium, so they produce identical
-  keys. Parameters are stored per bundle, so they can be raised later.
-- **Passphrase rules:** at least 12 characters, checked against a local list of common passwords.
-  The app offers a generated passphrase.
+- The code is random, not chosen, so there is no weak one. Argon2id has a fixed salt, because the code alone must be enough on a new device.
+- The server **never** receives the code, `root` or keys 3 to 5.
 
 ### 5.2 Record encryption
 - `crypto_aead_xchacha20poly1305_ietf_encrypt` ([construction](https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction)),
   random 24-byte nonce per encryption. With 192-bit nonces, random nonces are safe.
-- **Associated data** = `"rjp-rec-v1" ‖ record_uuid ‖ record_version`. This binds ciphertext to its
-  record, so the server cannot swap or replay records between IDs.
-- **`record_version` is assigned by the client:** `base_version + 1`, so it is known when the record
-  is encrypted. The server accepts a push only if its stored version equals `base_version`.
+- **Associated data** = `"rjp-rec-v1" ‖ name ‖ version`. This binds ciphertext to its
+  record, so the server cannot swap or replay records between names.
+- **Names:** the server sees a keyed hash instead of the record id, because a UUIDv7 holds the time at which it was made.
+- **Sizes** are rounded up to 256 bytes. The server still sees how many records there are, when they change, and which ones are photos.
+- **The version is assigned by the client:** `base + 1`, so it is known when the record
+  is encrypted. The server accepts a push only if its stored version equals `base`.
 - **Rollback by the server (accepted, limited risk):** a malicious server could withhold updates or
   serve an older version. Clients remember the highest version they have seen per record and
   **reject lower versions**. A server could still hide brand-new records from a device. Detecting
@@ -173,33 +140,31 @@ flowchart TB
   signatures. This is accepted for plant-care data and recorded as a known limitation.
 - The plaintext is a JSON object holding the record type, all fields and the HLC timestamp.
 
-### 5.3 Photos (blobs)
-- A random 32-byte key per photo, used with `crypto_secretstream_xchacha20poly1305` (chunked, so large files stream).
-- The per-photo key is stored *inside* the encrypted `photo` record, so deleting the record also destroys access to the photo.
+### 5.3 Photos
+- One encrypted file per photo, with the photo key and a random nonce. A photo is at most 2 MiB, so it does not have to be streamed.
+- Deleting a photo deletes its file.
 
 ### 5.4 Formats are versioned
 Every ciphertext starts with a 1-byte format version. Version `0x01` is defined in
-`shared/crypto/SPEC.md`. New algorithms get a new version; clients read all known versions.
+`shared/sync/SPEC.md`. New algorithms get a new version; clients read all known versions.
 
 ### 5.5 Key lifecycle
 | Event | Action |
 |-------|--------|
-| First sync device | Generate ADK and recovery key; the user stores the recovery key; upload the wrapped bundle |
-| New device | Sign in with a passkey, download the bundle, enter the passphrase (or recovery key), store the ADK locally |
-| Passphrase change | Re-wrap the ADK only; no data is re-encrypted |
-| Suspected compromise | Rotate the ADK: new key, re-encrypt all records. Photo blobs keep their own keys, which live inside the (re-encrypted) photo records, so blobs are re-encrypted only if a photo key itself may have leaked |
-| Lost passphrase *and* recovery key | Data is **unrecoverable**. This is stated clearly at sign-up |
-| Account deletion | Server deletes everything immediately; backups expire within 30 days |
-| Subscription ends | Sync stops; device data untouched; server ciphertext kept 90 days (reminder e-mails), then deleted as above |
+| First device | Make the code and show it; the user keeps it |
+| New device | Scan the QR code of another device, or type the code |
+| Lost device, or a code somebody saw | A new code: everything is encrypted again, the subscription moves along, the old garden is deleted (SPEC §7) |
+| Lost code *and* no device left | Data is **unrecoverable**. The app says this when it shows the code |
+| Deleting | The server deletes everything immediately; backups expire within 30 days |
+| Subscription ends | Storing stops; device data untouched; the ciphertext can be read for 90 days, then it is deleted |
 
 ### 5.6 Keys on the device
-- **iOS:** the ADK is in the Keychain (`…AfterFirstUnlockThisDeviceOnly`), so it is excluded from
-  backups and never leaves the device. The user DB is protected by iOS
+- **iOS:** in the Keychain (`…AfterFirstUnlockThisDeviceOnly`), so excluded from backups. The user DB is protected by iOS
   [Data Protection](https://developer.apple.com/documentation/foundation/nsfileprotectiontype)
   (`completeUntilFirstUserAuthentication`, so that reminders still work).
-- **Web:** the ADK is in IndexedDB, protected by the origin sandbox and a strict CSP (§7). An optional
-  "lock on this device" setting keeps only the passphrase-wrapped ADK and asks for the passphrase per session.
-- **Local-only users** (no account) have no ADK. Their data is protected by the OS or browser sandbox.
+- **Android:** encrypted with a key from the Android Keystore, in no-backup storage.
+- **Web:** in the user DB, protected by the origin sandbox and a strict CSP (§7), like the plants themselves.
+- **Without sync** there are no keys. The data is protected by the OS or browser sandbox.
 
 ---
 
@@ -208,23 +173,19 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 ### 6.1 Data held (MariaDB, all IDs `BINARY(16)` UUIDs)
 | Table | Contents | Personal? |
 |-------|----------|-----------|
-| `account` | id, e-mail, verified-at, plan status, created-at | Yes (e-mail) |
-| `passkey_credential` | credential ID, public key, sign count, transports | Pseudonymous |
-| `session` | id, account_id, `token_hash`, device label, created/last-seen/expires | Yes |
-| `email_code` | id, account_id, `code_hash`, expires, attempts | Yes, short-lived |
-| `key_bundle` | wrapped ADKs, salt, KDF params, format version | Ciphertext |
-| `sync_record` | record id, account id, seq, version, ciphertext, size, updated-at | Ciphertext |
-| `blob` | id, account id, size, SHA-256 of ciphertext, storage path | Ciphertext |
-| `subscription` | provider (`stripe`/`apple`/`google`), external id, status, period end | Yes |
-| `app_attest_key` | key ID, public key, counter, last-used (per iOS installation, not linked to an account) | Pseudonymous |
+| `garden` | id, SHA-256 of the secret, `billing_ref`, counters, created-at | Pseudonymous |
+| `sync_record` | keyed hash of the record id, seq, version, ciphertext | Ciphertext |
+| `sync_photo` + files in `.deploy/photos/` | keyed hash of the photo id, size, ciphertext | Ciphertext |
+| `subscription` | provider (`stripe`/`apple`/`google`/`gift`), external id, access until, renews | Yes: the provider knows who it is |
+| `rate_limit` | keyed hash of an address, one day | Pseudonymous, one day |
 
 ### 6.2 Controls
 - **Verification standard:** [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/)
   Level 2 for the API; [OWASP MASVS](https://owasp.org/www-project-mobile-app-security/) L1 for the iOS app.
 - **Queries:** PDO with prepared statements only, no string-built SQL. The DB user has only the privileges the app needs.
-- **Input:** every request is validated against `shared/api/openapi.yaml`; unknown fields are rejected; size limits per endpoint.
-- **Only `server/public/index.php` is web-reachable.** Everything else is outside the document root, or denied by `.htaccess`.
-- **Secrets:** untracked `server/config/*.php` on the server (examples committed as `*.example.php`).
+- **Input:** every request is validated by hand against `shared/sync/SPEC.md`, with size limits per endpoint.
+- **Only `server/site/public/` is web-reachable.** Everything else is outside the document root, or denied by `.htaccess`.
+- **Secrets:** untracked `.deploy/*.php` on the server (examples committed as `server/site/*.example.php`).
 - **Logs:** no request bodies, no tokens. IPs are kept at most 7 days, for abuse handling only.
 - **Payments:**
   - Stripe webhooks are accepted only with a valid `Stripe-Signature` header, checked with the endpoint's
@@ -247,18 +208,14 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 - **Web:**
   - A strict [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP): `default-src 'self'`,
     no inline scripts, `connect-src` limited to our own origin, `wasm-unsafe-eval` only where SQLite/ONNX need it.
-    The sign-up page additionally allows `https://challenges.cloudflare.com` in
-    `script-src` and `frame-src` for Turnstile.
-  - No third-party scripts other than Turnstile on that page; no analytics SDKs.
-  - Cross-origin isolation (COOP/COEP) is used **only if** SQLite WASM or ONNX needs threads. If it
-    clashes with Turnstile, the sign-up page runs without isolation.
+  - No third-party scripts; no analytics SDKs.
+  - Cross-origin isolation (COOP/COEP) is used **only if** SQLite WASM or ONNX needs threads.
   - Further headers: HSTS (with preload), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`,
     `Permissions-Policy` (camera only on the identify page), COOP/COEP where OPFS/WASM threads need them.
   - Dependencies pinned with a lockfile; `npm audit` in CI.
 - **iOS:**
   - App Transport Security on, no exceptions; no third-party SDKs.
   - Photos are taken in-app and stripped of metadata before any upload.
-  - App Attest for sign-up.
 - **Downloaded data:** the plant DB and models are verified (SHA-384 always; in the native apps also the ML-DSA-65
   manifest signature) *before* use. The native apps also refuse a release that is older than the data they have. A failed check keeps the previous version.
 
@@ -312,12 +269,12 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
 
 ## 9. Privacy
 
-- **No account:** no feature sends a user's content to our servers. Identification runs on the device
+- **Without sync:** no feature sends a user's content to our servers. Identification runs on the device
   ([ADR 0017](../adr/0017-on-device-identification-only.md)).
-- **With an account:** e-mail address, passkey public keys, sessions, payment status and ciphertext.
+- **With sync:** ciphertext, the state of the subscription, and what a request always brings (§6.1). No name or e-mail address.
   This is listed in the privacy statement, along with Stripe, Apple, Google, Cloudflare and Infomaniak as processors/recipients.
 - **Rights:** export (client-side, decrypted) and deletion (immediate) are self-service.
-- **App Store privacy label:** "Data Not Collected" for users without an account.
+- **App Store privacy label:** "Data Not Collected" without sync.
 
 ---
 
@@ -352,6 +309,6 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
 
 ## 11. Incident response (summary)
 
-Revoke sessions and rotate server secrets; notify the Autoriteit Persoonsgegevens within 72 hours if
+Rotate server secrets; notify the Autoriteit Persoonsgegevens within 72 hours if
 personal data is involved (GDPR Art. 33); inform users. Because content is end-to-end encrypted, a
-server breach mainly exposes e-mail addresses and billing status. Contact for reports: see `SECURITY` policy (to add in Phase 0).
+server breach mainly exposes billing state. Contact for reports: see `SECURITY` policy (to add in Phase 0).
