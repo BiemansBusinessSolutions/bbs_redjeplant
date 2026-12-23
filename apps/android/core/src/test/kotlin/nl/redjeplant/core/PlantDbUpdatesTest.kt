@@ -174,16 +174,16 @@ class PlantDbUpdatesTest {
 
     @Test
     fun theDatabaseMustFitTheApp() {
-        val manifest = bundled.copy(schemaVersion = "4", dataVersion = "2026.12.25")
+        val manifest = bundled.copy(schemaVersion = "5", dataVersion = "2026.12.25")
         fun problem(recognised: List<String>, manifest: PlantDbManifest, change: (SQLiteConnection) -> Unit = {}) =
             BundledSQLiteDriver().open(":memory:").use { db ->
                 Shared.file("plant-db/schema.sql").readText().lines().joinToString("\n") { it.substringBefore("--") }
                     .split(";").filter { it.isNotBlank() }.forEach { db.execSQL(it) }
-                db.execSQL("INSERT INTO db_meta VALUES ('schema_version', '4'), ('data_version', '2026.12.25')")
+                db.execSQL("INSERT INTO db_meta VALUES ('schema_version', '5'), ('data_version', '2026.12.25')")
                 db.execSQL("INSERT INTO species VALUES ('00000000-0000-5000-8000-000000000001', 'Dracaena trifasciata', NULL, NULL, NULL)")
                 db.execSQL("INSERT INTO species_name VALUES ('00000000-0000-5000-8000-000000000001', 'la', 'Dracaena trifasciata', 1)")
                 db.execSQL("INSERT INTO species_name VALUES ('00000000-0000-5000-8000-000000000001', 'la', 'Sansevieria trifasciata', 0)")
-                db.execSQL("INSERT INTO check_text VALUES ('nl', 'a', 'b'), ('en', 'a', 'b')")
+                db.execSQL("INSERT INTO check_text VALUES ('nl', 'a', 'b'), ('en', 'a', 'b'), ('fr', 'a', 'b'), ('de', 'a', 'b')")
                 change(db)
                 runCatching { PlantDb(db).requireFits(manifest, recognised) }.exceptionOrNull()?.message
             }

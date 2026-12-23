@@ -47,7 +47,7 @@ val domainStrings = tasks.register("domainStrings") {
     doLast {
         val out = output.get().asFile
         out.deleteRecursively()
-        for ((lang, dir) in listOf("nl" to "values", "en" to "values-en")) {
+        for ((lang, dir) in listOf("nl" to "values", "en" to "values-en", "fr" to "values-fr", "de" to "values-de")) {
             @Suppress("UNCHECKED_CAST")
             val entries = groovy.json.JsonSlurper().parse(input.file("domain.$lang.json").asFile) as Map<String, String>
             val xml = buildString {
@@ -140,7 +140,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("nl", "en")
+        localeFilters += listOf("nl", "en", "fr", "de")
         // The plant DB is opened from a copy in app storage, so keep it uncompressed in the APK.
         noCompress += "db"
         // Compressing the model saves next to nothing, and it would have to be unpacked for every photo.

@@ -82,7 +82,7 @@ class PlantDbUpdates(private val dir: File, private val verifier: PlantDbVerifie
 
     companion object {
         /** The schema_version (data/pipeline/build.py) this app was made for. Raise it together with the code that reads the new schema. */
-        const val SCHEMA = "4"
+        const val SCHEMA = "5"
         private const val PATH = "/data/plant-db"
         private const val DB = "plant.db"
         private const val TMP = "new"
