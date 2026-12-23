@@ -15,7 +15,7 @@ import unicodedata
 import uuid
 from pathlib import Path
 
-from data.pipeline.checks import SEASONS, SYMPTOMS, UNKNOWN, Knowledge, Routes, place
+from data.pipeline.checks import SEASONS, UNKNOWN, Knowledge, Routes, in_sentence, place, symptoms_of
 from data.pipeline.curated import Plant, load
 from data.pipeline.ids import NAMESPACE, species_id
 from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
@@ -140,16 +140,16 @@ def _insert_checks(db: sqlite3.Connection, plants: list[Plant], ids: dict[str, s
     routes = Routes(Knowledge.load(CHECKS))
     sets: dict[tuple, int] = {}  # the first nodes for every season and symptom -> number
     for p in plants:
-        starts = tuple(routes.start(p, season, symptom) for season in SEASONS for symptom in SYMPTOMS)
+        starts = tuple((season, symptom, routes.start(p, season, symptom)) for season in SEASONS for symptom in symptoms_of(p))
         number = sets.setdefault(starts, len(sets) + 1)
-        db.execute("INSERT INTO species_check VALUES (?, ?, ?, ?, ?)",
-                   (ids[p.scientific_name], p.plant_group, p.leaf_cycle, place(p), number))
+        db.execute("INSERT INTO species_check VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (ids[p.scientific_name], p.plant_group, p.leaf_cycle, place(p), in_sentence(p.names_nl[0], "nl"),
+                    in_sentence(p.names_en[0], "en"), number))
     db.executemany("INSERT INTO check_question VALUES (?, ?)", [
         (name, json.dumps([*q.answers, UNKNOWN])) for name, q in routes.know.questions.items()])
     db.executemany("INSERT INTO check_node VALUES (?, ?)", enumerate(routes.nodes))
-    keys = [(season, symptom) for season in SEASONS for symptom in SYMPTOMS]
     db.executemany("INSERT INTO check_route VALUES (?, ?, ?, ?)", [
-        (number, *key, node) for starts, number in sets.items() for key, node in zip(keys, starts)])
+        (number, *start) for starts, number in sets.items() for start in starts])
 
 
 def _insert_image(db: sqlite3.Connection, sid: str, c: Chosen, inaturalist: dict) -> None:

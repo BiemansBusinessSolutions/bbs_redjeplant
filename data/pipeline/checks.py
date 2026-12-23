@@ -117,6 +117,11 @@ def _matches(when: dict, p: Plant, season: str) -> bool:
     return True
 
 
+def symptoms_of(p: Plant) -> tuple[str, ...]:
+    """What can go wrong with this plant: a cactus has no leaves to lose."""
+    return tuple(s for s in SYMPTOMS if not (p.plant_group == "cactus" and s == "leaf_drop"))
+
+
 def is_normal(p: Plant, season: str, symptom: str) -> bool:
     """The plant does this every year at this time, so there is nothing to save."""
     if p.leaf_cycle == "summer_rest":  # spring bulbs and the like: gone after flowering, back the next year
@@ -128,6 +133,26 @@ def is_normal(p: Plant, season: str, symptom: str) -> bool:
     if symptom in ("yellow_leaves", "brown_leaves", "leaf_drop"):
         return True
     return symptom == "drooping" and p.leaf_cycle in ("dies_back", "annual")
+
+
+# First words that keep their capital in the middle of a sentence: "je Japanse esdoorn", but "je vrouwentong".
+KEEP_CAPITAL = {
+    "nl": """Afrikaanse Afrikaantje Amerikaanse Californische Chinees Chinese Dalmatiëklokje Europese Gelderse
+        Indisch Italiaanse Japans Japanse Kaaps Kaapse Kaukasisch Mexicaanse Nieuw-Guinea-impatiens Noorse Oost-Indische
+        Patagonisch Portugese Russische Spaanse Toscaanse Zeeuws Zweedse""".split(),
+    "en": """Adanson's African Balkan Barberton Boston Brazilian California Cape China Chinese Christmas Cretan
+        Dalmatian Easter Ebbing's English European French Grecian Indian Italian Japanese Lawson Leyland London
+        Mediterranean Mexican Michaelmas Moses-in-the-cradle New Norway Oregon Persian Peruvian Portugal Russian Shasta
+        Siberian Spanish Swedish Swiss Triostar Turkish Virginia ZZ""".split(),
+}
+
+
+def in_sentence(name: str, lang: str) -> str:
+    """The name as it stands in the middle of a sentence."""
+    if name.split(" ")[0] in KEEP_CAPITAL[lang]:
+        return name
+    start = 2 if name.startswith("IJ") else 1
+    return name[:start].lower() + name[start:]
 
 
 @dataclass
