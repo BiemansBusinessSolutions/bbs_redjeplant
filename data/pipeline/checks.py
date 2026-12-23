@@ -21,6 +21,7 @@ SEASONS = ("growing", "autumn", "winter")
 SYMPTOMS = ("yellow_leaves", "drooping", "brown_leaves", "dull_leaves", "small_leaves", "leaf_drop", "spots",
             "pests", "other")
 RESULTS = ("one", "two", "open", "feel_soil_first", "normal")
+LATER = ("changed", "nothing_left")  # results the apps make themselves, when advice was tried and did not help
 UNKNOWN = "unknown"
 
 MAX_QUESTIONS = 4  # after the symptom itself, so five taps at most
@@ -28,6 +29,7 @@ MIN_QUESTIONS = 2  # one tap is too little to judge a plant on, unless the cause
 SURE, CERTAIN = 0.72, 0.95  # stop asking; stop asking even before MIN_QUESTIONS
 ONE, TWO = 0.6, 0.62  # share of the first cause, or of the first two, to name one or two causes
 MIN_GAIN = 0.04  # a question that teaches less than this is not worth asking
+NEXT, MAX_NEXT = 0.03, 2  # after the one likely cause: the next best, for when that one was tried and did not help
 ALSO = 0.25  # next to "feel the soil first": other causes with at least this share
 MOISTURE = ("soil", "roots", "touch")
 WATER = ("too_wet", "too_dry")
@@ -172,7 +174,8 @@ class Routes:
 
     def _node(self, body: list) -> int:
         """A question: its name, then the next node per answer (null: not offered) with "I don't know" last.
-        A result: its kind, then the causes, the likeliest first. "normal" has the node to go on with instead."""
+        A result: its kind, then the causes, the likeliest first ("one" names only the first, the next ones are for
+        when that was tried and did not help). "normal" has the node to go on with instead."""
         text = json.dumps(body, separators=(",", ":"))
         if text not in self._ids:
             self._ids[text] = len(self.nodes)
@@ -273,12 +276,16 @@ class _Tree:
         dry, wetter = bool(seen & DRY) and not seen & SOAKED, bool(seen & WETTER)
         looked = dry or wetter
         denied = {"too_wet"} if dry else {"too_dry"} if wetter else set()
-        kind, named = _verdict(_ranked(_share({c: v for c, v in causes.items() if c not in denied})))
+        ranked = _ranked(_share({c: v for c, v in causes.items() if c not in denied}))
+        kind, named = _verdict(ranked)
         if not looked and any(c in WATER for c in named[:2]):
             rest = [c for c, v in _ranked(causes) if c not in WATER and v >= ALSO]
             return self.routes._node(["feel_soil_first", *rest[:2]])
         if not looked:
             named = [c for c in named if c not in WATER]
+            ranked = [(c, v) for c, v in ranked if c not in WATER]
+        if kind == "one":
+            named += [c for c, v in ranked if c not in named and v >= NEXT][:MAX_NEXT]
         return self.routes._node([kind, *named])
 
 
