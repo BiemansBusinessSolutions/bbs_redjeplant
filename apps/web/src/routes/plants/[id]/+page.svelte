@@ -6,7 +6,9 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
-  import { checkPlant } from '#lib/check/check.ts';
+  import { checkPlant, checkText, foundText } from '#lib/check/check.ts';
+  import { followUp, type Outcome } from '#lib/check/history.ts';
+  import { CHECK_MESSAGES } from '#lib/check/messages.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
@@ -17,7 +19,7 @@
   import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import { REMINDER_KINDS, suggestInterval } from '#lib/pwa/reminders.ts';
-  import type { CareEventRow, CareEventType, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
+  import type { CareEventRow, CareEventType, CheckRow, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
 
   // Watering has its own, larger button: it is what people log most.
@@ -36,6 +38,7 @@
   let plant = $state.raw<PlantRow | null | undefined>(undefined);
   let events = $state.raw<CareEventRow[]>([]);
   let reminders = $state.raw<ReminderRow[]>([]);
+  let checks = $state.raw<CheckRow[]>([]);
   let loadFailed = $state(false);
 
   $effect(() => {
@@ -43,12 +46,13 @@
     void userDb.revision;
     const plantId = id;
     let current = true;
-    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId), userDb.call('listReminders', plantId)]).then(
-      ([p, e, r]) => {
+    Promise.all([userDb.call('getPlant', plantId), userDb.call('listCareEvents', plantId), userDb.call('listReminders', plantId), userDb.call('listChecks', plantId)]).then(
+      ([p, e, r, c]) => {
         if (!current) return;
         plant = p ?? null;
         events = e;
         reminders = r;
+        checks = c;
         loadFailed = false;
       },
       () => {
@@ -65,7 +69,11 @@
   });
 
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
-  const canCheck = $derived(!!(plantDb.db && species && checkPlant(plantDb.db, species.id, i18n.language)));
+  const check = $derived(plantDb.db && species ? checkPlant(plantDb.db, species.id, i18n.language) : undefined);
+  const checkWords = (key: string) => checkText(CHECK_MESSAGES[i18n.language], key, check);
+  const foundIn = (c: CheckRow) => foundText(CHECK_MESSAGES[i18n.language], c, check);
+  // Two weeks after a check: how did it go?
+  const askAbout = $derived(check ? followUp(checks, localToday()) : undefined);
   const name = $derived(
     plant?.nickname ?? species?.primaryName ?? (plant?.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species'))
   );
@@ -117,7 +125,31 @@
       toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`).toLowerCase() }), undo: () => void undo('restoreCareEvent', e.id) });
     });
 
-  function undo(method: 'deleteCareEvent' | 'restoreCareEvent', eventId: string): Promise<void> {
+  const answerFollowUp = (c: CheckRow, outcome: Outcome) =>
+    attempt(async () => {
+      await userDb.call('setOutcome', c.id, outcome);
+      if (outcome === 'same') await goto(`/check/${species?.id}?plant=${id}&symptom=${c.symptom}`);
+      else toast.show({ text: t('check.noted'), undo: () => { toast.clear(); void attempt(() => userDb.call('setOutcome', c.id, null)); } });
+    });
+
+  const deleteCheck = (c: CheckRow) =>
+    attempt(async () => {
+      await userDb.call('deleteCheck', c.id);
+      toast.show({ text: t('plants.event_deleted', { event: t('check.title').toLowerCase() }), undo: () => void undo('restoreCheck', c.id) });
+    });
+
+  // The care log and the checks together, newest first.
+  const past = $derived(
+    [
+      ...events.map((e) => ({ id: e.id, at: e.occurredAt, what: t(`care_event.${e.type}`), more: e.note, remove: () => deleteEvent(e) })),
+      ...checks.map((c) => ({
+        id: c.id, at: c.occurred_at, what: checkWords(`symptom.${c.symptom}`) ?? t('check.title'),
+        more: foundIn(c) + (c.outcome ? `, ${t(`check.outcome.${c.outcome}`)}` : ''), remove: () => deleteCheck(c)
+      }))
+    ].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  );
+
+  function undo(method: 'deleteCareEvent' | 'restoreCareEvent' | 'restoreCheck', eventId: string): Promise<void> {
     toast.clear();
     return attempt(() => userDb.call(method, eventId));
   }
@@ -225,12 +257,24 @@
         {#if amount}<p class="amount">{t('water.amount', { ml: amount })}</p>{/if}
         <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
         {#if wantsWater}<button type="button" class="button secondary big" onclick={() => log('soil_wet')}>{t('water.still_wet')}</button>{/if}
-        {#if canCheck && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
+        {#if check && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
       <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
     </div>
   </div>
+
+  {#if askAbout}
+    <section class="card offer" aria-labelledby="how">
+      <h2 id="how">{checkWords(`again.${askAbout.symptom}`)}</h2>
+      <p>{t('check.last_time', { date: dueFormatter.format(asWritten(askAbout.occurred_at)), found: foundIn(askAbout) })}</p>
+      <div class="actions">
+        <button type="button" class="button" onclick={() => answerFollowUp(askAbout, 'better')}>{checkWords('again.no')}</button>
+        <button type="button" class="button" onclick={() => answerFollowUp(askAbout, 'same')}>{checkWords('again.yes')}</button>
+        <button type="button" class="button secondary" onclick={() => answerFollowUp(askAbout, 'unknown')}>{checkWords('answer.unknown')}</button>
+      </div>
+    </section>
+  {/if}
 
   {#if offer}
     <section class="card offer" aria-labelledby="offer" role="status">
@@ -336,16 +380,16 @@
     <div>
       <section aria-labelledby="history">
         <h2 id="history">{t('plants.history')}</h2>
-        {#if events.length === 0}
+        {#if past.length === 0}
           <p class="muted">{t('plants.history_empty')}</p>
         {:else}
           <ul class="history">
-            {#each events as e (e.id)}
+            {#each past as item (item.id)}
               <li>
-                <span class="text"><strong>{t(`care_event.${e.type}`)}</strong><span class="muted">{when(e.occurredAt)}</span>
-                  {#if e.note}<span>{e.note}</span>{/if}</span>
-                <button type="button" class="icon" onclick={() => deleteEvent(e)}
-                  aria-label={t('plants.delete_event', { event: t(`care_event.${e.type}`), date: when(e.occurredAt) })}>
+                <span class="text"><strong>{item.what}</strong><span class="muted">{when(item.at)}</span>
+                  {#if item.more}<span>{item.more}</span>{/if}</span>
+                <button type="button" class="icon" onclick={item.remove}
+                  aria-label={t('plants.delete_event', { event: item.what, date: when(item.at) })}>
                   <Trash2 size={20} aria-hidden="true" />
                 </button>
               </li>

@@ -53,6 +53,10 @@ const realUtc: Check = (v) => str(UTC)(v) && realLocal(v);
 const intUpTo = (max: number): Check => (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
 /** A name from a list that may grow; an app that does not know it draws what it would without one. */
 const name = str(/^[a-z0-9_]{1,40}$/);
+/** Lists of names as the JSON text that is in the database: `["too_wet"]` and `[["soil","wet"]]`, at most 20 long. */
+const NAME = '"[a-z0-9_]{1,40}"';
+const listOf = (item: string, least: 0 | 1) => str(new RegExp(`^\\[(${item}(,${item}){0,19})${least ? '' : '?'}\\]$`));
+const names = listOf(NAME, 0);
 /** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
 const jpeg: Check = (v) => typeof v === 'string' && v.length <= MAX_JPEG && v.length % 4 === 0 && /^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(v);
 
@@ -101,11 +105,23 @@ export const TABLES = {
     width: intUpTo(2048),
     height: intUpTo(2048),
     ...RECORD
+  },
+  observation: {
+    id: str(UUID),
+    plant_id: str(UUID),
+    symptoms: listOf(NAME, 1),
+    source: oneOf('user', 'photo'),
+    occurred_at: realLocal,
+    answers: nullable(listOf(`\\[${NAME},${NAME}\\]`, 0)),
+    result: nullable(name),
+    causes: nullable(names),
+    outcome: nullable(oneOf('better', 'same', 'unknown')),
+    ...RECORD
   }
 } satisfies Record<string, Record<string, Check>>;
 
 export type TableName = keyof typeof TABLES;
-export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder', 'photo'];
+export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder', 'photo', 'observation'];
 
 const MAX_ROWS = 100_000;
 
@@ -147,10 +163,6 @@ export function validateExport(doc: unknown, knownMigrations: readonly string[])
       return clean;
     });
   }
-  // No app stores observations yet; they are counted as skipped.
-  const observations = d.observation ?? [];
-  if (!Array.isArray(observations)) throw new ImportError('observation: expected a list');
-  out.observation = observations as ExportRow[];
   return out;
 }
 

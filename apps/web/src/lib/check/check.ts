@@ -2,6 +2,7 @@
 // All knowledge is in the data; this only follows the answers and finds the words that fit the plant.
 import type { Lang } from '../plantdb/query.ts';
 import type { PlantDb } from '../plantdb/open.ts';
+import type { PastCheck } from './history.ts';
 
 export type Season = 'growing' | 'autumn' | 'winter';
 const RESULTS = ['one', 'two', 'open', 'feel_soil_first', 'normal'] as const;
@@ -67,8 +68,32 @@ export function stepAt(db: PlantDb, node: number): Step {
   return { type: 'question', id: first, answers };
 }
 
+export interface Taken {
+  /** `symptom` for the first choice, `normal` for going on after a result that belongs to the season. */
+  question: string;
+  answer: string;
+  /** The step it leads to. */
+  node: number;
+  /** Answered from what the app knows about the plant. */
+  known?: true;
+}
+
+/** The answers from this step on that the app knows already, so that it does not ask them. */
+export function skipKnown(db: PlantDb, node: number, known: Record<string, string>): Taken[] {
+  const step = stepAt(db, node);
+  const answer = step.type === 'question' ? step.answers.find((a) => a.id === known[step.id]) : undefined;
+  if (step.type !== 'question' || !answer) return [];
+  return [{ question: step.id, answer: answer.id, node: answer.node, known: true }, ...skipKnown(db, answer.node, known)];
+}
+
+/** What a check of a while ago found, in a few words. */
+export function foundText(messages: Record<string, string>, check: PastCheck, plant: CheckPlant | undefined): string {
+  const cause = ['one', 'two', 'changed'].includes(check.result) ? check.causes[0] : undefined;
+  return checkText(messages, cause ? `cause.${cause}.name` : `result.${check.result}.title`, plant) ?? '';
+}
+
 /** The most specific version of a text for this plant; undefined when there is none. */
-export function checkText(messages: Record<string, string>, key: string, plant: CheckPlant): string | undefined {
-  const scope = plant.scopes.find((s) => messages[`${key}@${s}`] !== undefined);
-  return (scope ? messages[`${key}@${scope}`] : messages[key])?.replaceAll('{plant}', plant.name);
+export function checkText(messages: Record<string, string>, key: string, plant: CheckPlant | undefined): string | undefined {
+  const scope = plant?.scopes.find((s) => messages[`${key}@${s}`] !== undefined);
+  return (scope ? messages[`${key}@${scope}`] : messages[key])?.replaceAll('{plant}', plant?.name ?? '');
 }

@@ -31,3 +31,36 @@ test('a wet calathea', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wat zie je?');
   await expect(page).toHaveURL(/\/check\/.*\?plant=/);
 });
+
+test('two weeks later: what did not help is not advised again, and what the app knows is not asked', async ({ page }) => {
+  const heading = page.getByRole('heading', { level: 1 });
+  await page.goto('/search?q=calathea+orbifolia');
+  await page.locator('main a[href^="/species/"]').first().click();
+  await page.getByRole('link', { name: 'Red mij' }).click();
+  await page.getByRole('button', { name: 'Gele bladeren' }).click();
+  await page.getByRole('button', { name: 'Nat', exact: true }).click();
+  await page.getByRole('button', { name: 'Nee, niets' }).click();
+  await page.getByRole('button', { name: 'Deze heb ik' }).click();
+  await expect(page.locator('.history')).toContainText('Gele bladeren');
+  await expect(page.locator('.history')).toContainText('Te veel water');
+
+  await page.clock.setFixedTime(new Date('2026-06-30T10:00:00'));
+  await page.goto('/');
+  await page.getByRole('link', { name: /Hoe gaat het nu/ }).click();
+  await expect(page.getByRole('heading', { name: 'Komen er nog nieuwe gele bladeren bij?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Verplaatst', exact: true }).click();
+  await page.getByRole('button', { name: 'Ja', exact: true }).click();
+  await expect(heading).toHaveText('Hoe voelt de grond?');
+  await page.getByRole('button', { name: 'Vochtig' }).click();
+  await page.getByRole('button', { name: 'Nee, niets' }).click();
+  await expect(heading).toHaveText('Hoeveel licht krijgt de plant?');
+  await page.locator('.answers button').nth(1).click();
+  await expect(heading).toHaveText('Misschien is het iets anders');
+  await expect(page.locator('.advice')).not.toContainText('Geef pas weer water');
+  await expect(page.locator('.earlier')).toContainText('Te veel water, hielp niet');
+  await expect(page.getByRole('heading', { name: 'Dit wist de app al' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Terug naar je plant' }).click();
+  await expect(page.locator('.history li')).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Komen er nog nieuwe gele bladeren bij?' })).toBeHidden();
+});

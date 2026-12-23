@@ -5,6 +5,8 @@ import type { ResultKind } from './check.ts';
 export type StoredResult = Exclude<ResultKind, 'normal'> | 'changed' | 'nothing_left';
 export type Outcome = 'better' | 'same' | 'unknown';
 export interface Advice { result: StoredResult; causes: string[] }
+/** Question and answer, both names from the plant DB. */
+export type Answer = readonly [question: string, answer: string];
 export interface PastCheck extends Advice {
   id: string;
   symptom: string;
@@ -39,7 +41,7 @@ const LIGHT: Record<string, string> = { full_sun: 'sun', bright_indirect: 'brigh
 const days = (from: string, to: string) => Math.round((Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / 86_400_000);
 
 /** The advice for this result, now that some causes were tried and did not help. */
-export function review(result: Advice, symptom: string, answers: readonly (readonly [string, string])[], past: readonly PastCheck[], today: string): Advice {
+export function review(result: Advice, symptom: string, answers: readonly Answer[], past: readonly PastCheck[], today: string): Advice {
   const now = answers.map(([question, answer]) => `${question}.${answer}`);
   const tried = new Set(past
     .filter((p) => p.symptom === symptom && p.outcome === 'same' && days(p.occurred_at, today) <= COUNTS_FOR)
