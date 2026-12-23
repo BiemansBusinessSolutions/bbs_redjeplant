@@ -1,8 +1,8 @@
 {
-  "release": "id-model-2026.12.23",
+  "release": "id-model-2026.12.24",
   "model": "student.fp16.onnx",
   "files": {
-    "student.fp16.onnx": "32f1c0fd4d937a01cb1f95e39c4ce0352cbe462179410f082a149c338a5bc20a5176c4650d2f467faf04ebae6c9cc31b",
+    "student.fp16.onnx": "94db97c429457f4a93f1d4af107d8910828d55811a719d7e7bcef7903ccfcd9e204872612e5bb9f49f1059e0b8b2668a",
     "text_vectors.npy": "d43514dbcd2665bc6d0808bf2dcb3448c41df39d421cba65268506765b8780216740893d1136b2fbc96c6fc74af5720f",
     "species.json": "087e0f6a5ae052bad45b28aeda12d8a6e02eb794b86b64618f50ea2ad8798a4b97006dfbd2d0caf64f7f118cb3aa1cee",
     "preprocess.json": "f18a13338280343392f25b0962ac1d30a4ecffc6c0f6225bc3b895e00f473099266860cc3fa4740804b03e179dbe3c71"
