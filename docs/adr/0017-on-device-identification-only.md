@@ -70,6 +70,9 @@ excluded). Same architecture, photos and settings otherwise; re-checked on a CPU
 - Teacher on the same photos: 90.0% / 97.2%.
 - 31 plants below 50% top-1 (28 before): 6 recovered (for example Alocasia × amazonica, Cyperus involucratus,
   Chamaedorea elegans), 9 dropped to just under 50% from just above. Mentha × piperita and Tagetes patula stay at 0%.
+- Measured with the Android app's own code path (3,794 test photos), with that model and the same limits as the app:
+  82.8% top-1 (was 82.1%); the app names one plant in 55.1% of photos and 98.5% of those are right (was 55.5% and
+  97.9%); photos of plants outside the guide get a name in 9.6% (was 9.8%).
 - Release `id-model-2026.12.24`, same files, layout and preprocessing as `id-model-2026.12.23`.
 
 ### Consequences
