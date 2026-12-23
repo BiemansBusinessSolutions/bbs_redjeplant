@@ -6,10 +6,12 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.redjeplant.core.draw.DrawnSymptom
 import nl.redjeplant.core.draw.Pot
 import nl.redjeplant.core.draw.Recipes
 import nl.redjeplant.core.draw.drawPlant
 import nl.redjeplant.core.draw.plantSpots
+import nl.redjeplant.core.draw.with
 import nl.redjeplant.core.userdb.PlantLook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +72,15 @@ class DrawingConformanceTest {
             val sums = names.flatMap { name -> listOf(0.0, 0.4).map { checksum(drawPlant(recipes.of(name), it, recipes.pot(name, look)).svg()) } }
             assertEquals(json.toString(), vector.getValue("svg").jsonArray.map { it.jsonPrimitive.content }, sums)
         }
+    }
+
+    @Test
+    fun symptomsAreTheSame() {
+        val different = vectors.getValue("symptoms").jsonObject.entries.mapNotNull { (name, sum) ->
+            val svg = DrawnSymptom.entries.joinToString("") { drawPlant(recipes.of(name).with(it), it.droop, Pot("#FF5A36", 0, growth = it.growth)).svg() }
+            name.takeIf { checksum(svg) != sum.jsonPrimitive.content }
+        }
+        assertEquals(emptyList<String>(), different)
     }
 
     @Test

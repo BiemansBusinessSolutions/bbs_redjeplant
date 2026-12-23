@@ -39,5 +39,8 @@ renderer therefore needs the same change in the other one.
 `looks` in the same file has the checksums for what people can choose for their own plant (pot, size), drawn for each
 plant in `looksOn` at a droop of 0 and 0.4, with the plant's name as the seed.
 
+`symptoms` has one checksum per recipe for the plant check: the plant with yellow leaves, drooping, brown, dull, small and
+hardly any leaves (`symptoms.ts`, `core/draw/Symptoms.kt`), the six drawings one after the other in that order.
+
 The Kotlin port uses `StrictMath`, which gives the same digits as JavaScript. A platform whose `sin`, `cos` or `pow`
 differs in the last digit can round a number to the other side; compare the numbers with a tolerance of 0.1 there.

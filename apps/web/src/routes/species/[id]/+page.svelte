@@ -2,10 +2,11 @@
   import { requestPersistence } from '#lib/pwa/install.svelte.ts';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft } from '@lucide/svelte';
+  import { ArrowLeft, LifeBuoy } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import { checkPlant } from '#lib/check/check.ts';
   import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import Plant from '#lib/draw/Plant.svelte';
   import FactIcon from '#lib/plants/FactIcon.svelte';
@@ -22,6 +23,7 @@
 
   const species = $derived(plantDb.db ? getSpecies(plantDb.db, page.params.id ?? '', i18n.language) : undefined);
   const t = $derived(i18n.t);
+  const canCheck = $derived(!!(plantDb.db && species && checkPlant(plantDb.db, species.id, i18n.language)));
   const otherNames = $derived(species
     ? [...species.names[i18n.language], ...species.names[i18n.language === 'nl' ? 'en' : 'nl'], ...species.names.la]
         .filter((n, i, all) => n !== species.primaryName && n !== species.scientificName && all.indexOf(n) === i)
@@ -165,6 +167,7 @@
       {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
         <UserDbNotice />
       {/if}
+      {#if canCheck}<a class="button big secondary" href="/check/{species.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
     </div>
   </div>
 
@@ -233,9 +236,9 @@
     .fact { font-size: 1.5rem; }
     .note p { font-size: 1.08rem; }
   }
-  .have { position: relative; padding: 22px 0 26px; }
+  .have { position: relative; display: grid; gap: 12px; padding: 22px 0 26px; }
   .have .button { width: 100%; }
-  .have p { margin: 8px 0 0; }
+  .have p { margin: 0; }
 
   .rest { display: grid; gap: 0 64px; }
   section { margin-top: 40px; }

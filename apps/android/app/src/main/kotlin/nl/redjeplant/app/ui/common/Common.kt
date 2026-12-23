@@ -1,5 +1,6 @@
 package nl.redjeplant.app.ui.common
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,12 +71,15 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 
 /** Any other action. */
 @Composable
-fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
     OutlinedButton(
         onClick, modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium, border = BorderStroke(2.dp, Rjp.colours.text),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = Rjp.colours.text),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)) }
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.padding(end = 10.dp).size(24.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+    }
 }
 
 /** The top of a screen: a ground of colour up to and behind the status bar, with a darker floor for pots to stand on. */
