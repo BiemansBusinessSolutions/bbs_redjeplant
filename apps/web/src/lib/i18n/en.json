@@ -244,5 +244,18 @@
   "look.width_unknown": "I don't know",
   "look.drawing": "Does another drawing look more like it?",
   "look.drawing_search": "Search for a plant",
-  "look.drawing_reset": "Back to the first drawing"
+  "look.drawing_reset": "Back to the first drawing",
+  "check.open": "Save me",
+  "check.title": "Save me",
+  "check.what": "What do you see?",
+  "check.progress": "Step {step} of at most {max}",
+  "check.previous": "Back",
+  "check.do": "Do this",
+  "check.also": "Look at this too",
+  "check.again": "Start again",
+  "check.answers": "Your answers",
+  "check.own": "Do you have this plant?",
+  "check.own_text": "Add it to your plants. Then you can keep track of when you water it.",
+  "check.done": "Back to your plant",
+  "check.unavailable": "There is no check for this plant yet."
 }

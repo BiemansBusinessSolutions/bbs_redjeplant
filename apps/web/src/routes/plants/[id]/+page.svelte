@@ -1,11 +1,12 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Bug, CircleAlert, CircleCheck, FlaskConical, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
+  import { ArrowLeft, Bug, CircleAlert, CircleCheck, FlaskConical, LifeBuoy, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
   import type { Component } from 'svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import { checkPlant } from '#lib/check/check.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
   import Plant from '#lib/draw/Plant.svelte';
@@ -63,6 +64,7 @@
   });
 
   const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
+  const canCheck = $derived(!!(plantDb.db && species && checkPlant(plantDb.db, species.id, i18n.language)));
   const name = $derived(
     plant?.nickname ?? species?.primaryName ?? (plant?.speciesId && !plantDb.db && !plantDb.error ? '…' : t('plants.unknown_species'))
   );
@@ -209,6 +211,7 @@
         {/if}
         <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
         <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
+        {#if canCheck && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
       <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} look={plant.look} droop={thirsty.droop} /></div>
@@ -344,6 +347,7 @@
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .now .button { width: 100%; }
+  .save { margin-top: 12px; }
   .look { margin: 6px 0 0; }
   .look a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
   @media (min-width: 860px) {
