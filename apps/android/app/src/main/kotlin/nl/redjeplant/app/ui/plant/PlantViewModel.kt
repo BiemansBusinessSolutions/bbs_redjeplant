@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.redjeplant.app.data.CareRules
+import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.core.care.CareEventInput
@@ -19,6 +20,11 @@ import nl.redjeplant.core.care.Rhythm
 import nl.redjeplant.core.care.RhythmOffer
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.care.Watering
+import nl.redjeplant.core.check.CheckHistory
+import nl.redjeplant.core.check.CheckPlant
+import nl.redjeplant.core.check.CheckTexts
+import nl.redjeplant.core.check.Outcome
+import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.check.checkPlant
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
@@ -50,16 +56,22 @@ sealed interface PlantState {
         val suggested: Rhythm?,
         /** Another rhythm that fits the care log better. */
         val offer: RhythmOffer?,
-        /** The plant DB has a plant check for it. */
-        val canCheck: Boolean = false,
+        /** Null when the plant DB has no plant check for it. */
+        val check: CheckPlant? = null,
+        val checkTexts: CheckTexts,
+        val checks: List<PastCheck> = emptyList(),
     ) : PlantState {
+        /** Two weeks after a check: how did it go? */
+        val askAbout get() = check?.let { CheckHistory.followUp(checks, today) }
         val waterReminder get() = reminders.find { it.kind == ReminderKind.water }
         val tooDark get() = species?.care?.let { Watering.tooDark(it.light, plant.look.light) } ?: false
     }
 }
 
-/** Messages for the snackbar; [eventId] is set when the action can be undone. */
+/** Messages for the snackbar; those with an id can be undone. */
 sealed interface PlantMessage {
+    data class CheckDeleted(val checkId: String) : PlantMessage
+    data class Noted(val checkId: String) : PlantMessage
     data class Logged(val eventId: String, val type: String) : PlantMessage
     data class Deleted(val eventId: String, val type: String) : PlantMessage
     data object Saved : PlantMessage
@@ -70,6 +82,7 @@ class PlantViewModel(
     private val userDb: UserDbStore,
     private val plantDb: PlantDbStore,
     private val rules: CareRules,
+    private val checkTexts: CheckTextStore,
     private val plantId: String,
     private val lang: Lang,
     /** Called after a reminder is switched on, to start the daily check. */
@@ -82,7 +95,7 @@ class PlantViewModel(
     val messages = _messages.receiveAsFlow()
 
     private var species: Species? = null
-    private var canCheck = false
+    private var check: CheckPlant? = null
 
     private val resumed = MutableStateFlow(0)
 
@@ -97,10 +110,11 @@ class PlantViewModel(
         _state.value = runCatching {
             val (plant, events, reminders) = userDb.read { Triple(it.getPlant(plantId), it.listCareEvents(plantId), it.listReminders(plantId)) }
             if (plant == null) return@runCatching PlantState.NotFound
+            val checks = userDb.read { it.listChecks(plantId) }
             val speciesId = plant.speciesId
             if (speciesId != null && species?.id != speciesId) {
                 species = runCatching { plantDb.use { it.species(speciesId, lang) } }.getOrNull()
-                canCheck = runCatching { plantDb.use { it.checkPlant(speciesId, lang) } }.getOrNull() != null
+                check = runCatching { plantDb.use { it.checkPlant(speciesId, lang) } }.getOrNull()
             }
             val today = LocalDate.now()
             val care = species?.care
@@ -115,7 +129,9 @@ class PlantViewModel(
                 interval = interval,
                 suggested = care?.let { Watering.suggest(it.waterNeed, plant.look) },
                 offer = interval?.let { Watering.offer(events, it, plant.rhythmSince) },
-                canCheck = canCheck,
+                check = check,
+                checkTexts = checkTexts.texts(lang),
+                checks = checks,
             )
         }.getOrElse { PlantState.Error }
     }
@@ -138,10 +154,23 @@ class PlantViewModel(
         PlantMessage.Deleted(event.id, event.type)
     }
 
+    override fun deleteCheck(check: PastCheck) = attempt {
+        userDb.write { it.deleteCheck(check.id) }
+        PlantMessage.CheckDeleted(check.id)
+    }
+
+    override fun setOutcome(check: PastCheck, outcome: Outcome) = attempt {
+        userDb.write { it.setOutcome(check.id, outcome) }
+        // After "still the same" the next check opens, so there is nothing to say here.
+        PlantMessage.Noted(check.id).takeIf { outcome != Outcome.same }
+    }
+
     fun undo(message: PlantMessage) = attempt {
         when (message) {
             is PlantMessage.Logged -> userDb.write { it.deleteCareEvent(message.eventId) }
             is PlantMessage.Deleted -> userDb.write { it.restoreCareEvent(message.eventId) }
+            is PlantMessage.CheckDeleted -> userDb.write { it.restoreCheck(message.checkId) }
+            is PlantMessage.Noted -> userDb.write { it.setOutcome(message.checkId, null) }
             else -> Unit
         }
         null

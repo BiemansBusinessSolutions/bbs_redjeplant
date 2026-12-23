@@ -274,4 +274,14 @@
     <string name="check_own">Do you have this plant?</string>
     <string name="check_own_text">Add it to your plants. Then you can keep track of when you water it.</string>
     <string name="check_done">Back to your plant</string>
+    <string name="check_own_check">Add it to your plants. The app then keeps this check, and the advice takes it into account next time.</string>
+    <string name="check_kept">This check is saved with your plant. In two weeks the app asks how it is going.</string>
+    <string name="check_known">The app already knew this</string>
+    <string name="check_earlier">Earlier checks</string>
+    <string name="check_follow_up">How is it going now?</string>
+    <string name="check_last_time">Your check of %1$s: %2$s.</string>
+    <string name="check_noted">Noted</string>
+    <string name="check_outcome_better">got better after it</string>
+    <string name="check_outcome_same">did not help</string>
+    <string name="check_outcome_unknown">not known if it helped</string>
 </resources>

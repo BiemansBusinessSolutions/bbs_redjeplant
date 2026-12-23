@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
+import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.FactRow
 import nl.redjeplant.app.ui.common.Gutter
@@ -66,11 +68,19 @@ import nl.redjeplant.app.ui.common.columnsFor
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.check.Advised
+import nl.redjeplant.core.check.CheckPlant
+import nl.redjeplant.core.check.CheckTexts
 import nl.redjeplant.core.check.Choice
+import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.check.ResultKind
 import nl.redjeplant.core.check.Step
+import nl.redjeplant.core.check.Taken
 import nl.redjeplant.core.draw.DrawnSymptom
+import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantLook
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** The most questions anyone gets, the symptom included. */
 private const val MAX_STEPS = 5
@@ -104,10 +114,11 @@ fun CheckContent(state: CheckState.Loaded, actions: CheckActions, onBack: () -> 
     // Back goes to the previous question first.
     BackHandler(enabled = state.taken.isNotEmpty(), onBack = actions::back)
     val step = state.step
+    val advised = state.advised
     val title = when (step) {
         null -> stringResource(R.string.check_what)
         is Step.Question -> state.text("question.${step.id}")
-        is Step.Result -> state.text(if (step.kind == ResultKind.one) "cause.${step.causes.first()}.likely" else "result.${step.kind}.title")
+        is Step.Result -> state.text(if (advised?.result == ResultKind.one.name) "cause.${advised.causes.first()}.likely" else "result.${advised?.result ?: step.kind}.title")
     }.orEmpty()
     // Every step starts at the top.
     key(state.taken.size) {
@@ -124,7 +135,7 @@ fun CheckContent(state: CheckState.Loaded, actions: CheckActions, onBack: () -> 
                 when (step) {
                     null -> Symptoms(state, actions)
                     is Step.Question -> Answers(state, step, actions)
-                    is Step.Result -> Advice(state, step, actions, onBack)
+                    is Step.Result -> Advice(state, step, advised, actions, onBack)
                 }
             }
         }
@@ -209,15 +220,21 @@ private fun Answers(state: CheckState.Loaded, question: Step.Question, actions: 
 }
 
 @Composable
-private fun Advice(state: CheckState.Loaded, result: Step.Result, actions: CheckActions, onBack: () -> Unit) {
-    if (result.kind == ResultKind.one) {
-        Cause(stringResource(R.string.check_do), state.text("cause.${result.causes.first()}.steps"))
+private fun Advice(state: CheckState.Loaded, result: Step.Result, advised: Advised?, actions: CheckActions, onBack: () -> Unit) {
+    val causes = advised?.causes.orEmpty()
+    val soilFirst = advised?.result == ResultKind.feel_soil_first.name
+    if (advised?.result == ResultKind.one.name) {
+        Cause(stringResource(R.string.check_do), state.text("cause.${causes.first()}.steps"))
     } else {
-        Text(state.text("result.${result.kind}.text").orEmpty(), Modifier.padding(top = 10.dp))
-        if (result.kind == ResultKind.feel_soil_first && result.causes.isNotEmpty()) {
+        Text(state.text("result.${advised?.result ?: result.kind}.text").orEmpty(), Modifier.padding(top = 10.dp))
+        if (soilFirst && causes.isNotEmpty()) {
             Text(stringResource(R.string.check_also), Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
         }
-        for (cause in result.causes) Cause(state.text("cause.$cause.name").orEmpty(), state.text("cause.$cause.steps"))
+        for (cause in causes) Cause(state.text("cause.$cause.name").orEmpty(), state.text("cause.$cause.steps"))
+    }
+    when {
+        state.keepFailed -> Text(stringResource(R.string.plants_action_failed), Modifier.padding(top = 24.dp))
+        state.plant != null && causes.isNotEmpty() && !soilFirst -> Text(stringResource(R.string.check_kept), Modifier.padding(top = 24.dp))
     }
     result.next?.let { next ->
         MainButton(state.text("result.normal.more").orEmpty(), { actions.take(Taken.MORE, Choice("other", next)) }, Modifier.fillMaxWidth().padding(top = 28.dp))
@@ -230,14 +247,41 @@ private fun Advice(state: CheckState.Loaded, result: Step.Result, actions: Check
         Surface(Modifier.fillMaxWidth().padding(top = 28.dp), MaterialTheme.shapes.large, Rjp.colours.surface, Rjp.colours.text) {
             Column(Modifier.padding(20.dp)) {
                 Text(stringResource(R.string.check_own), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.check_own_text), Modifier.padding(top = 6.dp, bottom = 14.dp))
+                Text(stringResource(if (advised != null) R.string.check_own_check else R.string.check_own_text), Modifier.padding(top = 6.dp, bottom = 14.dp))
                 MainButton(stringResource(R.string.plants_add), actions::add, Modifier.fillMaxWidth())
                 if (state.addFailed) Text(stringResource(R.string.plants_action_failed), Modifier.padding(top = 10.dp))
             }
         }
     }
+    Earlier(state)
+    val known = state.taken.filter { it.known }
+    if (known.isNotEmpty()) {
+        Text(stringResource(R.string.check_known), Modifier.padding(top = 28.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        for (given in known) FactRow(state.text("question.${given.question}").orEmpty(), state.answer(given.question, given.answer))
+    }
     Given(state, actions)
 }
+
+private val DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+
+@Composable
+private fun Earlier(state: CheckState.Loaded) {
+    if (state.earlier.isEmpty()) return
+    Text(stringResource(R.string.check_earlier), Modifier.padding(top = 28.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    for (past in state.earlier) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {}) {
+            Text(DAY.format(LocalTime.asWritten(past.occurredAt)), color = Rjp.colours.muted)
+            Text(state.answer(Taken.SYMPTOM, past.symptom), style = MaterialTheme.typography.titleSmall)
+            Text(foundText(past, state.texts, state.check))
+        }
+        HorizontalDivider()
+    }
+}
+
+/** What an earlier check found, and how it went after it. */
+@Composable
+internal fun foundText(past: PastCheck, texts: CheckTexts, plant: CheckPlant?): String =
+    texts.found(past, plant) + past.outcome?.let { ", " + stringResource(Labels.of("check.outcome", it.name)) }.orEmpty()
 
 /** What to do, one numbered step per line. */
 @Composable

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,15 +50,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.check.CheckButton
+import nl.redjeplant.app.ui.check.foundText
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
@@ -72,13 +77,20 @@ import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Watering
+import nl.redjeplant.core.check.Outcome
+import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.UserRepo
 
 @Composable
-fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: (sizeFirst: Boolean) -> Unit, onCheck: (String) -> Unit, onRemoved: () -> Unit) {
+fun PlantScreen(
+    model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: (sizeFirst: Boolean) -> Unit,
+    onCheck: (speciesId: String, symptom: String?) -> Unit, onRemoved: () -> Unit,
+    /** Opened for the question how it went after a check. */
+    asked: Boolean = false,
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -93,6 +105,8 @@ fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (Strin
             val (text, undoable) = when (message) {
                 is PlantMessage.Logged -> res.getString(R.string.plants_logged, res.getString(Labels.of("care_event", message.type))) to true
                 is PlantMessage.Deleted -> res.getString(R.string.plants_event_deleted, res.getString(Labels.of("care_event", message.type))) to true
+                is PlantMessage.CheckDeleted -> res.getString(R.string.plants_event_deleted, res.getString(R.string.check_open)) to true
+                is PlantMessage.Noted -> res.getString(R.string.check_noted) to true
                 PlantMessage.Saved -> res.getString(R.string.plants_saved) to false
                 PlantMessage.Failed -> res.getString(R.string.plants_action_failed) to false
             }
@@ -114,7 +128,7 @@ fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (Strin
                 PlantState.NotFound -> Notice(R.string.plants_back, R.string.plants_not_found, onBack)
                 PlantState.Error -> Notice(R.string.plants_back, R.string.userdb_error, onBack)
                 is PlantState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onCheck, onRemoved)
+                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onCheck, onRemoved, asked)
                 }
             }
         }
@@ -126,6 +140,8 @@ fun PlantScreen(model: PlantViewModel, onBack: () -> Unit, onOpenSpecies: (Strin
 interface PlantActions {
     fun log(type: String)
     fun deleteEvent(event: CareEventRow)
+    fun deleteCheck(check: PastCheck)
+    fun setOutcome(check: PastCheck, outcome: Outcome)
     fun setReminder(kind: ReminderKind, intervalDays: Int)
     fun deleteReminder(kind: ReminderKind)
     /** [own] is the rhythm the user chose (null: what we suggest); a water reminder follows with [days]. */
@@ -142,24 +158,33 @@ fun PlantContent(
     onBack: () -> Unit,
     onOpenSpecies: (String) -> Unit,
     onLook: (sizeFirst: Boolean) -> Unit,
-    onCheck: (speciesId: String) -> Unit,
+    onCheck: (speciesId: String, symptom: String?) -> Unit,
     onRemoved: () -> Unit,
+    asked: Boolean = false,
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies, { onLook(false) }, onCheck, actions::log)
+        Top(state, onBack, onOpenSpecies, { onLook(false) }, { onCheck(it, null) }, actions::log)
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
+            state.askAbout?.let { check -> HowNow(state, check, actions, asked) { state.species?.let { onCheck(it.id, check.symptom) } } }
             state.offer?.let { Offer(it, actions) }
             OtherCare(actions::log)
             Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
             WhyRhythm(state, actions) { onLook(true) }
             Section(stringResource(R.string.reminders_title)) { RemindersContent(state, actions) }
             Section(stringResource(R.string.plants_history)) {
-                if (state.events.isEmpty()) {
+                if (state.events.isEmpty() && state.checks.isEmpty()) {
                     Text(stringResource(R.string.plants_history_empty), color = Rjp.colours.muted)
                 } else {
-                    for (event in state.events) HistoryRow(event, onDelete = { actions.deleteEvent(event) })
+                    // The care log and the checks together, newest first.
+                    for (item in (state.events + state.checks).sortedByDescending { OffsetDateTime.parse(if (it is PastCheck) it.occurredAt else (it as CareEventRow).occurredAt).toInstant() }) when (item) {
+                        is CareEventRow -> HistoryRow(stringResource(Labels.of("care_event", item.type)), item.occurredAt, item.note) { actions.deleteEvent(item) }
+                        is PastCheck -> HistoryRow(
+                            state.checkTexts.of("symptom.${item.symptom}", state.check).orEmpty(), item.occurredAt,
+                            foundText(item, state.checkTexts, state.check),
+                        ) { actions.deleteCheck(item) }
+                    }
                 }
             }
             Section(stringResource(R.string.plants_edit)) { EditForm(state.plant.id, state.plant.nickname, state.plant.location, actions::save) }
@@ -206,7 +231,7 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         if (state.thirst.now) {
             LineButton(stringResource(R.string.water_still_wet), { onLog("soil_wet") }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp))
         }
-        if (species != null && state.canCheck) CheckButton { onCheck(species.id) }
+        if (species != null && state.check != null) CheckButton { onCheck(species.id) }
         LinkButton(stringResource(R.string.look_open), onLook)
         MyPlant(
             plant.id, species?.scientificName.orEmpty(), plant.look, plant.photoId,
@@ -236,18 +261,37 @@ private fun OtherCare(onLog: (String) -> Unit) {
     }
 }
 
+private val DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+
+/** Two weeks after a check: did it help? "Still the same" goes on with a new check. */
+@Composable
+private fun HowNow(state: PlantState.Loaded, check: PastCheck, actions: PlantActions, asked: Boolean, onAgain: () -> Unit) {
+    val here = remember { BringIntoViewRequester() }
+    if (asked) LaunchedEffect(here) { here.bringIntoView() }
+    fun text(key: String) = state.checkTexts.of(key, state.check).orEmpty()
+    Column(
+        Modifier.padding(top = 24.dp).bringIntoViewRequester(here).fillMaxWidth().background(Rjp.colours.surface, MaterialTheme.shapes.medium).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(text("again.${check.symptom}"), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge.copy(hyphens = Hyphens.None))
+        Text(stringResource(R.string.check_last_time, DAY.format(LocalTime.asWritten(check.occurredAt)), foundText(check, state.checkTexts, state.check)))
+        MainButton(text("again.no"), { actions.setOutcome(check, Outcome.better) }, Modifier.fillMaxWidth())
+        MainButton(text("again.yes"), { actions.setOutcome(check, Outcome.same); onAgain() }, Modifier.fillMaxWidth())
+        LineButton(text("answer.unknown"), { actions.setOutcome(check, Outcome.unknown) }, Modifier.fillMaxWidth().heightIn(min = 60.dp))
+    }
+}
+
 private val WHEN = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 @Composable
-private fun HistoryRow(event: CareEventRow, onDelete: () -> Unit) {
-    val label = stringResource(Labels.of("care_event", event.type))
+private fun HistoryRow(label: String, occurredAt: String, more: String?, onDelete: () -> Unit) {
     // The date and time as the user experienced them: the offset as written, not the device's zone.
-    val whenText = WHEN.format(LocalTime.asWritten(event.occurredAt))
+    val whenText = WHEN.format(LocalTime.asWritten(occurredAt))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleSmall)
             Text(whenText, style = MaterialTheme.typography.bodyMedium, color = Rjp.colours.muted)
-            event.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            more?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         IconButton(onClick = onDelete) {
             Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.plants_delete_event, label, whenText), tint = Rjp.colours.muted)

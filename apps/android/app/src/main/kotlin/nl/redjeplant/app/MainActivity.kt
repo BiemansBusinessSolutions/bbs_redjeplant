@@ -86,12 +86,14 @@ private object Routes {
     const val SETTINGS = "settings"
     const val IDENTIFY = "identify"
     const val SPECIES = "species/{id}"
-    const val PLANT = "plant/{id}"
+    const val PLANT = "plant/{id}?ask={ask}"
     const val LOOK = "plant/{id}/look?size={size}"
-    const val CHECK = "check/{species}?plant={plant}"
+    const val CHECK = "check/{species}?plant={plant}&symptom={symptom}"
     fun species(id: String) = "species/$id"
-    fun check(species: String, plant: String? = null) = "check/$species" + plant?.let { "?plant=$it" }.orEmpty()
-    fun plant(id: String) = "plant/$id"
+    fun check(species: String, plant: String? = null, symptom: String? = null) =
+        "check/$species" + plant?.let { "?plant=$it" }.orEmpty() + symptom?.let { "&symptom=$it" }.orEmpty()
+    /** [ask]: opened for the question how it went after a check. */
+    fun plant(id: String, ask: Boolean = false) = "plant/$id" + if (ask) "?ask=true" else ""
     fun look(id: String, sizeFirst: Boolean) = "plant/$id/look?size=$sizeFirst"
 }
 
@@ -146,7 +148,7 @@ private fun AppNav(app: RedJePlantApp) {
         NavHost(nav, startDestination = Routes.PLANTS, modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             composable(Routes.PLANTS) {
                 val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, app.careRules, lang) } })
-                PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }) {
+                PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }, onAsk = { nav.navigate(Routes.plant(it, ask = true)) }) {
                     // Without plants, My plants opens with the question what yours is called.
                     val search: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
                     SearchScreen(search, again.of(Routes.PLANTS), onOpen = { nav.navigate(Routes.species(it)) }, photoButtons)
@@ -178,22 +180,24 @@ private fun AppNav(app: RedJePlantApp) {
                 val back = if (nav.previousBackStackEntry?.destination?.route == Routes.IDENTIFY) R.string.identify_photo else R.string.species_back
                 SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, onCheck = { nav.navigate(Routes.check(id)) }, back)
             }
-            composable(Routes.PLANT) { backStack ->
+            composable(Routes.PLANT, listOf(navArgument("ask") { nullable = true })) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
                 val model: PlantViewModel = viewModel(factory = viewModelFactory {
                     initializer {
-                        PlantViewModel(app.userDb, app.plantDb, app.careRules, id, lang, onReminderSet = { ReminderWorker.start(app) })
+                        PlantViewModel(app.userDb, app.plantDb, app.careRules, app.checkTexts, id, lang, onReminderSet = { ReminderWorker.start(app) })
                     }
                 })
                 PlantScreen(model, onBack = { nav.popBackStack() }, onOpenSpecies = { nav.navigate(Routes.species(it)) },
                     onLook = { sizeFirst -> nav.navigate(Routes.look(id, sizeFirst)) },
-                    onCheck = { species -> nav.navigate(Routes.check(species, id)) }, onRemoved = { nav.popBackStack() })
+                    onCheck = { species, symptom -> nav.navigate(Routes.check(species, id, symptom)) }, onRemoved = { nav.popBackStack() },
+                    asked = backStack.arguments?.getString("ask") == "true")
             }
-            composable(Routes.CHECK, listOf(navArgument("plant") { nullable = true })) { backStack ->
+            composable(Routes.CHECK, listOf(navArgument("plant") { nullable = true }, navArgument("symptom") { nullable = true })) { backStack ->
                 val species = backStack.arguments?.getString("species").orEmpty()
                 val plant = backStack.arguments?.getString("plant")
+                val symptom = backStack.arguments?.getString("symptom")
                 val model: CheckViewModel = viewModel(factory = viewModelFactory {
-                    initializer { CheckViewModel(app.plantDb, app.userDb, app.checkTexts, species, plant, lang) }
+                    initializer { CheckViewModel(app.plantDb, app.userDb, app.checkTexts, species, plant, symptom, lang) }
                 })
                 CheckScreen(model, onBack = { nav.popBackStack() }, onAdded)
             }

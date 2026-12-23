@@ -96,11 +96,39 @@ fun PlantDb.checkStep(node: Long): Step {
     return Step.Question(first, answers.mapIndexedNotNull { i, id -> rest.getOrNull(i)?.intOrNull?.let { Choice(id, it.toLong()) } })
 }
 
+/** An answer that was given and the step it led to. [known]: the app answered it from what it knows about the plant. */
+data class Taken(val question: String, val answer: String, val step: Step, val known: Boolean = false) {
+    companion object {
+        /** The question on the first screen. */
+        const val SYMPTOM = "symptom"
+
+        /** Not a question: going on after "this is normal". */
+        const val MORE = "normal"
+    }
+}
+
+/** The step after this choice, past every question that the app knows the answer to. */
+fun PlantDb.take(question: String, choice: Choice, known: Map<String, String>): List<Taken> = buildList {
+    add(Taken(question, choice.id, checkStep(choice.node)))
+    while (true) {
+        val asked = last().step as? Step.Question ?: break
+        val answer = asked.answers.find { it.id == known[asked.id] } ?: break
+        add(Taken(asked.id, answer.id, checkStep(answer.node), known = true))
+    }
+}
+
 /** The questions and the advice in one language (shared/i18n/checks.<lang>.json). */
 class CheckTexts(private val messages: Map<String, String>) {
     /** The most specific version of a text for this plant; null when there is none. */
-    fun of(key: String, plant: CheckPlant): String? =
-        (plant.scopes.firstNotNullOfOrNull { messages["$key@$it"] } ?: messages[key])?.replace("{plant}", plant.name)
+    fun of(key: String, plant: CheckPlant?): String? =
+        (plant?.scopes?.firstNotNullOfOrNull { messages["$key@$it"] } ?: messages[key])?.replace("{plant}", plant?.name.orEmpty())
+
+    /** What a check of a while ago found, in a few words. */
+    fun found(check: PastCheck, plant: CheckPlant?): String {
+        val (result, causes) = check.advised
+        val cause = causes.firstOrNull().takeIf { result == ResultKind.one.name || result == ResultKind.two.name || result == Advised.CHANGED }
+        return of(if (cause != null) "cause.$cause.name" else "result.$result.title", plant).orEmpty()
+    }
 
     companion object {
         fun parse(json: String) = CheckTexts(Json.parseToJsonElement(json).jsonObject.mapValues { it.value.jsonPrimitive.contentOrNull.orEmpty() })

@@ -17,6 +17,7 @@ import nl.redjeplant.core.care.CareEventInput
 import nl.redjeplant.core.care.PlantAdvice
 import nl.redjeplant.core.care.Reminders
 import nl.redjeplant.core.care.Thirst
+import nl.redjeplant.core.check.CheckHistory
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantRow
@@ -44,7 +45,13 @@ data class DueItem(val reminder: ReminderRow, val name: String?)
 sealed interface PlantsState {
     data object Loading : PlantsState
     data object Error : PlantsState
-    data class Loaded(val plants: List<PlantCard>, val due: List<DueItem>, val today: LocalDate) : PlantsState
+    data class Loaded(
+        val plants: List<PlantCard>,
+        val due: List<DueItem>,
+        val today: LocalDate,
+        /** Plants of which the page asks how it went after a check. */
+        val toAsk: List<PlantCard> = emptyList(),
+    ) : PlantsState
 }
 
 sealed interface PlantsMessage {
@@ -81,6 +88,7 @@ class PlantsViewModel(
         _state.value = runCatching {
             val today = LocalDate.now()
             val (plants, reminders) = userDb.read { it.listPlants() to it.listReminders() }
+            val checks = userDb.read { it.listChecks() }.groupBy { it.plantId }
             val speciesIds = plants.mapNotNull { it.speciesId }.toSet()
             // Species names come from the plant DB; only open it when there is something to name.
             val species = if (speciesIds.isEmpty()) emptyMap() else runCatching {
@@ -110,6 +118,7 @@ class PlantsViewModel(
                 due = Reminders.due(reminders, today).filter { it.kind != ReminderKind.water }
                     .map { r -> DueItem(r, cards.find { it.plant.id == r.plantId }?.name) },
                 today = today,
+                toAsk = cards.filter { it.scientificName != null && CheckHistory.followUp(checks[it.plant.id].orEmpty(), today) != null },
             )
         }.getOrElse { PlantsState.Error }
     }

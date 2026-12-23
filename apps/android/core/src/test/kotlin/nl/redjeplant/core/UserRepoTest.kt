@@ -11,6 +11,10 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.redjeplant.core.check.Advised
+import nl.redjeplant.core.check.Answer
+import nl.redjeplant.core.check.Outcome
+import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.userdb.BackupException
 import nl.redjeplant.core.userdb.HlcClock
 import nl.redjeplant.core.userdb.LocalTime
@@ -415,5 +419,47 @@ class UserRepoTest {
             assertThrows(BackupException::class.java) { repo.restore(junk) }
         }
         assertTrue(repo.listPlants().isEmpty())
+    }
+
+    @Test
+    fun keepsChecksNewestFirst() {
+        val id = repo.addPlant(null)
+        val other = repo.addPlant(null)
+        val wet = Advised("one", listOf("too_wet"))
+        val answers = listOf(Answer("soil", "wet"), Answer("pest", "none"))
+        val first = repo.saveCheck(id, "yellow_leaves", answers, wet, "2026-06-01T23:30:00+02:00")
+        val second = repo.saveCheck(id, "spots", emptyList(), Advised(Advised.NOTHING_LEFT, emptyList()), "2026-06-15T10:00:00+02:00")
+        repo.saveCheck(other, "yellow_leaves", answers, wet, "2026-06-01T23:30:00+02:00")
+        assertEquals(listOf(second, first), repo.listChecks(id).map { it.id })
+        assertEquals(PastCheck(first, "yellow_leaves", answers, wet, "2026-06-01T23:30:00+02:00", null, id), repo.listChecks(id)[1])
+        assertEquals(3, repo.listChecks().size)
+    }
+
+    @Test
+    fun aCheckOnTheSameDayReplacesTheLastOneUntilItsOutcomeIsKnown() {
+        val id = repo.addPlant(null)
+        val first = repo.saveCheck(id, "yellow_leaves", emptyList(), Advised("one", listOf("too_wet")), "2026-06-01T10:00:00+02:00")
+        val dry = Advised("two", listOf("too_dry", "dry_air"))
+        assertEquals(first, repo.saveCheck(id, "yellow_leaves", emptyList(), dry, "2026-06-01T10:05:00+02:00"))
+        assertEquals(dry, repo.listChecks(id).single().advised)
+        repo.setOutcome(first, Outcome.same)
+        assertEquals(Outcome.same, repo.listChecks(id).single().outcome)
+        repo.saveCheck(id, "yellow_leaves", emptyList(), dry, "2026-06-01T10:10:00+02:00")
+        assertEquals(2, repo.listChecks(id).size)
+        repo.setOutcome(first, null)
+        assertTrue(repo.listChecks(id).all { it.outcome == null })
+    }
+
+    @Test
+    fun checksCanBeDeletedAndBroughtBackAndGoWithTheirPlant() {
+        val id = repo.addPlant(null)
+        val kept = repo.saveCheck(id, "spots", emptyList(), Advised("one", listOf("leaf_spot")), "2026-06-01T10:00:00+02:00")
+        repo.deleteCheck(kept)
+        assertEquals(emptyList<PastCheck>(), repo.listChecks(id))
+        repo.restoreCheck(kept)
+        assertEquals(1, repo.listChecks(id).size)
+        repo.deletePlant(id)
+        repo.restoreCheck(kept)
+        assertEquals(emptyList<PastCheck>(), repo.listChecks())
     }
 }

@@ -52,7 +52,7 @@ A route never has more than four questions.
 
 | Result | Meaning |
 |---|---|
-| `one` | One cause fits best |
+| `one` | One cause fits best: the first. The next ones, if any, are for when the first was tried before and did not help ([user-db](../user-db/README.md#plant-checks)) |
 | `two` | Two causes fit about equally well |
 | `open` | The answers do not point one way: up to three causes to go through |
 | `feel_soil_first` | It could be too much or too little water, and nobody looked. Other likely causes may follow |
