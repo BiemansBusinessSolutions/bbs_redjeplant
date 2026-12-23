@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- To show who makes the app (charter 3.5: fetched from redjeplant.nl, never in the app itself). -->
+    <!-- For newer plant data, and to show who makes the app (charter 3.5: fetched from redjeplant.nl, never in the app itself). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Asked for when the user turns on a first reminder (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

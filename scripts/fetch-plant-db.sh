@@ -4,6 +4,7 @@
 # Verifies the ML-DSA-65 signature and the SHA-384 (data/pipeline/verify.sh), then writes
 #   <outdir>/<sha384>.db       immutable, content-addressed
 #   <outdir>/manifest.json     the signed manifest plus "url" (the browser checks size and sha384)
+#   <outdir>/signed/          manifest.json and manifest.sig exactly as published, for the native apps
 #   <outdir>/images/*.webp     the reference photos, when the release has them (each checked against images.json)
 # Needs gh (GH_TOKEN in CI), OpenSSL >= 3.5 and python3.
 set -euo pipefail
@@ -33,6 +34,9 @@ src, out = Path(sys.argv[1]), Path(sys.argv[2])
 m = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
 name = f"{m['sha384']}.db"
 shutil.copyfile(src / "plant.db", out / name)
+(out / "signed").mkdir(exist_ok=True)
+for signed in ("manifest.json", "manifest.sig"):
+    shutil.copyfile(src / signed, out / "signed" / signed)
 m["url"] = f"/data/plant-db/{name}"
 (out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8", newline="\n")
 if m.get("images"):  # verify.sh has checked every entry: plain files, listed names, matching SHA-384

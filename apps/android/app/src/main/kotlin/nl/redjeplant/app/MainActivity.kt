@@ -78,6 +78,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        (application as RedJePlantApp).plantDbUpdater.checkDaily()
+    }
 }
 
 private object Routes {
@@ -169,7 +174,7 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.SETTINGS) {
                 val model: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, onReminders = { ReminderWorker.start(app) }) }
+                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, app.plantDb, onReminders = { ReminderWorker.start(app) }) }
                 })
                 SettingsScreen(model, again.of(Routes.SETTINGS))
             }

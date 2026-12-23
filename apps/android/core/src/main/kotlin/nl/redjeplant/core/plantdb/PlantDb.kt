@@ -84,6 +84,15 @@ class PlantDb(internal val db: SQLiteConnection) {
         db.prepare("SELECT key, value FROM db_meta").use { st -> while (st.step()) put(st.getText(0), st.getText(1)) }
     }
 
+    /** The texts of the plant check (shared/i18n/checks.<lang>.json); empty in a database from before schema v4. */
+    fun checkTexts(lang: Lang): Map<String, String> = buildMap {
+        if (!db.prepare("SELECT 1 FROM pragma_table_info('check_text')").use { it.step() }) return@buildMap
+        db.prepare("SELECT key, text FROM check_text WHERE lang = ?1").use { st ->
+            st.bindText(1, lang.name)
+            while (st.step()) put(st.getText(0), st.getText(1))
+        }
+    }
+
     /** All species that pass every filter, by name in the UI language. */
     fun browse(lang: Lang, filters: Set<SpeciesFilter> = emptySet()): List<SpeciesHit> {
         val where = if (filters.isEmpty()) "" else "WHERE " + filters.joinToString(" AND ") { it.sql }
@@ -173,12 +182,19 @@ class PlantDb(internal val db: SQLiteConnection) {
         return Species(head[0]!!, head[1]!!, head[2], head[3]!!, names, care, primaryImage(id), sources)
     }
 
-    /** The plants with these scientific names, in the same order, each with its photo. Names that are not in the database are left out. */
+    /**
+     * The plants with these scientific names, in the same order, each with its photo. A plant that was renamed since is found
+     * by its former name. Names that are not in the database are left out.
+     */
     fun named(scientificNames: List<String>, lang: Lang): List<Pair<SpeciesHit, SpeciesImage?>> = scientificNames.mapNotNull { name ->
-        db.prepare("SELECT s.id, s.scientific_name, $PRIMARY FROM species s WHERE s.scientific_name = ?2").use { st ->
+        db.prepare(
+            """SELECT s.id, s.scientific_name, $PRIMARY FROM species s
+                WHERE s.scientific_name = ?2 OR s.id IN (SELECT species_id FROM species_name WHERE lang = 'la' AND name = ?2)
+                ORDER BY s.scientific_name = ?2 DESC, s.id LIMIT 1""",
+        ).use { st ->
             st.bindText(1, lang.name)
             st.bindText(2, name)
-            if (st.step()) SpeciesHit(st.getText(0), st.getText(1), st.getText(2), st.getText(2)) else null
+            if (st.step()) SpeciesHit(st.getText(0), st.getText(1), st.getText(2), name) else null
         }?.let { it to primaryImage(it.id) }
     }
 

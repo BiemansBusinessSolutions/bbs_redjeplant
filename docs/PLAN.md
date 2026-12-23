@@ -189,8 +189,8 @@ Slices, each its own pull request:
 4. **Reference photos:** thumbnails bundled or fetched and verified against `images.json`; detail image with
    attribution.
 5. **Backup and About:** JSON export/import ([EXPORT.md](../shared/user-db/EXPORT.md)), About screen with `/v1/legal`.
-6. **Plant DB updates:** background download of newer signed releases. Needs the site (or GitHub Releases) to
-   serve the signed `manifest.json` + `manifest.sig` as published, because the site's manifest adds `url`.
+6. **Plant DB updates:** the app fetches newer signed releases from the site ([ADR 0021](adr/0021-plant-data-updates-on-android.md)).
+   Built 2026-12-23.
 7. **Store readiness:** store listing (nl/en), Data safety form ("no data collected" without an account),
    screenshots, accessibility pass (TalkBack, font scaling).
 

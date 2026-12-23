@@ -54,7 +54,7 @@ class IdentifyViewModel(
                 _state.update { it.copy(photo = bitmap) }
                 val matches = identifier.identify(bitmap)
                 val found = plantDb.use { db -> db.named(matches.best.map { it.scientificName }, lang) }.map { (hit, image) -> Candidate(hit, image) }
-                val sure = matches.sure && found.firstOrNull()?.hit?.scientificName == matches.best.first().scientificName
+                val sure = matches.sure && found.firstOrNull()?.hit?.matchedName == matches.best.first().scientificName
                 _state.update { it.copy(candidates = found, sure = sure) }
             } catch (e: CancellationException) {
                 throw e

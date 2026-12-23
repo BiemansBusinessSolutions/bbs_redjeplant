@@ -19,21 +19,23 @@ Check it again when the reference photo of Papaver orientale or Papaver rhoeas c
 ## Data safety form
 
 Answers for version 0.1, by [Google's definitions](https://support.google.com/googleplay/android-developer/answer/10787469)
-(checked 2026-12-22). Check them again when the app starts to send anything, such as sync, photos or updates.
+(checked 2026-12-22). Checked again 2026-12-23 for the plant data updates: the answers stay the same. Check them again when the app starts to send
+anything, such as sync or photos.
 
 | Question | Answer | Why |
 |---|---|---|
 | Does the app collect or share any of the required user data types? | No | Plants, names, places, the care log and reminders stay in the app's own storage. There is no account, no analytics, no crash reporting and no advertising library. |
 | Privacy policy | https://redjeplant.nl/privacy.html | Also linked in the app: Settings, under About. |
 
-- The app makes one request: `GET https://redjeplant.nl/v1/legal`, when Settings opens. It carries no user data. The server
+- The app only gets files from https://redjeplant.nl: `/v1/legal` when Settings opens, and newer plant data
+  (`/data/plant-db/`) when the app opens, at most once a day. The requests carry no user data. The server
   sees the IP address, as with any request; it is not used to find a location or to follow anyone, so it is not declared.
 - A photo to identify a plant is compared on the phone, and deleted when the user leaves the result. It comes from the
   camera app or Android's photo picker, without a permission. ONNX Runtime 1.23 sends nothing (ADR 0018).
 - A backup is a file the user saves where they choose, with Android's own file picker.
 - Android's own backup is off (`allowBackup`, `data_extraction_rules.xml`).
 
-Permissions in the release: `INTERNET` (the request above), `POST_NOTIFICATIONS` (reminders, asked when the first one goes
+Permissions in the release: `INTERNET` (the requests above), `POST_NOTIFICATIONS` (reminders, asked when the first one goes
 on), and what WorkManager adds for the daily check (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`,
 `FOREGROUND_SERVICE`). None of these needs a declaration in Play Console.
 

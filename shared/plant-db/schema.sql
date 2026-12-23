@@ -98,6 +98,14 @@ CREATE TABLE check_route (
     PRIMARY KEY (routes, season, symptom)
 ) STRICT, WITHOUT ROWID;
 
+-- The words of the plant check (schema v4), from shared/i18n/checks.<lang>.json, so that they always fit the routes.
+CREATE TABLE check_text (
+    lang TEXT NOT NULL CHECK (lang IN ('nl', 'en')),
+    key  TEXT NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY (lang, key)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE provenance (
     id           TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     entity_id    TEXT NOT NULL,

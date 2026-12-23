@@ -28,7 +28,7 @@ import java.io.File
 class BackupTest {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as RedJePlantApp
     private val file = File(app.cacheDir, "backup-test.json")
-    private val model = SettingsViewModel(app.userDb, app.contentResolver, LegalStore(app, "https://example.invalid/"), onReminders = {})
+    private val model = SettingsViewModel(app.userDb, app.contentResolver, LegalStore(app, "https://example.invalid/"), app.plantDb, onReminders = {})
 
     private fun waitFor(done: (SettingsState) -> Boolean): SettingsState = runBlocking {
         withTimeout(10_000) { model.state.first { !it.busy && done(it) } }

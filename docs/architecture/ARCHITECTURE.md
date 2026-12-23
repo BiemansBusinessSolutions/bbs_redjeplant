@@ -293,7 +293,7 @@ and `db_meta` (version, build date).
 **Delivery:** v1 ships the **whole** plant DB file per release, which is simple and verifiable.
 Target: ≤ 25 MB compressed, including embeddings (≈ 1.5 KB per row as float32, or ≈ 0.4 KB as int8).
 The iOS app bundles the current DB, so it works on first launch; both apps download newer releases
-in the background. Incremental deltas are only added if releases grow past that budget.
+themselves (Android: [ADR 0021](../adr/0021-plant-data-updates-on-android.md)). Incremental deltas are only added if releases grow past that budget.
 
 **Reference photos** ([ADR 0014](../adr/0014-reference-photos.md)) are not stored in the plant DB. `species_image`
 holds their paths, size, licence and attribution. The files themselves are WebP (a 320 px square thumbnail and a
