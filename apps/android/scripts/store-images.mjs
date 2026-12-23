@@ -10,7 +10,7 @@ const { drawPlant } = await import('../../web/src/lib/draw/plant.ts');
 const { POTS, recipeFor } = await import('../../web/src/lib/draw/species.ts');
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const SCREENS = ['6-plants', '4-species', '1-start', '8-look-1-pot', '3-guide'];
+const SCREENS = ['6-plants', 'b-photo-papaver', 'c-check-1', 'c-check-4-advice', '4-species', '8-look-1-pot', '1-start'];
 const TITLES = { nl: 'Hoe heet<br>je plant?', en: 'What is your<br>plant called?' };
 const font = readFileSync(`${root}app/src/main/res/font/rethink_sans_extrabold.ttf`).toString('base64');
 const plant = (species, pot, left, width) =>

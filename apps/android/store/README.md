@@ -4,13 +4,17 @@ What the store entry needs, next to the texts that are kept in Play Console.
 
 ## Images
 
-Per language (`nl/`, `en/`): `feature-graphic.png` (1024 × 500) and five phone screenshots (1080 × 1920), in the order to
+Per language (`nl/`, `en/`): `feature-graphic.png` (1024 × 500) and seven phone screenshots (1080 × 1920), in the order to
 upload them. `icon-512.png` is the store icon. They are made from the app itself; after a visible change, make them again:
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*store*'
 node scripts/store-images.mjs
 ```
+
+A store image has no room for a photographer's name, so every photo in it must be CC0, also those of the plants the app
+shows next to it. `papaver.jpg` (iNaturalist [62973896](https://www.inaturalist.org/photos/62973896)) is chosen for that.
+Check it again when the reference photo of Papaver orientale or Papaver rhoeas changes.
 
 ## Data safety form
 
