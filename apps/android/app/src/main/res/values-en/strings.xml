@@ -263,4 +263,15 @@
     <string name="identify_credits">Who took these photos?</string>
     <string name="photo_alt">Photo of %1$s</string>
     <string name="settings_training_photos">Photos that the recognition learned from</string>
+    <string name="check_open">Save me</string>
+    <string name="check_what">What do you see?</string>
+    <string name="check_progress">Step %1$s of at most %2$s</string>
+    <string name="check_previous">Back</string>
+    <string name="check_do">Do this</string>
+    <string name="check_also">Look at this too</string>
+    <string name="check_again">Start again</string>
+    <string name="check_answers">Your answers</string>
+    <string name="check_own">Do you have this plant?</string>
+    <string name="check_own_text">Add it to your plants. Then you can keep track of when you water it.</string>
+    <string name="check_done">Back to your plant</string>
 </resources>

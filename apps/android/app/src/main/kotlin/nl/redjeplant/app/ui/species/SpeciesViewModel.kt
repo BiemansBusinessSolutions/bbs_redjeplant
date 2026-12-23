@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.UserDbStore
+import nl.redjeplant.core.check.checkPlant
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 
@@ -15,7 +16,7 @@ sealed interface SpeciesState {
     data object Loading : SpeciesState
     data object NotFound : SpeciesState
     data object Error : SpeciesState
-    data class Loaded(val species: Species) : SpeciesState
+    data class Loaded(val species: Species, /** The plant DB has a plant check for it. */ val canCheck: Boolean) : SpeciesState
 }
 
 class SpeciesViewModel(plantDb: PlantDbStore, private val userDb: UserDbStore, private val id: String, lang: Lang) : ViewModel() {
@@ -24,8 +25,9 @@ class SpeciesViewModel(plantDb: PlantDbStore, private val userDb: UserDbStore, p
 
     init {
         viewModelScope.launch {
-            _state.value = runCatching { plantDb.use { it.species(id, lang) } }
-                .fold({ it?.let(SpeciesState::Loaded) ?: SpeciesState.NotFound }, { SpeciesState.Error })
+            _state.value = runCatching {
+                plantDb.use { db -> db.species(id, lang)?.let { SpeciesState.Loaded(it, db.checkPlant(id, lang) != null) } ?: SpeciesState.NotFound }
+            }.getOrDefault(SpeciesState.Error)
         }
     }
 

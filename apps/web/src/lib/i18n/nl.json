@@ -281,5 +281,18 @@
   "look.photo_undo": "Foto terugzetten",
   "look.shown": "Zo staat hij op je plank",
   "look.shown.framed": "In een lijst",
-  "look.shown.drawing": "Tekening"
+  "look.shown.drawing": "Tekening",
+  "check.open": "Red mij",
+  "check.title": "Red mij",
+  "check.what": "Wat zie je?",
+  "check.progress": "Stap {step} van hooguit {max}",
+  "check.previous": "Vorige",
+  "check.do": "Doe dit",
+  "check.also": "Kijk ook hiernaar",
+  "check.again": "Opnieuw beginnen",
+  "check.answers": "Je antwoorden",
+  "check.own": "Staat deze plant bij jou?",
+  "check.own_text": "Zet hem bij je planten. Dan houd je bij wanneer je water geeft.",
+  "check.done": "Terug naar je plant",
+  "check.unavailable": "Voor deze plant is er nog geen check."
 }

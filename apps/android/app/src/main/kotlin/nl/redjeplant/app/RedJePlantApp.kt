@@ -2,6 +2,7 @@ package nl.redjeplant.app
 
 import android.app.Application
 import nl.redjeplant.app.data.CareRules
+import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.LegalStore
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantIdentifier
@@ -25,6 +26,7 @@ class RedJePlantApp : Application() {
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val identifier: PlantIdentifier by lazy { PlantIdentifier(this) }
     val careRules: CareRules by lazy { CareRules(this) }
+    val checkTexts: CheckTextStore by lazy { CheckTextStore(this) }
 
     override fun onCreate() {
         super.onCreate()

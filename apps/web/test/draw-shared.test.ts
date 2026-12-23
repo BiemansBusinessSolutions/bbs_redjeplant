@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { drawPlant, plantSpots, type Recipe } from '../src/lib/draw/plant.ts';
+import { DRAWN_SYMPTOMS, symptomPose, withSymptom } from '../src/lib/draw/symptoms.ts';
 import { FRONT_ROW, TRIOS } from '../src/lib/search/frontRow.ts';
 import type { PlantLook } from '../src/lib/userdb/repo.ts';
 import { DRAWN, lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES, POTS, potFor, recipeFor } from '../src/lib/draw/species.ts';
@@ -32,6 +33,10 @@ function vector(recipe: Recipe, i: number) {
     spots: [spots.leafLeft, spots.leafRight, spots.lowLeft].flatMap(({ x, y }) => [Math.round(x), Math.round(y)])
   };
 }
+
+/** One checksum for the six drawings of a plant with something wrong, one after the other. */
+const symptoms = (recipe: Recipe) =>
+  checksum(DRAWN_SYMPTOMS.map((s) => drawPlant(withSymptom(recipe, s), { ...symptomPose(s), pot: '#FF5A36' })).join(''));
 
 /** What people can choose for their own plant, on an upright and on a hanging plant. Every colour, shape, decoration and size. */
 const LOOKS: Omit<PlantLook, 'light' | 'shownAs'>[] = [
@@ -66,6 +71,7 @@ describe('shared/drawings', () => {
     const json = `{
   "droops": ${JSON.stringify(DROOPS)},
   "drawings": ${lines([...DRAWN, PLAIN].map((name, i) => [name, vector(recipeFor(name), i)]))},
+  "symptoms": ${lines([...DRAWN, PLAIN].map((name) => [name, symptoms(recipeFor(name))]))},
   "pots": ${lines(SEEDS.map((seed) => [seed, potFor(seed)]))},
   "looks": [
 ${LOOKS.map((look) => `    ${JSON.stringify({ look, svg: ON.flatMap((name) => [0, 0.4].map((droop) => checksum(drawPlant(recipeFor(name), { ...lookOptions(name, look), droop })))) })}`).join(',\n')}

@@ -40,7 +40,7 @@ Decision: [ADR 0019](../../docs/adr/0019-plant-check-routes.md).
 
 **Start.** `species_check` gives the plant's `routes` number. The season follows from the month: April to September
 `growing`, October and November `autumn`, December to March `winter`. With the symptom the user picked,
-`check_route` gives the first node.
+`check_route` gives the first node. Offer only symptoms that have a row: a cactus has no leaves to lose.
 
 **Walk.** `check_node.body` is a JSON array. When its first item is the name of a row in `check_question`, it is a
 question: the items after it are the next node for each answer, in the order of `check_question.answers`. `null` means
@@ -58,7 +58,7 @@ A route never has more than four questions.
 | `feel_soil_first` | It could be too much or too little water, and nobody looked. Other likely causes may follow |
 | `normal` | The plant does this every year in this season. The next item is not a cause but the node to go on with when the user says there is something else |
 
-**Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), where `{plant}` is the plant's name:
+**Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), where `{plant}` is `species_check.name_<lang>`:
 `symptom.<symptom>`, `question.<question>` (some have a `.hint`), `answer.<question>.<answer>`, `answer.unknown`,
 `result.<result>.title` and `.text`, `result.normal.more` (the button to go on), and `cause.<cause>.name`, `.likely` (a sentence) and `.steps` (one step per
 line). A key can have a version for certain plants after an `@`. Take the first that exists:
