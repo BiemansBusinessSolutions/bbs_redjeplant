@@ -1,14 +1,14 @@
 {
-  "release": "id-model-2026.12.22",
+  "release": "id-model-2026.12.23",
   "model": "student.fp16.onnx",
   "files": {
-    "student.fp16.onnx": "19fc751f13fec39d9b2f5eeea77f21da4297d6ec4b71ca528a153cf0d9d2c6037ca1bf590b0df973e1084898ff50ce63",
-    "text_vectors.npy": "903f0b30850f6974bbcbf7de78f16cc706a25815bd17b615f5c4bac9afb8c32a16ff0f97e35628dc38ca5ec2d9cfbf33",
-    "species.json": "f6984e364970d697d2e088767765ef187613c734345cae397789a2d64186b98cec56cc2b031b575f3a1b68f8f8afdf0e",
+    "student.fp16.onnx": "32f1c0fd4d937a01cb1f95e39c4ce0352cbe462179410f082a149c338a5bc20a5176c4650d2f467faf04ebae6c9cc31b",
+    "text_vectors.npy": "d43514dbcd2665bc6d0808bf2dcb3448c41df39d421cba65268506765b8780216740893d1136b2fbc96c6fc74af5720f",
+    "species.json": "087e0f6a5ae052bad45b28aeda12d8a6e02eb794b86b64618f50ea2ad8798a4b97006dfbd2d0caf64f7f118cb3aa1cee",
     "preprocess.json": "f18a13338280343392f25b0962ac1d30a4ecffc6c0f6225bc3b895e00f473099266860cc3fa4740804b03e179dbe3c71"
   },
   "sure": {
     "probability": 0.9,
-    "similarity": 0.765
+    "similarity": 0.77
   }
 }
