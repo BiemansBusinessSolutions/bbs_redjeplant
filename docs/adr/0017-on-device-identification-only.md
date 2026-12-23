@@ -55,6 +55,23 @@ One Kaggle run with all 412 plants (`ml/distill`, MobileNetV4 hybrid medium, 40 
 - 6 added plants have no test photo yet, so their accuracy is unknown (see `ml/spike-d5/README.md`).
 - Model, vectors, model card and attribution list: release `id-model-2026.12.23`.
 
+### Second run with species labels (2026-12-23): better, replaces the first
+BioCLIP 2 itself gets 11 of the 28 weak plants nearly always wrong (46% top-1 on their 252 test photos), mostly
+by picking a relative or another name for the same plant. Distillation alone cannot do better than the teacher, so
+a second run added cross-entropy on each training photo's iNaturalist species (`--ce 0.5`; test photographers stay
+excluded). Same architecture, photos and settings otherwise; re-checked on a CPU:
+
+| Plants | Test photos | Top-1 | Top-5 | First run |
+|---|---|---|---|---|
+| Existing (282) | 2,593 | 80.9% | 93.8% | 80.1% / 92.2% |
+| Added | 1,204 | 86.0% | 95.2% | 86.0% / 94.6% |
+| All | 3,797 | 82.5% | 94.2% | 82.0% / 93.0% |
+
+- Teacher on the same photos: 90.0% / 97.2%.
+- 31 plants below 50% top-1 (28 before): 6 recovered (for example Alocasia × amazonica, Cyperus involucratus,
+  Chamaedorea elegans), 9 dropped to just under 50% from just above. Mentha × piperita and Tagetes patula stay at 0%.
+- Release `id-model-2026.12.24`, same files, layout and preprocessing as `id-model-2026.12.23`.
+
 ### Consequences
 - A plant outside the list cannot be identified. Pl@ntNet would have covered many of those.
 - Every extension of the list needs a GPU run (about 4 hours for the first one) and test photos.
