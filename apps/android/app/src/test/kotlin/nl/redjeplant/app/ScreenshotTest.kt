@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.core.content.FileProvider
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -94,13 +95,14 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     /** Presses "take a photo" and answers like the camera app. */
-    private fun photograph(name: String, folder: String = "photo") {
+    private fun photograph(
+        name: String, folder: String = "photo", from: File = File(System.getProperty("rjp.shared"), "conformance/identification"),
+    ) {
         compose.onNodeWithText(string(R.string.identify_take)).performScrollTo().performClick()
         compose.waitForIdle()
         val activity = shadowOf(compose.activity)
         val request = activity.nextStartedActivityForResult
-        val photo = File(System.getProperty("rjp.shared"), "conformance/identification/$name.jpg")
-        File(compose.activity.cacheDir, "$folder/new.jpg").writeBytes(photo.readBytes())
+        File(compose.activity.cacheDir, "$folder/new.jpg").writeBytes(File(from, "$name.jpg").readBytes())
         compose.runOnUiThread { activity.receiveResult(request.intent, Activity.RESULT_OK, null) }
     }
 
@@ -237,6 +239,12 @@ class ScreenshotTest(private val qualifiers: String) {
             shot("b-photo-$name")
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.1f, durationMillis = 2000) }
             shot("b-photo-$name-more")
+        }
+        if (qualifiers.endsWith("-store")) {
+            photograph("papaver", from = File("../store"))
+            compose.waitUntil(20_000) { compose.onAllNodes(hasText("Papaver orientale")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeDown() }
+            shot("b-photo-papaver")
         }
 
         addPlants()
