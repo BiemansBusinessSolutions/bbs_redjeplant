@@ -61,6 +61,17 @@ photo search (about 25 minutes); the photos are downloaded again.
 
 To download only the results to your computer, take the `redjeplant-student` folder from the Output, not `state/`.
 
+## Use the species labels too (`--ce`)
+
+By default the student learns only from the teacher, so it can never be better than BioCLIP 2 on a plant. On the
+412-plant model, BioCLIP 2 itself gets 11 of the 28 weak plants (below 50% top-1) nearly always wrong, mostly by
+picking a close relative or another name for the same plant (for example *Dracaena marginata* → *Yucca gigantea*,
+*Tagetes patula* → *T. erecta*, *Cyperus involucratus* → *Rhapis excelsa*). `--ce 0.5` adds cross-entropy on each
+training photo's own iNaturalist species (label smoothing 0.1; the extra "plantae" photos carry no label and are
+left out of that term). The test photographers stay excluded, so the test split is still independent. With
+`--ce` the checkpoint of a run without it is not reused: training starts again, but photos and teacher
+embeddings are reused.
+
 ## What it does
 
 | Step | What | Time on a T4 (estimate) |

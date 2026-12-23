@@ -461,6 +461,11 @@ def cmd_train(a):
     assert target.shape[1] == a.views, f"teacher has {target.shape[1]} views, --views is {a.views}; run the teacher step"
     keep = training_rows(rows)
     setting = {k: getattr(a, k) for k in ("arch", "size", "epochs", "batch", "lr", "kd", "tau", "views")} | {"pool": len(rows), "train": len(keep)}
+    if a.ce:
+        setting["ce"] = a.ce  # older checkpoints have no "ce" key, so --ce 0 still resumes them
+    # species label of each pool row from its iNaturalist observation; -1 for the extra "plantae" rows (no label used)
+    sp_idx = {n: i for i, n in enumerate(species())}
+    label = torch.tensor([sp_idx.get(r["source"], -1) for r in rows])
     text = torch.from_numpy(np.load(W / "teacher/text.npy")).to(dev)
     scale = json.load(open(W / "teacher/text.json"))["logit_scale"]
     model = student(a.arch, target.shape[-1]).to(dev)
@@ -489,6 +494,8 @@ def cmd_train(a):
             l_kd = torch.nn.functional.kl_div(torch.log_softmax(scale * s @ text.T / tau, -1), torch.log_softmax(scale * t @ text.T / tau, -1),
                                               log_target=True, reduction="batchmean") * tau * tau
             loss = l_emb + a.kd * l_kd
+            if a.ce:  # the photo's own species: corrects the student where the teacher confuses two names
+                loss = loss + a.ce * torch.nn.functional.cross_entropy(scale * s @ text.T, label[i].to(dev), ignore_index=-1, label_smoothing=0.1)
             opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
             tot += loss.item() * len(x); n += len(x)
         h = {"epoch": ep + 1, "loss": tot / n, "seconds": round(time.time() - t0)}
@@ -539,14 +546,22 @@ def cmd_export(a):
     log(f"exported {half.name}: {half.stat().st_size / 1e6:.1f} MB")
 
 
+def training_line(meta):
+    base = "Loss: cosine distance to the teacher embedding plus KL\n  divergence to the teacher's species scores"
+    ce = meta.get("args", {}).get("ce")
+    if not ce:
+        return f"- Trained by distillation only: no species labels were used. {base} (see `ml/distill/distill.py`)."
+    return (f"- Trained by distillation plus the iNaturalist species label of each training photo. {base}, plus\n"
+            f"  {ce} × cross-entropy on the photo's own species (see `ml/distill/distill.py`).")
+
+
 def model_card(meta, n, lic, size, n_species):
     return f"""# Red je plant identification student
 
 - Architecture: `{meta['arch']}` (timm, ImageNet-1k weights, Apache-2.0) with a linear head to the {meta['dim']}-d BioCLIP 2 embedding.
 - Teacher: [BioCLIP 2](https://huggingface.co/imageomics/bioclip-2) (MIT). The BioCLIP authors ask that derivatives are
   open source; Red je plant is source-available under PolyForm Noncommercial 1.0.0, and says so here openly.
-- Trained by distillation only: no species labels were used. Loss: cosine distance to the teacher embedding plus KL
-  divergence to the teacher's species scores (see `ml/distill/distill.py`).
+{training_line(meta)}
 - Training photos: {n} iNaturalist photos, licences {lic}; the attribution list is `training-photos.tsv`.
   Photographers of the test split are excluded.
 - File: `student.fp16.onnx`, {size / 1e6:.1f} MB. Input {meta['size']}×{meta['size']} RGB, see `preprocess.json`.
@@ -731,6 +746,7 @@ def main():
     p.add_argument("--batch", type=int, default=128)
     p.add_argument("--lr", type=float, default=2e-3)
     p.add_argument("--kd", type=float, default=1.0, help="weight of the KL term on species scores")
+    p.add_argument("--ce", type=float, default=0.0, help="weight of cross-entropy on each photo's iNaturalist species label (0 = distillation only)")
     p.add_argument("--tau", type=float, default=2.0, help="temperature of the KL term")
     p.add_argument("--eval-every", type=int, default=5)
     p.add_argument("--workers", type=int, default=4)
