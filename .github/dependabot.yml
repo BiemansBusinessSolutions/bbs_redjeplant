@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Newer versions must be checked for usage reporting first (docs/adr/0020-plant-cutouts.md).
+      - dependency-name: onnxruntime-web
     groups:
       minor-and-patch:
         update-types: [minor, patch]

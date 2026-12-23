@@ -364,8 +364,9 @@
   .chip span { min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); font-weight: 600; }
   .chip :checked + span { background: var(--text); color: var(--bg); }
 
-  .shown { display: grid; justify-items: center; gap: 6px; }
-  .options .shown span { width: 116px; height: 146px; padding: 8px; box-sizing: border-box; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: var(--floor); }
+  .shown { display: grid; flex: 0 1 116px; min-width: 0; justify-items: center; align-content: start; gap: 6px; text-align: center; }
+  .options:has(> .shown) { flex-wrap: nowrap; }
+  .options .shown span { width: 100%; aspect-ratio: 4 / 5; padding: 8px; box-sizing: border-box; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: var(--floor); }
   .options .shown :checked + span { border-color: var(--text); }
   /* Its own line, so that nothing jumps with every tap. */
   .status { min-height: 1.5em; margin: 10px 0 0; }

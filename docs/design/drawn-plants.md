@@ -34,6 +34,8 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 - **Or its own photo**, in an arched yellow frame of 3 by 4 that stands where the pot would. A photo does not hang when the
   plant is thirsty: the text and the yellow button say it. While someone changes the pot, the size or the drawing, they see
   the drawing.
+- **Or the plant cut out of that photo**, on the shelf like a drawing, with a soft edge and nothing added to the photo. To correct it,
+  people tap the whole photo, in which everything that is not cut out is faded.
 - What stands on a pot is a drawing of our own, never a system emoji: those look different on every phone. It is dark on
   a light pot and light on a dark one. The face looks sad when the plant hangs.
 - The plant grows with its height and the pot with its width, in smaller steps than in real life (`sizes` in
