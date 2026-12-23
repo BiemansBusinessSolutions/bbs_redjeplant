@@ -32,7 +32,7 @@ sealed interface BackupOutcome {
 }
 
 /** A file the user picked, waiting for a yes. */
-data class PendingRestore(val name: String, val json: String)
+class PendingRestore(val name: String, val json: ByteArray)
 
 data class SettingsState(
     val busy: Boolean = false,
@@ -57,10 +57,8 @@ class SettingsViewModel(
 
     /** Writes a backup into the document that the user just created. */
     fun save(to: Uri) = run {
-        val json = userDb.read { it.exportBackup() }
-        withContext(Dispatchers.IO) {
-            (files.openOutputStream(to, "wt") ?: throw IOException("no output")).use { it.write(json.encodeToByteArray()) }
-        }
+        val out = withContext(Dispatchers.IO) { files.openOutputStream(to, "wt") } ?: throw IOException("no output")
+        out.bufferedWriter().use { writer -> userDb.read { it.exportBackup(writer) } }
         BackupOutcome.Saved
     }
 
@@ -68,7 +66,7 @@ class SettingsViewModel(
     fun pick(from: Uri) = run {
         val picked = withContext(Dispatchers.IO) {
             val bytes = (files.openInputStream(from) ?: throw IOException("no input")).use(::readLimited)
-            bytes?.let { PendingRestore(nameOf(from), it.decodeToString()) }
+            bytes?.let { PendingRestore(nameOf(from), it) }
         } ?: return@run BackupOutcome.NotABackup
         _state.update { it.copy(pending = picked) }
         null
@@ -80,7 +78,7 @@ class SettingsViewModel(
         val pending = _state.value.pending ?: return
         cancelRestore()
         run {
-            val (result, reminders) = userDb.write { it.importBackup(pending.json) to it.listReminders().isNotEmpty() }
+            val (result, reminders) = userDb.write { it.importBackup(pending.json.inputStream()) to it.listReminders().isNotEmpty() }
             if (reminders) onReminders()
             BackupOutcome.Restored(result, reminders)
         }
@@ -97,6 +95,8 @@ class SettingsViewModel(
             } catch (e: BackupException) {
                 if (e.reason == BackupException.Reason.TOO_NEW) BackupOutcome.TooNew else BackupOutcome.NotABackup
             } catch (_: Exception) {
+                BackupOutcome.Failed
+            } catch (_: OutOfMemoryError) {
                 BackupOutcome.Failed
             }
             _state.update { it.copy(busy = false, outcome = outcome) }
@@ -120,6 +120,6 @@ class SettingsViewModel(
     }
 
     private companion object {
-        const val MAX_BYTES = 50 * 1024 * 1024
+        const val MAX_BYTES = 100 * 1024 * 1024
     }
 }

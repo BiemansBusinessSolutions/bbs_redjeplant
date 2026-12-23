@@ -45,6 +45,7 @@ import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.check.CheckScreen
 import nl.redjeplant.app.ui.check.CheckViewModel
+import nl.redjeplant.app.ui.draw.LocalOwnPhotos
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
 import nl.redjeplant.app.ui.identify.IdentifyScreen
 import nl.redjeplant.app.ui.identify.IdentifyViewModel
@@ -70,10 +71,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as RedJePlantApp
         // A new start has no use for a photo that was left behind when Android closed the app.
-        if (savedInstanceState == null) app.photo.delete()
+        if (savedInstanceState == null) listOf(app.photo, app.ownPhoto).forEach { it.delete() }
         setContent {
             RedJePlantTheme {
-                CompositionLocalProvider(LocalPlantDrawings provides app.drawings) { AppNav(app) }
+                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { AppNav(app) }
             }
         }
     }
@@ -198,8 +199,10 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.LOOK) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()
-                val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, id, lang) } })
-                LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() })
+                val model: LookViewModel = viewModel(factory = viewModelFactory { initializer { LookViewModel(app.userDb, app.plantDb, app.drawings, app.ownPhoto, id, lang) } })
+                LookScreen(model, sizeFirst = backStack.arguments?.getString("size") == "true", onBack = { nav.popBackStack() }) {
+                    PhotoButtons(app.ownPhoto, onPhoto = model::onPhoto)
+                }
             }
         }
     }

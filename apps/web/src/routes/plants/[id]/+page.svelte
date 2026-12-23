@@ -9,7 +9,7 @@
   import { checkPlant } from '#lib/check/check.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
-  import Plant from '#lib/draw/Plant.svelte';
+  import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
@@ -228,7 +228,7 @@
         {#if canCheck && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
-      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} look={plant.look} droop={thirsty.droop} /></div>
+      <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
     </div>
   </div>
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -90,13 +91,13 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     /** Presses "take a photo" and answers like the camera app. */
-    private fun photograph(name: String) {
+    private fun photograph(name: String, folder: String = "photo") {
         compose.onNodeWithText(string(R.string.identify_take)).performScrollTo().performClick()
         compose.waitForIdle()
         val activity = shadowOf(compose.activity)
         val request = activity.nextStartedActivityForResult
         val photo = File(System.getProperty("rjp.shared"), "conformance/identification/$name.jpg")
-        File(compose.activity.cacheDir, "photo/new.jpg").writeBytes(photo.readBytes())
+        File(compose.activity.cacheDir, "$folder/new.jpg").writeBytes(photo.readBytes())
         compose.runOnUiThread { activity.receiveResult(request.intent, Activity.RESULT_OK, null) }
     }
 
@@ -220,8 +221,17 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-2-size")
         compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo()
         shot("8-look-2-size-more")
-        compose.onNodeWithText(string(R.string.look_tab_drawing)).performClick()
-        shot("8-look-3-drawing", wait = 14)
+        compose.onNodeWithText(string(R.string.look_tab_photo)).performScrollTo().performClick()
+        shot("8-look-3-photo")
+        photograph("monstera", folder = "photo/own")
+        waitFor(string(R.string.look_photo_remove))
+        compose.onNodeWithText(string(R.string.look_shown)).performScrollTo()
+        shot("8-look-3-photo-framed")
+        compose.onNodeWithText(string(R.string.look_photo_remove)).performScrollTo()
+        shot("8-look-3-photo-more")
+        // The tab comes before the choice with the same name.
+        compose.onAllNodesWithText(string(R.string.look_tab_drawing)).onFirst().performScrollTo().performClick()
+        shot("8-look-4-drawing", wait = 14)
         compose.onNodeWithText("Greet").performClick()
         waitFor(string(R.string.plants_log_other))
         repeat(4) { i ->
@@ -230,6 +240,7 @@ class ScreenshotTest(private val qualifiers: String) {
         }
         compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
+        shot("9-shelf-photo")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Frits"))
         compose.onNodeWithText("Frits").performClick()
         waitFor(string(R.string.rhythm_title))

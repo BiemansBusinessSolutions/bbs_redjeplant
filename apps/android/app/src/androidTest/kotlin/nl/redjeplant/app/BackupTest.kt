@@ -1,5 +1,8 @@
 package nl.redjeplant.app
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,10 +43,24 @@ class BackupTest {
     @Test
     fun savesAndRestoresAFile() {
         val plant = runBlocking { app.userDb.write { it.addPlant(null, "Back-upplant") } }
+        val shot = File(app.cacheDir, "backup-photo.png")
+        val large = Bitmap.createBitmap(1500, 2000, Bitmap.Config.ARGB_8888)
+        shot.outputStream().use { large.compress(Bitmap.CompressFormat.PNG, 100, it) }
         try {
+            // Made smaller, and on a white ground because a JPEG has no transparency.
+            val picture = runBlocking {
+                assertTrue(app.ownPhoto.copy(Uri.fromFile(shot)))
+                app.ownPhoto.picture()
+            }
+            assertEquals(768 to 1024, picture.width to picture.height)
+            val stored = BitmapFactory.decodeByteArray(picture.jpeg, 0, picture.jpeg.size)
+            assertEquals(768 to 1024, stored.width to stored.height)
+            assertEquals(Color.WHITE, stored.getPixel(300, 300))
+            runBlocking { app.userDb.write { it.setPhoto(plant, picture) } }
             model.save(Uri.fromFile(file))
             assertEquals(BackupOutcome.Saved, waitFor { it.outcome != null }.outcome)
             assertTrue("Back-upplant" in file.readText())
+            assertTrue("\"jpeg\":\"/9j/" in file.readText())
 
             // Picking changes nothing yet; the user has to say yes first.
             model.pick(Uri.fromFile(file))
@@ -53,6 +70,8 @@ class BackupTest {
             assertEquals(0, restored.result.inserted + restored.result.updated)
             assertTrue(restored.result.skipped > 0)
         } finally {
+            shot.delete()
+            app.ownPhoto.delete()
             runBlocking { app.userDb.write { it.deletePlant(plant) } }
         }
     }

@@ -19,7 +19,8 @@ export default defineConfig({
           'script-src': ['self', 'wasm-unsafe-eval'],
           'worker-src': ['self'],
           'connect-src': ['self'],
-          'img-src': ['self', 'data:'],
+          // blob: is a photo of the user's own plant, read from the user DB on the device.
+          'img-src': ['self', 'data:', 'blob:'],
           'style-src': ['self', 'unsafe-inline'],
           'font-src': ['self'],
           'manifest-src': ['self'],

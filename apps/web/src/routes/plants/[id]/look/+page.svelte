@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The pot, the size and the drawing of a plant of your own. Every choice is saved at once and shows on the plant above.
+  // The pot, the size, the photo and the drawing of a plant of your own. Every choice is saved at once and shows on the plant above.
   import { page } from '$app/state';
   import { ArrowLeft } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
@@ -9,11 +9,14 @@
   import { drawPlant } from '#lib/draw/plant.ts';
   import { lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES } from '#lib/draw/species.ts';
   import { frontRowFirst } from '#lib/search/frontRow.ts';
+  import Framed from '#lib/photo/Framed.svelte';
+  import { shrink } from '#lib/photo/shrink.ts';
+  import MyPlant from '#lib/plants/MyPlant.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { PlantLook, PlantRow } from '#lib/userdb/repo.ts';
+  import type { Picture, PlantLook, PlantRow } from '#lib/userdb/repo.ts';
 
-  const TABS = ['pot', 'size', 'drawing'] as const;
+  const TABS = ['pot', 'size', 'photo', 'drawing'] as const;
   const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
   const LIGHTS = ['full_sun', 'bright_indirect', 'partial_shade', 'shade'] as const;
   const HEIGHT = { min: 5, max: 250, step: 5, start: 40 };
@@ -28,6 +31,11 @@
   let loadFailed = $state(false);
   let tab = $state<(typeof TABS)[number]>(TABS.find((key) => key === page.url.searchParams.get('tab')) ?? 'pot');
   let query = $state('');
+  let photoId = $state<string | null>(null);
+  /** The photo that was just deleted, until another one comes in its place. */
+  let removed = $state.raw<Picture | undefined>(undefined);
+  let photoBusy = $state(false);
+  let photoError = $state(false);
 
   $effect(() => {
     if (userDb.status !== 'ready' || plant !== undefined) return;
@@ -35,6 +43,7 @@
       (row) => {
         plant = row ?? null;
         look = row?.look ?? null;
+        photoId = row?.photoId ?? null;
       },
       () => (loadFailed = true)
     );
@@ -58,6 +67,46 @@
     look = { ...look, ...patch };
     if (!save) return;
     userDb.call('setLook', id, look).then(() => (failed = false), () => (failed = true));
+  }
+
+  async function pick(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file || photoBusy) return;
+    photoBusy = true;
+    photoError = false;
+    try {
+      const picture = await shrink(file).catch(() => undefined);
+      if (picture) await setPhoto(picture);
+      else photoError = true;
+    } finally {
+      photoBusy = false;
+    }
+  }
+
+  async function setPhoto(picture: Picture): Promise<void> {
+    try {
+      photoId = await userDb.call('setPhoto', id, picture);
+      if (look) look = { ...look, shownAs: 'framed' };
+      removed = undefined;
+      failed = false;
+    } catch {
+      failed = true;
+    }
+  }
+
+  async function removePhoto(): Promise<void> {
+    if (!photoId) return;
+    try {
+      const picture = await userDb.call('getPhoto', photoId);
+      await userDb.call('removePhoto', id);
+      removed = picture;
+      photoId = null;
+      if (look) look = { ...look, shownAs: null };
+      failed = false;
+    } catch {
+      failed = true;
+    }
   }
 
   /** A pot without a plant: the same drawing, with nothing in it. */
@@ -91,7 +140,8 @@
     <div class="plantstage bleed">
       <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{name}</a>
       <h1 class="sr-only">{t('look.title')}</h1>
-      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={id} {look} /></div>
+      <!-- The other tabs are about the drawing, so they show it, also when a photo stands on the shelf. -->
+      <div class="drawing"><MyPlant {id} species={species?.scientificName ?? ''} look={tab === 'photo' ? look : { ...look, shownAs: null }} {photoId} /></div>
     </div>
 
     <div class="controls">
@@ -162,6 +212,28 @@
               {/each}
             </div>
           </fieldset>
+        {:else if tab === 'photo'}
+          {#if photoId}
+            <fieldset>
+              <legend>{t('look.shown')}</legend>
+              <div class="options">
+                {#each ['framed', null] as shown (shown)}
+                  <label class="shown"><input type="radio" name="shown" checked={(look.shownAs === 'framed') === (shown === 'framed')} onchange={() => change({ shownAs: shown })} />
+                    <span>{#if shown}<Framed id={photoId} />{:else}<Plant species={species?.scientificName ?? ''} seed={id} {look} />{/if}</span>
+                    <b>{t(`look.shown.${shown ?? 'drawing'}`)}</b></label>
+                {/each}
+              </div>
+            </fieldset>
+          {/if}
+          <h2>{t(photoId ? 'look.photo_other' : 'look.photo')}</h2>
+          <div class="photo" aria-busy={photoBusy}>
+            <!-- Only a phone or tablet opens its camera for this. -->
+            <label class="button secondary camera"><input type="file" accept="image/*" capture="environment" disabled={photoBusy} onchange={pick} />{t('look.photo_take')}</label>
+            <label class="button secondary"><input type="file" accept="image/*" disabled={photoBusy} onchange={pick} />{t('look.photo_choose')}</label>
+          </div>
+          {#if photoError}<p role="alert">{t('look.photo_error')}</p>{/if}
+          {#if photoId}<button type="button" class="clear" onclick={removePhoto}>{t('look.photo_remove')}</button>
+          {:else if removed}<button type="button" class="clear" onclick={() => removed && setPhoto(removed)}>{t('look.photo_undo')}</button>{/if}
         {:else}
           <div class="field">
             <label for="drawing">{t('look.drawing')}</label>
@@ -212,6 +284,18 @@
   .pot :checked + span { border: 3px solid var(--text); }
   .chip span { min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); font-weight: 600; }
   .chip :checked + span { background: var(--text); color: var(--bg); }
+
+  .shown { display: grid; justify-items: center; gap: 6px; }
+  .options .shown span { width: 116px; height: 146px; padding: 8px; box-sizing: border-box; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: var(--floor); }
+  .options .shown :checked + span { border-color: var(--text); }
+  .photo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .photo label { position: relative; cursor: pointer; }
+  .photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .photo input::file-selector-button { cursor: pointer; }
+  .photo label:focus-within { outline: 3px solid var(--text); outline-offset: 4px; }
+  .photo[aria-busy='true'] { opacity: 0.6; }
+  @media (hover: hover) and (pointer: fine) { .camera { display: none; } }
+  h2 { margin: 28px 0 12px; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
 
   .field { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; margin-top: 28px; }
   .field > :not(label, output) { grid-column: 1 / -1; }

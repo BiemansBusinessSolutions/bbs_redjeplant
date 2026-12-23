@@ -63,12 +63,15 @@ import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.draw.EmptyPot
+import nl.redjeplant.app.ui.draw.Framed
+import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.plant.LinkButton
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.userdb.PlantLook
 import kotlin.math.roundToInt
 
-private enum class Tab { Pot, Size, Drawing }
+private enum class Tab { Pot, Size, Photo, Drawing }
 
 private val WIDTHS = listOf(null, 9, 12, 15, 17, 21, 25, 30)
 private val LIGHTS = listOf(null, "full_sun", "bright_indirect", "partial_shade", "shade")
@@ -76,9 +79,9 @@ private val HEIGHTS = 5f..250f
 private const val HEIGHT_STEP = 5
 private const val HEIGHT_START = 40
 
-/** The pot, the size and the drawing of a plant of your own. The plant stays in view and shows every choice. */
+/** The pot, the size, the photo and the drawing of a plant of your own. The plant stays in view and shows every choice. */
 @Composable
-fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit) {
+fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit, photoButtons: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         when (val s = state) {
@@ -86,7 +89,9 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit) {
             LookState.NotFound -> Notice(R.string.look_back, R.string.plants_not_found, onBack)
             LookState.Error -> Notice(R.string.look_back, R.string.userdb_error, onBack)
             is LookState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                LookContent(s, sizeFirst, model::change, model::onQuery, onBack)
+                LookContent(s, sizeFirst, model::change, model::onQuery, onBack) {
+                    PhotoTab(s, model, photoButtons)
+                }
             }
         }
     }
@@ -95,6 +100,7 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit) {
 @Composable
 private fun LookContent(
     state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit,
+    photoTab: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(if (sizeFirst) Tab.Size else Tab.Pot) }
     val name = state.plant.nickname ?: state.species?.primaryName ?: stringResource(R.string.plants_unknown_species)
@@ -103,9 +109,10 @@ private fun LookContent(
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 56.dp) {
                 BackButton(name, onBack)
-                Plant(
-                    state.species?.scientificName.orEmpty(), Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).width(plantWidth),
-                    seed = state.plant.id, look = state.look,
+                // The other tabs are about the drawing, so they show it, also when a photo stands on the shelf.
+                MyPlant(
+                    state.plant.id, state.species?.scientificName.orEmpty(), if (tab == Tab.Photo) state.look else state.look.copy(shownAs = null),
+                    state.photoId, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).width(plantWidth),
                 )
             }
             Column(
@@ -119,6 +126,7 @@ private fun LookContent(
                 when (tab) {
                     Tab.Pot -> PotTab(state) { onChange(true, it) }
                     Tab.Size -> SizeTab(state.look, onChange)
+                    Tab.Photo -> photoTab()
                     Tab.Drawing -> DrawingTab(state, onQuery) { onChange(true, it) }
                 }
             }
@@ -245,6 +253,44 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
         contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
         border = BorderStroke(2.dp, Rjp.colours.text),
     ) { Text(label, Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge) }
+}
+
+@Composable
+private fun PhotoTab(state: LookState.Loaded, model: LookViewModel, buttons: @Composable () -> Unit) {
+    val photoId = state.photoId
+    if (photoId != null) {
+        val framed = state.look.shownAs == PlantLook.FRAMED
+        Choices(stringResource(R.string.look_shown)) {
+            Shown(stringResource(R.string.look_shown_framed), framed, { model.change { it.copy(shownAs = PlantLook.FRAMED) } }) { Framed(photoId, it) }
+            Shown(stringResource(R.string.look_shown_drawing), !framed, { model.change { it.copy(shownAs = null) } }) {
+                Plant(state.species?.scientificName.orEmpty(), it, seed = state.plant.id, look = state.look)
+            }
+        }
+    }
+    Text(
+        stringResource(if (photoId == null) R.string.look_photo else R.string.look_photo_other),
+        Modifier.padding(top = 28.dp, bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+    )
+    buttons()
+    if (state.badPhoto) {
+        Text(stringResource(R.string.identify_error), Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    }
+    if (photoId != null) LinkButton(stringResource(R.string.look_photo_remove), model::removePhoto) else
+        if (state.removed != null) LinkButton(stringResource(R.string.look_photo_undo), model::restorePhoto)
+}
+
+@Composable
+private fun Shown(label: String, on: Boolean, onClick: () -> Unit, picture: @Composable (Modifier) -> Unit) {
+    Column(
+        Modifier.width(116.dp).clip(MaterialTheme.shapes.medium).selectable(on, role = Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Rjp.colours.floor)
+                .border(3.dp, if (on) Rjp.colours.text else Color.Transparent, MaterialTheme.shapes.medium).padding(12.dp),
+        ) { picture(Modifier.fillMaxWidth()) }
+        Text(label, Modifier.padding(vertical = 6.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 @Composable
