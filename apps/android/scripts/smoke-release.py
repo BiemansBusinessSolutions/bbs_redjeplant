@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings, identify a photo.
+"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings, identify a photo, check
+a plant, cut out a photo.
 
 The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
 an app that passes every other check. Run after `./gradlew :app:assembleRelease` without an upload key; this script signs
 the APK with a key it makes and throws away.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -70,6 +72,15 @@ def tap(text: str, **how) -> None:
     adb("shell", "input", "tap", str(x), str(y))
 
 
+def choose_photo(name: str) -> None:
+    """Puts one photo on the phone and picks it in Android's photo picker."""
+    adb("shell", "rm", "-f", "/sdcard/Pictures/*.jpg")
+    adb("push", str(ROOT.parent.parent / f"shared/conformance/identification/{name}.jpg"), f"/sdcard/Pictures/{name}.jpg")
+    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
+    tap(STRINGS["identify_choose"], scroll=True)
+    tap("Photo taken", seconds=60)  # What Android's photo picker calls a photo.
+
+
 def main() -> None:
     apk = ROOT / "app/build/outputs/apk/release/app-release-unsigned.apk"
     signer = sorted((SDK / "build-tools").glob("*/apksigner"), key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])[-1]
@@ -105,13 +116,33 @@ def main() -> None:
     find(STRINGS["legal_details"], scroll=True)
 
     # The library that runs the model is native code that calls back into Java, which R8 could break.
-    adb("push", str(ROOT.parent.parent / "shared/conformance/identification/monstera.jpg"), "/sdcard/Pictures/monstera.jpg")
-    adb("shell", "content", "call", "--method", "scan_volume", "--uri", "content://media", "--arg", "external_primary")
     tap(STRINGS["nav_search"])
-    tap(STRINGS["identify_choose"])
-    tap("Photo taken", seconds=60)  # What Android's photo picker calls a photo.
+    choose_photo("monstera")
     find(STRINGS["identify_sure"], seconds=60)
     find("Monstera deliciosa")
+
+    # The plant check: "don't know" to every question after the first, until the advice.
+    texts = json.loads((ROOT.parent.parent / "shared/i18n/checks.en.json").read_text(encoding="utf-8"))
+    tap(STRINGS["nav_plants"])
+    tap("Swiss cheese plant")
+    tap(STRINGS["check_open"], scroll=True)
+    find(STRINGS["check_what"])
+    tap(texts["symptom.yellow_leaves"])
+    tap(texts["answer.soil.wet"], scroll=True)
+    for _ in range(5):
+        time.sleep(1)
+        if any(value == STRINGS["check_do"] for value, _ in nodes()):
+            break
+        tap(texts["answer.unknown"], scroll=True)
+    find(STRINGS["check_do"])
+
+    # Cut the plant out of a photo of your own.
+    tap(STRINGS["nav_plants"])
+    tap("Swiss cheese plant")
+    tap(STRINGS["look_open"], scroll=True)
+    tap(STRINGS["look_tab_photo"])
+    choose_photo("spathiphyllum")
+    find(STRINGS["look_cutout_fix"], seconds=90, scroll=True)
     if APP in crashes():
         sys.exit(crashes())
     print("The release build works.")
