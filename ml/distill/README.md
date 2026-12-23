@@ -15,6 +15,9 @@ in case the student misses the go criterion.
 **412 plants (2026-12-23, `--arch mobilenetv4_hybrid_medium.ix_e550_r256_in1k --epochs 40 --views 8`):** GO, existing
 plants 80.1% / 92.2%, added plants 86.0% / 94.6%, at 21.8 MB. See
 [ADR 0017](../../docs/adr/0017-on-device-identification-only.md#result-of-the-training-run-2026-12-23-go).
+**With species labels (2026-12-23, same settings plus `--ce 0.5`):** GO, existing plants 80.9% / 93.8%, added plants
+86.0% / 95.2%, at 21.8 MB. See
+[ADR 0017](../../docs/adr/0017-on-device-identification-only.md#second-run-with-species-labels-2026-12-23-better-replaces-the-first).
 
 ## Start it (one click, free GPU)
 
