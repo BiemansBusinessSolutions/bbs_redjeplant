@@ -15,6 +15,9 @@ and the Android app (and later iOS) must give the same advice, and we want to be
   complete routes into `plant.db` (schema version 3). The apps only walk them.
 - The numbers are hand-set weights. They decide the order of questions and causes, and are never shown to the user.
 - Water advice needs a look at the soil, the roots or the plant. A test walks every route of every plant.
+- Checks of your own plants are kept in the user DB. Comparing them with a new check is a small set of rules in each app
+  ([user-db README](../../shared/user-db/README.md#plant-checks)) with shared test vectors: it only skips questions and leaves
+  out causes, so it needs no new routes.
 - The care rule that called every drooping plant thirsty after five days without water is removed.
 
 ## Alternatives considered

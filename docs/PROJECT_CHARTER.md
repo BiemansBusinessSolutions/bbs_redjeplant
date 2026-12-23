@@ -270,7 +270,8 @@ of a symptom and the calendar alone: someone has to feel the soil, or look at th
 
 **The plant check ("Red mij", decided 2026-12-22):** a button on every plant page. The user picks what they
 see, answers at most four questions that fit that plant, and gets a careful likely cause with steps. No photo
-is needed. The routes are worked out beforehand from sourced rules ([ADR 0019](adr/0019-plant-check-routes.md)).
+is needed. A check stays with the user's own plant; two weeks later the app asks how it went, and does not repeat
+advice that did not help. The routes are worked out beforehand from sourced rules ([ADR 0019](adr/0019-plant-check-routes.md)).
 
 Start with a transparent **rule-based** engine, so the advice is explainable and testable. Add
 on-device ML only where it clearly helps.

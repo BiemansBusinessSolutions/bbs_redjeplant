@@ -87,5 +87,25 @@ reminder or a rhythm by itself. The [shared vectors](../conformance/watering/wat
   `outdoor` plants, orchids (`Orchidaceae`, in bark) and air plants (`Tillandsia`).
 - **Too dark:** the plant stands two or more steps darker than the `light` of its species.
 
+## Plant checks
+A finished check of a plant of your own is an `observation`: `symptoms` holds the one symptom, `source` is `user`, `answers` the
+questions and answers in order, and `result` and `causes` what the app advised. Lists are JSON without spaces. The names are those of
+[`shared/plant-db/`](../plant-db/README.md); `result` can also be `changed` or `nothing_left` (see below). A result `normal` is not kept. An
+observation without a `result` is not a check. The [shared vectors](../conformance/checks/history.json) hold for every app.
+
+- **Keeping it.** The app keeps a check when its result is shown, and a check from the guide when the plant is added. Another check for
+  the same symptom on the same day replaces it, unless its `outcome` is known.
+- **What the app knows already** is not asked, but shown with the result: `light` from `light_at_location` (`full_sun` is `sun`,
+  `bright_indirect` `bright`, `partial_shade` `half`, `shade` `dark`); `change` is `moved` for 21 days after `moved` or `repotted`; `fed` is `season`
+  after `fertilised` or `repotted` since the last 1 April; `soil` is `wet` on the day of a `soil_wet`.
+- **Asking how it went.** From 14 to 60 days after the last check of a plant, as long as `outcome` is `NULL`. Not after
+  `feel_soil_first` or a result without causes. `same` starts a new check for that symptom.
+- **Comparing.** A cause was *tried* when a check for the same symptom in the last 120 days has the outcome `same`; of `two` causes only the
+  first counts. A tried cause is left out, unless an answer in the new check shows the cause itself (wet soil for `too_wet`). If one of
+  the causes that would be named was tried, the result becomes `changed` with what is left, or `nothing_left` when that is
+  nothing. Of `one`, only the first cause is named and kept; the ones after it are for when the first was tried.
+
+This changes advice only by leaving out what did not help. It never says that the advice was right.
+
 ## Backups
 Export and import use one JSON format, the same on every platform: [EXPORT.md](EXPORT.md).
