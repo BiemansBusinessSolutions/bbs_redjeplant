@@ -29,6 +29,8 @@ const LOCAL = /^\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d(\.\d{1,9})?(Z|[+-][
 const DATE = /^\d{4}-[01]\d-[0-3]\d$/;
 const HLC = /^\d{13}-[0-9a-f]{4}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_TEXT = 2000;
+/** 2 MiB in base64. */
+const MAX_JPEG = Math.ceil((2 * 1024 * 1024) / 3) * 4;
 
 type Check = (v: unknown) => boolean;
 const str = (re: RegExp): Check => (v) => typeof v === 'string' && re.test(v);
@@ -51,6 +53,8 @@ const realUtc: Check = (v) => str(UTC)(v) && realLocal(v);
 const intUpTo = (max: number): Check => (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= max;
 /** A name from a list that may grow; an app that does not know it draws what it would without one. */
 const name = str(/^[a-z0-9_]{1,40}$/);
+/** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
+const jpeg: Check = (v) => typeof v === 'string' && v.length <= MAX_JPEG && v.length % 4 === 0 && /^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(v);
 
 const RECORD = { created_at: str(UTC), updated_at: str(UTC), deleted_at: nullable(str(UTC)), hlc: str(HLC) };
 
@@ -71,6 +75,7 @@ export const TABLES = {
     drawing: nullable(text),
     water_interval_days: nullable(intUpTo(3650)),
     rhythm_since: nullable(realUtc),
+    shown_as: nullable(name),
     ...RECORD
   },
   care_event: {
@@ -88,11 +93,19 @@ export const TABLES = {
     interval_days: intUpTo(36500),
     next_due_at: realDate,
     ...RECORD
+  },
+  /** Its picture comes with it as `jpeg`, and lives in a table of its own. */
+  photo: {
+    id: str(UUID),
+    plant_id: str(UUID),
+    width: intUpTo(2048),
+    height: intUpTo(2048),
+    ...RECORD
   }
 } satisfies Record<string, Record<string, Check>>;
 
 export type TableName = keyof typeof TABLES;
-export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder'];
+export const TABLE_ORDER: TableName[] = ['plant', 'care_event', 'reminder', 'photo'];
 
 const MAX_ROWS = 100_000;
 
@@ -127,15 +140,17 @@ export function validateExport(doc: unknown, knownMigrations: readonly string[])
         if (!check(value)) throw new ImportError(`${table}[${i}].${column}: invalid value`);
         clean[column] = value as Cell;
       }
+      if (table === 'photo') {
+        clean.jpeg = clean.deleted_at === null ? (r.jpeg as Cell) : null;
+        if (clean.deleted_at === null && !jpeg(r.jpeg)) throw new ImportError(`photo[${i}].jpeg: invalid value`);
+      }
       return clean;
     });
   }
-  // Photos and observations are not supported on the web yet; they are counted as skipped.
-  for (const table of ['photo', 'observation'] as const) {
-    const rows = d[table] ?? [];
-    if (!Array.isArray(rows)) throw new ImportError(`${table}: expected a list`);
-    out[table] = rows as ExportRow[];
-  }
+  // No app stores observations yet; they are counted as skipped.
+  const observations = d.observation ?? [];
+  if (!Array.isArray(observations)) throw new ImportError('observation: expected a list');
+  out.observation = observations as ExportRow[];
   return out;
 }
 

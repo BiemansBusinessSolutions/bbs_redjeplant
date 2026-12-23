@@ -8,7 +8,7 @@
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
-  import Plant from '#lib/draw/Plant.svelte';
+  import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
@@ -225,7 +225,7 @@
         {#if wantsWater}<button type="button" class="button secondary big" onclick={() => log('soil_wet')}>{t('water.still_wet')}</button>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
-      <div class="drawing"><Plant species={species?.scientificName ?? ''} seed={plant.id} look={plant.look} droop={thirsty.droop} /></div>
+      <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
     </div>
   </div>
 

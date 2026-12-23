@@ -7,7 +7,8 @@
   "migrations": [
    "0001_init.sql",
    "0002_plant_look.sql",
-   "0003_watering.sql"
+   "0003_watering.sql",
+   "0004_plant_photo.sql"
   ],
   "plant": [
    {
@@ -25,6 +26,7 @@
     "drawing": "Ficus lyrata",
     "water_interval_days": 9,
     "rhythm_since": "2026-01-02T09:00:00.000Z",
+    "shown_as": "framed",
     "created_at": "2026-01-01T09:00:00.000Z",
     "updated_at": "2026-01-02T09:00:00.000Z",
     "deleted_at": null,
@@ -102,11 +104,34 @@
     "hlc": "1767258000000-0006-01a27998-d2ba-76e8-a28f-e7d152df59ba"
    }
   ],
-  "photo": [],
+  "photo": [
+   {
+    "id": "01a27998-0000-7000-8000-000000000007",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "width": 6,
+    "height": 8,
+    "jpeg": null,
+    "created_at": "2026-01-03T09:00:00.000Z",
+    "updated_at": "2026-01-03T09:00:00.000Z",
+    "deleted_at": "2026-01-03T09:00:00.000Z",
+    "hlc": "1767258000000-0007-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-000000000008",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "width": 6,
+    "height": 8,
+    "jpeg": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwBtFFFYHnH/2Q==",
+    "created_at": "2026-01-03T09:00:00.000Z",
+    "updated_at": "2026-01-03T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0008-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   }
+  ],
   "observation": []
  },
  "restored": {
-  "inserted": 6,
+  "inserted": 8,
   "updated": 0,
   "skipped": 1
  },
@@ -489,6 +514,84 @@
     "rhythm_since"
    ],
    "value": "2026-01-02T09:00:00+01:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a view that is not a name",
+   "path": [
+    "plant",
+    0,
+    "shown_as"
+   ],
+   "value": "In a frame",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "photos that are not a list",
+   "path": [
+    "photo"
+   ],
+   "value": {},
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a photo without a picture",
+   "path": [
+    "photo",
+    1,
+    "jpeg"
+   ],
+   "value": null,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a picture that is not base64",
+   "path": [
+    "photo",
+    1,
+    "jpeg"
+   ],
+   "value": "/9j/<svg>",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a picture of another kind",
+   "path": [
+    "photo",
+    1,
+    "jpeg"
+   ],
+   "value": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a picture with half a byte",
+   "path": [
+    "photo",
+    1,
+    "jpeg"
+   ],
+   "value": "/9j/4A",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a photo with a side of 2049 pixels",
+   "path": [
+    "photo",
+    1,
+    "width"
+   ],
+   "value": 2049,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a photo without a height",
+   "path": [
+    "photo",
+    1,
+    "height"
+   ],
+   "value": null,
    "error": "not_a_backup"
   }
  ]
