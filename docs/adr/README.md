@@ -22,3 +22,4 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0016](0016-native-android-app.md) | A native Android app (Kotlin + Jetpack Compose) replaces the Trusted Web Activity | accepted |
 | [0017](0017-on-device-identification-only.md) | Identification only on the device, all plants for everyone, optional photo packs | accepted |
 | [0018](0018-onnx-runtime-on-android.md) | ONNX Runtime instead of LiteRT on Android | proposed |
+| [0019](0019-plant-check-routes.md) | The plant check ships as ready-made question routes | accepted |

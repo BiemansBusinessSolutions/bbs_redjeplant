@@ -7,6 +7,7 @@ Builds the read-only plant database (`plant.db`) that both apps ship and downloa
 | `curated/plants.tsv` | One row per plant: names and care profile (CC BY-NC-SA 4.0). |
 | `curated/ids.toml` | Pins a plant's id to a Wikidata or GBIF key (ambiguous or hybrid names). |
 | `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). A toxicity rule is per genus, or per species where one differs. |
+| `rules/checks.toml` | What is usual for which plant when something is wrong: causes, symptoms, questions, and rules with their source. `pipeline/checks.py` turns it into the question routes of the plant check. |
 | `curated/images.tsv` | The reference photo per plant (iNaturalist photo id, detail size, `auto` or `reviewed`). |
 | `sources/*.json` | Cached answers from Wikidata (CC0), GBIF (CC BY 4.0) and iNaturalist (photo candidates with licence and attribution), committed. |
 | `pipeline/` | `enrich`, `images`, `validate`, `build`, `sign.sh`, `verify.sh`. |
@@ -29,6 +30,9 @@ People must find a plant under the name they know, so a row carries every name i
 - `name_nl`, `name_en`: `|`-separated. The first is shown, the rest are searched (trade names, genus names such as "Sansevieria").
 - `scientific_name`: the accepted name (Dracaena trifasciata).
 - `synonyms_la`: former or alternative scientific names (Sansevieria trifasciata), searched as well.
+- `plant_group`: plants that get into trouble the same way (`cactus`, `prayer_plant`, `acid_lover`...). The rules and
+  the wording of the plant check build on it. `leaf_cycle`: what the leaves do in a normal year here, so the check
+  does not call a bare maple in January ill.
 
 Wikidata's Dutch and English labels are added as extra names when they are new.
 

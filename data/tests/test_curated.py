@@ -12,7 +12,7 @@ GOOD = {
     "soil_moisture": "dry_between", "light": "bright_indirect", "temp_min_c": "15", "temp_max_c": "30",
     "humidity": "medium", "repot_interval_months": "24", "fertilize_weeks": "4", "toxicity_pets": "toxic",
     "toxicity_children": "mild", "hardiness": "tender", "difficulty": "easy", "confidence": "high",
-    "synonyms_la": "Monstera pertusa|Philodendron pertusum",
+    "synonyms_la": "Monstera pertusa|Philodendron pertusum", "plant_group": "aroid", "leaf_cycle": "evergreen",
 }
 
 
@@ -62,6 +62,11 @@ class LoadTest(unittest.TestCase):
     def test_rejects_bad_enum_with_line_number(self):
         with self.assertRaisesRegex(LoadError, r"line 2: light"):
             load(write_tsv([dict(GOOD, light="sunny")]))
+
+    def test_rejects_an_unknown_group_or_leaf_cycle(self):
+        for field in ("plant_group", "leaf_cycle"):
+            with self.assertRaisesRegex(LoadError, f"line 2: {field}"):
+                load(write_tsv([dict(GOOD, **{field: "sometimes"})]))
 
     def test_rejects_bad_scientific_name(self):
         for bad in ["monstera deliciosa", "Monstera  deliciosa", "Monstera Deliciosa", ""]:

@@ -69,6 +69,33 @@ CREATE TABLE species_embedding (
     PRIMARY KEY (species_id, kind, model)
 ) STRICT;
 
+-- The plant check (schema v3): ready-made question routes. See README.md for how to walk one.
+CREATE TABLE species_check (
+    species_id  TEXT PRIMARY KEY REFERENCES species (id),
+    plant_group TEXT NOT NULL,  -- which wording fits, for example 'cactus'
+    leaf_cycle  TEXT NOT NULL CHECK (leaf_cycle IN ('evergreen', 'loses_leaves', 'dies_back', 'annual', 'summer_rest')),
+    place       TEXT NOT NULL CHECK (place IN ('indoor', 'outdoor')),
+    routes      INTEGER NOT NULL  -- plants with the same routes share them
+) STRICT;
+
+CREATE TABLE check_question (
+    id      TEXT PRIMARY KEY,
+    answers TEXT NOT NULL CHECK (json_valid(answers))  -- in the order of the node bodies; 'unknown' is the last
+) STRICT, WITHOUT ROWID;
+
+CREATE TABLE check_node (
+    id   INTEGER PRIMARY KEY,
+    body TEXT NOT NULL CHECK (json_valid(body))
+) STRICT;
+
+CREATE TABLE check_route (
+    routes  INTEGER NOT NULL,
+    season  TEXT NOT NULL CHECK (season IN ('growing', 'autumn', 'winter')),
+    symptom TEXT NOT NULL CHECK (symptom IN ('yellow_leaves', 'drooping', 'brown_leaves', 'dull_leaves', 'small_leaves', 'leaf_drop', 'spots', 'pests', 'other')),
+    node    INTEGER NOT NULL REFERENCES check_node (id),
+    PRIMARY KEY (routes, season, symptom)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE provenance (
     id           TEXT PRIMARY KEY CHECK (id GLOB '[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]'),
     entity_id    TEXT NOT NULL,

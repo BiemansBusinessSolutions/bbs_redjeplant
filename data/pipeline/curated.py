@@ -9,7 +9,7 @@ from pathlib import Path
 HEADER = [
     "scientific_name", "family", "category", "name_nl", "name_en", "water_need", "soil_moisture", "light",
     "temp_min_c", "temp_max_c", "humidity", "repot_interval_months", "fertilize_weeks", "toxicity_pets",
-    "toxicity_children", "hardiness", "difficulty", "confidence", "synonyms_la",
+    "toxicity_children", "hardiness", "difficulty", "confidence", "synonyms_la", "plant_group", "leaf_cycle",
 ]
 
 ENUMS = {
@@ -23,6 +23,14 @@ ENUMS = {
     "hardiness": ("hardy", "half_hardy", "tender"),
     "difficulty": ("easy", "medium", "hard"),
     "confidence": ("high", "medium", "low"),
+    # Plants that get into trouble the same way; data/rules/checks.toml builds on it.
+    "plant_group": (
+        "acid_lover", "aroid", "bedding", "bromeliad", "bulb", "cactus", "conifer", "deciduous_woody", "dracaena",
+        "evergreen_woody", "fern", "ficus", "flowering_pot", "grass", "herb", "jungle_cactus", "leafy",
+        "mediterranean", "orchid", "palm", "perennial", "prayer_plant", "storage", "succulent", "vegetable"),
+    # What the leaves do in a normal year in the Netherlands and Belgium. dies_back: gone above ground in winter.
+    # summer_rest: gone after flowering in spring. annual: grown for one season, or dies after flowering.
+    "leaf_cycle": ("evergreen", "loses_leaves", "dies_back", "annual", "summer_rest"),
 }
 
 # Genus, optionally "× " for hybrids, up to two lowercase epithets. Cultivars belong in names, not here.
@@ -54,6 +62,8 @@ class Plant:
     hardiness: str
     difficulty: str
     confidence: str
+    plant_group: str
+    leaf_cycle: str
     synonyms_la: tuple[str, ...] = ()  # former scientific names people still use (Sansevieria trifasciata)
     line: int = 0
 
@@ -111,5 +121,6 @@ def _row(r: dict[str, str], line: int, width: int) -> Plant:
         repot_interval_months=integer("repot_interval_months", 1, 120),
         fertilize_weeks=integer("fertilize_weeks", 1, 52, optional=True), toxicity_pets=r["toxicity_pets"],
         toxicity_children=r["toxicity_children"], hardiness=r["hardiness"], difficulty=r["difficulty"],
-        confidence=r["confidence"], synonyms_la=synonyms, line=line,
+        confidence=r["confidence"], plant_group=r["plant_group"], leaf_cycle=r["leaf_cycle"],
+        synonyms_la=synonyms, line=line,
     )
