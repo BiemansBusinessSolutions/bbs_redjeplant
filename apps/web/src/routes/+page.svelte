@@ -8,7 +8,7 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
-  import Plant from '#lib/draw/Plant.svelte';
+  import MyPlant from '#lib/plants/MyPlant.svelte';
   import { daysAgo, localToday } from '#lib/plants/format.ts';
   import { thirst, thirstText } from '#lib/plants/thirst.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
@@ -72,6 +72,7 @@
         id: p.id,
         species: species?.scientificName ?? '',
         look: p.look,
+        photoId: p.photoId,
         need,
         next: thirstText(need),
         // While the plant DB loads, a species name is coming: don't flash "unknown plant".
@@ -169,7 +170,7 @@
       {#each shelf as card (card.id)}
         <li animate:flip={{ duration: still ? 0 : 500, delay: still ? 0 : 900 }}>
           <a href="/plants/{card.id}">
-            <Plant species={card.species} seed={card.id} look={card.look} droop={card.need.droop} />
+            <MyPlant id={card.id} species={card.species} look={card.look} photoId={card.photoId} droop={card.need.droop} />
             <span class="caption">
               <strong>{card.name}</strong>
               <span>{card.next ? t(card.next.key, card.next.params) : card.watered}</span>
@@ -210,7 +211,7 @@
   .plants { list-style: none; margin: 0 calc(50% - 50vw); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(160px, 19%), 1fr)); overflow: clip; }
   .plants li { position: relative; min-width: 0; display: flex; flex-direction: column; }
   .plants a { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; color: var(--on-shelf); text-decoration: none; }
-  .plants :global(svg[viewBox='0 0 300 400']) { position: relative; z-index: 1; width: min(86%, 230px); margin: 18px auto -14px; color: var(--text); }
+  .plants :global(:is(svg[viewBox='0 0 300 400'], .plant-photo)) { position: relative; z-index: 1; width: min(86%, 230px); margin: 18px auto -14px; color: var(--text); }
   .caption, .act { position: relative; background: var(--shelf); text-align: center; }
   .caption { flex: 1; display: block; padding: 24px 8px 0; line-height: 1.25; }
   .act { padding: 12px 8px 30px; min-height: 90px; }

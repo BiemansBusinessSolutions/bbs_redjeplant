@@ -94,3 +94,5 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
 .plantstage h1.long { font-size: clamp(2.2rem, 1.4rem + 4vw, 5rem); }
 .plantstage .latin { margin: 8px 0 0; font-size: 1.12rem; }
 .plantstage a { color: inherit; }
+/* A framed photo stands on the floor, a little away from its edge. */
+.plantstage .plant-photo { translate: 0 -26px; }

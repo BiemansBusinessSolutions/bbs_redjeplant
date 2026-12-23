@@ -16,6 +16,71 @@ beforeEach(async () => {
   repo = UserRepo.open(db);
 });
 
+const picture = (fill: number, size = 40_000) => ({ jpeg: new Uint8Array(size).fill(fill).with(0, 0xff).with(1, 0xd8).with(2, 0xff), width: 768, height: 1024 });
+const pictures = (of: Database) => of.selectValue('SELECT count(*) FROM photo_file');
+
+describe('the photo of a plant', () => {
+  let id: string;
+  beforeEach(() => (id = repo.addPlant({ speciesId: SPECIES })));
+
+  it('is stored and shown in a frame', () => {
+    expect(repo.getPlant(id)!.photoId).toBeNull();
+    const photo = repo.setPhoto(id, picture(1));
+    expect(repo.listPlants()[0]).toMatchObject({ photoId: photo, look: { shownAs: 'framed' } });
+    expect(repo.getPhoto(photo)).toEqual(picture(1));
+  });
+
+  it('replaces the one before it', () => {
+    const first = repo.setPhoto(id, picture(1));
+    const second = repo.setPhoto(id, picture(2));
+    expect(repo.getPlant(id)!.photoId).toBe(second);
+    expect(repo.getPhoto(first)).toBeUndefined();
+    expect(pictures(db)).toBe(1);
+  });
+
+  it('is gone after deleting it, and the drawing is back', () => {
+    repo.setPhoto(id, picture(1));
+    repo.removePhoto(id);
+    expect(repo.getPlant(id)).toMatchObject({ photoId: null, look: { shownAs: null } });
+    expect(pictures(db)).toBe(0);
+  });
+
+  it('is deleted with its plant', () => {
+    repo.setPhoto(id, picture(1));
+    repo.deletePlant(id);
+    expect(pictures(db)).toBe(0);
+    expect(db.selectValue('SELECT count(*) FROM photo WHERE deleted_at IS NULL')).toBe(0);
+  });
+
+  it('is refused when it is no JPEG, too large, or of a plant that is gone', () => {
+    repo.setPhoto(id, picture(1));
+    const before = repo.getPlant(id);
+    expect(() => repo.setPhoto(id, { ...picture(1), jpeg: new Uint8Array(100) })).toThrow();
+    expect(() => repo.setPhoto(id, picture(1, 2 * 1024 * 1024 + 1))).toThrow();
+    expect(repo.getPlant(id)).toEqual(before);
+    repo.deletePlant(id);
+    expect(() => repo.setPhoto(id, picture(1))).toThrow();
+  });
+
+  it('comes back from a backup, and a newer deletion wins', async () => {
+    const photo = repo.setPhoto(id, picture(7));
+    const backup = JSON.parse(JSON.stringify(repo.exportData()));
+    const otherDb = await openMemoryUserDb();
+    const other = UserRepo.open(otherDb);
+    other.importData(backup);
+    expect(other.getPlant(id)).toMatchObject({ photoId: photo, look: { shownAs: 'framed' } });
+    expect(other.getPhoto(photo)).toEqual(picture(7));
+    repo.removePhoto(id);
+    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    expect(other.getPlant(id)!.photoId).toBeNull();
+    expect(pictures(otherDb)).toBe(0);
+    // The old backup does not bring it back.
+    repo.importData(backup);
+    expect(repo.getPlant(id)!.photoId).toBeNull();
+    expect(pictures(db)).toBe(0);
+  });
+});
+
 describe('plants', () => {
   it('adds a plant', () => {
     const id = repo.addPlant({ speciesId: SPECIES });
@@ -38,8 +103,8 @@ describe('plants', () => {
     expect(repo.getPlant(id)).toMatchObject({ nickname: 'Fikkie', location: null });
   });
 
-  const LOOK = { potColour: 'green', potShape: 'belly', potDecoration: 'face', potDiameterCm: 12, heightCm: 45, drawing: 'Ficus lyrata', light: 'shade' as const };
-  const NO_LOOK = { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null, light: null };
+  const LOOK = { potColour: 'green', potShape: 'belly', potDecoration: 'face', potDiameterCm: 12, heightCm: 45, drawing: 'Ficus lyrata', light: 'shade' as const, shownAs: null };
+  const NO_LOOK = { potColour: null, potShape: null, potDecoration: null, potDiameterCm: null, heightCm: null, drawing: null, light: null, shownAs: null };
 
   it('has no look until someone chooses one', () => {
     const id = repo.addPlant({ speciesId: SPECIES });

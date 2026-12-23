@@ -3,6 +3,7 @@
 import type { Database, SqlValue } from '@sqlite.org/sqlite-wasm';
 import type { CareEventType } from '@rjp/care-engine';
 import { EXPORT_FORMAT, EXPORT_VERSION, TABLE_ORDER, TABLES, validateExport, type ExportRow, type ExportV1 } from './backup.ts';
+import { fromBase64, toBase64 } from './base64.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
 import { waterDue } from '../plants/watering.ts';
 import { localDate, nowUtc } from './time.ts';
@@ -22,6 +23,15 @@ export interface PlantLook {
   drawing: string | null;
   /** The light where it stands. */
   light: Light | null;
+  /** How My plants shows it: `framed` is its photo in a frame; null is the drawing. */
+  shownAs: string | null;
+}
+
+/** A picture of someone's own plant, already made smaller (photo/shrink.ts). */
+export interface Picture {
+  jpeg: Uint8Array;
+  width: number;
+  height: number;
 }
 
 export interface PlantRow {
@@ -40,6 +50,8 @@ export interface PlantRow {
   waterIntervalDays: number | null;
   /** When the user last chose or kept a rhythm (UTC). */
   rhythmSince: string | null;
+  /** Its own photo, for `getPhoto`. */
+  photoId: string | null;
 }
 
 export interface CareEventRow {
@@ -81,7 +93,8 @@ const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
 
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
   p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
-  p.water_interval_days, p.rhythm_since,
+  p.water_interval_days, p.rhythm_since, p.shown_as,
+  (SELECT f.id FROM photo f WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1) AS photo_id,
   ${lastOf('watered')} AS last_watered_at, ${lastOf('soil_wet')} AS last_wet_at, ${lastOf('fertilised')} AS last_fertilised_at,
   ${lastOf('repotted')} AS last_repotted_at
   FROM plant p WHERE p.deleted_at IS NULL`;
@@ -116,10 +129,11 @@ function toPlant(r: Row): PlantRow {
     look: {
       potColour: text(r.pot_colour), potShape: text(r.pot_shape), potDecoration: text(r.pot_decoration),
       potDiameterCm: int(r.pot_diameter_cm), heightCm: int(r.height_cm), drawing: text(r.drawing),
-      light: text(r.light_at_location) as Light | null
+      light: text(r.light_at_location) as Light | null, shownAs: text(r.shown_as)
     },
     waterIntervalDays: int(r.water_interval_days),
-    rhythmSince: text(r.rhythm_since)
+    rhythmSince: text(r.rhythm_since),
+    photoId: text(r.photo_id)
   };
 }
 
@@ -180,8 +194,8 @@ export class UserRepo {
     this.#write(({ at, hlc }) =>
       this.#db.exec({
         sql: `UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
-              light_at_location = ?,               updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
-        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, at, hlc, id]
+              light_at_location = ?, shown_as = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
+        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id]
       })
     );
   }
@@ -222,7 +236,49 @@ export class UserRepo {
           bind: [at, at, hlc, id]
         });
       }
+      this.#dropPhotos(id, at, hlc);
     });
+  }
+
+  // --- The photo of a plant (shared/user-db/README.md, Photos) ---
+
+  /** Tombstones the plant's photos; the pictures themselves are gone for good. */
+  #dropPhotos(plantId: string, at: string, hlc: string): void {
+    this.#db.exec({ sql: 'DELETE FROM photo_file WHERE photo_id IN (SELECT id FROM photo WHERE plant_id = ?)', bind: [plantId] });
+    this.#db.exec({ sql: 'UPDATE photo SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL', bind: [at, at, hlc, plantId] });
+  }
+
+  #showAs(plantId: string, shownAs: string | null, at: string, hlc: string): void {
+    this.#db.exec({ sql: 'UPDATE plant SET shown_as = ?, updated_at = ?, hlc = ? WHERE id = ?', bind: [shownAs, at, hlc, plantId] });
+  }
+
+  /** Stores the plant's photo, in place of the one it had, and shows it in a frame. Returns the photo's id. */
+  setPhoto(plantId: string, { jpeg, width, height }: Picture): string {
+    const id = uuidv7(this.#now().getTime());
+    this.#write(({ at, hlc }) => {
+      const live = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL', [plantId]);
+      if (live !== 1) throw new Error(`No plant ${plantId}`);
+      this.#dropPhotos(plantId, at, hlc);
+      this.#db.exec({
+        sql: 'INSERT INTO photo (id, plant_id, width, height, created_at, updated_at, hlc) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        bind: [id, plantId, width, height, at, at, hlc]
+      });
+      this.#db.exec({ sql: 'INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)', bind: [id, jpeg] });
+      this.#showAs(plantId, 'framed', at, hlc);
+    });
+    return id;
+  }
+
+  removePhoto(plantId: string): void {
+    this.#write(({ at, hlc }) => {
+      this.#dropPhotos(plantId, at, hlc);
+      this.#showAs(plantId, null, at, hlc);
+    });
+  }
+
+  getPhoto(photoId: string): Picture | undefined {
+    const row = this.#db.selectObject('SELECT p.width, p.height, f.jpeg FROM photo p JOIN photo_file f ON f.photo_id = p.id WHERE p.id = ?', [photoId]);
+    return row ? { jpeg: row.jpeg as Uint8Array, width: Number(row.width), height: Number(row.height) } : undefined;
   }
 
   listPlants(): PlantRow[] {
@@ -394,7 +450,10 @@ export class UserRepo {
       plant: rows('plant'),
       care_event: rows('care_event'),
       reminder: rows('reminder'),
-      photo: [],
+      photo: rows('photo').map((row) => {
+        const picture = this.getPhoto(String(row.id));
+        return { ...row, jpeg: picture ? toBase64(picture.jpeg) : null };
+      }),
       observation: []
     };
   }
@@ -405,7 +464,7 @@ export class UserRepo {
    */
   importData(doc: unknown): ImportResult {
     const data = validateExport(doc, this.#migrations());
-    const result: ImportResult = { inserted: 0, updated: 0, skipped: data.photo.length + data.observation.length };
+    const result: ImportResult = { inserted: 0, updated: 0, skipped: data.observation.length };
     this.#db.transaction(() => {
       let maxHlc = '';
       for (const table of TABLE_ORDER) {
@@ -433,6 +492,10 @@ export class UserRepo {
           } else {
             result.skipped++;
             continue;
+          }
+          if (table === 'photo') {
+            this.#db.exec({ sql: 'DELETE FROM photo_file WHERE photo_id = ?', bind: [row.id ?? null] });
+            if (row.jpeg) this.#db.exec({ sql: 'INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)', bind: [row.id ?? null, fromBase64(String(row.jpeg))] });
           }
           if (String(row.hlc) > maxHlc) maxHlc = String(row.hlc);
         }

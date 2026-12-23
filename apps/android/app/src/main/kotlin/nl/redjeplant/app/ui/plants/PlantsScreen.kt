@@ -64,7 +64,7 @@ import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.columnsFor
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.common.spokenAs
-import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.userdb.LocalTime
@@ -201,9 +201,9 @@ private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpe
     val attention = if (card.attention && card.thirst.droop == 0.0) stringResource(R.string.advice_needs_attention) else null
     Column(modifier.clickable(onClick = onOpen).spokenAs(name, thirst, attention), horizontalAlignment = Alignment.CenterHorizontally) {
         // The pot stands in front of the edge of the shelf.
-        Plant(
-            card.scientificName.orEmpty(), Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f),
-            seed = card.plant.id, look = card.plant.look, droop = card.thirst.droop.toFloat(),
+        MyPlant(
+            card.plant.id, card.scientificName.orEmpty(), card.plant.look, card.plant.photoId,
+            Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f), droop = card.thirst.droop.toFloat(),
         )
         Column(
             Modifier.fillMaxWidth().weight(1f).background(Rjp.colours.shelf).padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 28.dp),

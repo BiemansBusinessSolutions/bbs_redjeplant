@@ -67,7 +67,7 @@ import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.common.nameStyle
-import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
 import nl.redjeplant.app.ui.theme.Rjp
@@ -208,10 +208,10 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         }
         if (species != null && state.canCheck) CheckButton { onCheck(species.id) }
         LinkButton(stringResource(R.string.look_open), onLook)
-        Plant(
-            species?.scientificName.orEmpty(),
+        MyPlant(
+            plant.id, species?.scientificName.orEmpty(), plant.look, plant.photoId,
             Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp),
-            seed = plant.id, look = plant.look, droop = state.thirst.droop.toFloat(),
+            droop = state.thirst.droop.toFloat(),
         )
     }
 }

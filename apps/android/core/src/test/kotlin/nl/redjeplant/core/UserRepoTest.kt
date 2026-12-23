@@ -16,11 +16,13 @@ import nl.redjeplant.core.userdb.HlcClock
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.Migration
 import nl.redjeplant.core.userdb.Migrator
+import nl.redjeplant.core.userdb.Picture
 import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.RestoreResult
 import nl.redjeplant.core.userdb.UserRepo
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -80,10 +82,55 @@ class UserRepoTest {
         val otherFile = File.createTempFile("other", ".db").also { it.delete() }
         openDb(otherFile.path).use { conn ->
             val other = UserRepo.open(conn, now)
-            other.importBackup(repo.exportBackup())
+            other.restore(repo.backup())
             assertEquals(look, other.getPlant(id)!!.look)
         }
         otherFile.delete()
+    }
+
+    private fun picture(fill: Int, size: Int = 40_000) =
+        Picture(ByteArray(size) { i -> listOf(0xff, 0xd8, 0xff).getOrElse(i) { fill }.toByte() }, 768, 1024)
+
+    @Test
+    fun aPhotoReplacesTheOneBeforeItAndGoesWithItsPlant() {
+        val p = repo.addPlant(null)
+        assertNull(repo.getPlant(p)!!.photoId)
+        val first = repo.setPhoto(p, picture(1))
+        val second = repo.setPhoto(p, picture(2))
+        assertEquals(second, repo.getPlant(p)!!.photoId)
+        assertEquals(PlantLook.FRAMED, repo.listPlants().single().look.shownAs)
+        assertNull(repo.getPhoto(first))
+        assertArrayEquals(picture(2).jpeg, repo.getPhoto(second)!!.jpeg)
+
+        assertThrows(Exception::class.java) { repo.setPhoto(p, Picture(ByteArray(100), 10, 10)) }
+        assertThrows(Exception::class.java) { repo.setPhoto(p, picture(1, 2 * 1024 * 1024 + 1)) }
+        assertEquals(second, repo.getPlant(p)!!.photoId)
+
+        repo.removePhoto(p)
+        assertNull(repo.getPhoto(second))
+        assertEquals(PlantLook(), repo.getPlant(p)!!.look)
+
+        val third = repo.setPhoto(p, picture(3))
+        repo.deletePlant(p)
+        assertNull(repo.getPhoto(third))
+        assertThrows(IllegalStateException::class.java) { repo.setPhoto(p, picture(1)) }
+    }
+
+    @Test
+    fun aPhotoComesBackFromABackupAndANewerDeletionWins() {
+        val p = repo.addPlant(null)
+        val photo = repo.setPhoto(p, picture(7))
+        val old = repo.backup()
+        val other = freshRepo()
+        other.restore(old)
+        assertEquals(photo, other.getPlant(p)!!.photoId)
+        assertArrayEquals(picture(7).jpeg, other.getPhoto(photo)!!.jpeg)
+        repo.removePhoto(p)
+        other.restore(repo.backup())
+        assertNull(other.getPlant(p)!!.photoId)
+        assertNull(other.getPhoto(photo))
+        repo.restore(old)
+        assertNull(repo.getPhoto(photo))
     }
 
     @Test
@@ -275,6 +322,10 @@ class UserRepoTest {
 
     // --- Backup ---
 
+    private fun UserRepo.backup() = StringBuilder().also(::exportBackup).toString()
+
+    private fun UserRepo.restore(json: String) = importBackup(json.byteInputStream())
+
     private fun freshRepo(clock: Clock = now): UserRepo = UserRepo.open(openDb(":memory:"), clock)
 
     @Test
@@ -283,35 +334,35 @@ class UserRepoTest {
         repo.logCare(plant, "watered", "2026-01-30T00:30:00+01:00", "Aan \"tafel\"")
         repo.setReminder(plant, ReminderKind.water, 7)
         repo.deletePlant(repo.addPlant(null))
-        val file = repo.exportBackup()
+        val file = repo.backup()
 
         val other = freshRepo()
-        assertEquals(RestoreResult(4, 0, 0), other.importBackup(file))
+        assertEquals(RestoreResult(4, 0, 0), other.restore(file))
         assertEquals(repo.listPlants(), other.listPlants())
         assertEquals(repo.listCareEvents(plant), other.listCareEvents(plant))
         assertEquals(repo.listReminders(), other.listReminders())
-        assertEquals(RestoreResult(0, 0, 4), other.importBackup(file))
+        assertEquals(RestoreResult(0, 0, 4), other.restore(file))
     }
 
     @Test
     fun backupNeverHoldsTheDeviceIdOrSyncState() {
         repo.addPlant(species)
-        val file = repo.exportBackup()
+        val file = repo.backup()
         assertTrue("setting" !in file && "sync_meta" !in file && "device_id" !in file)
     }
 
     @Test
     fun theLaterChangeWins() {
         val plant = repo.addPlant(species)
-        val old = repo.exportBackup()
+        val old = repo.backup()
         val other = freshRepo()
-        other.importBackup(old)
+        other.restore(old)
         other.deletePlant(plant)
-        val newer = other.exportBackup()
+        val newer = other.backup()
 
-        assertEquals(1, repo.importBackup(newer).updated)
+        assertEquals(1, repo.restore(newer).updated)
         assertTrue(repo.listPlants().isEmpty())
-        assertEquals(0, repo.importBackup(old).updated)
+        assertEquals(0, repo.restore(old).updated)
         assertTrue(repo.listPlants().isEmpty())
     }
 
@@ -319,10 +370,10 @@ class UserRepoTest {
     fun restoredCareEventsMoveTheReminder() {
         val plant = repo.addPlant(species)
         val other = freshRepo()
-        other.importBackup(repo.exportBackup())
+        other.restore(repo.backup())
         other.logCare(plant, "watered", "2026-01-31T09:00:00+01:00")
         repo.setReminder(plant, ReminderKind.water, 7)
-        repo.importBackup(other.exportBackup())
+        repo.restore(other.backup())
         assertEquals(LocalDate.parse("2026-02-07"), repo.listReminders().single().nextDueAt)
     }
 
@@ -331,9 +382,9 @@ class UserRepoTest {
         // A backup from a device whose clock ran far ahead.
         val ahead = freshRepo(Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), zone))
         val plant = ahead.addPlant(species)
-        repo.importBackup(ahead.exportBackup())
+        repo.restore(ahead.backup())
         repo.updatePlant(plant, "Later", null)
-        ahead.importBackup(repo.exportBackup())
+        ahead.restore(repo.backup())
         assertEquals("Later", ahead.getPlant(plant)!!.nickname)
     }
 
@@ -342,7 +393,7 @@ class UserRepoTest {
         val vectors = Shared.json("conformance/backup/backup.json").jsonObject
         val valid = vectors.getValue("valid")
         val counts = vectors.getValue("restored").jsonObject.mapValues { it.value.jsonPrimitive.int }
-        assertEquals(RestoreResult(counts["inserted"]!!, counts["updated"]!!, counts["skipped"]!!), freshRepo().importBackup(valid.toString()))
+        assertEquals(RestoreResult(counts["inserted"]!!, counts["updated"]!!, counts["skipped"]!!), freshRepo().restore(valid.toString()))
 
         fun change(at: JsonElement, path: List<JsonPrimitive>, value: JsonElement): JsonElement {
             val key = path.firstOrNull() ?: return value
@@ -357,11 +408,11 @@ class UserRepoTest {
         for (case in invalid) {
             val name = case.getValue("name").jsonPrimitive.content
             val doc = change(valid, case.getValue("path").jsonArray.map { it.jsonPrimitive }, case.getValue("value"))
-            val refused = assertThrows(name, BackupException::class.java) { repo.importBackup(doc.toString()) }
+            val refused = assertThrows(name, BackupException::class.java) { repo.restore(doc.toString()) }
             assertEquals(name, case.getValue("error").jsonPrimitive.content, refused.reason.name.lowercase())
         }
         for (junk in listOf("", "null", "not json at all", "[]", "[".repeat(200_000))) {
-            assertThrows(BackupException::class.java) { repo.importBackup(junk) }
+            assertThrows(BackupException::class.java) { repo.restore(junk) }
         }
         assertTrue(repo.listPlants().isEmpty())
     }
