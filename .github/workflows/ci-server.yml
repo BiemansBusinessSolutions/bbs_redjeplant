@@ -16,6 +16,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The database of Infomaniak.
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: rjp_test
+          MARIADB_USER: rjp
+          MARIADB_PASSWORD: rjp
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,12 +41,16 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
-          extensions: openssl, curl, phar, zlib
+          extensions: openssl, curl, phar, zlib, sodium, pdo_mysql
           coverage: none
       - name: PHP syntax
         run: find server -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: Deploy hook tests
         run: php server/deploy/tests/run.php
+      - name: Sync API tests
+        run: php server/site/tests/run.php
+      - name: Sync vectors come from libsodium
+        run: php server/tools/sync-vectors.php | diff - shared/conformance/sync/crypto.json
       - name: Release archive is reproducible
         run: |
           bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/a"
