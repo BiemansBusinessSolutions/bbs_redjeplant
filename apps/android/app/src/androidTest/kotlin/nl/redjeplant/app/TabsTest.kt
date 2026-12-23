@@ -10,7 +10,6 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,9 +56,7 @@ class TabsTest {
     @Test
     fun thePlantPageClosesAndTheSearchStaysUntilTheNextPress() {
         tab(R.string.nav_search).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
-        waitFor("Monstera deliciosa")
-        compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
+        compose.findMonstera()
         waitFor(string(R.string.species_care))
         tab(R.string.nav_search).assertIsSelected()
 

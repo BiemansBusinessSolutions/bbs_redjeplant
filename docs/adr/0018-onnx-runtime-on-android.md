@@ -1,6 +1,6 @@
 # 0018. ONNX Runtime instead of LiteRT on Android
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-22
 - Amends: [0016](0016-native-android-app.md) (LiteRT for identification)
 - Relates to: [0015](0015-on-device-identification-model.md), [0017](0017-on-device-identification-only.md)

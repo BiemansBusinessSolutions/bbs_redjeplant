@@ -2,12 +2,10 @@
 
     python ml/distill/threshold.py apps/android/id-model
 
-Uses the test split of ml/spike-d5/eval-set.tsv for the plants the model knows. For plants it does not know it uses up to
-eight checked photos each from data/sources/inaturalist.json; those are not test photos, but the model never saw these plants.
+Uses the test split of ml/spike-d5/eval-set.tsv for the plants the model knows, and ml/distill/unknown-plants.tsv for plants
+it does not know.
 """
 import io
-import json
-import random
 import sys
 import urllib.error
 import urllib.request
@@ -25,11 +23,10 @@ for line in (ROOT / "ml/spike-d5/eval-set.tsv").read_text(encoding="utf-8").spli
     name, split, _, photo = line.split("\t")[:4]
     if split == "test" and name in row:
         photos.append((row[name], photo))
-rng = random.Random(1)
-for name, taxon in sorted(json.loads((ROOT / "data/sources/inaturalist.json").read_text(encoding="utf-8"))["taxa"].items()):
+for line in (ROOT / "ml/distill/unknown-plants.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+    name, _, photo = line.split("\t")[:3]
     if name not in row:
-        one_per_observation = {p["observation"]: p["id"] for p in reversed(taxon.get("photos", [])) if p.get("id_check", {}).get("ok")}
-        photos += [(-1, str(p)) for p in rng.sample(sorted(one_per_observation.values()), min(8, len(one_per_observation)))]
+        photos.append((-1, photo))
 
 
 def similarities(item):
@@ -51,8 +48,8 @@ print(f"{known.sum()} photos of known plants, {(~known).sum()} of unknown plants
 print(f"top-1 {(best[known] == truth[known]).mean():.3f}")
 print("probability  similarity  known: named  right  unknown: named")
 now = CONFIG["sure"]
-for p in sorted({0.8, 0.9, 0.95, now["probability"]}):
-    for s in sorted({0.0, 0.75, 0.76, 0.77, 0.78, now["similarity"]}):
+for p in sorted({0.7, 0.8, 0.9, 0.95, now["probability"]}):
+    for s in sorted({0.0, 0.74, 0.75, 0.76, 0.77, 0.78, 0.79, 0.8, now["similarity"]}):
         named = (prob >= p) & (sim.max(1) >= s)
         right = (best == truth)[named & known].mean()
         mark = "  <- model.json" if (p, s) == (now["probability"], now["similarity"]) else ""

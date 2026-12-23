@@ -121,6 +121,8 @@ jobs:
           for _ in $(seq 120); do booted && break; sleep 5; done
           booted || { echo "The emulator did not boot in 10 minutes:"; cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global "$s" 0; done
+          # The on-screen keyboard moves the page while a test presses on it.
+          for keyboard in $("$adb" shell ime list -s | tr -d '\r'); do "$adb" shell ime disable "$keyboard"; done
           ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
       # Google Play gets the release build, which R8 has shrunk; the tests above use the debug build.
