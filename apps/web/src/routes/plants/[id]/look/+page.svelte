@@ -1,7 +1,7 @@
 <script lang="ts">
   // The pot, the size, the photo and the drawing of a plant of your own. Every choice is saved at once and shows on the plant above.
   import { page } from '$app/state';
-  import { ArrowLeft } from '@lucide/svelte';
+  import { ArrowLeft, Scissors } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, getSpecies, searchSpecies } from '#lib/plantdb/query.ts';
@@ -9,6 +9,9 @@
   import { drawPlant } from '#lib/draw/plant.ts';
   import { lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES } from '#lib/draw/species.ts';
   import { frontRowFirst } from '#lib/search/frontRow.ts';
+  import { Cutter } from '#lib/cutout/cutter.ts';
+  import CutoutPhoto from '#lib/photo/CutoutPhoto.svelte';
+  import CutoutPlant from '#lib/photo/CutoutPlant.svelte';
   import Framed from '#lib/photo/Framed.svelte';
   import { shrink } from '#lib/photo/shrink.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
@@ -36,6 +39,16 @@
   let removed = $state.raw<Picture | undefined>(undefined);
   let photoBusy = $state(false);
   let photoError = $state(false);
+  /** Its photo, with which part of it is the plant. */
+  let picture = $state.raw<Picture | undefined>(undefined);
+  let cutting = $state(false);
+  let cutProblem = $state<'look.cutout_none' | 'look.cutout_error' | undefined>(undefined);
+  /** The cut-outs before the last taps. */
+  let before = $state.raw<Uint8Array[]>([]);
+  const cutter = new Cutter();
+  /** What is chosen, also while the app is still cutting. */
+  const shownAs = $derived(cutting ? 'cutout' : look?.shownAs);
+  $effect(() => () => cutter.close());
 
   $effect(() => {
     if (userDb.status !== 'ready' || plant !== undefined) return;
@@ -47,6 +60,11 @@
       },
       () => (loadFailed = true)
     );
+  });
+  $effect(() => {
+    if (tab !== 'photo' || !photoId || picture) return;
+    const wanted = photoId;
+    userDb.call('getPhoto', wanted).then((found) => { if (photoId === wanted) picture ??= found; }, () => {});
   });
   $effect(() => {
     if (plant) void plantDb.load().catch(() => {});
@@ -84,10 +102,13 @@
     }
   }
 
-  async function setPhoto(picture: Picture): Promise<void> {
+  async function setPhoto(next: Picture): Promise<void> {
     try {
-      photoId = await userDb.call('setPhoto', id, picture);
-      if (look) look = { ...look, shownAs: 'framed' };
+      photoId = await userDb.call('setPhoto', id, next);
+      picture = next;
+      before = [];
+      cutProblem = undefined;
+      if (look) look = { ...look, shownAs: next.cutout ? 'cutout' : 'framed' };
       removed = undefined;
       failed = false;
     } catch {
@@ -98,14 +119,62 @@
   async function removePhoto(): Promise<void> {
     if (!photoId) return;
     try {
-      const picture = await userDb.call('getPhoto', photoId);
+      const old = await userDb.call('getPhoto', photoId);
       await userDb.call('removePhoto', id);
-      removed = picture;
+      removed = old;
+      picture = undefined;
+      before = [];
+      cutProblem = undefined;
       photoId = null;
       if (look) look = { ...look, shownAs: null };
       failed = false;
     } catch {
       failed = true;
+    }
+  }
+
+  /** Shows the plant without its background. The first time, the site downloads the model for it. */
+  function showCutout(): Promise<void> | void {
+    if (picture?.cutout) return change({ shownAs: 'cutout' });
+    return cut(async (photo) => {
+      const cutout = await cutter.cut(photo.jpeg);
+      if (!cutout) cutProblem = 'look.cutout_none';
+      return cutout;
+    });
+  }
+
+  const tapPhoto = (x: number, y: number): Promise<void> =>
+    cut(async (photo) => {
+      const old = photo.cutout!;
+      const next = await cutter.tap(photo.jpeg, old, x, y);
+      // Taking everything away would leave nothing to show.
+      if (!next?.some((byte) => byte) || next.every((byte, i) => byte === old[i])) return undefined;
+      before = [...before, old];
+      return next;
+    });
+
+  async function undoTap(): Promise<void> {
+    const last = before.at(-1);
+    await cut(async () => last);
+    before = before.slice(0, -1);
+  }
+
+  async function cut(make: (photo: Picture) => Promise<Uint8Array | undefined>): Promise<void> {
+    const [photo, wanted] = [picture, photoId];
+    if (!photo || !wanted || cutting) return;
+    cutting = true;
+    cutProblem = undefined;
+    try {
+      const cutout = await make(photo);
+      // Another photo may have come in its place.
+      if (!cutout || photoId !== wanted) return;
+      await userDb.call('setCutout', id, wanted, cutout);
+      picture = { ...photo, cutout };
+      if (look) look = { ...look, shownAs: 'cutout' };
+    } catch {
+      cutProblem = 'look.cutout_error';
+    } finally {
+      cutting = false;
     }
   }
 
@@ -141,7 +210,7 @@
       <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{name}</a>
       <h1 class="sr-only">{t('look.title')}</h1>
       <!-- The other tabs are about the drawing, so they show it, also when a photo stands on the shelf. -->
-      <div class="drawing"><MyPlant {id} species={species?.scientificName ?? ''} look={tab === 'photo' ? look : { ...look, shownAs: null }} {photoId} /></div>
+      <div class="drawing"><MyPlant {id} species={species?.scientificName ?? ''} look={tab === 'photo' ? look : { ...look, shownAs: null }} {photoId} {picture} /></div>
     </div>
 
     <div class="controls">
@@ -217,13 +286,23 @@
             <fieldset>
               <legend>{t('look.shown')}</legend>
               <div class="options">
+                <label class="shown"><input type="radio" name="shown" checked={shownAs === 'cutout'} disabled={!picture} onchange={showCutout} />
+                  <span>{#if picture?.cutout}<CutoutPlant id={photoId} {picture} />{:else}<Scissors size={36} aria-hidden="true" />{/if}</span>
+                  <b>{t('look.shown.cutout')}</b></label>
                 {#each ['framed', null] as shown (shown)}
-                  <label class="shown"><input type="radio" name="shown" checked={(look.shownAs === 'framed') === (shown === 'framed')} onchange={() => change({ shownAs: shown })} />
+                  <label class="shown"><input type="radio" name="shown" checked={shown ? shownAs === shown : shownAs !== 'framed' && shownAs !== 'cutout'} onchange={() => change({ shownAs: shown })} />
                     <span>{#if shown}<Framed id={photoId} />{:else}<Plant species={species?.scientificName ?? ''} seed={id} {look} />{/if}</span>
                     <b>{t(`look.shown.${shown ?? 'drawing'}`)}</b></label>
                 {/each}
               </div>
             </fieldset>
+            <p class={["status", { muted: !cutting && !cutProblem }]} role="status">{cutting ? t('look.cutting') : cutProblem ? t(cutProblem) : picture && !picture.cutout ? t('look.cutout_size') : ''}</p>
+            {#if look.shownAs === 'cutout' && picture?.cutout}
+              <h2>{t('look.cutout_fix')}</h2>
+              <p class="muted hint">{t('look.cutout_hint')}</p>
+              <CutoutPhoto {picture} label={t('look.cutout_photo')} busy={cutting} ontap={tapPhoto} />
+              {#if before.length}<button type="button" class="clear" disabled={cutting} onclick={undoTap}>{t('look.cutout_undo')}</button>{/if}
+            {/if}
           {/if}
           <h2>{t(photoId ? 'look.photo_other' : 'look.photo')}</h2>
           <div class="photo" aria-busy={photoBusy}>
@@ -288,6 +367,9 @@
   .shown { display: grid; justify-items: center; gap: 6px; }
   .options .shown span { width: 116px; height: 146px; padding: 8px; box-sizing: border-box; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: var(--floor); }
   .options .shown :checked + span { border-color: var(--text); }
+  /* Its own line, so that nothing jumps with every tap. */
+  .status { min-height: 1.5em; margin: 10px 0 0; }
+  .hint { margin: -8px 0 12px; }
   .photo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .photo label { position: relative; cursor: pointer; }
   .photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

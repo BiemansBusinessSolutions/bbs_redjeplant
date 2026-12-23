@@ -8,3 +8,7 @@ packages:
 overrides:
   glob: ^15.0.5
   minimatch: ^11.0.13
+
+# onnxruntime-web brings protobufjs, whose install script only prints a version warning.
+allowBuilds:
+  protobufjs: false
