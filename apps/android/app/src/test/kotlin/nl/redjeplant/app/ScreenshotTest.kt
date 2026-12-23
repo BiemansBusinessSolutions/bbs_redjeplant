@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -223,10 +224,12 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-2-size-more")
         compose.onNodeWithText(string(R.string.look_tab_photo)).performScrollTo().performClick()
         shot("8-look-3-photo")
-        photograph("monstera", folder = "photo/own")
-        waitFor(string(R.string.look_photo_remove))
+        photograph("spathiphyllum", folder = "photo/own")
+        waitFor(string(R.string.look_cutout_fix))
         compose.onNodeWithText(string(R.string.look_shown)).performScrollTo()
-        shot("8-look-3-photo-framed")
+        shot("8-look-3-photo-framed", wait = 14)
+        compose.onNodeWithContentDescription(string(R.string.look_cutout_photo)).performScrollTo()
+        shot("8-look-3-photo-fix")
         compose.onNodeWithText(string(R.string.look_photo_remove)).performScrollTo()
         shot("8-look-3-photo-more")
         // The tab comes before the choice with the same name.

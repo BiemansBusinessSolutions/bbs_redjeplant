@@ -8,7 +8,7 @@ val plantDbDir = rootProject.layout.projectDirectory.dir("plant-db")
 val idModelDir = rootProject.layout.projectDirectory.dir("id-model")
 
 // Assets taken straight from shared/ (care rules, user-DB migrations and their lock, the plant-DB public key)
-// the signed plant-DB release with its thumbnails (scripts/fetch-plant-db.sh) and the identification model
+// the models that cut a plant out of its photo, the signed plant-DB release with its thumbnails (scripts/fetch-plant-db.sh) and the identification model
 // (scripts/fetch-id-model.sh). Nothing is copied into the source tree.
 val sharedAssets = tasks.register<Sync>("sharedAssets") {
     into(layout.buildDirectory.dir("generated/rjp-assets"))
@@ -25,6 +25,10 @@ val sharedAssets = tasks.register<Sync>("sharedAssets") {
     from(plantDbDir.dir("thumbs")) { into("plant-photos") }
     from(sharedDir.file("identification/model.json")) { into("identify") }
     from(idModelDir) { into("identify") }
+    from(sharedDir.dir("cutout")) {
+        exclude("README.md")
+        into("cutout")
+    }
     doLast {
         val db = destinationDir.resolve("plant-db/plant.db")
         check(db.isFile) { "No bundled plant DB. Run apps/android/scripts/fetch-plant-db.sh first." }
@@ -190,6 +194,7 @@ android {
 
     // The photos and what the model must say about them, for IdentifyDeviceTest.
     sourceSets["androidTest"].assets.directories += sharedDir.dir("conformance/identification").asFile.path
+    sourceSets["androidTest"].assets.directories += sharedDir.dir("conformance/cutout").asFile.path
     sourceSets["main"].assets.directories += sharedAssets.map { it.destinationDir.path }.get()
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-colours").get().asFile.path

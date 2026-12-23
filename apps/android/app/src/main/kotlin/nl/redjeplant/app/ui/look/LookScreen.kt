@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -62,6 +65,8 @@ import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.common.hyphenated
+import nl.redjeplant.app.ui.draw.CutoutPhoto
+import nl.redjeplant.app.ui.draw.CutoutPlant
 import nl.redjeplant.app.ui.draw.EmptyPot
 import nl.redjeplant.app.ui.draw.Framed
 import nl.redjeplant.app.ui.draw.MyPlant
@@ -259,12 +264,31 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
 private fun PhotoTab(state: LookState.Loaded, model: LookViewModel, buttons: @Composable () -> Unit) {
     val photoId = state.photoId
     if (photoId != null) {
-        val framed = state.look.shownAs == PlantLook.FRAMED
+        val shownAs = state.look.shownAs
+        val (framed, cutout) = (shownAs == PlantLook.FRAMED) to (shownAs == PlantLook.CUTOUT)
         Choices(stringResource(R.string.look_shown)) {
+            Shown(stringResource(R.string.look_shown_cutout), cutout, model::showCutout) {
+                if (state.picture?.cutout != null) CutoutPlant(photoId, it) else Box(it.aspectRatio(3f / 4f), Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_cut), contentDescription = null, Modifier.size(40.dp))
+                }
+            }
             Shown(stringResource(R.string.look_shown_framed), framed, { model.change { it.copy(shownAs = PlantLook.FRAMED) } }) { Framed(photoId, it) }
-            Shown(stringResource(R.string.look_shown_drawing), !framed, { model.change { it.copy(shownAs = null) } }) {
+            Shown(stringResource(R.string.look_shown_drawing), !framed && !cutout, { model.change { it.copy(shownAs = null) } }) {
                 Plant(state.species?.scientificName.orEmpty(), it, seed = state.plant.id, look = state.look)
             }
+        }
+        val status = if (state.cutting) R.string.look_cutting else if (state.notFound) R.string.look_cutout_none else null
+        // Its own line, so that nothing jumps with every tap.
+        Text(status?.let { stringResource(it) }.orEmpty(), Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        val picture = state.picture
+        if (cutout && picture?.cutout != null) {
+            Text(stringResource(R.string.look_cutout_fix), Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.look_cutout_hint), Modifier.padding(top = 4.dp, bottom = 12.dp), color = Rjp.colours.muted)
+            CutoutPhoto(
+                picture, stringResource(R.string.look_cutout_photo), { x, y -> if (!state.cutting) model.tapPhoto(x, y) },
+                Modifier.fillMaxWidth(),
+            )
+            if (state.before.isNotEmpty()) LinkButton(stringResource(R.string.look_cutout_undo), model::undoTap)
         }
     }
     Text(
@@ -289,7 +313,7 @@ private fun Shown(label: String, on: Boolean, onClick: () -> Unit, picture: @Com
             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Rjp.colours.floor)
                 .border(3.dp, if (on) Rjp.colours.text else Color.Transparent, MaterialTheme.shapes.medium).padding(12.dp),
         ) { picture(Modifier.fillMaxWidth()) }
-        Text(label, Modifier.padding(vertical = 6.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+        Text(label, Modifier.padding(vertical = 6.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge.hyphenated())
     }
 }
 

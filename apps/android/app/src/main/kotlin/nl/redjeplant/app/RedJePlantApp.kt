@@ -4,6 +4,7 @@ import android.app.Application
 import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.LegalStore
+import nl.redjeplant.app.data.PlantCutter
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantIdentifier
 import nl.redjeplant.app.data.PlantPhoto
@@ -25,6 +26,7 @@ class RedJePlantApp : Application() {
     val ownPhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/own") }
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val identifier: PlantIdentifier by lazy { PlantIdentifier(this) }
+    val cutter: PlantCutter by lazy { PlantCutter(this) }
     val careRules: CareRules by lazy { CareRules(this) }
     val checkTexts: CheckTextStore by lazy { CheckTextStore(this) }
 
