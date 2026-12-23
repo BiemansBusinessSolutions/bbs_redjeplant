@@ -74,6 +74,10 @@ internal object Backup {
     /** A name from a list that may grow; an app that does not know it draws what it would without one. */
     private val name = string(Regex("[a-z0-9_]{1,40}")::matches)
 
+    // Lists of names as the JSON text that is in the database: ["too_wet"] and [["soil","wet"]], at most 20 long.
+    private const val NAME = "\"[a-z0-9_]{1,40}\""
+    private fun listOfNames(item: String, needed: Boolean) = string(Regex("\\[($item(,$item){0,19})${if (needed) "" else "?"}\\]")::matches)
+
     /** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
     private val jpeg = string { it.length <= MAX_JPEG && it.length % 4 == 0 && JPEG.matches(it) }
 
@@ -106,13 +110,18 @@ internal object Backup {
         ) + record,
         // Its picture comes with it as `jpeg`, and lives in a table of its own.
         "photo" to listOf(needed("id", uuid), needed("plant_id", uuid), needed("width", intUpTo(2048)), needed("height", intUpTo(2048)), optional("cutout", cutout)) + record,
+        "observation" to listOf(
+            needed("id", uuid), needed("plant_id", uuid), needed("symptoms", listOfNames(NAME, true)), needed("source", oneOf("user", "photo")),
+            needed("occurred_at", local), optional("answers", listOfNames("\\[$NAME,$NAME\\]", false)), optional("result", name),
+            optional("causes", listOfNames(NAME, false)), optional("outcome", oneOf("better", "same", "unknown")),
+        ) + record,
     )
 
     /**
      * Rows per table, with their values in the order of the columns; [pictures] holds the base64 text of each photo that is
-     * not deleted; [skipped] counts rows this app does not know yet.
+     * not deleted.
      */
-    class Content(val rows: Map<String, List<List<Any?>>>, val pictures: Map<String, String>, val skipped: Int)
+    class Content(val rows: Map<String, List<List<Any?>>>, val pictures: Map<String, String>)
 
     @OptIn(ExperimentalSerializationApi::class)
     fun parse(json: InputStream, knownMigrations: Collection<String>): Content {
@@ -146,7 +155,7 @@ internal object Backup {
             val picture = ((photo as JsonObject)["jpeg"] as? JsonPrimitive)?.let { jpeg(it) } ?: refuse("photo.jpeg")
             row[0] as String to picture as String
         }
-        return Content(rows, pictures, list(doc, "observation").size)
+        return Content(rows, pictures)
     }
 
     private fun list(doc: JsonObject, table: String): List<JsonElement> = when (val rows = doc[table]) {

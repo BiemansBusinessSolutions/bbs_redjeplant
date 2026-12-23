@@ -30,8 +30,8 @@ describe('the plant check', () => {
 
   it('never says too little water when nobody felt the soil', () => {
     expect(walk(plant('calathea orbifolia'), 'drooping', {})).toMatchObject({ kind: 'feel_soil_first' });
-    expect(walk(plant('calathea orbifolia'), 'drooping', { soil: 'dry', change: 'no' })).toMatchObject({ kind: 'one', causes: ['too_dry'] });
-    expect(walk(plant('calathea orbifolia'), 'yellow_leaves', { soil: 'wet', pest: 'none' })).toMatchObject({ kind: 'one', causes: ['too_wet'] });
+    expect(walk(plant('calathea orbifolia'), 'drooping', { soil: 'dry', change: 'no' })).toMatchObject({ kind: 'one', causes: expect.arrayContaining(['too_dry']) });
+    expect(walk(plant('calathea orbifolia'), 'yellow_leaves', { soil: 'wet', pest: 'none' })).toMatchObject({ kind: 'one', causes: expect.arrayContaining(['too_wet']) });
   });
 
   it('asks what fits the plant', () => {

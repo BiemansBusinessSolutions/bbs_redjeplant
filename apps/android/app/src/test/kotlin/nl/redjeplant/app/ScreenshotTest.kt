@@ -27,6 +27,8 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.core.check.Advised
+import nl.redjeplant.core.check.Answer
 import nl.redjeplant.core.check.checkPlant
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.PlantDb
@@ -141,6 +143,36 @@ class ScreenshotTest(private val qualifiers: String) {
         waitFor(string(R.string.plants_add))
     }
 
+    /** Two weeks after a check: the question on the plant's page, and the next check that takes it into account. */
+    private fun checkAgain() {
+        if (compose.onAllNodes(hasText(string(R.string.check_follow_up))).fetchSemanticsNodes().isEmpty()) return
+        val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
+        val texts = runBlocking { app.checkTexts.texts(Labels.lang()) }
+        val plant = runBlocking { app.plantDb.use { db -> db.checkPlant(db.search("Spathiphyllum wallisii", Labels.lang()).first().id, Labels.lang())!! } }
+        fun press(key: String) = compose.onNodeWithText(texts.of(key, plant)!!).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.check_follow_up)).performClick()
+        waitFor(texts.of("again.yellow_leaves", plant)!!)
+        shot("d-again-1-question")
+        press("again.yes")
+        waitFor(texts.of("question.soil", plant)!!)
+        press("answer.soil.moist")
+        while (compose.onAllNodes(hasText(string(R.string.check_answers))).fetchSemanticsNodes().isEmpty()) {
+            press("answer.unknown")
+            compose.waitForIdle()
+            Thread.sleep(200)
+        }
+        shot("d-again-2-advice")
+        compose.onNodeWithText(string(R.string.check_answers)).performScrollTo()
+        shot("d-again-3-earlier")
+        compose.onNodeWithText(string(R.string.check_done)).performScrollTo().performClick()
+        waitFor(string(R.string.plants_history))
+        compose.onNodeWithText(string(R.string.plants_history)).performScrollTo()
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        shot("d-again-4-log")
+        compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
+        waitFor("Greet")
+    }
+
     private fun addPlants() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
         val lang = if (qualifiers.startsWith("nl")) Lang.nl else Lang.en
@@ -162,6 +194,8 @@ class ScreenshotTest(private val qualifiers: String) {
             val pilea = plant("Pilea peperomioides", null, null, 2)
             repo.logCare(pilea, "fertilised", "${today.minusDays(40)}T09:00:00+01:00")
             repo.setReminder(pilea, ReminderKind.fertilise, 30)
+            // A check of two weeks ago, about which the app asks now.
+            repo.saveCheck(fern, "yellow_leaves", listOf(Answer("soil", "wet")), Advised("one", listOf("too_wet")), "${today.minusDays(15)}T19:00:00+01:00")
             val ficus = plant("Ficus lyrata", null, null, 0)
             // Someone who chose a pot, a size and something on the pot; the others keep what the app picks.
             repo.setLook(fern, PlantLook("lilac", "belly", "face", 12, 40, light = "bright_indirect"))
@@ -209,6 +243,7 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.onNodeWithText(string(R.string.nav_plants)).performClick()
         waitFor("Greet")
         shot("6-plants")
+        checkAgain()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(3)
         shot("7-plants-more")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)

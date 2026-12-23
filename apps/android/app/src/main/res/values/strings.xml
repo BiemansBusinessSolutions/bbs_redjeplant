@@ -282,4 +282,14 @@
     <string name="check_own">Staat deze plant bij jou?</string>
     <string name="check_own_text">Zet hem bij je planten. Dan houd je bij wanneer je water geeft.</string>
     <string name="check_done">Terug naar je plant</string>
+    <string name="check_own_check">Zet hem bij je planten. Dan bewaart de app deze check en houdt het advies er de volgende keer rekening mee.</string>
+    <string name="check_kept">Deze check staat bij je plant. Over twee weken vraagt de app hoe het gaat.</string>
+    <string name="check_known">Dit wist de app al</string>
+    <string name="check_earlier">Eerdere checks</string>
+    <string name="check_follow_up">Hoe gaat het nu?</string>
+    <string name="check_last_time">Je check van %1$s: %2$s.</string>
+    <string name="check_noted">Genoteerd</string>
+    <string name="check_outcome_better">ging daarna beter</string>
+    <string name="check_outcome_same">hielp niet</string>
+    <string name="check_outcome_unknown">onbekend of het hielp</string>
 </resources>

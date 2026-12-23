@@ -2,6 +2,7 @@
   import { flip } from 'svelte/animate';
   import { Check, CircleAlert, Plus } from '@lucide/svelte';
   import type { CareEventType } from '@rjp/care-engine';
+  import { followUp } from '#lib/check/history.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import InstallHint from '#lib/pwa/InstallHint.svelte';
   import { dueReminders } from '#lib/pwa/reminders.ts';
@@ -16,11 +17,12 @@
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
+  import type { CheckRow, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
 
   let plants = $state.raw<PlantRow[] | undefined>(undefined);
   let reminders = $state.raw<ReminderRow[]>([]);
+  let checks = $state.raw<CheckRow[]>([]);
   let loadFailed = $state(false);
 
   // Whether this device had plants last time. Without it, a first visit can show the start screen at once instead
@@ -35,11 +37,12 @@
     if (userDb.status !== 'ready') return;
     void userDb.revision;
     let current = true;
-    Promise.all([userDb.call('listPlants'), userDb.call('listReminders')]).then(
-      ([rows, due]) => {
+    Promise.all([userDb.call('listPlants'), userDb.call('listReminders'), userDb.call('listChecks')]).then(
+      ([rows, due, found]) => {
         if (!current) return;
         plants = rows;
         reminders = due;
+        checks = found;
         loadFailed = false;
       },
       () => {
@@ -100,6 +103,9 @@
     }))
   );
 
+  // Two weeks after a plant check, the plant's page asks how it went.
+  const toAsk = $derived(plantDb.db ? cards.filter((c) => c.species && followUp(checks.filter((k) => k.plantId === c.id), today)) : []);
+
   const welcome = $derived(
     plants ? plants.length === 0 : userDb.status === 'unsupported' || (!hadPlants && (userDb.status === 'idle' || userDb.status === 'loading' || (userDb.status === 'ready' && !loadFailed)))
   );
@@ -147,7 +153,7 @@
   {:else if plants === undefined}
     <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
   {:else}
-    {#if dueToday.length > 0}
+    {#if dueToday.length > 0 || toAsk.length > 0}
       <section class="today" aria-labelledby="today">
         <h2 id="today">{t('reminders.today')}</h2>
         <ul>
@@ -162,6 +168,9 @@
                 <Check size={20} aria-hidden="true" />{t('reminders.done')}
               </button>
             </li>
+          {/each}
+          {#each toAsk as c (c.id)}
+            <li><a href="/plants/{c.id}#how"><strong>{t('check.follow_up')}</strong><span>{c.name}</span></a></li>
           {/each}
         </ul>
       </section>

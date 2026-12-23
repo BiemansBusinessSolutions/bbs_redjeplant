@@ -5,7 +5,7 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from data.pipeline.checks import (KEEP_CAPITAL, MAX_QUESTIONS, RESULTS, SEASONS, SYMPTOMS, UNKNOWN, ChecksError,
+from data.pipeline.checks import (KEEP_CAPITAL, LATER, MAX_QUESTIONS, RESULTS, SEASONS, SYMPTOMS, UNKNOWN, ChecksError,
                                   Knowledge, Routes, in_sentence, is_normal, place,
                                   symptoms_of)
 from data.pipeline.curated import load
@@ -74,7 +74,7 @@ class ChecksTest(unittest.TestCase):
                 if kind == "feel_soil_first":
                     self.assertFalse(seen & (TOO_WET | TOO_DRY), where)
                 else:
-                    self.assertIn(len(causes), {"one": (1,), "two": (1, 2), "open": (1, 2, 3)}[kind], where)
+                    self.assertIn(len(causes), {"one": (1, 2, 3), "two": (1, 2), "open": (1, 2, 3)}[kind], where)
 
     def test_every_question_and_result_has_words_that_fit_the_plant(self):
         seen = set()  # the wording depends only on these four, so each combination is walked once
@@ -84,7 +84,8 @@ class ChecksTest(unittest.TestCase):
             if key in seen:
                 continue
             seen.add(key)
-            needed, todo, done = {f"symptom.{symptom}"}, [start], set()
+            needed, todo, done = {f"symptom.{symptom}", f"again.{symptom}", "again.yes", "again.no"}, [start], set()
+            needed |= {f"result.{kind}.{part}" for kind in LATER for part in ("title", "text")}
             while todo:
                 node = todo.pop()
                 if node in done:
@@ -113,7 +114,7 @@ class ChecksTest(unittest.TestCase):
             self.assertTrue(not scope or scope in scopes, key)
             kind, name = base.split(".")[:2]
             known = {"symptom": SYMPTOMS, "question": self.know.questions, "answer": (*self.know.questions, UNKNOWN),
-                     "result": RESULTS, "cause": self.know.causes}[kind]
+                     "result": (*RESULTS, *LATER), "again": (*SYMPTOMS, "yes", "no"), "cause": self.know.causes}[kind]
             self.assertIn(name, known, key)
 
     def test_known_cases(self):

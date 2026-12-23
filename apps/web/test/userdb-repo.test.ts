@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '@sqlite.org/sqlite-wasm';
-import { UserRepo } from '../src/lib/userdb/repo.ts';
+import type { Outcome } from '../src/lib/check/history.ts';
+import { UserRepo, type CheckRecord } from '../src/lib/userdb/repo.ts';
 import { openMemoryUserDb } from './helpers/userdb.ts';
 
 const v7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -18,6 +19,55 @@ beforeEach(async () => {
 
 const picture = (fill: number, size = 40_000) => ({ jpeg: new Uint8Array(size).fill(fill).with(0, 0xff).with(1, 0xd8).with(2, 0xff), width: 768, height: 1024 });
 const pictures = (of: Database) => of.selectValue('SELECT count(*) FROM photo_file');
+
+describe('the checks of a plant', () => {
+  const check: CheckRecord = { symptom: 'yellow_leaves', answers: [['soil', 'wet'], ['pest', 'none']], result: 'one', causes: ['too_wet'], occurredAt: '2026-06-01T23:30:00+02:00' };
+  let id: string;
+  beforeEach(() => (id = repo.addPlant({ speciesId: SPECIES })));
+
+  it('are kept, newest first, for one plant or for all', () => {
+    const other = repo.addPlant({ speciesId: SPECIES });
+    const first = repo.saveCheck(id, check);
+    const second = repo.saveCheck(id, { ...check, symptom: 'spots', result: 'nothing_left', causes: [], occurredAt: '2026-06-15T10:00:00+02:00' });
+    repo.saveCheck(other, check);
+    expect(repo.listChecks(id).map((c) => c.id)).toEqual([second, first]);
+    expect(repo.listChecks(id)[1]).toEqual({
+      id: first, plantId: id, symptom: 'yellow_leaves', answers: check.answers, result: 'one', causes: ['too_wet'], occurred_at: check.occurredAt, outcome: null
+    });
+    expect(repo.listChecks()).toHaveLength(3);
+  });
+
+  it('are replaced by another one for the same symptom on the same day, until the outcome is known', () => {
+    const first = repo.saveCheck(id, check);
+    expect(repo.saveCheck(id, { ...check, result: 'two', causes: ['too_dry', 'dry_air'], occurredAt: '2026-06-01T23:40:00+02:00' })).toBe(first);
+    expect(repo.listChecks(id)).toMatchObject([{ result: 'two', causes: ['too_dry', 'dry_air'], occurred_at: '2026-06-01T23:40:00+02:00' }]);
+    expect(repo.saveCheck(id, { ...check, symptom: 'spots' })).not.toBe(first);
+    repo.setOutcome(first, 'same');
+    expect(repo.saveCheck(id, check)).not.toBe(first);
+    expect(repo.listChecks(id)).toHaveLength(3);
+  });
+
+  it('keep what the user said about them later', () => {
+    const kept = repo.saveCheck(id, check);
+    repo.setOutcome(kept, 'better');
+    expect(repo.listChecks(id)[0]!.outcome).toBe('better');
+    repo.setOutcome(kept, null);
+    expect(repo.listChecks(id)[0]!.outcome).toBeNull();
+    expect(() => repo.setOutcome(kept, 'worse' as Outcome)).toThrow();
+  });
+
+  it('can be deleted and brought back, and go with their plant', () => {
+    const kept = repo.saveCheck(id, check);
+    repo.deleteCheck(kept);
+    expect(repo.listChecks(id)).toEqual([]);
+    repo.restoreCheck(kept);
+    expect(repo.listChecks(id)).toHaveLength(1);
+    repo.deletePlant(id);
+    repo.restoreCheck(kept);
+    expect(repo.listChecks()).toEqual([]);
+    expect(() => repo.saveCheck(id, check)).toThrow();
+  });
+});
 
 describe('the photo of a plant', () => {
   let id: string;

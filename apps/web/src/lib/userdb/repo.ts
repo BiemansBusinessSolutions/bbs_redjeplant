@@ -5,6 +5,7 @@ import type { CareEventType } from '@rjp/care-engine';
 import { EXPORT_FORMAT, EXPORT_VERSION, TABLE_ORDER, TABLES, validateExport, type ExportRow, type ExportV1 } from './backup.ts';
 import { fromBase64, toBase64 } from './base64.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
+import type { Advice, Answer, Outcome, PastCheck, StoredResult } from '../check/history.ts';
 import { waterDue } from '../plants/watering.ts';
 import { localDate, nowUtc } from './time.ts';
 
@@ -62,6 +63,19 @@ export interface CareEventRow {
   type: CareEventType;
   occurredAt: string;
   note: string | null;
+}
+
+/** A plant check as the user finished it. */
+export interface CheckRecord extends Advice {
+  symptom: string;
+  answers: Answer[];
+  /** With the local offset. */
+  occurredAt: string;
+}
+
+export interface CheckRow extends PastCheck {
+  plantId: string;
+  answers: Answer[];
 }
 
 export type ReminderKind = 'water' | 'fertilise' | 'repot';
@@ -232,7 +246,7 @@ export class UserRepo {
         sql: 'UPDATE plant SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
         bind: [at, at, hlc, id]
       });
-      for (const table of ['care_event', 'reminder']) {
+      for (const table of ['care_event', 'reminder', 'observation']) {
         this.#db.exec({
           sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ?, hlc = ? WHERE plant_id = ? AND deleted_at IS NULL`,
           bind: [at, at, hlc, id]
@@ -292,6 +306,87 @@ export class UserRepo {
     if (!row) return undefined;
     const picture = { jpeg: row.jpeg as Uint8Array, width: Number(row.width), height: Number(row.height) };
     return row.cutout ? { ...picture, cutout: row.cutout as Uint8Array } : picture;
+  }
+
+  // --- Plant checks (shared/user-db/README.md, Plant checks) ---
+
+  /** Keeps a finished check. A later one for the same symptom on the same day replaces it, unless its outcome is known. */
+  saveCheck(plantId: string, check: CheckRecord): string {
+    return this.#write(({ at, hlc }) => {
+      const live = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL', [plantId]);
+      if (live !== 1) throw new Error(`No plant ${plantId}`);
+      const symptoms = JSON.stringify([check.symptom]);
+      const values = [check.occurredAt, JSON.stringify(check.answers), check.result, JSON.stringify(check.causes), at, hlc];
+      const same = text(this.#db.selectValue(
+        `SELECT id FROM observation WHERE plant_id = ? AND symptoms = ? AND substr(occurred_at, 1, 10) = ?
+         AND result IS NOT NULL AND outcome IS NULL AND deleted_at IS NULL`,
+        [plantId, symptoms, check.occurredAt.slice(0, 10)]
+      ));
+      if (same) {
+        this.#db.exec({
+          sql: 'UPDATE observation SET occurred_at = ?, answers = ?, result = ?, causes = ?, updated_at = ?, hlc = ? WHERE id = ?',
+          bind: [...values, same]
+        });
+        return same;
+      }
+      const id = uuidv7(this.#now().getTime());
+      this.#db.exec({
+        sql: `INSERT INTO observation (occurred_at, answers, result, causes, updated_at, hlc, id, plant_id, symptoms, source, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'user', ?)`,
+        bind: [...values, id, plantId, symptoms, at]
+      });
+      return id;
+    });
+  }
+
+  /** How it went after the check; null takes the answer back. */
+  setOutcome(checkId: string, outcome: Outcome | null): void {
+    this.#write(({ at, hlc }) =>
+      this.#db.exec({
+        sql: 'UPDATE observation SET outcome = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
+        bind: [outcome, at, hlc, checkId]
+      })
+    );
+  }
+
+  deleteCheck(checkId: string): void {
+    this.#write(({ at, hlc }) =>
+      this.#db.exec({
+        sql: 'UPDATE observation SET deleted_at = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
+        bind: [at, at, hlc, checkId]
+      })
+    );
+  }
+
+  /** Brings back a deleted check (undo of deleteCheck), but not that of a deleted plant. */
+  restoreCheck(checkId: string): void {
+    this.#write(({ at, hlc }) =>
+      this.#db.exec({
+        sql: `UPDATE observation SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL
+              AND plant_id IN (SELECT id FROM plant WHERE deleted_at IS NULL)`,
+        bind: [at, hlc, checkId]
+      })
+    );
+  }
+
+  /** The checks of one plant, or of all, newest first. */
+  listChecks(plantId?: string): CheckRow[] {
+    return this.#db
+      .selectObjects(
+        `SELECT id, plant_id, symptoms, answers, result, causes, occurred_at, outcome FROM observation
+         WHERE deleted_at IS NULL AND result IS NOT NULL AND (?1 IS NULL OR plant_id = ?1) ORDER BY occurred_at DESC, hlc DESC`,
+        [plantId ?? null]
+      )
+      .map((r) => ({
+        id: String(r.id),
+        plantId: String(r.plant_id),
+        symptom: (JSON.parse(String(r.symptoms)) as string[])[0]!,
+        answers: JSON.parse(String(r.answers ?? '[]')) as Answer[],
+        result: String(r.result) as StoredResult,
+        causes: JSON.parse(String(r.causes ?? '[]')) as string[],
+        occurred_at: String(r.occurred_at),
+        outcome: text(r.outcome) as Outcome | null
+      }));
   }
 
   listPlants(): PlantRow[] {
@@ -467,7 +562,7 @@ export class UserRepo {
         const picture = this.getPhoto(String(row.id));
         return { ...row, cutout: picture?.cutout ? toBase64(picture.cutout) : null, jpeg: picture ? toBase64(picture.jpeg) : null };
       }),
-      observation: []
+      observation: rows('observation')
     };
   }
 
@@ -477,7 +572,7 @@ export class UserRepo {
    */
   importData(doc: unknown): ImportResult {
     const data = validateExport(doc, this.#migrations());
-    const result: ImportResult = { inserted: 0, updated: 0, skipped: data.observation.length };
+    const result: ImportResult = { inserted: 0, updated: 0, skipped: 0 };
     this.#db.transaction(() => {
       let maxHlc = '';
       for (const table of TABLE_ORDER) {

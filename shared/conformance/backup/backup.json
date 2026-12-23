@@ -9,6 +9,7 @@
    "0002_plant_look.sql",
    "0003_watering.sql",
    "0004_plant_photo.sql",
+   "0005_plant_check.sql",
    "0006_plant_cutout.sql"
   ],
   "plant": [
@@ -130,10 +131,37 @@
     "hlc": "1767258000000-0008-01a27998-d2ba-76e8-a28f-e7d152df59ba"
    }
   ],
-  "observation": []
+  "observation": [
+   {
+    "id": "01a27998-0000-7000-8000-000000000009",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "symptoms": "[\"yellow_leaves\"]",
+    "source": "user",
+    "occurred_at": "2026-01-10T20:15:00+01:00",
+    "answers": "[[\"soil\",\"wet\"],[\"pest\",\"none\"]]",
+    "result": "one",
+    "causes": "[\"too_wet\"]",
+    "outcome": "same",
+    "created_at": "2026-01-10T19:15:00.000Z",
+    "updated_at": "2026-01-25T09:00:00.000Z",
+    "deleted_at": null,
+    "hlc": "1767258000000-0009-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   },
+   {
+    "id": "01a27998-0000-7000-8000-00000000000a",
+    "plant_id": "01a27998-0000-7000-8000-000000000001",
+    "symptoms": "[\"drooping\"]",
+    "source": "user",
+    "occurred_at": "2026-01-11T20:15:00+01:00",
+    "created_at": "2026-01-11T19:15:00.000Z",
+    "updated_at": "2026-01-11T19:15:00.000Z",
+    "deleted_at": "2026-01-11T19:15:00.000Z",
+    "hlc": "1767258000000-000a-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+   }
+  ]
  },
  "restored": {
-  "inserted": 8,
+  "inserted": 10,
   "updated": 0,
   "skipped": 1
  },
@@ -624,6 +652,126 @@
     "cutout"
    ],
    "value": 1,
+   "error": "not_a_backup"
+  },
+  {
+   "name": "observations that are not a list",
+   "path": [
+    "observation"
+   ],
+   "value": {},
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a check without a symptom",
+   "path": [
+    "observation",
+    0,
+    "symptoms"
+   ],
+   "value": "[]",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "symptoms that are a list, not text",
+   "path": [
+    "observation",
+    0,
+    "symptoms"
+   ],
+   "value": [
+    "yellow_leaves"
+   ],
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a symptom that is not a name",
+   "path": [
+    "observation",
+    0,
+    "symptoms"
+   ],
+   "value": "[\"<b>\"]",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an unknown source",
+   "path": [
+    "observation",
+    0,
+    "source"
+   ],
+   "value": "someone",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a check on 30 February",
+   "path": [
+    "observation",
+    0,
+    "occurred_at"
+   ],
+   "value": "2026-02-30T20:15:00+01:00",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "answers that are not JSON",
+   "path": [
+    "observation",
+    0,
+    "answers"
+   ],
+   "value": "[[\"soil\",\"wet\"",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an answer without its question",
+   "path": [
+    "observation",
+    0,
+    "answers"
+   ],
+   "value": "[[\"wet\"]]",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a result that is not a name",
+   "path": [
+    "observation",
+    0,
+    "result"
+   ],
+   "value": "Too wet",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "causes that are not a list",
+   "path": [
+    "observation",
+    0,
+    "causes"
+   ],
+   "value": "{\"0\":\"too_wet\"}",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "a cause that is a number",
+   "path": [
+    "observation",
+    0,
+    "causes"
+   ],
+   "value": "[7]",
+   "error": "not_a_backup"
+  },
+  {
+   "name": "an outcome that no app writes",
+   "path": [
+    "observation",
+    0,
+    "outcome"
+   ],
+   "value": "worse",
    "error": "not_a_backup"
   }
  ]

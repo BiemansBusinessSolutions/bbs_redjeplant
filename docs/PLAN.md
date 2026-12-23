@@ -247,8 +247,8 @@ works in airplane mode on a phone; a network test shows that no photo is sent.
 ## Phase 6 — Advice and search intelligence
 **The plant check ("Red mij", [ADR 0019](adr/0019-plant-check-routes.md))** is brought forward to the next app version,
 in three steps: 1. the data and question routes in `plant.db`; 2. the check on the site and in the Android app; 3. keeping
-the checks, so a later check asks less and compares. Steps 1 and 2 are built. The sites and apps show the check only with
-plant data that has it (schema v3 with names), so step 2 needs a plant data release. Whether the advice is right has not
+the checks, so a later check asks less and compares. All three are built. The site and the app show the check only with
+plant data that has it (schema v3 with names). The next-best causes of step 3 need one more plant data release. Whether the advice is right has not
 been tried on real ill plants yet.
 
 - Symptom vocabulary + observations UI; a photo symptom classifier (on-device).

@@ -76,7 +76,7 @@ import java.time.temporal.ChronoUnit
  * [again] is a press on the tab that is already open: back to the top.
  */
 @Composable
-fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> Unit, onOpen: (String) -> Unit, start: @Composable () -> Unit) {
+fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> Unit, onOpen: (String) -> Unit, onAsk: (String) -> Unit, start: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -112,7 +112,7 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
                 PlantsState.Loading -> CircularProgressIndicator(Modifier.statusBarsPadding().padding(24.dp))
                 PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.statusBarsPadding().padding(Gutter), color = Rjp.colours.text)
                 is PlantsState.Loaded ->
-                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, model::log, list)
+                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, onAsk, model::log, list)
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
@@ -125,6 +125,7 @@ fun PlantsContent(
     state: PlantsState.Loaded,
     onFindPlant: () -> Unit,
     onOpen: (String) -> Unit,
+    onAsk: (String) -> Unit,
     onLog: (String, String?, String) -> Unit,
     list: LazyListState = rememberLazyListState(),
 ) {
@@ -143,7 +144,7 @@ fun PlantsContent(
                     LineButton(stringResource(R.string.plants_add_another), onFindPlant)
                 }
             }
-            if (state.due.isNotEmpty()) item(key = "today") { Today(state, onOpen, onLog) }
+            if (state.due.isNotEmpty() || state.toAsk.isNotEmpty()) item(key = "today") { Today(state, onOpen, onAsk, onLog) }
             items(state.plants.chunked(columns), key = { it.first().plant.id }) { row ->
                 ShelfRow(row, columns, empty = { EmptyShelf(it) }) { card, modifier ->
                     key(card.plant.id) {
@@ -157,7 +158,7 @@ fun PlantsContent(
 
 /** What is due besides water: the plants show that themselves. */
 @Composable
-private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onLog: (String, String?, String) -> Unit) {
+private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onAsk: (String) -> Unit, onLog: (String, String?, String) -> Unit) {
     Column(
         Modifier.padding(horizontal = Gutter).padding(bottom = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(Rjp.colours.surface).padding(start = 20.dp, end = 14.dp, top = 18.dp, bottom = 8.dp),
@@ -184,6 +185,13 @@ private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onLog: (S
                     stringResource(R.string.reminders_done), { onLog(reminder.plantId, item.name, reminder.kind.eventType) },
                     Modifier.semantics { contentDescription = doneFor },
                 )
+            }
+        }
+        for (card in state.toAsk) {
+            HorizontalDivider()
+            Column(Modifier.fillMaxWidth().clickable { onAsk(card.plant.id) }.heightIn(min = 48.dp).padding(vertical = 12.dp)) {
+                Text(stringResource(R.string.check_follow_up), style = MaterialTheme.typography.titleMedium, color = Rjp.colours.text)
+                Text(card.name ?: stringResource(R.string.plants_unknown_species), color = Rjp.colours.text, style = LocalTextStyle.current.hyphenated())
             }
         }
     }
