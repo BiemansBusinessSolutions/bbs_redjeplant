@@ -243,6 +243,10 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
 works in airplane mode on a phone; a network test shows that no photo is sent.
 
 ## Phase 6 — Advice and search intelligence
+**The plant check ("Red mij", [ADR 0019](adr/0019-plant-check-routes.md))** is brought forward to the next app version,
+in three steps: 1. the data and question routes in `plant.db`; 2. the check on the site and in the Android app; 3. keeping
+the checks, so a later check asks less and compares.
+
 - Symptom vocabulary + observations UI; a photo symptom classifier (on-device).
 - Semantic search: embeddings in the plant DB; iOS model bundled; web model as an opt-in download; RRF merge with FTS5; embedding parity vectors.
 - Generative advice through the OS model (Foundation Models on iOS, Chrome Prompt API on the web), grounded in care-engine output, with template fallback.

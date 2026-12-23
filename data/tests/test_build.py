@@ -86,6 +86,21 @@ class BuildTest(unittest.TestCase):
         self.assertEqual({"redjeplant-consensus", "wikidata", "gbif"}, sources)
         self.assertEqual([], db.execute("PRAGMA foreign_key_check").fetchall())
 
+    def test_plant_check_routes_can_be_walked(self):
+        _, _, db = run()
+        answers = {q: json.loads(a) for q, a in db.execute("SELECT id, answers FROM check_question")}
+        rows = db.execute("""SELECT s.scientific_name, c.plant_group, c.place, r.season, r.symptom, n.body
+            FROM species s JOIN species_check c ON c.species_id = s.id
+            JOIN check_route r ON r.routes = c.routes JOIN check_node n ON n.id = r.node""").fetchall()
+        self.assertEqual(2 * 3 * 9, len(rows))
+        self.assertEqual({("aroid", "indoor")}, {(r[1], r[2]) for r in rows})
+        body = next(json.loads(r[5]) for r in rows if r[0] == "Monstera deliciosa" and r[3:5] == ("growing", "drooping"))
+        self.assertEqual("soil", body[0])
+        self.assertEqual("unknown", answers["soil"][-1])
+        self.assertEqual(len(answers["soil"]), len(body) - 1)
+        for node in body[1:]:
+            self.assertEqual(1, db.execute("SELECT count(*) FROM check_node WHERE id = ?", (node,)).fetchone()[0])
+
     def test_ambiguous_wikidata_fails_without_override(self):
         wd = dict(WD, **{"Monstera deliciosa": {"ambiguous": ["Q1", "Q161077"], "retrieved_on": "2026-12-15"}})
         with self.assertRaises(BuildError):

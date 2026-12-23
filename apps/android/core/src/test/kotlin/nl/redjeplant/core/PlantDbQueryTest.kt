@@ -44,7 +44,7 @@ class PlantDbQueryTest {
         assertTrue(s.names.getValue("la").isNotEmpty() || s.scientificName.isNotEmpty())
         assertTrue(s.sources.isNotEmpty())
         assertNull(db.species("00000000-0000-5000-8000-000000000000", Lang.nl))
-        assertEquals("2", db.meta()["schema_version"])
+        assertTrue(db.meta().getValue("schema_version").toInt() >= 2) // the app reads 2 and everything added since
     }
 
     @Test

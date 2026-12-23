@@ -1,17 +1,6 @@
 {
   "rules": [
     {
-      "id": "water.thirsty.drooping",
-      "weight": 90,
-      "cause": "cause.thirsty",
-      "actions": ["action.water_thoroughly"],
-      "when": { "and": [
-        { "in": ["symptom.drooping", { "var": "symptoms" }] },
-        { "!==": [{ "var": "days_since_watered" }, null] },
-        { ">=": [{ "var": "days_since_watered" }, 5] }
-      ] }
-    },
-    {
       "id": "water.overwatered.yellowing",
       "weight": 85,
       "cause": "cause.overwatered",

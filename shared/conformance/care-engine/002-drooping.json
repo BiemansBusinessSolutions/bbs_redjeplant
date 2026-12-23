@@ -31,7 +31,5 @@
       "symptom.drooping"
     ]
   },
-  "expected_advice": [
-    "water.thirsty.drooping"
-  ]
+  "expected_advice": []
 }

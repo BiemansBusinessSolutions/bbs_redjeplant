@@ -31,3 +31,39 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
 | `hardiness` | `hardy`, `half_hardy`, `tender` | Outdoors in a Dutch winter: survives / needs protection / must come in |
 | `difficulty` | `easy`, `medium`, `hard` | For a beginner |
 | `confidence` | `high`, `medium`, `low` | How strongly public sources agree on this profile |
+
+## The plant check (schema v3)
+
+"Red mij" asks what is wrong with a plant and gives careful advice. The pipeline works every route out beforehand from
+[`data/rules/checks.toml`](../../data/rules/checks.toml), so the apps only walk it and always agree with each other.
+Decision: [ADR 0019](../../docs/adr/0019-plant-check-routes.md).
+
+**Start.** `species_check` gives the plant's `routes` number. The season follows from the month: April to September
+`growing`, October and November `autumn`, December to March `winter`. With the symptom the user picked,
+`check_route` gives the first node.
+
+**Walk.** `check_node.body` is a JSON array. When its first item is the name of a row in `check_question`, it is a
+question: the items after it are the next node for each answer, in the order of `check_question.answers`. `null` means
+that the answer does not fit this plant: do not show it. The last answer is always `unknown` ("I don't know"). When
+the app already knows an answer (where the plant stands, when it was fed), it may follow that answer without asking.
+A route never has more than four questions.
+
+**End.** Any other first item is a result, followed by the causes with the likeliest first:
+
+| Result | Meaning |
+|---|---|
+| `one` | One cause fits best |
+| `two` | Two causes fit about equally well |
+| `open` | The answers do not point one way: up to three causes to go through |
+| `feel_soil_first` | It could be too much or too little water, and nobody looked. Other likely causes may follow |
+| `normal` | The plant does this every year in this season. The next item is not a cause but the node to go on with when the user says there is something else |
+
+**Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), where `{plant}` is the plant's name:
+`symptom.<symptom>`, `question.<question>` (some have a `.hint`), `answer.<question>.<answer>`, `answer.unknown`,
+`result.<result>.title` and `.text`, `result.normal.more` (the button to go on), and `cause.<cause>.name`, `.likely` (a sentence) and `.steps` (one step per
+line). A key can have a version for certain plants after an `@`. Take the first that exists:
+`<key>@<genus>`, `<key>@<plant_group>`, `<key>@<leaf_cycle>`, `<key>@<place>`, `<key>`.
+
+**The safety rule.** A plant hangs and yellows from too much water as well as from too little. So `too_dry` only
+appears when the user saw dry soil, silver-grey roots or a wrinkled leaf, and `too_wet` only after a look at the soil,
+the roots or the plant. `data/tests/test_checks.py` walks every route of every plant to prove it.
