@@ -53,9 +53,7 @@ class PlantFlowTest {
         compose.enableAccessibilityChecks()
 
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
-        waitFor("Monstera deliciosa")
-        compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
+        compose.findMonstera()
         waitFor(string(R.string.plants_add))
         compose.onNodeWithText(string(R.string.plants_add)).performScrollTo().performClick()
 
