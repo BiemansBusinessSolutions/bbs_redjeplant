@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { checkPlant, checkText, seasonOf, stepAt, symptomsOf, type CheckPlant, type Step } from '../src/lib/check/check.ts';
 import { CHECK_MESSAGES } from '../src/lib/check/messages.ts';
 import type { PlantDb } from '../src/lib/plantdb/open.ts';
+import type { Language } from '../src/lib/i18n/core.ts';
 import { searchSpecies } from '../src/lib/plantdb/query.ts';
 import { openBuiltPlantDb } from './helpers/plantdb.ts';
 
@@ -10,7 +11,7 @@ beforeAll(async () => {
   db = await openBuiltPlantDb();
 }, 60_000);
 
-const plant = (name: string, lang: 'nl' | 'en' = 'nl'): CheckPlant => checkPlant(db, searchSpecies(db, name, lang)[0]!.id, lang)!;
+const plant = (name: string, lang: Language = 'nl'): CheckPlant => checkPlant(db, searchSpecies(db, name, lang)[0]!.id, lang)!;
 
 /** Follows the answers to the result; a question that is not in `given` gets "I don't know". */
 function walk(p: CheckPlant, symptom: string, given: Record<string, string>): Step {
@@ -56,6 +57,21 @@ describe('the plant check', () => {
     const cactus = plant('konijnenoorcactus');
     expect(symptomsOf(db, cactus, 'growing').map((s) => s.id)).not.toContain('leaf_drop');
     expect(checkText(CHECK_MESSAGES.nl, 'symptom.yellow_leaves', cactus)).toBe('Wordt geel');
+  });
+
+  it('speaks of the plant in French and German with the right word for "your"', () => {
+    const name = (query: string, lang: Language) => plant(query, lang).name;
+    expect([name('monstera deliciosa', 'fr'), name('tradescantia zebrina', 'fr'), name('agapanthus', 'fr')])
+      .toEqual(['ton monstera', 'ta misère', 'ton agapanthe']);
+    expect([name('monstera deliciosa', 'de'), name('hedera helix', 'de')]).toEqual(['deine Monstera', 'dein Efeu']);
+    expect(checkText(CHECK_MESSAGES.de, 'result.normal.text', plant('acer palmatum', 'de'))).toContain('dein Japanischer Ahorn');
+  });
+
+  it('uses the scientific name when the database is from before a language', () => {
+    const id = searchSpecies(db, 'monstera deliciosa', 'fr')[0]!.id;
+    const old = { ...db, selectObjects: ((sql: string, bind?: never) => db.selectObjects(sql, bind)
+      .map(({ name_fr: _, ...row }) => row)) as PlantDb['selectObjects'] } as PlantDb;
+    expect(checkPlant(old, id, 'fr')?.name).toBe('Monstera deliciosa');
   });
 
   it('takes the most specific text and fills in the name', () => {

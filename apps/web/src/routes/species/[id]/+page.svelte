@@ -126,7 +126,7 @@
   <div class="plantstage bleed">
     <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
     <h1 class={{ long: species.primaryName.length > 22 }}>{species.primaryName}</h1>
-    <p class="latin">{species.scientificName}{#if species.care}, {t(`category.${species.care.category}`).toLowerCase()}{/if}</p>
+    <p class="latin">{species.scientificName}{#if species.care}, {i18n.inSentence(`category.${species.care.category}`)}{/if}</p>
     <div class="diagram" {@attach pointAt}>
       <div class="drawing">
         {#key species.id}<Plant species={species.scientificName} grow />{/key}
