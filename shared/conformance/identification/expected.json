@@ -1,33 +1,33 @@
 {
-  "release": "id-model-2026.12.22",
+  "release": "id-model-2026.12.23",
   "photos": {
     "monstera.jpg": {
       "sure": true,
       "candidates": [
         {
           "species": "Monstera deliciosa",
-          "similarity": 0.8089,
-          "probability": 0.9887
+          "similarity": 0.8121,
+          "probability": 0.9877
         },
         {
           "species": "Thaumatophyllum bipinnatifidum",
-          "similarity": 0.759,
-          "probability": 0.0068
-        },
-        {
-          "species": "Monstera adansonii",
-          "similarity": 0.7416,
-          "probability": 0.0012
-        },
-        {
-          "species": "Strelitzia reginae",
-          "similarity": 0.7395,
-          "probability": 0.001
+          "similarity": 0.7644,
+          "probability": 0.0083
         },
         {
           "species": "Philodendron hederaceum",
-          "similarity": 0.737,
-          "probability": 0.0007
+          "similarity": 0.7453,
+          "probability": 0.0012
+        },
+        {
+          "species": "Monstera adansonii",
+          "similarity": 0.738,
+          "probability": 0.0006
+        },
+        {
+          "species": "Strelitzia reginae",
+          "similarity": 0.7369,
+          "probability": 0.0005
         }
       ]
     },
@@ -36,28 +36,28 @@
       "candidates": [
         {
           "species": "Spathiphyllum wallisii",
-          "similarity": 0.7909,
-          "probability": 0.7007
-        },
-        {
-          "species": "Strelitzia reginae",
-          "similarity": 0.7721,
-          "probability": 0.1071
+          "similarity": 0.7924,
+          "probability": 0.6302
         },
         {
           "species": "Dieffenbachia seguine",
-          "similarity": 0.7713,
-          "probability": 0.0991
+          "similarity": 0.7786,
+          "probability": 0.158
+        },
+        {
+          "species": "Strelitzia reginae",
+          "similarity": 0.7693,
+          "probability": 0.0622
         },
         {
           "species": "Aglaonema commutatum",
-          "similarity": 0.7607,
-          "probability": 0.0343
+          "similarity": 0.7684,
+          "probability": 0.0568
         },
         {
-          "species": "Monstera adansonii",
-          "similarity": 0.7528,
-          "probability": 0.0155
+          "species": "Canna indica",
+          "similarity": 0.7584,
+          "probability": 0.021
         }
       ]
     }
