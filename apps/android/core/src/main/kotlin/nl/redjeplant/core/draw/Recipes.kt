@@ -13,7 +13,7 @@ import nl.redjeplant.core.userdb.PlantLook
 import kotlin.math.sqrt
 
 /** One way of growing, with its settings by name as in apps/web/src/lib/draw/plant.ts (`Layer`). */
-class Layer internal constructor(private val json: JsonObject) {
+class Layer internal constructor(internal val json: JsonObject) {
     val grow: String = text("grow")
     internal val leaf: Leaf? = json["leaf"]?.jsonArray?.let(::Leaf)
     internal val flower: Flower? = json["flower"]?.jsonArray?.let(::Flower)

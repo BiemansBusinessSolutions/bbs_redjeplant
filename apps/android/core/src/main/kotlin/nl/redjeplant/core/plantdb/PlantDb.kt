@@ -75,7 +75,7 @@ data class Species(
  * Read queries on the plant DB (shared/plant-db/schema.sql). A port of apps/web/src/lib/plantdb/query.ts;
  * keep the two in step. The connection must be read-only and is not thread-safe.
  */
-class PlantDb(private val db: SQLiteConnection) {
+class PlantDb(internal val db: SQLiteConnection) {
     private val hasPhotos: Boolean by lazy {
         db.prepare("SELECT 1 FROM pragma_table_info('species_image') WHERE name = 'thumb_path'").use { it.step() }
     }

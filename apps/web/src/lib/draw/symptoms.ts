@@ -15,7 +15,9 @@ const GREY = '#A9A49A';
 export const symptomPose = (symptom: DrawnSymptom): { droop: number; growth: number } =>
   ({ droop: symptom === 'drooping' ? 1 : 0, growth: symptom === 'small_leaves' ? 0.75 : 1 });
 
+/** See-through patterns (rgb with an alpha) keep their colour: they take on that of the leaf below. */
 function mix(a: string, b: string, t: number): string {
+  if (!a.startsWith('#')) return a;
   const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
   return `#${[1, 3, 5].map((i) => Math.floor(channel(a, i) * (1 - t) + channel(b, i) * t + 0.5).toString(16).padStart(2, '0').toUpperCase()).join('')}`;
 }
