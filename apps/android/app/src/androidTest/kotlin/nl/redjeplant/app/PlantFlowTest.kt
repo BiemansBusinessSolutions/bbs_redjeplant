@@ -1,6 +1,7 @@
 package nl.redjeplant.app
 
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -51,9 +53,7 @@ class PlantFlowTest {
         compose.enableAccessibilityChecks()
 
         compose.onNodeWithText(string(R.string.nav_search)).performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("monstera deliciosa")
-        waitFor("Monstera deliciosa")
-        compose.onAllNodes(hasText("Monstera deliciosa"))[0].performClick()
+        compose.findMonstera()
         waitFor(string(R.string.plants_add))
         compose.onNodeWithText(string(R.string.plants_add)).performScrollTo().performClick()
 
@@ -84,8 +84,11 @@ class PlantFlowTest {
 
         // Rename.
         compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
-        compose.onNodeWithText(string(R.string.plants_save)).performScrollTo().performClick()
-        waitFor("Testplant")
+        // Not a touch: the page still moves when the keyboard opens or the message below it goes away, and a touch then misses.
+        compose.onNodeWithText(string(R.string.plants_save)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        // The name itself is already in the text field, so wait for the message, and for the page to be still again.
+        waitFor(string(R.string.plants_saved))
+        waitGone(string(R.string.plants_saved))
 
         // Choose another pot and a size; both are still there after going back and opening the screen again.
         val open = string(R.string.look_open)
