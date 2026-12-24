@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sharedPath } from '../src/paths.ts';
 
-const load = (lang: 'nl' | 'en'): Record<string, string> =>
-  JSON.parse(readFileSync(sharedPath('i18n', `domain.${lang}.json`), 'utf8')) as Record<string, string>;
+const LANGUAGES = ['nl', 'en', 'fr', 'de'] as const;
+const load = (lang: (typeof LANGUAGES)[number], file = 'domain'): Record<string, string> =>
+  JSON.parse(readFileSync(sharedPath('i18n', `${file}.${lang}.json`), 'utf8')) as Record<string, string>;
 
 /** Care-event types, parsed from the CHECK constraint in the first user-DB migration. */
 function careEventTypes(): string[] {
@@ -14,12 +15,12 @@ function careEventTypes(): string[] {
 }
 
 describe('domain vocabulary', () => {
-  it('nl and en have identical key sets', () => {
-    expect(Object.keys(load('nl')).sort()).toEqual(Object.keys(load('en')).sort());
+  it.each(['domain', 'checks'])('%s has identical key sets in every language', (file) => {
+    for (const lang of LANGUAGES) expect(Object.keys(load(lang, file)).sort(), lang).toEqual(Object.keys(load('nl', file)).sort());
   });
 
   it('no empty strings', () => {
-    for (const lang of ['nl', 'en'] as const) {
+    for (const lang of LANGUAGES) {
       for (const [key, value] of Object.entries(load(lang))) {
         expect(value.trim(), `${lang}:${key}`).not.toBe('');
       }

@@ -53,18 +53,20 @@ private val SYMPTOMS =
 
 /** Null for an unknown plant and for an older database without the check. */
 fun PlantDb.checkPlant(speciesId: String, lang: Lang): CheckPlant? {
-    val hasCheck = db.prepare("SELECT 1 FROM pragma_table_info('species_check') WHERE name = 'name_nl'").use { it.step() }
-    if (!hasCheck) return null
+    val columns = db.prepare("SELECT name FROM pragma_table_info('species_check')").use { st -> buildSet { while (st.step()) add(st.getText(0)) } }
+    if ("name_nl" !in columns) return null
+    // A database from before this language has no column for it.
+    val name = "name_$lang".let { if (it in columns) "c.$it" else "s.scientific_name" }
     return db.prepare(
-        """SELECT s.scientific_name, c.plant_group, c.leaf_cycle, c.place, c.name_nl, c.name_en, c.routes
+        """SELECT s.scientific_name, c.plant_group, c.leaf_cycle, c.place, $name, c.routes
              FROM species_check c JOIN species s ON s.id = c.species_id WHERE c.species_id = ?1""",
     ).use { st ->
         st.bindText(1, speciesId)
         if (!st.step()) return null
         CheckPlant(
             scopes = listOf(st.getText(0).substringBefore(' '), st.getText(1), st.getText(2), st.getText(3)),
-            name = st.getText(if (lang == Lang.nl) 4 else 5),
-            routes = st.getLong(6),
+            name = st.getText(4),
+            routes = st.getLong(5),
         )
     }
 }

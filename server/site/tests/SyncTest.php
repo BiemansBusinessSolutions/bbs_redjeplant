@@ -256,3 +256,32 @@ test('the API without a database config is not available, and says nothing more'
         assertSame([503, 'not_configured'], [$e->status, $e->error]);
     }
 });
+
+test('sync: with a second account, the first one needs no right to change tables', function () {
+    $dir = sys_get_temp_dir() . '/rjp-migrations-' . bin2hex(random_bytes(4));
+    mkdir($dir);
+    file_put_contents("$dir/9999_probe.sql", "CREATE TABLE probe (id INT) ENGINE=InnoDB;\n");
+    $asked = 0;
+    // The account for tables is played by a connection of its own; the first one refuses to change any.
+    $reader = new class(getenv('RJP_DB_DSN') ?: 'mysql:host=127.0.0.1;dbname=rjp_test;charset=utf8mb4', getenv('RJP_DB_USER') ?: 'rjp', getenv('RJP_DB_PASSWORD') ?: 'rjp') extends PDO {
+        public function exec(string $statement): int|false
+        {
+            throw new LogicException("not allowed: $statement");
+        }
+    };
+    $admin = function () use (&$asked): PDO {
+        $asked++;
+        return db();
+    };
+    try {
+        Database::migrate($reader, $dir, $admin);
+        Database::migrate($reader, $dir, $admin);
+        assertSame(1, $asked);
+        assertSame(0, (int) db()->query('SELECT count(*) FROM probe')->fetchColumn());
+    } finally {
+        db()->exec('DROP TABLE IF EXISTS probe');
+        db()->exec("DELETE FROM migration WHERE name = '9999_probe.sql'");
+        unlink("$dir/9999_probe.sql");
+        rmdir($dir);
+    }
+});

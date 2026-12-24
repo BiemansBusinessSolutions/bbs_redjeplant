@@ -77,7 +77,7 @@ The font is Rethink Sans (OFL, licence in `assets/licences/`). The launcher icon
 as a vector drawable; change both together.
 
 `./gradlew :app:testDebugUnitTest` runs the whole app on the computer (Robolectric) and leaves pictures of every screen,
-in Dutch, English, dark and with large text, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
+in Dutch, English, French, German, dark and with large text, in `app/build/screenshots/`. They are to look at; nothing compares them, and CI does not run them.
 With `RJP_PLANT_DB=<path of a plant.db>` they show plant data that is not released yet.
 
 The images and form answers for Google Play are in [`store/`](store/README.md).
@@ -85,7 +85,7 @@ The images and form answers for Google Play are in [`store/`](store/README.md).
 ## Strings
 
 Android 13+ offers the app's languages in its own settings (`res/xml/locales_config.xml`).
-Dutch is the default (`res/values/`), English in `res/values-en/`. Keys follow the web app's i18n keys
+Dutch is the default (`res/values/`), the others are in `res/values-en/`, `-fr/` and `-de/`. Keys follow the web app's i18n keys
 (dots become underscores) so translations stay recognisable across apps. The care vocabulary (care events,
 causes, actions, symptoms) is generated at build time from `shared/i18n/domain.<lang>.json`. The questions and advice of
 the plant check are an asset, copied from `shared/i18n/checks.<lang>.json`; downloaded plant data brings its own.

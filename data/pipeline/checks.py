@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import tomllib
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -149,9 +150,23 @@ KEEP_CAPITAL = {
 }
 
 
+def in_text(p: Plant, lang: str) -> str:
+    """What replaces {plant} in the texts of this language. The French and German texts leave the word for "your" to the
+    name, because it depends on the gender. German uses {plant} only as a subject, so one case is enough."""
+    name = in_sentence(p.names(lang)[0], lang)
+    if lang == "fr":
+        vowel = unicodedata.normalize("NFKD", name.replace("œ", "oe"))[0] in "aeiouh"  # "ton agapanthe", though feminine
+        return f"{'ta' if p.gender_fr == 'f' and not vowel else 'ton'} {name}"
+    if lang == "de":
+        return f"{'deine' if p.gender_de == 'f' else 'dein'} {name}"
+    return name
+
+
 def in_sentence(name: str, lang: str) -> str:
     """The name as it stands in the middle of a sentence."""
-    if name.split(" ")[0] in KEEP_CAPITAL[lang]:
+    if lang == "de":
+        return name  # nouns keep their capital, and so do the adjectives in the name of a species
+    if name.split(" ")[0] in KEEP_CAPITAL.get(lang, ()):
         return name
     start = 2 if name.startswith("IJ") else 1
     return name[:start].lower() + name[start:]

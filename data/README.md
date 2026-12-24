@@ -27,7 +27,8 @@ never copied from shops or other commercial sites (charter §8.3).
 
 ## Names
 People must find a plant under the name they know, so a row carries every name in use:
-- `name_nl`, `name_en`: `|`-separated. The first is shown, the rest are searched (trade names, genus names such as "Sansevieria").
+- `name_nl`, `name_en`, `name_fr`, `name_de`: `|`-separated. The first is shown, the rest are searched (trade names, genus names such as "Sansevieria").
+- `gender_fr`, `gender_de`: the gender of the first name (`m`, `f`; in German also `n`), for "ton pothos" and "deine Monstera" in the plant check.
 - `scientific_name`: the accepted name (Dracaena trifasciata).
 - `synonyms_la`: former or alternative scientific names (Sansevieria trifasciata), searched as well.
 - `plant_group`: plants that get into trouble the same way (`cactus`, `prayer_plant`, `acid_lover`...). The rules and

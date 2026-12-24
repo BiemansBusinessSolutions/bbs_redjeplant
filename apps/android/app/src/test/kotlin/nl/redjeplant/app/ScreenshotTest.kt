@@ -59,7 +59,7 @@ class ScreenshotTest(private val qualifiers: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store").map { arrayOf(it) }
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "fr-notnight", "de-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store").map { arrayOf(it) }
     }
 
     private val compose = createAndroidComposeRule<MainActivity>()
@@ -177,7 +177,7 @@ class ScreenshotTest(private val qualifiers: String) {
 
     private fun addPlants() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
-        val lang = if (qualifiers.startsWith("nl")) Lang.nl else Lang.en
+        val lang = Labels.lang()
         val ids = app.plantDb.use { db -> db.browse(lang, emptySet()).associate { it.scientificName to it.id } }
         val today = LocalDate.now()
         app.userDb.write { repo ->
@@ -186,7 +186,7 @@ class ScreenshotTest(private val qualifiers: String) {
                 repo.logCare(id, "watered", "${today.minusDays(wateredDaysAgo)}T09:00:00+01:00")
                 return id
             }
-            plant("Monstera deliciosa", null, if (lang == Lang.nl) "Woonkamer" else "Living room", 9)
+            plant("Monstera deliciosa", null, mapOf(Lang.nl to "Woonkamer", Lang.en to "Living room", Lang.fr to "Salon", Lang.de to "Wohnzimmer").getValue(lang), 9)
             val frits = plant("Dracaena trifasciata", "Frits", null, 16)
             // The soil was still wet when it wanted water, and it is today.
             repo.logCare(frits, "soil_wet", "${today.minusDays(2)}T09:00:00+01:00")

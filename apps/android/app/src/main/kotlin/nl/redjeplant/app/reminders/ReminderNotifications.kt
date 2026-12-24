@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import nl.redjeplant.app.MainActivity
 import nl.redjeplant.app.R
+import nl.redjeplant.app.ui.Labels
 
 /** One task to show: what to do ("Water") for which plant. */
 data class DueTask(val task: String, val plant: String)
@@ -44,7 +45,7 @@ object ReminderNotifications {
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val lines = due.map { "${it.plant}: ${it.task.replaceFirstChar { c -> c.lowercase() }}" }
+        val lines = due.map { "${it.plant}: ${Labels.inSentence(it.task)}" }
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
