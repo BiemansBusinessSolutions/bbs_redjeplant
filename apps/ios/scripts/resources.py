@@ -120,7 +120,7 @@ def build(app: Path, words: dict[str, dict[str, str]]) -> None:
     plant_db, model = release("plant-db", "plant.db"), release("id-model", "species.json")
     copy(sorted((SHARED / "care-rules/rules").glob("*.json")), app / "care-rules")
     copy(SHARED.glob("i18n/checks.*.json"), app / "checks")
-    copy([SHARED / "drawings/recipes.json", SHARED / "icons/facts.json", SHARED / "design-tokens/tokens.json"], app / "design")
+    copy([SHARED / "drawings/recipes.json", SHARED / "icons/facts.json", SHARED / "icons/actions.json", SHARED / "design-tokens/tokens.json"], app / "design")
     copy([*(SHARED / "user-db/migrations").glob("*.sql"), SHARED / "user-db/migrations.lock.json"], app / "user-db")
     copy([SHARED / "plant-db/keys/plant-db-mldsa65.pub.pem", *(plant_db / n for n in ("plant.db", "manifest.json", "manifest.sig"))], app / "plant-db")
     copy((plant_db / "thumbs").glob("*.webp"), app / "plant-photos")

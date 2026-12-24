@@ -32,19 +32,29 @@ struct SpeciesScreen: View {
         }
     }
 
+    private func buttons(_ species: Species, _ canCheck: Bool, word: Bool) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                Task {
+                    do { try await app.addPlant(species.id) } catch { toast = Toast(text: t("plants_action_failed")) }
+                }
+            } label: { ActionLabel(t("plants_add"), "add") }
+                .buttonStyle(.mainWide).accessibilityIdentifier("add")
+            if canCheck { IconButton("rescue", t("check_open"), word: word, height: 60) { app.open(.check(species: species.id)) }.accessibilityIdentifier("check") }
+        }
+    }
+
     private func content(_ species: Species, _ canCheck: Bool) -> some View {
         Page(title: species.primaryName) {
             Stage(floorHeight: 128) {
                 Text(species.primaryName.hyphenated).heading(.name(species.primaryName)).accessibilityLabel(species.primaryName)
                 Text(species.scientificName + (species.care.map { ", " + label("category", $0.category).inSentence } ?? "")).padding(.top, 14)
                 PlantAndFacts(species: species)
-                Button(t("plants_add")) {
-                    Task {
-                        do { try await app.addPlant(species.id) } catch { toast = Toast(text: t("plants_action_failed")) }
-                    }
+                ViewThatFits(in: .horizontal) {
+                    buttons(species, canCheck, word: true)
+                    buttons(species, canCheck, word: false)
                 }
-                .buttonStyle(.mainWide).padding(.top, 20).accessibilityIdentifier("add")
-                if canCheck { CheckButton { app.open(.check(species: species.id)) } }
+                .padding(.top, 20)
                 Color.clear.frame(height: 24)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -53,15 +63,6 @@ struct SpeciesScreen: View {
             }
             .column().padding(.bottom, 40)
         }
-    }
-}
-
-/// Opens the check from a plant's page.
-struct CheckButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Label(t("check_open"), systemImage: "lifepreserver") }.buttonStyle(.lineWide).padding(.top, 8).accessibilityIdentifier("check")
     }
 }
 
@@ -191,7 +192,7 @@ private struct About: View {
             }
             if let care = species.care { Text(label("confidence", care.confidence) + ".") }
             if !sources.isEmpty {
-                Button(t("species_sources")) { open.toggle() }.buttonStyle(.link)
+                Disclosure(t("species_sources"), open: $open)
                 if open {
                     ForEach(sources, id: \.self) { source in
                         let text = "\(source.source), \(source.licence), \(source.retrievedOn)"

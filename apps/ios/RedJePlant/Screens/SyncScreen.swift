@@ -94,7 +94,11 @@ struct SyncScreen: View {
     @ViewBuilder private var on: some View {
         let subscription = sync.garden?.subscription
         Text(t("sync_heading")).heading(.displaySmall)
-        if !link.isEmpty { Text(t("sync_join_busy_other")).card() }
+        if !link.isEmpty {
+            // The camera also finds this device's own code again.
+            let same = sync.code.map { $0 == (try? app.plantCode.read(link)) } ?? false
+            Text(t(same ? "sync_join_same" : "sync_join_busy_other")).card()
+        }
         if sync.attention == .gone {
             VStack(alignment: .leading, spacing: 14) {
                 Text(t("sync_gone"))
@@ -104,7 +108,7 @@ struct SyncScreen: View {
         } else {
             if subscription?.state == .active {
                 Text(words).type(.title).announced()
-                Button(t("sync_now")) { Task { await sync.sync() } }.buttonStyle(.line).disabled(sync.running)
+                IconButton("refresh", t("sync_now")) { Task { await sync.sync() } }.disabled(sync.running)
             } else if subscription == nil {
                 Text(words).type(.title).announced()
             }
@@ -235,13 +239,13 @@ private struct KeepCode: View {
         let names = app.plantCode.names(of: code)
         CodeShelf(names: names)
         Flow {
-            ShareLink(item: file(names), preview: SharePreview(t("sync_code_label"))) { Label(t("sync_save_file"), systemImage: "square.and.arrow.down") }.buttonStyle(.line)
-            Button(t(copied ? "sync_copied" : "sync_copy"), systemImage: "doc.on.doc") {
+            ShareLink(item: file(names), preview: SharePreview(t("sync_code_label"))) { ActionIcon("save") }
+                .buttonStyle(.line).accessibilityLabel(t("sync_save_file")).accessibilityShowsLargeContentViewer { Text(t("sync_save_file")) }
+            IconButton(copied ? "check" : "copy", t(copied ? "sync_copied" : "sync_copy")) {
                 // Only on this phone, and gone after ten minutes.
                 UIPasteboard.general.setItems([["public.utf8-plain-text": names.joined(separator: " ")]], options: [.localOnly: true, .expirationDate: Date.now.addingTimeInterval(600)])
                 copied = true
             }
-            .buttonStyle(.line)
         }
     }
 

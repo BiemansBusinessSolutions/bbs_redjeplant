@@ -231,7 +231,7 @@ private struct Software: View {
     }
 
     var body: some View {
-        Button(t("settings_software")) { open.toggle() }.buttonStyle(.link)
+        Disclosure(t("settings_software"), open: $open)
         if open {
             ForEach(software, id: \.1) { name, file in
                 Button(name) { shown.formSymmetricDifference([file]) }.buttonStyle(.link)
