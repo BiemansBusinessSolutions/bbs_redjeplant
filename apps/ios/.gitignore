@@ -3,6 +3,8 @@
 xcuserdata/
 DerivedData/
 build/
-RedJePlant/Generated/
 plant-db/
 id-model/
+pictures/
+*.xcresult
+*.log

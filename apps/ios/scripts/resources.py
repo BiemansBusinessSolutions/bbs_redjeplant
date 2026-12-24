@@ -4,7 +4,7 @@
     python3 apps/ios/scripts/resources.py <folder of the app bundle>      or --check, to only check the texts
 
 Nothing is copied into the source tree. Texts come from the Android app's strings.xml and shared/i18n, so that a new
-language there is a new language here; RedJePlant/Strings/<lang>.json has what only the iPhone app says, or says differently.
+language there is a new language here; Resources/strings/<lang>.json has what only the iPhone app says, or says differently.
 """
 import json
 import plistlib
@@ -47,7 +47,7 @@ def texts() -> dict[str, dict[str, str]]:
     for domain in sorted(SHARED.glob("i18n/domain.*.json")):
         lang = domain.name.split(".")[1]
         folder = RES / ("values" if lang == "nl" else f"values-{lang}")
-        own = IOS / f"RedJePlant/Strings/{lang}.json"
+        own = IOS / f"Resources/strings/{lang}.json"
         if not (folder / "strings.xml").exists() or not own.exists():
             fail(f"{lang}: needs {folder}/strings.xml and {own}")
         words = {k.replace(".", "_"): v for k, v in json.loads(domain.read_text("utf-8")).items()}
@@ -118,7 +118,7 @@ def build(app: Path, words: dict[str, dict[str, str]]) -> None:
     copy(RES.glob("font/rethink_sans_*.ttf"), app / "fonts")
     android = ANDROID / "app/src/main/assets/licences"
     copy([*(android / n for n in ("apache-2.0.txt", "bioclip-2-MIT.txt", "onnx-runtime-MIT.txt", "rethink-sans-OFL.txt")),
-          *(IOS / "RedJePlant/Licences").glob("*.txt")], app / "licences")
+          *(IOS / "Resources/licences").glob("*.txt")], app / "licences")
     for lang, own in words.items():
         folder = fresh(app / f"{lang}.lproj")
         (folder / "Localizable.strings").write_bytes(plistlib.dumps(own, fmt=plistlib.FMT_BINARY))

@@ -28,7 +28,7 @@ final class AppModel {
     /// Goes up every time the app is opened.
     private(set) var visit = 0
 
-    /// The photo to identify. It is only in memory, and gone with its screen.
+    /// The photo to identify. It is only in memory.
     @ObservationIgnored var photo: Data?
 
     init() {
@@ -85,6 +85,12 @@ final class AppModel {
         case .guide: guidePath.append(route)
         case .settings: settingsPath.append(route)
         }
+    }
+
+    /// Finds out which plant is on this photo.
+    func identify(_ photo: Data) {
+        self.photo = photo
+        open(.identify)
     }
 
     func back() {

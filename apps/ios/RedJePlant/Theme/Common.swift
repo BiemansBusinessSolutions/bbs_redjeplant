@@ -328,3 +328,8 @@ private struct Toasting: ViewModifier {
 extension View {
     func toast(_ toast: Binding<Toast?>) -> some View { modifier(Toasting(toast: toast)) }
 }
+
+extension View {
+    /// A text that changes by itself, such as "Even kijken…".
+    func announced() -> some View { accessibilityAddTraits(.updatesFrequently) }
+}

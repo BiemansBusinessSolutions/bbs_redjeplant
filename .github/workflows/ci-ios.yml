@@ -1,0 +1,81 @@
+name: ci-ios
+
+# The native iPhone app (apps/ios, Swift + SwiftUI).
+# Tests the core against the shared conformance vectors, builds the app with Xcode, and goes through it once in a simulator.
+# The pictures of that round are kept as an artifact.
+# Nothing is signed or uploaded: that needs the paid Apple account.
+
+on:
+  pull_request:
+    paths:
+      - apps/ios/**
+      - apps/android/app/src/main/res/**
+      - shared/**
+      - .github/workflows/ci-ios.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/ios/**
+      - apps/android/app/src/main/res/**
+      - shared/**
+      - .github/workflows/ci-ios.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the signed plant DB and the identification model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          command -v sha384sum || brew install --quiet coreutils
+          bash scripts/fetch-releases.sh
+
+      - name: Core tests on Apple's own libraries
+        env:
+          RJP_REQUIRE_RELEASES: "1"
+        run: swift test --package-path Packages/RJPCore
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project RedJePlant.xcodeproj -scheme RedJePlant -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre|checksum" build.log | sort -u | head -100; tail -30 build.log; exit 1; }
+          grep -E "warning:" build.log | sort -u | head -40 || true
+
+      - name: Go through the app in a simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          phones = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
+          print(phones[-1]["udid"])')
+          xcodebuild test-without-building -project RedJePlant.xcodeproj -scheme RedJePlant -destination "id=$device" \
+            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { grep -vE "^\s*t =" test.log | tail -60; failed=1; }
+          xcrun xcresulttool export attachments --path round.xcresult --output-path pictures || true
+          exit "${failed:-0}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: round-through-the-app
+          path: |
+            apps/ios/pictures/
+            apps/ios/*.log
+          retention-days: 7
