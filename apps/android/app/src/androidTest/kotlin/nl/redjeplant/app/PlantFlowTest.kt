@@ -1,7 +1,6 @@
 package nl.redjeplant.app
 
 import android.os.Build
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -12,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,7 +66,7 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_never_watered)).assertExists()
 
         // Log watering, then undo it from the snackbar.
-        compose.onNodeWithContentDescription(string(R.string.plants_water_now)).performScrollTo().performClick()
+        compose.pressIcon(string(R.string.plants_water_now))
         waitFor(string(R.string.plants_logged, watered))
         waitFor(string(R.string.plants_watered_today))
         compose.onNodeWithText(string(R.string.plants_undo)).performClick()
@@ -76,7 +74,7 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_history_empty)).assertExists()
 
         // Log it again; it stays.
-        compose.onNodeWithContentDescription(string(R.string.plants_water_now)).performScrollTo().performClick()
+        compose.pressIcon(string(R.string.plants_water_now))
         waitFor(string(R.string.plants_watered_today))
         waitGone(string(R.string.plants_history_empty))
 
@@ -89,7 +87,7 @@ class PlantFlowTest {
 
         // Choose another pot and a size; both are still there after going back and opening the screen again.
         val open = string(R.string.look_open)
-        compose.onNodeWithContentDescription(open).performScrollTo().performClick()
+        compose.pressIcon(open)
         waitFor(string(R.string.look_colour))
         for (choice in listOf(R.string.look_colour_green, R.string.look_shape_belly, R.string.look_decoration_face)) {
             compose.onNode(hasContentDescription(string(choice))).performScrollTo().performClick().assertIsSelected()
@@ -103,18 +101,17 @@ class PlantFlowTest {
         // Rename.
         compose.onNodeWithContentDescription(string(R.string.look_tab_name)).performScrollTo().performClick()
         compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
-        // Not a touch: the page still moves when the keyboard opens, and a touch then misses.
-        compose.onNodeWithContentDescription(string(R.string.plants_save)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.pressIcon(string(R.string.plants_save))
         waitFor(string(R.string.plants_saved))
-        compose.onNodeWithContentDescription(string(R.string.look_back)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.pressIcon(string(R.string.look_back))
         waitFor("Testplant")
         waitForButton(string(R.string.plants_log_other))
-        compose.onNodeWithContentDescription(open).performScrollTo().performClick()
+        compose.pressIcon(open)
         waitFor(string(R.string.look_colour))
         compose.onNode(hasContentDescription(string(R.string.look_colour_green))).assertIsSelected()
         compose.onNodeWithContentDescription(string(R.string.look_tab_size)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().assertIsSelected()
-        compose.onNodeWithContentDescription(string(R.string.look_back)).performClick()
+        compose.pressIcon(string(R.string.look_back))
         waitForButton(string(R.string.plants_log_other))
         // The size of the pot and the place count: how much, how often and why.
         waitFor(string(R.string.water_amount, "150"))
