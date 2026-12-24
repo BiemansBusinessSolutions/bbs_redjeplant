@@ -11,9 +11,9 @@
 
 Red je plant is a **mobile-first** plant-care product: a **native iPhone app**, which is the main product,
 a **native Android app** in Google Play ([ADR 0016](../adr/0016-native-android-app.md)), plus a **full web app**
-at redjeplant.nl. The web app serves desktop users and Android users outside Play, account and
+at redjeplant.nl. The web app serves desktop users and Android users outside Play,
 subscription management, and launches before the store reviews are done. Both work fully
-**offline and without an account**. An optional paid account adds **end-to-end encrypted sync**.
+**offline and without an account**. Optional paid sync adds **end-to-end encrypted sync**.
 
 ### 1.1 Goals
 - Three first-class clients (SwiftUI, Kotlin/Compose and web) that **behave identically**, because they
@@ -25,7 +25,7 @@ subscription management, and launches before the store reviews are done. Both wo
 
 ### 1.2 Non-goals
 - Sharing *code* between iOS, Android and web (no cross-compiling, no web view inside the native apps).
-- Server-side processing of user content. The server stores ciphertext and handles accounts and billing.
+- Server-side processing of user content. The server stores ciphertext and handles billing.
 
 ### 1.3 Anti-goals (would be a failure even if it "works")
 - The apps drift apart: different advice for the same plant, or one can't read the other's sync data.
@@ -54,7 +54,7 @@ fails if either implementation disagrees.
 
 ```mermaid
 flowchart LR
-  subgraph Device["User device (free, no account)"]
+  subgraph Device["User device (no account)"]
     IOS["iPhone app<br/>SwiftUI"]
     WEB["Web app (PWA)<br/>Svelte + TypeScript"]
     PDB[("Plant DB<br/>SQLite, read-only")]
@@ -68,8 +68,8 @@ flowchart LR
 
   subgraph Origin["Infomaniak (Apache + PHP + MariaDB)"]
     STATIC["Static files<br/>web app, plant DB releases, models"]
-    API["PHP API<br/>auth, sync, billing"]
-    DB[("MariaDB<br/>accounts, ciphertext, billing")]
+    API["PHP API<br/>sync, billing"]
+    DB[("MariaDB<br/>ciphertext, billing")]
     FILES[("Encrypted photo blobs")]
   end
 
@@ -91,7 +91,7 @@ flowchart LR
 **Key points**
 - Everything personal is processed **on the device**. The server never sees plaintext user data.
 - The web app, plant DB releases and ML models are **static files** served from Infomaniak and cached by Cloudflare.
-- The PHP API is small: accounts (passkeys/e-mail), encrypted
+- The PHP API is small: encrypted
   sync storage, and billing webhooks.
 
 ---
@@ -328,15 +328,14 @@ system SQLite can't load anyway. Results are merged with FTS5 results by
 | `photo_file` | `photo_id`, `jpeg`: the picture, made smaller and without camera metadata. Device-local; sync sends it as an encrypted blob |
 | `reminder` | `id`, `plant_id`, `kind`, `interval_days`, `next_due_at` |
 | `setting` | `key`, `value` (e.g. downloaded photo packs) |
-| `sync_meta` | `record_id`, `server_version`, `dirty`, `hlc` |
+| `sync_meta`, `sync_held` | bookkeeping of sync, device-local |
 
 Every syncable row carries `created_at`, `updated_at`, `deleted_at` (tombstone) and `hlc` (a hybrid
 logical clock for conflict resolution; see [sync spec §9](#9-sync)).
 
 ### 7.3 Server DB (MariaDB)
 
-`account`, `passkey_credential`, `session`, `email_code`, `key_bundle`, `sync_record`, `blob`,
-`subscription`. All IDs are `BINARY(16)` UUIDs. Details are in [SECURITY.md](SECURITY.md) §6.
+`garden`, `sync_record`, `sync_photo`, `subscription`, `rate_limit` (`server/site/src/migrations/`). Details are in [SECURITY.md](SECURITY.md) §6.
 
 ---
 
@@ -394,23 +393,17 @@ conformance vectors with fixed "today" dates and time zones.
 
 ## 9. Sync
 
-Sync is opt-in and paid. Full details are in `shared/sync/SPEC.md` (to be written in Phase 1); the design is:
+Sync is opt-in and paid, and works without an account ([ADR 0022](../adr/0022-sync-with-a-plant-code.md)). The protocol is in
+[`shared/sync/SPEC.md`](../../shared/sync/SPEC.md). In short:
 
-- **Unit of sync:** one encrypted **record** per row (`plant`, `care_event`, …). Photos are separate encrypted **blobs**.
-- **Envelope:** `{ id (UUIDv7), version, ciphertext }`. The record type, timestamps and content are
-  *inside* the ciphertext. The server sees only IDs, sizes, versions and its own sequence numbers.
-- **Protocol:** a per-account, server-assigned, monotonically increasing **change sequence**.
-  - `pull(since=seq)` returns all records changed after `seq`.
-  - `push([{id, base_version, ciphertext}])` uses **optimistic concurrency**: the server accepts a
-    record only if `base_version` matches the stored version, and otherwise returns the current one.
-- **Conflict resolution (client-side):** last-writer-wins per record by **hybrid logical clock**
-  ([Kulkarni et al., 2014](https://cse.buffalo.edu/tech-reports/2014-04.pdf)), then device ID as a
+- **Unit of sync:** one encrypted **record** per row (`plant`, `care_event`, …). Photos are separate encrypted files.
+- **The server** sees names that are keyed hashes, versions, sizes and its own sequence numbers. What a record is and says is inside the ciphertext.
+- **Protocol:** a **change sequence** per garden. Pull everything after a number; push with **optimistic concurrency** (a record is accepted only if the
+  device knew its last version).
+- **Conflicts are resolved on the device:** last writer wins per record by **hybrid logical clock**
+  ([Kulkarni et al., 2014](https://cse.buffalo.edu/tech-reports/2014-04.pdf)), which ends in the device ID as a
   tie-breaker. Care events are append-mostly, so real conflicts are rare.
-- **Deletes:** tombstones are kept for 90 days.
-- **Devices offline for longer than 90 days:** if a device's `since` cursor is older than the oldest
-  retained tombstone, the server answers `410 Gone`. The device then does a **full re-sync**: it
-  pulls everything, drops local records the server no longer has (unless they were created or changed
-  locally after the last sync), and pushes its own changes. This prevents deleted records from coming back.
+- **Deletes** are tombstones and stay, so a device can be away for any time.
 
 ```mermaid
 sequenceDiagram
@@ -440,10 +433,9 @@ sequenceDiagram
 | Web | [Svelte 5 + SvelteKit static adapter](https://svelte.dev/docs/kit/adapter-static), TypeScript, Vite | Small bundles, static output served by Apache |
 | Web storage | [SQLite WASM](https://sqlite.org/wasm) with [OPFS persistence](https://sqlite.org/wasm/doc/trunk/persistence.md) | Same SQL engine and schema as iOS |
 | Web ML | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) (WebGPU, WASM fallback) | Runs the same exported models |
-| Crypto (all) | [libsodium](https://doc.libsodium.org/) (+ CryptoKit for ML-DSA on iOS, Bouncy Castle on Android) | Audited, widely used, one implementation everywhere |
+| Crypto (all) | The algorithms of [libsodium](https://doc.libsodium.org/), libraries in [ADR 0022](../adr/0022-sync-with-a-plant-code.md) (+ CryptoKit for ML-DSA on iOS, Bouncy Castle on Android) | Audited, widely used, one implementation everywhere |
 | Server | PHP 8.3+, [Slim 4](https://www.slimframework.com/docs/v4/), Composer, PSR-12, PHPStan | Small, standard, runs on Infomaniak shared hosting |
 | Server DB | MariaDB (Infomaniak) | Provided by the host |
-| Passkeys (server) | [webauthn-framework](https://github.com/web-auth/webauthn-framework) | Maintained, spec-complete PHP library |
 | Payments | [Stripe Billing](https://docs.stripe.com/billing) (web, iDEAL + cards; Checkout and the customer portal), [StoreKit 2](https://developer.apple.com/documentation/storekit/in-app-purchase) + [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) (iOS), [Play Billing Library](https://developer.android.com/google/play/billing) + Google Play Developer API (Android) | Required/standard in NL, on iOS and in Google Play |
 | Data pipeline + ML | Python 3.12, [coremltools](https://apple.github.io/coremltools/docs-guides/), ONNX | Standard data/ML tooling; coremltools is Python-only |
 | CI/CD | GitHub Actions (macOS runners for iOS) | Free for public repos |
