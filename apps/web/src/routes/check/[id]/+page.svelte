@@ -3,12 +3,13 @@
   // ?plant= is set when the check is about a plant of your own, and ?symptom= when it goes on from an earlier check.
   import { goto, pushState, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft } from '@lucide/svelte';
   import { checkPlant, checkText, foundText, seasonOf, skipKnown, stepAt, symptomsOf, type Taken } from '#lib/check/check.ts';
   import { knownAnswers, review, type Answer } from '#lib/check/history.ts';
   import CheckPlantDrawing from '#lib/check/CheckPlantDrawing.svelte';
   import { DRAWN_SYMPTOMS, type DrawnSymptom } from '#lib/draw/symptoms.ts';
   import { CHECK_MESSAGES } from '#lib/check/messages.ts';
+  import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
@@ -140,9 +141,9 @@
 
 <div class="check">
   {#if taken.length}
-    <button type="button" class="back" onclick={() => history.back()}><ArrowLeft size={20} aria-hidden="true" />{t('check.previous')}</button>
+    <IconButton class="back" look="quiet" icon="back" label={t('check.previous')} onclick={() => history.back()} />
   {:else}
-    <a class="back" href={home}><ArrowLeft size={20} aria-hidden="true" />{name || t('species.back')}</a>
+    <IconButton class="back" look="quiet" href={home} icon="back" label={name || t('species.back')} />
   {/if}
 
   {#if plantDb.error && !db}
@@ -214,7 +215,7 @@
             <button type="button" class="button" onclick={() => take('normal', 'other', step.next!)}>{text('result.normal.more')}</button>
           {/if}
           {#if plantId}
-            <a class={['button', { secondary: step.next !== undefined }]} href={home}>{t('check.done')}</a>
+            <IconButton look={step.next === undefined ? 'main' : 'line'} icon="check" label={t('check.done')} href={home} />
           {/if}
         </div>
 
@@ -222,7 +223,7 @@
           <div class="own card">
             <h2>{t('check.own')}</h2>
             <p>{t(advice ? 'check.own_check' : 'check.own_text')}</p>
-            <button type="button" class="button" disabled={adding} onclick={add}>{t('plants.add')}</button>
+            <button type="button" class="button" disabled={adding} onclick={add}><ActionIcon name="add" />{t('plants.add')}</button>
             {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
           </div>
         {/if}
@@ -252,7 +253,7 @@
               <div><dt>{s.question === 'symptom' ? t('check.what') : text(`question.${s.question}`)}</dt><dd>{answerText(s)}</dd></div>
             {/each}
           </dl>
-          <button type="button" class="again" onclick={() => again()}>{t('check.again')}</button>
+          <IconButton class="again" icon="reset" label={t('check.again')} onclick={() => again()} />
         </details>
       </div>
     </div>
@@ -261,8 +262,7 @@
 
 <style>
   .check { max-width: 860px; margin: 0 auto; }
-  button:not(.button) { font: inherit; color: var(--text); cursor: pointer; }
-  button.back { padding: 0; border: 0; background: none; }
+  button:not(.button, :global(.icon-button)) { font: inherit; color: var(--text); cursor: pointer; }
   h1 { margin: 18px 0 12px; font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.2rem); }
   h1:focus { outline: none; }
   h2 { font-size: 1.4rem; margin: 26px 0 10px; }
@@ -303,7 +303,7 @@
   dl > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
   dt { color: var(--muted); }
   dd { margin: 0; font-weight: 600; }
-  button.again:not(.button) { min-height: var(--tap); margin-top: 8px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .check :global(.again) { margin-top: 14px; }
 
   @media (min-width: 700px) {
     .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }

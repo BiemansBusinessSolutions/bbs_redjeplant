@@ -1,8 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, Bug, CircleAlert, CircleCheck, FlaskConical, LifeBuoy, Move, Scissors, Shovel, Trash2 } from '@lucide/svelte';
-  import type { Component } from 'svelte';
+  import { CircleAlert, CircleCheck, Trash2 } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
@@ -15,6 +14,8 @@
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import ActionIcon, { type ActionIconName } from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
@@ -22,14 +23,19 @@
   import type { CareEventRow, CareEventType, CheckRow, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
 
-  // Watering has its own, larger button: it is what people log most.
-  const QUICK: { type: CareEventType; icon: Component }[] = [
-    { type: 'fertilised', icon: FlaskConical },
-    { type: 'repotted', icon: Shovel },
-    { type: 'pruned', icon: Scissors },
-    { type: 'pest_treated', icon: Bug },
-    { type: 'moved', icon: Move }
+  // Watering stands in the row below the plant: it is what people log most. These open with the plus.
+  const OTHER: { type: CareEventType; icon: ActionIconName }[] = [
+    { type: 'fertilised', icon: 'feed' },
+    { type: 'repotted', icon: 'repot' },
+    { type: 'pruned', icon: 'prune' },
+    { type: 'pest_treated', icon: 'pests' },
+    { type: 'moved', icon: 'move' }
   ];
+  let othersOpen = $state(false);
+  /** Below the row, so it can open behind the menu. */
+  const showOthers = (others: HTMLElement) => {
+    if (othersOpen) others.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
 
   const id = $derived(page.params.id ?? '');
   const t = $derived(i18n.t);
@@ -166,27 +172,6 @@
   /** Date and time as the user experienced them (the offset as written, not the device's zone). */
   const when = (occurredAt: string) => formatter.format(asWritten(occurredAt));
 
-  // Edit form.
-  let nickname = $state('');
-  let location = $state('');
-  let saved = $state(false);
-  let editedId: string | undefined;
-  $effect(() => {
-    if (plant && plant.id !== editedId) {
-      editedId = plant.id;
-      nickname = plant.nickname ?? '';
-      location = plant.location ?? '';
-    }
-  });
-
-  function save(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    return attempt(async () => {
-      await userDb.call('updatePlant', id, { nickname, location });
-      saved = true;
-    });
-  }
-
   // Reminders: one row per kind; the interval field starts at the stored value or the suggestion.
   const reminderOf = (kind: ReminderKind) => reminders.find((r) => r.kind === kind);
   // What a reminder asks for today belongs in the advice, or the page would say there is nothing to do.
@@ -236,7 +221,7 @@
 <svelte:head><title>{plant ? name : t('plants.title')} · {t('app.name')}</title></svelte:head>
 
 {#if !plant}
-  <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+  <IconButton class="back" look="quiet" href="/" icon="back" label={t('plants.back')} />
 {/if}
 
 {#if userDb.status !== 'ready'}
@@ -249,22 +234,37 @@
   <p class="card">{t('plants.not_found')}</p>
 {:else}
   <div class="plantstage bleed">
-    <a class="back" href="/"><ArrowLeft size={20} aria-hidden="true" />{t('plants.back')}</a>
+    <div class="top">
+      <IconButton class="back" look="quiet" href="/" icon="back" label={t('plants.back')} />
+      {#if species}<IconButton look="quiet" href="/species/{species.id}" icon="info" label={t('plants.species_link')} />{/if}
+    </div>
     <div class="cols">
       <div class="now">
         {#if page.state.added}<p class="added" role="status">{t('plants.added')}</p>{/if}
         <h1 class={{ long: name.length > 14 }}>{name}</h1>
         {#if species}
-          <p class="latin">{species.scientificName}{#if plant.location}, {plant.location}{/if}<br /><a href="/species/{species.id}">{t('plants.species_link')}</a></p>
+          <p class="latin">{species.scientificName}{#if plant.location}, {plant.location}{/if}</p>
         {/if}
         <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
         {#if amount}<p class="amount">{t('water.amount', { ml: amount })}</p>{/if}
-        <button type="button" class="button big" onclick={() => log('watered')}>{t('plants.water_now')}</button>
-        {#if wantsWater}<button type="button" class="button secondary big" onclick={() => log('soil_wet')}>{t('water.still_wet')}</button>{/if}
-        {#if check && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
-        <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
       <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
+    </div>
+  </div>
+  <div class="doing bleed">
+    <div class="buttons">
+      <div class={['row', { wet: wantsWater }]}>
+        <IconButton class="water" look={wantsWater ? 'due' : 'main'} icon="water" label={t('plants.water_now')} onclick={() => log('watered')} />
+        {#if wantsWater}<IconButton icon="wet" label={t('water.still_wet')} onclick={() => log('soil_wet')} />{/if}
+        {#if check && species}<IconButton icon="rescue" label={t('check.open')} word href="/check/{species.id}?plant={plant.id}" />{/if}
+        <IconButton icon="edit" label={t('look.open')} href="/plants/{plant.id}/look" />
+        <IconButton class="more" icon="more" label={t('plants.log_other')} aria-expanded={othersOpen} aria-controls="others" onclick={() => (othersOpen = !othersOpen)} />
+      </div>
+      <div id="others" class="others" role="group" aria-label={t('plants.log_other')} hidden={!othersOpen} {@attach showOthers}>
+        {#each OTHER as other (other.type)}
+          <button type="button" onclick={() => log(other.type)}><span><ActionIcon name={other.icon} /></span>{t(`care_event.${other.type}`)}</button>
+        {/each}
+      </div>
     </div>
   </div>
 
@@ -290,15 +290,6 @@
       </div>
     </section>
   {/if}
-
-  <section class="else" aria-labelledby="else">
-    <h2 id="else">{t('plants.log_other')}</h2>
-    <div class="quick">
-      {#each QUICK as q (q.type)}
-        <button type="button" onclick={() => log(q.type)}><q.icon size={20} aria-hidden="true" />{t(`care_event.${q.type}`)}</button>
-      {/each}
-    </div>
-  </section>
 
   <div class="rest">
     <div>
@@ -351,13 +342,13 @@
           {#if interval !== suggested.days}
             <button type="button" class="button secondary" onclick={() => acceptRhythm(null, suggested.days)}>{t('rhythm.back', { days: suggested.days })}</button>
           {:else if !plant.look.light || !plant.look.potDiameterCm}
-            <p><a href="/plants/{plant.id}/look?tab=size">{t('rhythm.fill_in')}</a></p>
+            <div class="fill"><p>{t('rhythm.fill_in')}</p><IconButton icon="size" label={t('look.tab.size')} href="/plants/{plant.id}/look?tab=size" /></div>
           {/if}
         </section>
       {/if}
 
       <section aria-labelledby="reminders">
-        <h2 id="reminders">{t('reminders.title')}</h2>
+        <div class="heading"><h2 id="reminders">{t('reminders.title')}</h2><IconButton look="quiet" icon="reminders" label={t('reminders.settings_link')} href="/settings" /></div>
         <div class="reminders">
           {#each REMINDER_KINDS.map((kind) => ({ kind, r: reminderOf(kind) })) as { kind, r } (kind)}
             <div class="reminder">
@@ -376,7 +367,6 @@
               {/if}
             </div>
           {/each}
-          <p class="muted small"><a href="/settings">{t('reminders.settings_link')}</a></p>
         </div>
       </section>
 
@@ -402,18 +392,6 @@
         {/if}
       </section>
 
-      <section aria-labelledby="edit">
-        <h2 id="edit">{t('plants.edit')}</h2>
-        <form class="edit" onsubmit={save} oninput={() => (saved = false)}>
-          <label>{t('plants.nickname')}<input bind:value={nickname} autocomplete="off" maxlength="80" /></label>
-          <label>{t('plants.location')}<input bind:value={location} autocomplete="off" maxlength="80" /></label>
-          <div class="actions">
-            <button class="button" type="submit">{t('plants.save')}</button>
-            {#if saved}<span role="status">{t('plants.saved')}</span>{/if}
-          </div>
-        </form>
-      </section>
-
       <section class="danger">
         {#if confirmingRemove}
           <p role="alert">{t('plants.remove_confirm')}</p>
@@ -436,33 +414,44 @@
 <style>
   .cols { display: grid; }
   .added { margin: 8px 0 14px; font-weight: 700; }
-  .drawing { width: min(66%, 270px); margin: 0 auto -8px; }
+  .top { display: flex; justify-content: space-between; margin-right: -14px; }
+  .plantstage { --floor-h: 70px; }
+  .drawing { width: min(66%, 270px); margin: 0 auto; }
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
-  .now .button { width: 100%; }
   .amount { margin: -8px 0 16px; }
-  .now .secondary { margin-top: 10px; }
   .offer { margin-top: 24px; }
   .offer h2 { margin: 0 0 6px; font-size: 1.25rem; }
   .offer p { margin: 0 0 14px; }
-  .look { margin: 6px 0 0; }
-  .look a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+
+  /* One row of buttons, on the floor that the plant stands on. The pots' legs hang a little below the drawing. */
+  .doing { padding-block: 18px 20px; background: var(--stage-floor); }
+  .buttons { container-type: inline-size; }
+  .row { display: flex; gap: 8px; }
+  .row :global(.icon-button) { min-width: 56px; min-height: 60px; }
+  .row :global(.water) { flex: 1; }
+  .row :global(.more svg) { transition: rotate 200ms; }
+  .row :global(.more[aria-expanded='true'] svg) { rotate: 45deg; }
+  /* The word goes where there is no room for it. */
+  @container (max-width: 349px) { .row :global(.word) { display: none; } .row :global(.icon-button:has(.word)) { padding: 0; } }
+  @container (max-width: 419px) { .wet :global(.word) { display: none; } .wet :global(.icon-button:has(.word)) { padding: 0; } }
+  .others { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 16px; scroll-margin-bottom: 160px; }
+  .others[hidden] { display: none; }
+  .others button { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.78rem; font-weight: 600; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; cursor: pointer; }
+  .others span { display: grid; place-items: center; width: 100%; max-width: 72px; height: 52px; border-radius: var(--rjp-radius-md); background: var(--stage); }
+  .others button:hover span { outline: 2px solid var(--text); }
   @media (min-width: 860px) {
-    .cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
-    .now { align-self: center; padding: 10px 0 150px; }
-    .now .button { width: auto; }
-    .now .secondary { margin: 0 0 0 10px; }
+    .cols, .doing { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+    .now { align-self: center; padding: 10px 0 60px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 66svh); margin: 0 auto -14px; }
+    .drawing { width: min(440px, 52svh); }
+    .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
-  .else { margin-top: 32px; }
-  .else h2 { font-size: 1.25rem; letter-spacing: -0.02em; margin-bottom: 12px; }
-  .quick { display: flex; flex-wrap: wrap; gap: 8px; }
-  .quick button {
-    display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .quick button:hover { background: var(--floor); }
+  .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }
+  .heading h2 { margin: 0; }
+  .fill { display: flex; align-items: center; gap: 16px; }
+  .fill p { margin: 0; }
 
   .rest { display: grid; gap: 0 64px; }
   .rest > div { min-width: 0; }
@@ -496,9 +485,7 @@
   }
   .icon:hover { color: var(--warning); }
 
-  .edit { display: grid; gap: var(--rjp-spacing-md); max-width: 480px; }
-  .edit label { display: grid; gap: 6px; font-weight: 700; }
-  .edit input, .interval input {
+  .interval input {
     min-height: 48px; padding: 0 12px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm);
     background: var(--surface); color: var(--text); font: inherit;
   }

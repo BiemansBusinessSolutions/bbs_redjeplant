@@ -165,10 +165,8 @@
           </div>
         </div>
       {:else}
-        <p class="small">
-          {t('pay.withdraw_until', { date: lastDay })}
-          <button class="link" type="button" onclick={() => (confirming = true)}>{t('pay.withdraw')}</button>
-        </p>
+        <p class="small">{t('pay.withdraw_until', { date: lastDay })}</p>
+        <div class="actions"><button class="button secondary" type="button" onclick={() => (confirming = true)}>{t('pay.withdraw')}</button></div>
       {/if}
     {/if}
   {/if}
@@ -186,5 +184,4 @@
   .stack p { margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--rjp-spacing-sm); }
   .confirm { display: grid; gap: 12px; padding: 16px; border-radius: var(--rjp-radius-sm); background: var(--surface); }
-  .link { min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--primary); font: inherit; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 </style>
