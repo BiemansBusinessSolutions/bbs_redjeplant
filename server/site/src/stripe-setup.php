@@ -109,7 +109,7 @@ try {
         }
     }
 } catch (StripeError $e) {
-    fail($e->getMessage() . '. Nothing was written; running this again is safe.');
+    fail($e->getMessage() . ".\n" . ($e->detail === '' ? '' : "$e->detail\n") . 'Nothing was written; running this again is safe.');
 }
 
 $config = [

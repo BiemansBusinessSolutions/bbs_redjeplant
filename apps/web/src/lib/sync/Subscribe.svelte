@@ -130,7 +130,7 @@
       <p>{t('pay.lapsed', { date: date(subscription.until), kept: date(subscription.kept_until) })}</p>
     {/if}
     {#if price}
-      <p>{t('pay.offer', { price: money(price, i18n.language) })}</p>
+      <p>{t('pay.offer', { price: money(price, i18n.language) })} <a href="/costs">{t('pay.costs')}</a></p>
       <div class="actions">
         <button class="button" type="button" disabled={busy} onclick={() => open('checkout')}>{t('pay.subscribe', { price: money(price, i18n.language) })}</button>
       </div>
