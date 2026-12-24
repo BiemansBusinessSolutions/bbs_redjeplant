@@ -39,6 +39,8 @@ class FakeSyncServer : SyncHttp {
     var dropAnswerTo: String? = null
     var before: ((String) -> Unit)? = null
 
+    // Phones run their rounds on threads of their own.
+    @Synchronized
     override fun send(method: String, path: String, token: String, body: ByteArray?, type: String?): HttpAnswer {
         if (offline) throw IOException("offline")
         val request = "$method ${path.removePrefix("/v1/sync/").substringBefore('?')}"
