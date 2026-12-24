@@ -86,7 +86,7 @@ jobs:
           phones = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
           print(phones[-1]["udid"])')
           xcodebuild test-without-building -project RedJePlant.xcodeproj -scheme RedJePlant -destination "id=$device" \
-            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { grep -vE "^\s*t =" test.log | tail -60; failed=1; }
+            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { sed -n '/ON THE SCREEN/,/END OF THE SCREEN/p' test.log | cut -c1-200 | head -300; grep -vE "^\s*t =" test.log | cut -c1-300 | grep -E "error|failed|passed|Crash|crash" | tail -40; failed=1; }
           xcrun xcresulttool export attachments --path round.xcresult --output-path pictures || true
           exit "${failed:-0}"
 
