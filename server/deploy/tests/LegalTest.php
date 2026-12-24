@@ -15,8 +15,12 @@ const LEGAL_OK = [
 test('legal: a valid config passes the known keys, trimmed', function () {
     $r = Legal::response(LEGAL_OK);
     assertSame(200, $r['status']);
-    assertSame(['available', 'name', 'kvk', 'vat', 'email', 'address'], array_keys($r['body']));
+    assertSame(['available', 'name', 'kvk', 'vat', 'email'], array_keys($r['body']));
     assertSame('Voorbeeld B.V.', $r['body']['name']);
+});
+
+test('legal: the address is never served', function () {
+    assertTrue(!str_contains(json_encode(Legal::response(LEGAL_OK)), 'Voorbeeldstraat'));
 });
 
 test('legal: unknown keys are dropped', function () {
@@ -36,7 +40,6 @@ test('legal: missing or invalid config gives 503 without details', function () {
     assertSame($unavailable, Legal::response(['kvk' => '00000000']));
     assertSame($unavailable, Legal::response(['name' => '']));
     assertSame($unavailable, Legal::response(['name' => 'Voorbeeld B.V.', 'kvk' => 12345678]));
-    assertSame($unavailable, Legal::response(['name' => 'Voorbeeld B.V.', 'address' => 'Voorbeeldstraat 1']));
     assertSame($unavailable, Legal::response(['name' => "Voorbeeld\nB.V."]));
     assertSame($unavailable, Legal::response(['name' => "Voorbeeld \xC3\x28"]));
     assertSame($unavailable, Legal::response(['name' => str_repeat('a', 401)]));

@@ -1,12 +1,14 @@
 // The company's legal details as served by GET /v1/legal (server/site/src/Legal.php).
 // The values are never in this repo or the bundle: they are fetched at runtime (charter §3.5).
 
+/** The company's own site, which has its address (charter §3.5). */
+export const COMPANY_SITE = 'https://biemansbusiness.solutions/';
+
 export interface LegalDetails {
   name: string;
   kvk?: string;
   vat?: string;
   email?: string;
-  address?: string[];
 }
 
 const MAX = 400;
@@ -22,10 +24,6 @@ export function parseLegal(body: unknown): LegalDetails | undefined {
     if (b[key] === undefined) continue;
     if (!isText(b[key])) return undefined;
     out[key] = b[key];
-  }
-  if (b.address !== undefined) {
-    if (!Array.isArray(b.address) || b.address.length > 6 || !b.address.every(isText)) return undefined;
-    out.address = [...b.address];
   }
   return out;
 }

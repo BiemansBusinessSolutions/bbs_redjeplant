@@ -8,7 +8,6 @@ final class Legal
     /** Bytes, not characters: mbstring is not guaranteed on the host. */
     private const MAX_BYTES = 400;
     private const OPTIONAL = ['kvk', 'vat', 'email'];
-    private const MAX_ADDRESS_LINES = 6;
 
     /** The config file: `.deploy/legal.php` in the first ancestor of $from that has a `.deploy` folder. */
     public static function findConfig(string $from, int $maxLevels = 6): ?string
@@ -43,7 +42,7 @@ final class Legal
     }
 
     /**
-     * Only known keys pass, as trimmed strings. A missing or invalid config gives 503.
+     * Only known keys pass, as trimmed strings; an address in the config is never served. A missing or invalid config gives 503.
      * @return array{status: int, body: array<string, mixed>}
      */
     public static function response(?array $config): array
@@ -67,21 +66,6 @@ final class Legal
                 return $unavailable;
             }
             $body[$key] = $text;
-        }
-        $address = $config['address'] ?? [];
-        if (!is_array($address) || !array_is_list($address) || count($address) > self::MAX_ADDRESS_LINES) {
-            return $unavailable;
-        }
-        $lines = [];
-        foreach ($address as $line) {
-            $text = self::text($line);
-            if ($text === null) {
-                return $unavailable;
-            }
-            $lines[] = $text;
-        }
-        if ($lines !== []) {
-            $body['address'] = $lines;
         }
         return ['status' => 200, 'body' => $body];
     }

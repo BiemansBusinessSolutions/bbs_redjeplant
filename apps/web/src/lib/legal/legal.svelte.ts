@@ -28,7 +28,7 @@ class LegalState {
         const details = parseLegal(body);
         if (!details) return;
         this.details = details;
-        localStorage.setItem(CACHE_KEY, JSON.stringify(body));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ available: true, ...details }));
       })
       .catch(() => {
         // Offline (or the dev server, which has no PHP): keep the cached copy, if any.
