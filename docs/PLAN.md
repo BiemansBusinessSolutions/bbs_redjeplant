@@ -235,6 +235,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
   2. Extend the evaluation set with them and train the model again, in one GPU run.
      Done 2026-12-23: 1,204 test photos for 124 added plants; existing plants 80.1% / 92.2%, added 86.0% / 94.6%,
      21.8 MB, go ([ADR 0017](adr/0017-on-device-identification-only.md#result-of-the-training-run-2026-12-23-go)).
+     A second run that also uses the photos' species labels: 80.9% / 93.8% and 86.0% / 95.2% (release `id-model-2026.12.24`).
   3. Ship model, vectors, care information and thumbnails for all plants with the apps; candidate picker with "none of these".
      Android built 2026-12-22, with the model that knows all 412 plants since 2026-12-23; it says "probably" only above a
      [measured threshold](../shared/identification/README.md). A next model replaces it through `shared/identification/model.json`.
