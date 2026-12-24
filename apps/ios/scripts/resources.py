@@ -47,11 +47,7 @@ def site_texts(lang: str) -> dict[str, str]:
     """What the site says about sync and paying: `sync.file_text` with {names} and {link} becomes sync_file_text with %1$@ and %2$@."""
     read = lambda l: json.loads((REPO / f"apps/web/src/lib/i18n/{l}.json").read_text("utf-8"))
     dutch, out = read("nl"), {}
-    # A text that is not translated yet is in English, and the build says so.
-    own = read(lang)
-    if missing := [k for k in dutch if k.startswith(("sync.", "pay.")) and k not in own]:
-        print(f"warning: {len(missing)} texts about sync are not in {lang} yet")
-    for key, text in (read("en") | own).items():
+    for key, text in read(lang).items():
         if key.startswith(("sync.", "pay.")):
             slots = list(dict.fromkeys(re.findall(r"\{(\w+)\}", dutch[key])))
             out[key.replace(".", "_")] = re.sub(r"\{(\w+)\}", lambda m: f"%{slots.index(m[1]) + 1}$@", text)
