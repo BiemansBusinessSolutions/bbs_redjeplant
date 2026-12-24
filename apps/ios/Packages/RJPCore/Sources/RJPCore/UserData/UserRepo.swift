@@ -75,7 +75,8 @@ public final class UserRepo {
         p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
         \(last("soil_wet")), p.water_interval_days, p.rhythm_since, p.shown_as,
         -- Only with its picture: with sync, that can come later than the photo's row.
-        (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
+        (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1),
+        p.pot_decoration_colour
         FROM plant p WHERE p.deleted_at IS NULL
         """
 
@@ -84,8 +85,8 @@ public final class UserRepo {
             id: r.text(0), speciesId: r.textOrNil(1), nickname: r.textOrNil(2), location: r.textOrNil(3), createdAt: r.text(4),
             lastWateredAt: r.textOrNil(5), lastFertilisedAt: r.textOrNil(6), lastRepottedAt: r.textOrNil(7),
             look: PlantLook(
-                potColour: r.textOrNil(8), potShape: r.textOrNil(9), potDecoration: r.textOrNil(10), potDiameterCm: r.intOrNil(11),
-                heightCm: r.intOrNil(12), drawing: r.textOrNil(13), light: r.textOrNil(14), shownAs: r.textOrNil(18),
+                potColour: r.textOrNil(8), potShape: r.textOrNil(9), potDecoration: r.textOrNil(10), potDecorationColour: r.textOrNil(20),
+                potDiameterCm: r.intOrNil(11), heightCm: r.intOrNil(12), drawing: r.textOrNil(13), light: r.textOrNil(14), shownAs: r.textOrNil(18),
             ),
             lastWetAt: r.textOrNil(15), waterIntervalDays: r.intOrNil(16), rhythmSince: r.textOrNil(17), photoId: r.textOrNil(19),
         )
@@ -121,11 +122,11 @@ public final class UserRepo {
         try write { s in
             try db.run(
                 """
-                UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
+                UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_decoration_colour = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
                   light_at_location = ?, shown_as = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL
                 """,
                 [
-                    Bind(look.potColour), Bind(look.potShape), Bind(look.potDecoration), Bind(look.potDiameterCm), Bind(look.heightCm), Bind(look.drawing),
+                    Bind(look.potColour), Bind(look.potShape), Bind(look.potDecoration), Bind(look.potDecorationColour), Bind(look.potDiameterCm), Bind(look.heightCm), Bind(look.drawing),
                     Bind(look.light), Bind(look.shownAs), s.at, s.hlc, .text(id),
                 ],
             )

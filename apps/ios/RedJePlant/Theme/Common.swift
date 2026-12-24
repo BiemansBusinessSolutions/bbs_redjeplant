@@ -94,6 +94,7 @@ struct Page<Content: View>: View {
     var body: some View {
         ScrollView { VStack(spacing: 0) { content }.frame(maxWidth: .infinity) }
             .scrollDismissesKeyboard(.interactively)
+            .swinging()
             .pageGround(title)
     }
 }

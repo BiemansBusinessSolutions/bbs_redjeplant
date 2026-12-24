@@ -34,6 +34,8 @@ final class PlantModel {
 
     private(set) var state = State.loading
     var toast: Toast?
+    /// What the drawing shows: the plant gets water, food, a new pot.
+    private(set) var done: Done?
 
     @ObservationIgnored let id: String
     @ObservationIgnored private let app: AppModel
@@ -84,11 +86,16 @@ final class PlantModel {
 
     /// Logs a care event now, in the phone's local time with that moment's offset.
     func log(_ type: String) {
+        done = Done(type)
         Task { [id] in
             do {
                 let event = try await app.users.write { try $0.logCare(id, type, at: $0.localNow) }
-                toast = Toast(text: t("plants_logged", label("care_event", type))) { [self] in change { try $0.deleteCareEvent(event) } }
+                toast = Toast(text: t("plants_logged", label("care_event", type))) { [self] in
+                    done = nil
+                    change { try $0.deleteCareEvent(event) }
+                }
             } catch {
+                done = nil
                 toast = Toast(text: t("plants_action_failed"))
             }
         }
@@ -180,6 +187,8 @@ private struct PlantPage: View {
                 }
                 .column().padding(.bottom, 40)
             }
+            // The buttons for other care are lower on the page than the drawing.
+            .onChange(of: model.done?.id) { if model.done != nil { withAnimation { scroll.scrollTo("drawing") } } }
             .task { if asked, state.askAbout != nil { scroll.scrollTo("how", anchor: .center) } }
         }
         .confirmationDialog(t("plants_remove_confirm"), isPresented: $confirming, titleVisibility: .visible) {
@@ -256,9 +265,9 @@ private struct Top: View {
             if let species = state.species, state.check != nil { CheckButton { app.open(.check(species: species.id, plant: plant.id)) } }
             Button(t("look_open")) { app.open(.look(plant.id, sizeFirst: false)) }.buttonStyle(.link).accessibilityIdentifier("look")
             Inset(share: 0.66) {
-                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop).frame(maxWidth: 270)
+                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop, done: model.done).frame(maxWidth: 270)
             }
-            .padding(.top, 8).padding(.bottom, 18)
+            .padding(.top, 8).padding(.bottom, 18).id("drawing")
         }
     }
 }

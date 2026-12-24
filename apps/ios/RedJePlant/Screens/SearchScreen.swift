@@ -76,6 +76,7 @@ struct SearchScreen: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .scrollDismissesKeyboard(.immediately)
+        .swinging()
         .toolbar(.hidden, for: .navigationBar)
         .pageGround(t("nav_search"))
         .task(id: model.question) { await model.answer(app) }

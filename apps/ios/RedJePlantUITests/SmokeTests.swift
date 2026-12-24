@@ -38,6 +38,8 @@ nonisolated final class SmokeTests: XCTestCase {
         need(app.buttons["water"], 10)
         app.buttons["water"].tap()
         shot("4 plant")
+        sleep(3)
+        shot("4a plant, watered")
         for part in ["4b", "4c", "4d"] {
             app.swipeUp()
             shot("\(part) plant, lower")
@@ -45,9 +47,10 @@ nonisolated final class SmokeTests: XCTestCase {
         for _ in 0..<4 { app.swipeDown() }
 
         app.buttons["look"].tap()
-        need(app.buttons["Gezichtje"], 10)
-        app.buttons["Gezichtje"].tap()
-        app.buttons["Geel"].tap()
+        need(app.buttons["Hart"], 10)
+        app.buttons["Hart"].tap()
+        // The colour of the pot comes before that of the heart.
+        app.buttons["Geel"].firstMatch.tap()
         shot("5 pot")
         app.buttons["tab-size"].tap()
         app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.4)

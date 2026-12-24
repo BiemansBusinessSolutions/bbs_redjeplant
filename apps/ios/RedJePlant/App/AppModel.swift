@@ -13,6 +13,7 @@ final class AppModel {
     @ObservationIgnored let cutter: PlantCutter
     @ObservationIgnored let drawings: PlantDrawings
     @ObservationIgnored let ownPhotos: OwnPhotos
+    @ObservationIgnored let swings = Swings()
     @ObservationIgnored let legal: LegalStore
     @ObservationIgnored let site: Site
     @ObservationIgnored let sync: SyncState

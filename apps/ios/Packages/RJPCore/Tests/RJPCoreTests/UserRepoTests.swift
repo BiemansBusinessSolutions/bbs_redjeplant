@@ -84,7 +84,7 @@ struct UserRepoTests {
     }
 
     @Test func keepsTheChosenLookAlsoInABackup() throws {
-        let look = PlantLook(potColour: "green", potShape: "belly", potDecoration: "face", potDiameterCm: 12, heightCm: 45, drawing: "Ficus lyrata", light: "shade")
+        let look = PlantLook(potColour: "green", potShape: "belly", potDecoration: "star", potDecorationColour: "pink", potDiameterCm: 12, heightCm: 45, drawing: "Ficus lyrata", light: "shade")
         let id = try repo.addPlant(speciesId: species)
         #expect(try plant(id).look == PlantLook())
         try repo.setLook(id, look)

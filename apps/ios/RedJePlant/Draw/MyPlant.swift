@@ -141,14 +141,16 @@ struct MyPlant: View {
     let look: PlantLook
     let photoId: String?
     var droop = 0.0
+    /// What was just done for it.
+    var done: Done?
 
     var body: some View {
         if let photoId, look.shownAs == PlantLook.cutout {
-            CutoutPlant(photoId: photoId)
+            CutoutPlant(photoId: photoId).doneOnPhoto(done)
         } else if let photoId, look.shownAs == PlantLook.framed {
-            Framed(photoId: photoId)
+            Framed(photoId: photoId).doneOnPhoto(done)
         } else {
-            Plant(species: species, seed: id, look: look, droop: droop)
+            Plant(species: species, seed: id, look: look, droop: droop, done: done)
         }
     }
 }

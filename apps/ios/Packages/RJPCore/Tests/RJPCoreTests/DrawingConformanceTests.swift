@@ -45,15 +45,20 @@ struct DrawingConformanceTests {
         }
     }
 
+    private func look(_ json: JSON) -> PlantLook {
+        PlantLook(
+            potColour: json.text("potColour"), potShape: json.text("potShape"), potDecoration: json.text("potDecoration"),
+            potDecorationColour: json.text("potDecorationColour"), potDiameterCm: json.number("potDiameterCm"), heightCm: json.number("heightCm"),
+            drawing: json.text("drawing"),
+        )
+    }
+
     @Test func chosenLooksAreTheSame() throws {
         let names = vectors.list("looksOn").compactMap(\.string)
         #expect(!names.isEmpty && !vectors.list("looks").isEmpty)
         for vector in vectors.list("looks") {
             let json = try vector.need("look") { $0 }
-            let look = PlantLook(
-                potColour: json.text("potColour"), potShape: json.text("potShape"), potDecoration: json.text("potDecoration"),
-                potDiameterCm: json.number("potDiameterCm"), heightCm: json.number("heightCm"), drawing: json.text("drawing"),
-            )
+            let look = look(json)
             let sums = names.flatMap { name in [0, 0.4].map { checksum(recipes.of(name).draw(droop: $0, pot: recipes.pot(name, look)).svg) } }
             #expect(sums == vector.list("svg").compactMap(\.string), "\(json.text)")
         }
@@ -61,9 +66,55 @@ struct DrawingConformanceTests {
 
     @Test func symptomsAreTheSame() throws {
         for (name, sum) in try vectors.need("symptoms", \.object) {
-            let svg = DrawnSymptom.allCases.map { recipes.of(name).with($0).draw(droop: $0.droop, pot: Pot("#FF5A36", 0, growth: $0.growth)).svg }.joined()
+            let svg = DrawnSymptom.allCases.map { recipes.of(name).with($0).draw(droop: $0.droop, pot: Pot("#FF5A36", 0, growth: $0.growth), sad: true).svg }.joined()
             #expect(checksum(svg) == sum.string, "\(name)")
         }
+    }
+
+    @Test func whatAPlantDoesIsTheSame() throws {
+        let names = vectors.list("looksOn").compactMap(\.string)
+        let looks = try vectors.list("looks").map { look(try $0.need("look") { $0 }) }
+        let acts = try vectors.need("acts", \.object)
+        #expect(Set(acts.keys) == Set(Act.allCases.map(\.rawValue)))
+        for act in Act.allCases {
+            let vector = try #require(acts[act.rawValue])
+            let moments = vector.list("ms").compactMap(\.double).map { ActMoment(act, $0) }
+            #expect(!moments.isEmpty)
+            for (i, name) in names.enumerated() {
+                let sums = moments.map { checksum(recipes.of(name).draw(droop: 0.6, pot: recipes.pot(name, looks[i * 3]), moment: $0).svg) }
+                #expect(sums == vector.list("svg")[i].strings, "\(name), \(act)")
+            }
+            let photo = moments.map { moment in
+                let on = moment.onPhoto
+                return "\(on.scene)|\(n(on.up))|\(n(on.turn))|\(n(on.stretch * 100))"
+            }.joined()
+            #expect(checksum(photo) == vector.text("photo"), "\(act)")
+        }
+    }
+
+    @Test func everyMomentCanBePainted() throws {
+        for act in Act.allCases {
+            for ms in stride(from: 0, to: act.milliseconds, by: 130) {
+                let drawing = recipes.of("Epipremnum aureum").draw(droop: 0.6, moment: ActMoment(act, ms))
+                let shapes = try Svg.shapes(drawing)
+                #expect(!shapes.isEmpty)
+                _ = try Svg.shapes(ActMoment(act, ms).onPhoto.scene)
+            }
+        }
+    }
+
+    @Test func legsSwingTheSame() throws {
+        var pairs = Swing.pairs
+        var seen: [[Int]] = []
+        for i in 0..<180 {
+            let speed: Double = i < 20 ? 900 : (80..<95).contains(i) ? -3000 : 0
+            for p in pairs.indices { pairs[p].step(speed, 1.0 / 60) }
+            if i % 6 == 5 { seen.append(pairs.flatMap { [$0.legs.left.thigh, $0.legs.left.shin, $0.legs.right.thigh, $0.legs.right.shin].map(rounded) }) }
+        }
+        #expect(seen == vectors.list("swing").map { ($0.array ?? []).compactMap(\.int) })
+        #expect(pairs.map(\.still) == [false, false, false, false])
+        for _ in 0..<600 { for p in pairs.indices { pairs[p].step(0, 1.0 / 60) } }
+        #expect(pairs.map(\.still) == [true, true, true, true])
     }
 
     @Test func borrowsTheDrawingOfARelative() throws {
