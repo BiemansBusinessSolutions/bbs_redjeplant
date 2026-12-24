@@ -83,9 +83,10 @@ jobs:
 
       - name: Go through the app in a simulator
         run: |
+          # Not a later iOS 26: the test shop has no products there (https://developer.apple.com/forums/thread/826971).
           device=$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
-          phones = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in r for d in ds if re.fullmatch(r"iPhone \d+", d["name"])]
+          phones = [d for r, ds in json.load(sys.stdin)["devices"].items() if r.endswith("iOS-26-2") for d in ds if re.fullmatch(r"iPhone \d+", d["name"])]
           print(phones[-1]["udid"])')
           # The first start takes minutes, longer than a test waits for the app.
           xcrun simctl bootstatus "$device" -b > /dev/null

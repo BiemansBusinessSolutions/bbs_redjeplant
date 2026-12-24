@@ -142,7 +142,9 @@ nonisolated final class SmokeTests: XCTestCase {
         // Apple's name for a photo in the picker; the newest is the first.
         let photo = app.images["PXGGridLayout-Info"].firstMatch
         need(photo, 30)
-        photo.tap()
+        // iOS 26 says that nobody can tap it, as the picker runs outside the app. The sheet is still moving when it is there.
+        Thread.sleep(forTimeInterval: 2)
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     /// Making a plant code and paying for it. Shop.storekit takes the place of the App Store, and nobody pays.
