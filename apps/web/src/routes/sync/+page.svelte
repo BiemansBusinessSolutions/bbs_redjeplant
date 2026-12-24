@@ -143,6 +143,7 @@
         </section>
       {/if}
 
+      {#if sub?.state !== 'none'}
       <h2>{t('sync.device_heading')}</h2>
       <section class="stack">
         <p>{t('sync.device_body')}</p>
@@ -153,6 +154,7 @@
           <p>{t('sync.secret')}</p>
         {/if}
       </section>
+      {/if}
 
       {#if sub?.state === 'active'}
         <h2>{t('sync.replace_heading')}</h2>

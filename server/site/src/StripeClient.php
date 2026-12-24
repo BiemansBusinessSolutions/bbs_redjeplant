@@ -64,7 +64,8 @@ final class StripeClient
         $data = json_decode($answer, true);
         if ($status < 200 || $status >= 300 || !is_array($data)) {
             $code = is_array($data) ? ($data['error']['code'] ?? '') : '';
-            throw new StripeError($status, is_string($code) ? $code : '');
+            $detail = is_array($data) ? ($data['error']['message'] ?? '') : '';
+            throw new StripeError($status, is_string($code) ? $code : '', is_string($detail) ? $detail : '');
         }
         return $data;
     }
