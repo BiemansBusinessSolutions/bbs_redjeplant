@@ -9,6 +9,7 @@
   import { legal } from '#lib/legal/legal.svelte.ts';
   import { notifier } from '#lib/pwa/notify.svelte.ts';
   import '#lib/pwa/install.svelte.ts';
+  import { sync } from '#lib/sync/index.svelte.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   let { children } = $props();
@@ -24,12 +25,29 @@
     legal.load();
   });
 
+  // Sync, for who uses it: when the app opens or comes back, and shortly after a change.
+  $effect(() => {
+    if (userDb.status !== 'ready') return;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    void untrack(() => sync.load()).then(() => {
+      if (!gone) stop = sync.watch();
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  });
+  $effect(() => {
+    if (userDb.ownChanges > 0) untrack(() => sync.soon());
+  });
+
   // Reminder notifications, while the app runs (see notify.svelte.ts).
   $effect(() => {
     if (userDb.status !== 'ready') return;
     return untrack(() =>
       notifier.watch(
-        () => userDb.call('listReminders'),
+        () => sync.fresh().then(() => userDb.call('listReminders')),
         (count) => ({ title: i18n.t('app.name'), body: i18n.t('notify.body', { count }) })
       )
     );

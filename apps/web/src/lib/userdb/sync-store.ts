@@ -31,8 +31,12 @@ export interface PushedRecord {
   hlc: string;
 }
 
-/** The settings of sync. Like all settings they stay on this device and are never in a backup. */
-export const SYNC_SETTINGS = ['sync_code', 'sync_root', 'sync_epoch', 'sync_since', 'sync_old', 'sync_settle'] as const;
+/**
+ * The settings of sync. Like all settings they stay on this device and are never in a backup.
+ * `sync_code` and `sync_root` are in base64, `sync_kept` says that the user kept the code, `sync_old` is the token of the garden this
+ * one takes over from, and `sync_last` the moment of the last round that ended well.
+ */
+export const SYNC_SETTINGS = ['sync_code', 'sync_root', 'sync_kept', 'sync_old', 'sync_last', 'sync_epoch', 'sync_since', 'sync_settle'] as const;
 export type SyncSettings = Partial<Record<(typeof SYNC_SETTINGS)[number], string>>;
 
 /** What the repository does for the store. */
