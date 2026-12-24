@@ -8,8 +8,8 @@ nonisolated final class SmokeTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    @MainActor private func launch() {
-        app.launchArguments = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-fakeSync"]
+    @MainActor private func launch(_ language: String = "nl", _ more: [String] = []) {
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_\(language.uppercased())", "-fakeSync"] + more
         app.launch()
     }
 
@@ -81,6 +81,35 @@ nonisolated final class SmokeTests: XCTestCase {
         app.tabBars.buttons["Instellingen"].tap()
         need(app.buttons["Back-up opslaan"], 10)
         shot("8 settings")
+    }
+
+    /// The longest words with large letters, and what Apple's accessibility check finds. Comes after `testEverything`, so there is a plant.
+    @MainActor func testLargeLetters() throws {
+        launch("de", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let tabs = app.tabBars.buttons
+        need(tabs.firstMatch, 30)
+        var found: [String] = []
+        for (number, name) in ["my plants", "guide", "settings"].enumerated() {
+            tabs.element(boundBy: number).tap()
+            shot("L\(number + 1) \(name)")
+            found += try audit(name)
+        }
+        need(app.buttons["sync"], 10)
+        app.buttons["sync"].tap()
+        need(app.buttons["make-code"], 10)
+        shot("L4 sync")
+        found += try audit("sync")
+        print("AUDIT", found.count, "\n" + found.joined(separator: "\n"))
+        XCTAssertEqual(found, [])
+    }
+
+    @MainActor private func audit(_ screen: String) throws -> [String] {
+        var found: [String] = []
+        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .trait]) { issue in
+            found.append("\(screen): \(issue.compactDescription) \(issue.element?.debugDescription.split(separator: "\n").first(where: { $0.contains("label") }) ?? "")")
+            return true
+        }
+        return found
     }
 
     /// Making a plant code and paying for it. Shop.storekit takes the place of the App Store, and nobody pays.

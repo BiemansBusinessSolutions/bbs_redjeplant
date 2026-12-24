@@ -243,10 +243,10 @@ private struct Top: View {
         Stage(floorHeight: 110) {
             Text(state.name.hyphenated).heading(.name(state.name)).accessibilityLabel(state.name)
             if let species = state.species {
-                Text("\(Text(species.scientificName).italic())\(plant.location.map { ", \($0)" } ?? "")").padding(.top, 8)
+                Text("\(Text(species.scientificName).italic())\(plant.location.map { ", \($0)" } ?? "")").padding(.top, 14)
                 Button(t("plants_species_link")) { app.open(.species(species.id)) }.buttonStyle(.link)
             } else if let location = plant.location {
-                Text(location).padding(.top, 8)
+                Text(location).padding(.top, 14)
             }
             if let thirst = thirstText(state.thirst) { Text(thirst).type(.headline).padding(.top, 12) }
             Text(wateredText(plant.lastWateredAt, today: state.today)).padding(.top, 2).padding(.bottom, 16)

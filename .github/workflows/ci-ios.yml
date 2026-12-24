@@ -78,6 +78,7 @@ jobs:
             -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- > build.log 2>&1 || failed=1
           grep -E "(error|warning):" build.log | sort -u | head -100 || true
           [ -z "${failed:-}" ] || { grep -iE -A12 "undefined symbol|failed|not found" build.log | head -80 || true; tail -30 build.log; exit 1; }
+          du -sh build/Build/Products/Debug-iphonesimulator/RedJePlant.app Packages/RJPVision/Frameworks/onnxruntime.xcframework/*/onnxruntime.framework/* || true
 
       - name: Go through the app in a simulator
         run: |
@@ -88,7 +89,7 @@ jobs:
           # The first start takes minutes, longer than a test waits for the app.
           xcrun simctl bootstatus "$device" -b > /dev/null
           xcodebuild test-without-building -project RedJePlant.xcodeproj -scheme RedJePlant -destination "id=$device" \
-            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { sed -n '/ON THE SCREEN/,/END OF THE SCREEN/p' test.log | cut -c1-200 | head -300; grep -vE "^\s*t =" test.log | cut -c1-300 | grep -E "error:|Test Case|[Cc]rash" | tail -40; failed=1; }
+            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { sed -n '/^AUDIT/,/error:/p' test.log | cut -c1-300 | head -60; sed -n '/ON THE SCREEN/,/END OF THE SCREEN/p' test.log | cut -c1-200 | head -300; grep -vE "^\s*t =" test.log | cut -c1-300 | grep -E "error:|Test Case|[Cc]rash" | tail -40; failed=1; }
           xcrun xcresulttool export attachments --path round.xcresult --output-path pictures || true
           exit "${failed:-0}"
 

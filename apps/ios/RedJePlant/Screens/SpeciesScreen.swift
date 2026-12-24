@@ -36,7 +36,7 @@ struct SpeciesScreen: View {
         Page(title: species.primaryName) {
             Stage(floorHeight: 128) {
                 Text(species.primaryName.hyphenated).heading(.name(species.primaryName)).accessibilityLabel(species.primaryName)
-                Text(species.scientificName + (species.care.map { ", " + label("category", $0.category).inSentence } ?? "")).padding(.top, 8)
+                Text(species.scientificName + (species.care.map { ", " + label("category", $0.category).inSentence } ?? "")).padding(.top, 14)
                 PlantAndFacts(species: species)
                 Button(t("plants_add")) {
                     Task {

@@ -39,10 +39,12 @@ struct Subscribe: View {
             Text(t("subscribe_offer", product.displayPrice))
             Button(t("pay_subscribe", product.displayPrice)) { Task { await shop.buy(product) } }.buttonStyle(.mainWide).disabled(shop.busy).accessibilityIdentifier("pay")
             Text(t("subscribe_apple_terms")).type(.bodySmall).foregroundStyle(Rjp.muted)
-            WebLink(text: t("sync_costs"), url: URL(string: "https://redjeplant.nl/costs"))
-            WebLink(text: t("settings_privacy"), url: URL(string: "https://redjeplant.nl/privacy.html"))
-            WebLink(text: t("subscribe_apple_eula"), url: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"))
-            Button(t("subscribe_restore")) { Task { await shop.restore() } }.buttonStyle(.link).disabled(shop.busy)
+            VStack(alignment: .leading, spacing: 0) {
+                WebLink(text: t("sync_costs"), url: URL(string: "https://redjeplant.nl/costs"))
+                WebLink(text: t("settings_privacy"), url: URL(string: "https://redjeplant.nl/privacy.html"))
+                WebLink(text: t("subscribe_apple_eula"), url: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"))
+                Button(t("subscribe_restore")) { Task { await shop.restore() } }.buttonStyle(.link).disabled(shop.busy)
+            }
         }
     }
 
