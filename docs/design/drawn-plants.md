@@ -58,6 +58,12 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
   Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
   (`thirst.ts`).
 
+- **Where the money goes** (`/costs`, `lib/costs/`): the page stands still while scrolling tells the story. A coin falls into
+  a watering can, the can pours into a pipe, and every branch waters a plant that stands for a cost. It names kinds of
+  costs only: no amounts, no shares, no companies, and every cost gets the same pipe and the same size, so that nothing
+  suggests how much goes where. What the page says must stay true: change it when a cost comes or goes. With reduced motion or on a
+  very low screen it is an ordinary page with the same texts and still drawings.
+
 ## Colour and type
 
 Tokens are in `shared/design-tokens/tokens.json`; `apps/web/src/lib/ui/app.css` gives them roles.
