@@ -1,5 +1,6 @@
 // Draws a whole plant as flat SVG: a pot, and one or more layers of growth in it. A plant is described by a short
 // recipe (see species.ts); this file knows how each way of growing looks, and how it hangs when it is thirsty.
+import { around, face, legs, momentOf, NEW_POT, REST, ROOTS, thirstLeft, type Act } from './life.ts';
 import { flower, leaf, n, type FlowerShape, type LeafPattern, type LeafShape } from './shapes.ts';
 
 /** Leaf: shape, colours (alternated between leaves), pattern and the colour of the pattern. */
@@ -79,17 +80,25 @@ function place(id: string, x: number, y: number, r: number, s: number): string {
 
 /** Classic with a rim, round at the bottom, square, and wide in the middle. */
 export type PotShape = 0 | 1 | 2 | 3;
-export type PotDecoration = 'face' | 'heart' | 'star' | 'dots' | 'stripes' | 'zigzag';
+export type PotDecoration = 'heart' | 'star' | 'dots' | 'stripes' | 'zigzag';
 export interface DrawOptions {
   /** 0 is well watered, 1 hangs over the edge. */
   droop?: number;
   pot?: string;
   potShape?: PotShape;
-  /** Something on the pot. The face looks sad when the plant hangs. */
+  /** Something on the pot, around its face. */
   decoration?: PotDecoration | undefined;
+  /** Without one, or on a pot of the same colour, it gets one that shows. */
+  decorationColour?: string | undefined;
+  /** The face is sad when the plant hangs, and also when something else is wrong with it. */
+  sad?: boolean;
   /** The size of the pot and of the plant in it; 1 is the usual size. The bottom of the pot stays where it is. */
   potScale?: number;
   growth?: number;
+  /** False on a pot that already shows something else in that place. */
+  face?: boolean;
+  /** What happens to it now, and for how many milliseconds already. */
+  act?: { kind: Act; ms: number } | undefined;
 }
 
 let drawings = 0;
@@ -113,7 +122,9 @@ function fit(recipe: Recipe): number {
   return known;
 }
 
-function draw(recipe: Recipe, { droop = 0, pot = '#FF5A36', potShape = 0, decoration, potScale = 1, growth = 1 }: DrawOptions, fixed: number | undefined): { markup: string; scale: number; spots: PlantSpots } {
+function draw(recipe: Recipe, options: DrawOptions, fixed: number | undefined): { markup: string; scale: number; spots: PlantSpots } {
+  const { pot = '#FF5A36', potShape = 0, potScale = 1, growth = 1, act } = options;
+  const droop = (options.droop ?? 0) * (act ? thirstLeft(act.kind, act.ms) : 1);
   const key = `p${drawings++}`;
   const defs = new Map<string, string>();
   const define = (name: string, make: (id: string) => string): string => {
@@ -302,7 +313,8 @@ function draw(recipe: Recipe, { droop = 0, pot = '#FF5A36', potShape = 0, decora
         for (let i = 0; i < layer.count; i++) {
           const u = layer.count === 1 ? 0 : (2 * i) / (layer.count - 1) - 1;
           const s = Math.sign(u) || 1;
-          const reach = 30 + Math.abs(u) * 52;
+          // Beside the pot, so that its face can be seen.
+          const reach = 58 + Math.abs(u) * 40;
           const len = layer.length * (0.62 + 0.38 * Math.abs(Math.sin(i * 2.3 + 1)));
           const x0 = X + u * 26;
           const lift = (30 + 22 * (1 - Math.abs(u))) * (1 - droop * 0.75);
@@ -400,26 +412,65 @@ function draw(recipe: Recipe, { droop = 0, pot = '#FF5A36', potShape = 0, decora
   }
 
   const usual = hanging ? 72 : 90;
-  const w = (hanging ? 92 : 112) * potScale;
-  const h = usual * potScale;
-  const y = rim + usual - h;
-  const body = potShape === 1
-    ? `<path d="M${n(X - w / 2)} ${n(y)}h${n(w)}v${n(h * 0.45)}a${n(w / 2)} ${n(h * 0.55)} 0 0 1 ${n(-w)} 0z" fill="${pot}"/>`
-    : potShape === 2
-      ? `<rect x="${n(X - w / 2)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="7" fill="${pot}"/>`
-      : potShape === 3
-        ? `<path d="M${n(X - w * 0.42)} ${n(y)}h${n(w * 0.84)}c${n(w * 0.22)} ${n(h * 0.35)} ${n(w * 0.12)} ${n(h * 0.8)} ${n(-w * 0.14)} ${n(h)}h${n(-w * 0.56)}c${n(-w * 0.26)} ${n(-h * 0.2)} ${n(-w * 0.36)} ${n(-h * 0.65)} ${n(-w * 0.14)} ${n(-h)}z" fill="${pot}"/>`
-        : `<path d="M${n(X - w / 2)} ${n(y + 6 * potScale)}h${n(w)}l${n(-w * 0.13)} ${n(h - 6 * potScale)}h${n(-w * 0.74)}z" fill="${pot}"/>`;
-  const edge = potShape === 0 ? `<rect x="${n(X - w * 0.55)}" y="${n(y - 2 * potScale)}" width="${n(w * 1.1)}" height="${n(19 * potScale)}" rx="4" fill="${pot}"/>` : '';
-  const middle = y + h * (potShape === 0 ? 0.6 : potShape === 1 ? 0.42 : 0.52);
-  const picture = decoration && `<clipPath id="${key}pot">${body}</clipPath><g clip-path="url(#${key}pot)"><g transform="translate(${X} ${n(middle)})scale(${Math.round((w / 112) * 1000) / 1000})">${decorate(decoration, inkOn(pot), droop > 0.2)}</g></g>`;
-  const potPath = `${body}${edge}${picture ?? ''}`;
-  const stool = hanging ? `<path d="M${X - 48} ${rim + usual + 4}H${X + 48}M${X - 34} ${rim + usual + 6}L${X - 46} 396M${X + 34} ${rim + usual + 6}L${X + 46} 396" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/>` : '';
+  const bottom = rim + usual;
   const scale = fixed ?? Math.min(1, 146 / extent.side, (rim - 6) / Math.max(1, rim - extent.top));
-  // A larger pot starts higher, which leaves less room above it.
-  const size = scale * Math.min(growth, (y - 6) / (rim - 6));
-  const sized = (inner: string) => inner && `<g class="growth"><g transform="translate(${X} ${n(y)})scale(${Math.round(size * 1000) / 1000})translate(${-X} ${-rim})">${inner}</g></g>`;
-  const markup = `<defs>${[...defs].map(([id, inner]) => `<g id="${id}">${inner}</g>`).join('')}</defs>${stool}${sized(out)}${potPath}${sized(over)}`;
+  const ink = inkOn(pot);
+  /** A pot of this size, and where the plant is in it. */
+  const potOf = (potScale: number) => {
+    const w = (hanging ? 92 : 112) * potScale;
+    const h = usual * potScale;
+    const y = bottom - h;
+    const body = potShape === 1
+      ? `<path d="M${n(X - w / 2)} ${n(y)}h${n(w)}v${n(h * 0.45)}a${n(w / 2)} ${n(h * 0.55)} 0 0 1 ${n(-w)} 0z" fill="${pot}"/>`
+      : potShape === 2
+        ? `<rect x="${n(X - w / 2)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="7" fill="${pot}"/>`
+        : potShape === 3
+          ? `<path d="M${n(X - w * 0.42)} ${n(y)}h${n(w * 0.84)}c${n(w * 0.22)} ${n(h * 0.35)} ${n(w * 0.12)} ${n(h * 0.8)} ${n(-w * 0.14)} ${n(h)}h${n(-w * 0.56)}c${n(-w * 0.26)} ${n(-h * 0.2)} ${n(-w * 0.36)} ${n(-h * 0.65)} ${n(-w * 0.14)} ${n(-h)}z" fill="${pot}"/>`
+          : `<path d="M${n(X - w / 2)} ${n(y + 6 * potScale)}h${n(w)}l${n(-w * 0.13)} ${n(h - 6 * potScale)}h${n(-w * 0.74)}z" fill="${pot}"/>`;
+    const edge = potShape === 0 ? `<rect x="${n(X - w * 0.55)}" y="${n(y - 2 * potScale)}" width="${n(w * 1.1)}" height="${n(19 * potScale)}" rx="4" fill="${pot}"/>` : '';
+    const middle = y + h * (potShape === 0 ? 0.6 : potShape === 1 ? 0.42 : 0.52);
+    const { decoration } = options;
+    const colour = decorationColour(pot, options.decorationColour);
+    const picture = decoration && `<clipPath id="${key}pot">${body}</clipPath><g clip-path="url(#${key}pot)"><g transform="translate(${X} ${n(middle)})scale(${s3(w / 112)})">${decorate(decoration, colour)}</g></g>`;
+    // A larger pot starts higher, which leaves less room above it.
+    return { markup: `${body}${edge}${picture ?? ''}`, y, middle, unit: w / 112, size: scale * Math.min(growth, (y - 6) / (rim - 6)) };
+  };
+  const now = act && momentOf(act.kind, act.ms);
+  const first = potOf(potScale);
+  const second = now?.renewed || now?.settled ? potOf(potScale * NEW_POT) : first;
+  const mix = (a: number, b: number) => a + (b - a) * (now?.settled ?? 0);
+  const [y, unit, size] = [mix(first.y, second.y), mix(first.unit, second.unit), mix(first.size, second.size)];
+  const up = (now?.lift ?? 0) * LIFT;
+  // In the air the plant swings around its roots, face and all.
+  const turned = now?.lift ? `<g transform="translate(0 ${n(-up)})rotate(${n(now.swing)} ${X} ${n(y)})">` : '';
+  const inAir = (inner: string) => (turned && inner ? `${turned}${inner}</g>` : inner);
+  const pose = now?.lean || (now && now.stretch !== 1) ? `rotate(${n(now.lean)})scale(${s3(size * (2 - now.stretch))} ${s3(size * now.stretch)})` : `scale(${s3(size)})`;
+  const sized = (inner: string) => inner && inAir(`<g class="growth"><g transform="translate(${X} ${n(y)})${pose}translate(${-X} ${-rim})">${inner}</g></g>`);
+  const bare = recipe.layers.length === 0;
+  const thePot = now?.renewed ? second : first;
+  const potPath = now && now.pot !== 1 ? (now.pot > 0 ? `<g transform="translate(${X} ${n(bottom)})scale(${s3(now.pot)})translate(${-X} ${n(-bottom)})">${thePot.markup}</g>` : '') : thePot.markup;
+  const roots = now?.lift ? inAir(`${legs(X, y + 48 * unit, 17 * unit, unit, now.legs)}<g transform="translate(${X} ${n(y)})scale(${s3(unit)})">${ROOTS}</g>`) : '';
+  const hips = { y: y + usual * 0.79 * (unit / (hanging ? 92 / 112 : 1)), apart: 29 * unit };
+  const sitting = bare || now?.lift ? '' : legs(X, hips.y, hips.apart, unit, now?.legs ?? REST, now?.out ?? 1);
+  // On the roots the face sits a little higher than on the pot.
+  const low = mix(first.middle, second.middle);
+  const faceY = low + (y + 22 * unit - low) * (now?.lift ?? 0);
+  const look = options.face === false ? '' : inAir(`<g class="face" transform="translate(${X} ${n(faceY)})scale(${s3(unit)})">${face(now?.mood ?? (options.sad || droop > 0.2 ? 'sad' : 'smile'), now && now.lift > 0.5 ? '#FFF3E0' : ink, now?.lookX, now?.lookY)}</g>`);
+  const stool = hanging ? `<path d="M${X - 48} ${rim + usual + 4}H${X + 48}M${X - 34} ${rim + usual + 6}L${X - 46} 396M${X + 34} ${rim + usual + 6}L${X + 46} 396" stroke="currentColor" stroke-width="8" stroke-linecap="round" fill="none"/>` : '';
+  const onPage = (g: Spot) => ({ x: X + (g.x - X) * size, y: y + (g.y - rim) * size });
+  let scene = '';
+  if (act) {
+    const leaves = (greens.length ? greens : [{ x: X - 26, y: rim - 58 }, { x: X + 26, y: rim - 40 }]).map(onPage);
+    // The outermost leaves in four directions, away from each other.
+    const ends: Spot[] = [];
+    for (const a of [-52, 52, -16, 16]) {
+      const free = leaves.filter((q) => ends.every((p) => Math.abs(p.x - q.x) > 24));
+      if (free.length) ends.push(free.reduce((p, q) => (far(q, a, y) > far(p, a, y) ? q : p)));
+    }
+    ends.sort((p, q) => p.x - q.x);
+    scene = around(act.kind, act.ms, { top: y, face: faceY, size: unit, leaves, ends });
+  }
+  const markup = `<defs>${[...defs].map(([id, inner]) => `<g id="${id}">${inner}</g>`).join('')}</defs>${stool}${sized(out)}${roots}${potPath}${sized(over)}${sitting}${look}${scene}`;
   // Three things to point at: a leaf high on the left, one on the right, one on the left; and the pot.
   if (!greens.length) greens = [{ x: X - 26, y: rim - 58 }, { x: X + 26, y: rim - 40 }];
   const seen = greens.map((g) => ({ x: X + (g.x - X) * scale, y: rim + (g.y - rim) * scale }));
@@ -434,25 +485,41 @@ function draw(recipe: Recipe, { droop = 0, pot = '#FF5A36', potShape = 0, decora
   return { markup, scale, spots };
 }
 
+/** How far a plant is lifted out of its pot. */
+const LIFT = 104;
+const s3 = (v: number) => Math.round(v * 1000) / 1000;
+/** How far a leaf is from the top of the pot, in this direction from upright. */
+const far = (p: Spot, angle: number, top: number) => (p.x - X) * Math.sin(rad(angle)) - (p.y - top) * Math.cos(rad(angle));
+
 /** Dark on a light pot, light on a dark one. */
-function inkOn(pot: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(pot.slice(i, i + 2), 16)) as [number, number, number];
-  return 299 * r + 587 * g + 114 * b < 128000 ? '#FFF3E0' : '#2A1240';
+const inkOn = (pot: string) => (brightness(pot) < 128 ? '#FFF3E0' : '#2A1240');
+
+/** From 0 for black to 255 for white. */
+function brightness(colour: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)) as [number, number, number];
+  return (299 * r + 587 * g + 114 * b) / 1000;
 }
 
-/** What stands on a pot of 112 wide, around its middle. */
-function decorate(kind: PotDecoration, ink: string, sad: boolean): string {
-  const line = (d: string, width: number) => `<path d="${d}" stroke="${ink}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`;
+/** The colour of what stands on this pot. Without a choice, or when it would not show, another one than the face has. */
+export function decorationColour(pot: string, chosen?: string): string {
+  if (chosen && chosen !== pot) return chosen;
+  const light = brightness(pot);
+  return light < 128 ? '#FFC933' : light < 190 ? '#F3E3C8' : '#FF5A36';
+}
+
+/** What stands on a pot of 112 wide, around its face. */
+function decorate(kind: PotDecoration, colour: string): string {
+  const line = (d: string, width: number) => `<path d="${d}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`;
+  /** Large ones beside the face, small ones above it. */
+  const strewn = (d: string, extra = '') => [[-37, -4, -14, 0.56], [37, -4, 14, 0.56], [-20, -26, 8, 0.42], [20, -26, -8, 0.42], [0, -29, 0, 0.32]]
+    .map(([x, y, turn, size]) => `<path d="${d}" transform="translate(${x} ${y})rotate(${turn})scale(${size})" fill="${colour}"${extra}/>`).join('');
   switch (kind) {
-    case 'face': return sad
-      ? line('M-22 -4q5 5 10 0M12 -4q5 5 10 0', 4) + line('M-9 17q9 -9 18 0', 4.5)
-      : `<circle cx="-17" cy="-4" r="4.6" fill="${ink}"/><circle cx="17" cy="-4" r="4.6" fill="${ink}"/>${line('M-10 8q10 11 20 0', 4.5)}`;
-    case 'heart': return `<path d="M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z" fill="${ink}"/>`;
-    case 'star': return `<path d="M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z" fill="${ink}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
-    case 'dots': return [[-26, -12], [0, -12], [26, -12], [-39, 4], [-13, 4], [13, 4], [39, 4], [-26, 20], [0, 20], [26, 20]]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${ink}"/>`).join('');
-    case 'stripes': return line('M-64 -8H64M-64 12H64', 8);
-    case 'zigzag': return `<path d="M-72 8l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14" stroke="${ink}" stroke-width="6" stroke-linejoin="round" fill="none"/>`;
+    case 'heart': return strewn('M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z');
+    case 'star': return strewn('M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z', ` stroke="${colour}" stroke-width="3" stroke-linejoin="round"`);
+    case 'dots': return [[-44, -26], [-22, -26], [0, -26], [22, -26], [44, -26], [-38, -9], [38, -9], [-38, 11], [38, 11], [-11, 31], [11, 31]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${colour}"/>`).join('');
+    case 'stripes': return line('M-64 -24H64M-64 31H64', 7);
+    case 'zigzag': return `<path d="M-72 -18l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12M-72 36l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10" stroke="${colour}" stroke-width="5" stroke-linejoin="round" fill="none"/>`;
   }
 }
 

@@ -77,6 +77,7 @@ export const TABLES = {
     pot_colour: nullable(name),
     pot_shape: nullable(name),
     pot_decoration: nullable(name),
+    pot_decoration_colour: nullable(name),
     pot_diameter_cm: nullable(intUpTo(200)),
     height_cm: nullable(intUpTo(1000)),
     drawing: nullable(text),

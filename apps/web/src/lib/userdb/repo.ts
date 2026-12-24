@@ -19,6 +19,7 @@ export interface PlantLook {
   potColour: string | null;
   potShape: string | null;
   potDecoration: string | null;
+  potDecorationColour: string | null;
   potDiameterCm: number | null;
   heightCm: number | null;
   /** Scientific name of the species whose drawing to use. */
@@ -109,7 +110,7 @@ const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
      ORDER BY e.occurred_at DESC, e.hlc DESC LIMIT 1)`;
 
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
-  p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
+  p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_decoration_colour, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
   p.water_interval_days, p.rhythm_since, p.shown_as,
   -- Only with its picture: with sync, that can come later than the photo's row.
   (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1) AS photo_id,
@@ -145,7 +146,7 @@ function toPlant(r: Row): PlantRow {
     lastFertilisedAt: text(r.last_fertilised_at),
     lastRepottedAt: text(r.last_repotted_at),
     look: {
-      potColour: text(r.pot_colour), potShape: text(r.pot_shape), potDecoration: text(r.pot_decoration),
+      potColour: text(r.pot_colour), potShape: text(r.pot_shape), potDecoration: text(r.pot_decoration), potDecorationColour: text(r.pot_decoration_colour),
       potDiameterCm: int(r.pot_diameter_cm), heightCm: int(r.height_cm), drawing: text(r.drawing),
       light: text(r.light_at_location) as Light | null, shownAs: text(r.shown_as)
     },
@@ -218,9 +219,9 @@ export class UserRepo {
   setLook(id: string, look: PlantLook): void {
     this.#write(({ at, hlc }) =>
       this.#db.exec({
-        sql: `UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
+        sql: `UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_decoration_colour = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
               light_at_location = ?, shown_as = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL`,
-        bind: [look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id]
+        bind: [look.potColour, look.potShape, look.potDecoration, look.potDecorationColour, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id]
       })
     );
   }

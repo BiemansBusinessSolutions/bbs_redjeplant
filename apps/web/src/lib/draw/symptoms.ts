@@ -11,9 +11,9 @@ const BROWN = '#9A5B2E';
 const WOOD = '#8A5A3C';
 const GREY = '#A9A49A';
 
-/** How far the plant hangs, and its size next to a healthy one. */
-export const symptomPose = (symptom: DrawnSymptom): { droop: number; growth: number } =>
-  ({ droop: symptom === 'drooping' ? 1 : 0, growth: symptom === 'small_leaves' ? 0.75 : 1 });
+/** How far the plant hangs, its size next to a healthy one, and that its face is sad. */
+export const symptomPose = (symptom: DrawnSymptom): { droop: number; growth: number; sad: true } =>
+  ({ droop: symptom === 'drooping' ? 1 : 0, growth: symptom === 'small_leaves' ? 0.75 : 1, sad: true });
 
 /** See-through patterns (rgb with an alpha) keep their colour: they take on that of the leaf below. */
 function mix(a: string, b: string, t: number): string {

@@ -11,6 +11,8 @@
   import { CHECK_MESSAGES } from '#lib/check/messages.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
+  import { ACTS, type Act } from '#lib/draw/life.ts';
+  import type { Done } from '#lib/draw/playing.svelte.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
@@ -110,10 +112,22 @@
     }
   }
 
+  /** What the drawing shows: the plant gets water, food, a new pot. */
+  let done = $state.raw<Done | undefined>(undefined);
+  let drawing = $state<HTMLElement>();
+
   const log = (type: CareEventType) =>
     attempt(async () => {
-      const eventId = await userDb.call('logCare', id, type, localTimestamp());
-      toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
+      done = type in ACTS ? { kind: type as Act } : undefined;
+      // On a phone the drawing can be out of sight.
+      if (done) drawing?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      try {
+        const eventId = await userDb.call('logCare', id, type, localTimestamp());
+        toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => { done = undefined; void undo('deleteCareEvent', eventId); } });
+      } catch (error) {
+        done = undefined;
+        throw error;
+      }
     });
 
   const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
@@ -264,7 +278,7 @@
         {#if check && species}<a class="button big secondary save" href="/check/{species.id}?plant={plant.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
         <p class="look"><a href="/plants/{plant.id}/look">{t('look.open')}</a></p>
       </div>
-      <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
+      <div class="drawing" bind:this={drawing}><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} act={done} /></div>
     </div>
   </div>
 
@@ -436,7 +450,7 @@
 <style>
   .cols { display: grid; }
   .added { margin: 8px 0 14px; font-weight: 700; }
-  .drawing { width: min(66%, 270px); margin: 0 auto -8px; }
+  .drawing { width: min(66%, 270px); margin: 0 auto 14px; }
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .now .button { width: 100%; }
@@ -454,7 +468,7 @@
     .now .secondary { margin: 0 0 0 10px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 66svh); margin: 0 auto -14px; }
+    .drawing { width: min(440px, 66svh); margin: 0 auto 16px; }
   }
   .else { margin-top: 32px; }
   .else h2 { font-size: 1.25rem; letter-spacing: -0.02em; margin-bottom: 12px; }

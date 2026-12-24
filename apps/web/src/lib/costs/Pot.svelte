@@ -24,7 +24,7 @@
     books: 'M-3 -17Q-16 -25 -32 -20V18Q-16 13 -3 22zM3 -17Q16 -25 32 -20V18Q16 13 3 22zM10 -9V-4Q17 -9 26 -9V-14Q17 -14 10 -9zM10 3V8Q17 3 26 3V-2Q17 -2 10 3z'
   };
   // Only markup made by drawPlant: no name or other input ends up in it.
-  const markup = $derived(drawPlant(recipeFor(species), { ...look, droop }));
+  const markup = $derived(drawPlant(recipeFor(species), { ...look, droop, face: !symbol }));
 </script>
 
 <g transform="translate({x - 150 * PLANT_SCALE} {y - 396 * PLANT_SCALE})scale({PLANT_SCALE})">
