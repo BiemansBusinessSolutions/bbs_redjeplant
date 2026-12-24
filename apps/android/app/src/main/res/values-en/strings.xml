@@ -332,6 +332,7 @@
     <string name="sync_join_yes">Connect this device</string>
     <string name="sync_join_clear">Start again</string>
     <string name="sync_join_busy_other">This device already uses another plant code. Stop using that one first if you want to use this one.</string>
+    <string name="sync_join_same">This device already uses this plant code.</string>
     <string name="sync_looking">Looking…</string>
     <string name="sync_updated">Updated: %1$s</string>
     <string name="sync_never">Not updated yet</string>

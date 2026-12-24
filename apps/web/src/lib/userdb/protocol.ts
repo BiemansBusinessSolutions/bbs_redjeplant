@@ -48,6 +48,9 @@ export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'upda
 /** Methods that say with `true` that they brought something new from another device. */
 export const MERGE_METHODS: ReadonlySet<RepoMethod> = new Set(['syncApply', 'syncSettle', 'syncStorePicture']);
 
+/** Asks the worker to close the database; it says the same when that is done. */
+export const CLOSE = 'close';
+
 export type Request = { id: number; method: RepoMethod; args: unknown[] };
 export type Response = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
 export type ReadyMessage = { ready: true } | { ready: false; error: string };
