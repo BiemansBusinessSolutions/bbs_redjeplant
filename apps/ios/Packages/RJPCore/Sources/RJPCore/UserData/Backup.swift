@@ -148,6 +148,17 @@ enum Backup {
         }
     }
 
+    /// One row from another device (shared/sync/SPEC.md §5), checked like a row of a backup, in the order of the columns. Nil
+    /// when a value does not pass: a newer app may know what it means.
+    static func values(_ row: [String: JSON], _ columns: [Column]) -> [Bind]? {
+        var values: [Bind] = []
+        for column in columns {
+            let value = row[column.name] ?? .null
+            if value == .null, column.optional { values.append(.null) } else if let read = column.read(value) { values.append(read) } else { return nil }
+        }
+        return values
+    }
+
     private static func entry(_ row: JSON, _ table: String, _ i: Int, _ columns: [Column]) throws -> Entry {
         func refused(_ field: String) -> BackupError { .notABackup("\(table)[\(i)].\(field)") }
         guard let fields = row.object else { throw refused("") }

@@ -9,7 +9,7 @@ public final class UserRepo {
     public static let maxIntervalDays = 3650
 
     let db: Database
-    private var clock: HlcClock
+    var clock: HlcClock
     private let now: () -> Date
     private let zone: () -> TimeZone
 
@@ -36,19 +36,19 @@ public final class UserRepo {
 
     // MARK: Helpers
 
-    private struct Stamp {
+    struct Stamp {
         let at: Bind
         let hlc: Bind
     }
 
     /// Runs a write in a transaction with one record timestamp and a fresh hlc.
-    private func write<T>(_ block: (Stamp) throws -> T) throws -> T {
+    func write<T>(_ block: (Stamp) throws -> T) throws -> T {
         try db.transaction { try block(Stamp(at: .text(LocalTime.utc(now())), hlc: .text(clock.tick()))) }
     }
 
     private func newId() -> String { Uuids.v7(LocalTime.millis(now())) }
 
-    private func count(_ sql: String, _ values: [Bind]) throws -> Int { try db.rows(sql, values) { $0.int(0) }.first ?? 0 }
+    func count(_ sql: String, _ values: [Bind]) throws -> Int { try db.rows(sql, values) { $0.int(0) }.first ?? 0 }
 
     private func requirePlant(_ id: String) throws {
         try require(try count("SELECT count(*) FROM plant WHERE id = ? AND deleted_at IS NULL", [.text(id)]) == 1, "no plant \(id)")
@@ -74,7 +74,8 @@ public final class UserRepo {
         \(last("watered")), \(last("fertilised")), \(last("repotted")),
         p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
         \(last("soil_wet")), p.water_interval_days, p.rhythm_since, p.shown_as,
-        (SELECT f.id FROM photo f WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
+        -- Only with its picture: with sync, that can come later than the photo's row.
+        (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
         FROM plant p WHERE p.deleted_at IS NULL
         """
 
@@ -353,8 +354,10 @@ public final class UserRepo {
         return Watering.due(lastWateredAt: try last(kind.eventType), lastWetAt: kind == .water ? try last("soil_wet") : nil, intervalDays: intervalDays) ?? today
     }
 
-    private func recompute(_ plantId: String, _ type: String, _ s: Stamp) throws {
+    /// With `keepToday`, a reminder without an event keeps its date: "due today" would be another date on every device and every day.
+    func recompute(_ plantId: String, _ type: String, _ s: Stamp, keepToday: Bool = false) throws {
         guard let kind = ReminderKind(event: type) else { return }
+        if keepToday, try count("SELECT count(*) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL", [.text(plantId), .text(kind.eventType)]) == 0 { return }
         let found = try db.rows(
             "SELECT id, interval_days, next_due_at FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL", [.text(plantId), .text(kind.rawValue)],
         ) { (id: $0.text(0), days: $0.int(1), due: $0.text(2)) }
@@ -428,7 +431,12 @@ public final class UserRepo {
             var first = true
             try db.each("SELECT \(columns.map(\.name).joined(separator: ", ")) FROM \(table) ORDER BY id") { r in
                 var row = Dictionary(uniqueKeysWithValues: columns.enumerated().map { ($1.name, r.json($0)) })
-                if table == "photo" { row["jpeg"] = try photo(r.text(0)).map { .string($0.jpeg.base64EncodedString()) } ?? .null }
+                if table == "photo" {
+                    let picture = try photo(r.text(0))
+                    // Its picture is still to come from another device, and a backup cannot have a photo without one.
+                    if picture == nil, row["deleted_at"] == .null { return }
+                    row["jpeg"] = picture.map { .string($0.jpeg.base64EncodedString()) } ?? .null
+                }
                 try out((first ? "\n" : ",\n") + JSON.object(row).text)
                 first = false
             }

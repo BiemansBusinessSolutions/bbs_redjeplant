@@ -93,7 +93,7 @@ struct UserStoreTests {
         try Shared.data("user-db/migrations.lock.json").write(to: migrations.appendingPathComponent("migrations.lock.json"))
         let file = folder.appendingPathComponent("user.db")
         let count = Count()
-        let store = UserStore(migrations: migrations, file: file) { count.value += 1 }
+        let store = UserStore(migrations: migrations, file: file) { _ in count.value += 1 }
         let id = try await store.write { try $0.addPlant(speciesId: nil, nickname: "Els") }
         #expect(count.value == 1)
         #expect(try await store.read { try $0.listPlants() }.map(\.id) == [id])

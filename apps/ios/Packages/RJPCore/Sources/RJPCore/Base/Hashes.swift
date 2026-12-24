@@ -7,7 +7,8 @@ import Foundation
 
 func hex(_ bytes: some Sequence<UInt8>) -> String { bytes.map { pad(Int($0), 2, radix: 16) }.joined() }
 
-func sha256Hex(_ data: Data) -> String { hex(SHA256.hash(data: data)) }
+func sha256(_ data: Data) -> [UInt8] { Array(SHA256.hash(data: data)) }
+func sha256Hex(_ data: Data) -> String { hex(sha256(data)) }
 func sha1(_ data: Data) -> [UInt8] { Array(Insecure.SHA1.hash(data: data)) }
 
 /// The size and the SHA-384 of a file, read piece by piece.
