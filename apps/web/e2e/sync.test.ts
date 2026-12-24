@@ -51,13 +51,13 @@ async function addPlant(page: Page, nickname: string): Promise<void> {
     name: 'backup.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({
-      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql', '0004_photos.sql'],
-      plant: [{ ...row, id, nickname, photo_shown_as: 'framed' }],
+      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql', '0004_plant_photo.sql'],
+      plant: [{ ...row, id, nickname, shown_as: 'framed' }],
       photo: [{ ...row, id: id.replace('01a2', '01a3'), plant_id: id, width: 40, height: 40, jpeg: jpeg.slice(JPEG.length) }]
     }))
   });
   await page.locator('.confirm button').first().click();
-  await expect(page.locator('.confirm')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('2 toegevoegd');
 }
 
 test('a new device gets the plants and the photos with the plant code', async ({ browser }) => {
@@ -75,7 +75,7 @@ test('a new device gets the plants and the photos with the plant code', async ({
   await expect(a.page.getByRole('button', { name: /^Betaal/ })).toBeVisible();
   await a.pay();
   await a.page.reload();
-  await expect(a.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+  await expect(a.page.getByRole('button', { name: 'Nu bijwerken' })).toBeEnabled({ timeout: 15_000 });
 
   // Typed on the other device: a name with a suggestion, and the rest pasted.
   const b = await device(browser);

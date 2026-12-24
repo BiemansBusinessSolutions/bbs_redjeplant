@@ -315,7 +315,7 @@
   "check.outcome.same": "did not help",
   "check.outcome.unknown": "not known if it helped",
   "check.unavailable": "There is no check for this plant yet.",
-  "pay.offer": "Syncing costs {price} a month, VAT included. That pays for the server.",
+  "pay.offer": "Syncing costs {price} a month, VAT included.",
   "pay.subscribe": "Pay {price} a month",
   "pay.terms": "The subscription renews every month. You can cancel any month.",
   "pay.waiting": "Checking your payment.",

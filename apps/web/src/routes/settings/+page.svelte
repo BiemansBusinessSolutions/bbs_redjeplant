@@ -6,6 +6,7 @@
   import { notifier } from '#lib/pwa/notify.svelte.ts';
   import { exportFileName } from '#lib/userdb/backup.ts';
   import { sync } from '#lib/sync/index.svelte.ts';
+  import { Pay } from '#lib/sync/pay.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import type { ImportResult } from '#lib/userdb/repo.ts';
   import { localDate } from '#lib/userdb/time.ts';
@@ -16,6 +17,12 @@
   let persisted = $state<boolean | undefined>(undefined);
   $effect(() => {
     void navigator.storage?.persisted?.().then((p) => (persisted = p), () => {});
+  });
+
+  // Sync is offered when the server is set up for it.
+  let syncOffered = $state(false);
+  $effect(() => {
+    void new Pay().price().then(() => (syncOffered = true), () => {});
   });
 
   // Backup.
@@ -113,11 +120,13 @@
   {/if}
 </section>
 
+{#if syncOffered || sync.status === 'on'}
 <h2>{t('sync.title')}</h2>
 <section class="stack">
   <p>{t(sync.attention ? `sync.notice_${sync.attention}` : sync.status === 'on' ? 'sync.heading' : 'sync.settings_off')}</p>
   <div class="actions"><a class="button secondary" href="/sync">{t(sync.status === 'on' ? 'sync.settings_manage' : 'sync.settings_open')}</a></div>
 </section>
+{/if}
 
 <h2>{t('backup.title')}</h2>
 <section class="stack">

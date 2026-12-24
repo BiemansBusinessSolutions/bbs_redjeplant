@@ -17,7 +17,7 @@
 <ol aria-label={i18n.t('sync.code_label')}>
   {#each { length: places }, i}
     {const name = $derived(names[i])}
-    <li class={{ empty: !name }} aria-hidden={name ? undefined : 'true'}>
+    <li aria-hidden={name ? undefined : 'true'}>
       <span class="plant">{#if name}{#key name}<Plant species={name} seed="{name}{i}" grow />{/key}{/if}</span>
       {#if name && onremove}
         <button type="button" onclick={() => onremove(i)} aria-label={i18n.t('sync.join_remove', { name })}>
@@ -42,7 +42,6 @@
   button .name { min-height: 0; }
   button :global(svg) { flex: none; }
   button:focus-visible { outline-color: var(--accent); outline-offset: -4px; }
-  .empty .plant { opacity: 0.55; }
   @media (min-width: 620px) {
     ol { grid-template-columns: repeat(6, 1fr); }
     .name { font-size: 0.92rem; }

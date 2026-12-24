@@ -15,7 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     # The database of Infomaniak.
     services:
       mariadb:
@@ -51,6 +51,14 @@ jobs:
         run: php server/site/tests/run.php
       - name: Sync vectors come from libsodium
         run: php server/tools/sync-vectors.php | diff - shared/conformance/sync/crypto.json
+      - name: Two browsers sync through the real API
+        env:
+          RJP_API: http://127.0.0.1:8787
+          RJP_API_ROOT: ${{ runner.temp }}/api
+        run: |
+          bash server/tools/dev-api.sh 8787 > "$RUNNER_TEMP/api.log" 2>&1 &
+          pnpm --filter @rjp/web exec playwright install --with-deps chromium
+          pnpm --filter @rjp/web exec playwright test sync || { tail -50 "$RUNNER_TEMP/api.log"; exit 1; }
       - name: Release archive is reproducible
         run: |
           bash scripts/build-site.sh "$GITHUB_SHA" "$RUNNER_TEMP/a"
