@@ -5,6 +5,7 @@
 
 Nothing is copied into the source tree. Texts come from the Android app's strings.xml and shared/i18n, so that a new
 language there is a new language here; Resources/strings/<lang>.json has what only the iPhone app says, or says differently.
+It has to work with Python 3.9, which is what Xcode has.
 """
 import json
 import plistlib
@@ -97,7 +98,7 @@ def ground() -> None:
     """The launch screen comes from the asset catalogue, so it can't read the design tokens itself."""
     colours = json.loads((SHARED / "design-tokens/tokens.json").read_text("utf-8"))["color"]
     asset = json.loads((IOS / "RedJePlant/Assets.xcassets/Ground.colorset/Contents.json").read_text("utf-8"))["colors"]
-    for theme, entry in zip(("light", "dark"), asset, strict=True):
+    for theme, entry in zip(("light", "dark"), asset):
         parts = entry["color"]["components"]
         have = "#" + "".join(parts[c].removeprefix("0x") for c in ("red", "green", "blue"))
         if have.upper() != colours[theme]["background"]["$value"].upper():

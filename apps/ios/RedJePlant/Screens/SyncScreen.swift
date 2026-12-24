@@ -206,7 +206,7 @@ private struct CodeShelf: View {
                 .overlay(alignment: .bottom) { if let name { Inset(share: 0.68) { Plant(species: name, seed: "\(name)\(i)", grow: true) }.id(name) } }
                 .clipped()
             HStack(spacing: 4) {
-                (Text("\(i + 1) ").fontWeight(.semibold) + Text(name ?? "")).type(.labelSmall).multilineTextAlignment(.center)
+                Text("\(Text("\(i + 1)").fontWeight(.semibold)) \(name ?? "")").type(.labelSmall).multilineTextAlignment(.center)
                 if name != nil, remove != nil { Image(systemName: "xmark").font(.caption2.weight(.bold)) }
             }
             .foregroundStyle(Rjp.onShelf).padding(.horizontal, 4).padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 44)
