@@ -18,8 +18,10 @@ final class Sync
         }
         switch ($route) {
             case 'GET /v1/sync/garden':
+                GoogleBilling::refresh($db, $garden['id']);
                 return Garden::describe($db, $garden);
             case 'DELETE /v1/sync/garden':
+                GoogleBilling::refresh($db, $garden['id'], now: true); // It may just have been cancelled in the Play Store.
                 Garden::delete($db, $garden);
                 return ['deleted' => true];
             case 'POST /v1/sync/garden/take-over':
@@ -37,6 +39,7 @@ final class Sync
                 return Records::since($db, $garden, (int) $since);
             case 'POST /v1/sync/records':
                 Garden::cleanUp($db);
+                GoogleBilling::refresh($db, $garden['id']);
                 Subscriptions::required($db, $garden['id']);
                 // In base64, records take a third more room, and each has some JSON around it.
                 $body = Api::json(intdiv(Records::MAX_PUSH_BYTES * 4, 3) + Records::MAX_PUSH * 100);

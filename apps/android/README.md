@@ -51,6 +51,12 @@ reminders from the user DB, shows one notification with everything that is due, 
 reminders it stops. Code that adds reminders another way (such as an import) must call `ReminderWorker.start` too.
 Android 13+ asks for permission when the first reminder goes on.
 
+## Paying for sync
+
+`billing/` has the [Play Billing Library](https://developer.android.com/google/play/billing), and what the app tells the server about a purchase:
+[GOOGLE_PLAY.md](../../server/GOOGLE_PLAY.md). It only connects to Google Play while `SubscribeBlock` is on the screen. The tests play the shop:
+`./gradlew :app:testDebugUnitTest --tests '*billing*'`.
+
 ## Design
 
 The app looks like the website ([drawn-plants.md](../../docs/design/drawn-plants.md)). Colours are generated at build time
