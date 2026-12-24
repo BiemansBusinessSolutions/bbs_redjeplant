@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -60,11 +61,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
+import nl.redjeplant.app.sync.SyncStatus
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Section
+import nl.redjeplant.app.ui.sync.noticeOf
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.legal.LegalDetails
 import java.time.LocalDate
@@ -76,7 +79,7 @@ private const val PRIVACY = "https://redjeplant.nl/privacy.html"
 
 /** Backup, language and who makes the app. [again] is a press on the tab that is already open: back to the top. */
 @Composable
-fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>) {
+fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>, onSync: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri -> uri?.let(model::save) }
@@ -91,6 +94,10 @@ fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+    LifecycleResumeEffect(model) {
+        model.look()
+        onPauseOrDispose {}
+    }
     val scroll = rememberScrollState()
     LaunchedEffect(again) { again.collectLatest { scroll.animateScrollTo(0) } }
     CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
@@ -101,6 +108,7 @@ fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>) {
             onPick = { open.launch(arrayOf("*/*")) },
             onRestore = model::restore,
             onCancel = model::cancelRestore,
+            onSync = onSync,
             scroll = scroll,
         )
     }
@@ -114,6 +122,7 @@ fun SettingsContent(
     onPick: () -> Unit,
     onRestore: () -> Unit,
     onCancel: () -> Unit,
+    onSync: () -> Unit,
     scroll: ScrollState = rememberScrollState(),
 ) {
     Column(
@@ -122,8 +131,13 @@ fun SettingsContent(
     ) {
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(top = 24.dp, bottom = 40.dp)) {
             Text(stringResource(R.string.settings_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            val syncs = state.sync.status == SyncStatus.ON
+            if (syncs || state.syncOffered) Section(stringResource(R.string.sync_title)) {
+                Text(stringResource(state.sync.attention?.let(::noticeOf) ?: if (syncs) R.string.sync_heading else R.string.sync_settings_off))
+                LineButton(stringResource(if (syncs) R.string.sync_settings_manage else R.string.sync_settings_open), onSync, Modifier.padding(top = 8.dp))
+            }
             Section(stringResource(R.string.backup_title)) {
-                Text(stringResource(R.string.backup_body))
+                Text(stringResource(if (syncs) R.string.backup_body_sync else R.string.backup_body))
                 FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
                     MainButton(stringResource(R.string.backup_save), onSave, enabled = !state.busy)
                     LineButton(stringResource(R.string.backup_restore), onPick, Modifier.heightIn(min = 60.dp))
@@ -203,7 +217,7 @@ private fun About(legal: LegalDetails?, plantData: String?) {
 
 /** What the app is built with, and under which licence file in assets/licences/. */
 private val SOFTWARE = listOf(
-    "Android Jetpack, Kotlin, Guava, JSpecify, MobileNetV4 (timm)" to "apache-2.0.txt",
+    "Android Jetpack, Kotlin, Guava, JSpecify, ZXing, MobileNetV4 (timm)" to "apache-2.0.txt",
     "BioCLIP 2" to "bioclip-2-MIT.txt",
     "Bouncy Castle" to "bouncy-castle-MIT.txt",
     "ONNX Runtime" to "onnx-runtime-MIT.txt",

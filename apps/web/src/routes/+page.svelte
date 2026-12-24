@@ -16,6 +16,7 @@
   import Finder from '#lib/search/Finder.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
+  import { sync } from '#lib/sync/index.svelte.ts';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import type { CheckRow, PlantRow, ReminderKind, ReminderRow } from '#lib/userdb/repo.ts';
   import { localTimestamp } from '#lib/userdb/time.ts';
@@ -153,6 +154,9 @@
   {:else if plants === undefined}
     <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
   {:else}
+    {#if sync.attention}
+      <p class="card" role="status">{t(`sync.notice_${sync.attention}`)} <a href="/sync">{t('sync.notice_link')}</a></p>
+    {/if}
     {#if dueToday.length > 0 || toAsk.length > 0}
       <section class="today" aria-labelledby="today">
         <h2 id="today">{t('reminders.today')}</h2>

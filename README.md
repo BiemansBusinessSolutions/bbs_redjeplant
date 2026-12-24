@@ -21,7 +21,7 @@ simple care log. No account, no subscription.
 - **No account needed.** Your data stays on your device.
 - **AI runs on your device.** That includes recognising a plant from a photo, which also works offline.
 - **Pay only for sync.** If you want your plants on several devices or browsers, an optional paid
-  account syncs them, end-to-end encrypted. The fee covers the infrastructure, security and hosting; the knowledge stays free.
+  subscription syncs them, end-to-end encrypted. The fee covers the infrastructure, security and hosting; the knowledge stays free.
 
 ## Platforms
 

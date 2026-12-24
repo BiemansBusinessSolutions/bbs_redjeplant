@@ -36,7 +36,7 @@ Like the iOS app, it shares specifications and data with the other apps through 
 - **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
 - **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
-  Users move their data with a backup or, from release 1.1, with encrypted sync.
+  Users move their data with a backup or with encrypted sync.
 - **Backup:** Settings saves and restores the file of [EXPORT.md](../../shared/user-db/EXPORT.md), the same as the web app.
   `shared/conformance/backup/` has a file both must accept and changes both must refuse.
 - **Network:** the app fetches two things from redjeplant.nl: newer plant data (above), and `/v1/legal` when Settings opens,
@@ -50,6 +50,23 @@ Switching on a reminder starts a daily WorkManager check around 9:00 local time 
 reminders from the user DB, shows one notification with everything that is due, and plans the next check; without
 reminders it stops. Code that adds reminders another way (such as an import) must call `ReminderWorker.start` too.
 Android 13+ asks for permission when the first reminder goes on.
+
+## Sync
+
+The rules are in [`shared/sync/SPEC.md`](../../shared/sync/SPEC.md). Encryption, merging and one round are in `core` (`sync/`, `userdb/SyncStore.kt`); `app` has when a round runs
+(`sync/SyncManager.kt`) and the screen (`ui/sync/`). They are ports of `apps/web/src/lib/sync/`, so change both.
+
+- A round runs when the app opens, a few seconds after a change, when the app closes with something unsent (WorkManager), and before the daily reminders.
+- The plant code is in the user DB, encrypted with a key in the Android Keystore. When a phone loses that key, the app asks for the code again.
+- The settings only show sync when the server has it. A new plant code can only be made when the server can check purchases (`GET /v1/billing/google`).
+- The link in the QR code opens the app only when `https://redjeplant.nl/.well-known/assetlinks.json` names the SHA-256 of the app signing key (Play Console, App integrity).
+  Until that file is there, the link opens the site.
+
+## Paying for sync
+
+`billing/` has the [Play Billing Library](https://developer.android.com/google/play/billing), and what the app tells the server about a purchase:
+[GOOGLE_PLAY.md](../../server/GOOGLE_PLAY.md). It only connects to Google Play while `SubscribeBlock` is on the screen. The tests play the shop:
+`./gradlew :app:testDebugUnitTest --tests '*billing*'`.
 
 ## Design
 

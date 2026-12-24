@@ -47,7 +47,7 @@ They are **hard constraints**, not preferences.
 | P3 | **No account required** | Every core feature works without an account. |
 | P4 | **Local-first data** | User data is stored on the user's device by default and never leaves it unless the user opts in to sync. |
 | P5 | **AI runs on the device** | All AI runs **locally on the user's device**: species identification, care advice, symptom analysis, generative advice and semantic search. Photos, the plant list, care log, notes and context never go to an AI service, except one the user connects and pays for themselves (§7.3). (Until 2026-12-22, opt-in online identification was an exception; [ADR 0017](adr/0017-on-device-identification-only.md) removed it.) |
-| P6 | **Free logic, paid hosting** | Identification, care advice, the plant database and local storage are free forever. Only cross-device/cross-browser **sync** (an account) is paid. |
+| P6 | **Free logic, paid hosting** | Identification, care advice, the plant database and local storage are free forever. Only cross-device/cross-browser **sync** is paid, and it needs no account either. |
 | P7 | **Honest communication** | The app explains clearly *why* sync costs money (see the quote in §1). No dark patterns, no nagging upsells. App texts say what the user needs to know or do, and never overstate. No reassurances about things that are normal and expected (such as what we do not log): they only raise doubt. |
 | P8 | **Simple, calm design** | Clean UI, good icons, **dark green** theme. See [§10](#10-design-and-ux). |
 
@@ -165,7 +165,7 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
 |-------|----------|------|------|
 | Registrar | Porkbun | Owns `redjeplant.nl`; nameservers set to Cloudflare | [Porkbun KB](https://kb.porkbun.com/) |
 | DNS / proxy / CDN | Cloudflare | DNS, TLS, caching of static assets (app shell, plant DB bundles, models), WAF, rate limiting | [Cloudflare docs](https://developers.cloudflare.com/) |
-| Origin | Infomaniak | Apache + PHP: serves the app and the **sync API** (accounts, encrypted blobs, payments) | [Infomaniak web hosting](https://www.infomaniak.com/en/hosting/web-hosting) |
+| Origin | Infomaniak | Apache + PHP: serves the app and the **sync API** (encrypted records and photos, payments) | [Infomaniak web hosting](https://www.infomaniak.com/en/hosting/web-hosting) |
 
 ### 5.2 Best practices
 - **TLS:** Cloudflare SSL mode [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
@@ -176,9 +176,8 @@ User ──HTTPS──► Cloudflare (DNS, proxy, CDN, WAF, TLS) ──HTTPS─�
   long `Cache-Control` headers; see [Cloudflare cache docs](https://developers.cloudflare.com/cache/).
 - **PHP:** a supported PHP version, Composer, PSR standards; follow [PHP: The Right Way](https://phptherightway.com/).
 - **Security:** [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/)
-  for the sync API; passwords with [`password_hash()`](https://www.php.net/manual/en/function.password-hash.php)
-  (Argon2id), or better, passkeys ([WebAuthn](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API)).
-- **Most of the app is static:** PHP is needed only for the sync API and account and payment
+  for the sync API. There are no passwords ([ADR 0022](adr/0022-sync-with-a-plant-code.md)).
+- **Most of the app is static:** PHP is needed only for the sync API and payment
   handling. All other logic runs in the client.
 
 ---
@@ -304,7 +303,7 @@ To keep it reliable:
   integration must run where the decrypted data is (in the client), not as a server reading user data.
 
 ### 7.4 My plants and care log (R11)
-Stored locally (or synced, with an account):
+Stored locally (and synced, for who wants that):
 - Plant entries: species, nickname, photo(s), location (room, light), date acquired.
 - Quick-log events with **one tap**: watered, fertilised, repotted, moved, pruned, treated for pests,
   plus free-text notes and photos.
@@ -315,12 +314,12 @@ Stored locally (or synced, with an account):
 ### 7.5 Plant database and search (R12)
 See [§8](#8-plant-knowledge-base).
 
-### 7.6 Accounts and sync (R5, R6)
-- **No account:** all data stays local. On iOS: on the device, never synced by us.
-- **With a paid account:** sync across devices and browsers.
+### 7.6 Sync (R5, R6)
+- **Without sync:** all data stays local. On iOS: on the device, never synced by us.
+- **With paid sync:** the same plants on all devices and browsers, opened with a **plant code** of twelve plant names. No account and no e-mail address (decided 2026-12-23, [ADR 0022](adr/0022-sync-with-a-plant-code.md)).
   - Data is **end-to-end encrypted** on the client with [libsodium](https://doc.libsodium.org/)
     before upload (details: [SECURITY.md](architecture/SECURITY.md) §5). The server stores only ciphertext, following the same principle as mijnenquete.nl's encrypted surveys.
-  - Clearly warn users: losing the encryption key/passphrase means losing synced data (offer a recovery key).
+  - Clearly warn users: losing the plant code and all devices means losing the synced data; we cannot restore it.
   - Sync is a simple, conflict-tolerant model: per-record last-writer-wins by hybrid logical clock ([ARCHITECTURE.md](architecture/ARCHITECTURE.md) §9).
 
 ---
@@ -387,7 +386,7 @@ sources (e.g. garden-centre websites, books).
 | Tier | Price | Includes |
 |------|-------|----------|
 | **Free** | €0, forever | Identification, care advice, full plant DB, symptom checker, local plant storage, reminders, export/import |
-| **Sync** | Small fee (to be decided; monthly/yearly) | Account, end-to-end encrypted sync across devices and browsers, encrypted cloud backup |
+| **Sync** | About €2 per month, and no yearly price or discounts (decided 2026-12-23): it covers the costs | End-to-end encrypted sync across devices and browsers, encrypted cloud backup |
 
 - No ads, no selling data, no tracking SDKs.
 - Free features are never moved behind the paywall later.
@@ -421,8 +420,8 @@ sources (e.g. garden-centre websites, books).
 
 - **GDPR / AVG compliance:** [GDPR text](https://eur-lex.europa.eu/eli/reg/2016/679/oj),
   Dutch regulator: [Autoriteit Persoonsgegevens](https://autoriteitpersoonsgegevens.nl/).
-- **Data minimisation:** no feature sends a user's content to our servers without an account.
-  With an account: only an e-mail address (or passkey), payment status and encrypted blobs.
+- **Data minimisation:** no feature sends a user's content to our servers without sync.
+  With sync: only encrypted records and photos and the state of the subscription. No name or e-mail address; the payment provider has its own.
 - **No third-party trackers or analytics.** If usage statistics are ever needed, use privacy-friendly,
   cookieless, self-hosted tooling, and mention it in the privacy statement.
 - **Local storage durability:**
@@ -493,7 +492,7 @@ The founder's original requirements (2026-12-15), numbered R1–R14, mapped to t
 | R3 | Will also be published in the App Store | §4 |
 | R4 | Any AI runs locally on the user's device. *Clarified 2026-12-15:* this applies to the personal care-advice AI; species identification may use an online service on opt-in. *Revised 2026-12-22:* it applies to identification too | P5, §7.1, §7.3, §8.2 |
 | R5 | Same model as mijnenquete.nl: logic free, pay only if we handle your data | P6, §9 |
-| R6 | No account needed; local on iPhone, never synced; paid account for cross-device sync, with a clear explanation why | P3, P4, P7, §7.6, §9 |
+| R6 | No account needed; local on iPhone, never synced; paid sync across devices, without an account, with a clear explanation why | P3, P4, P7, §7.6, §9 |
 | R7 | Neatly designed, simple, nice icons, dark green theme | P8, §10 |
 | R8 | Add a plant by photo; AI suggests the species; if unsure, the user picks from a list | §7.1 |
 | R9 | General care information (watering, soil moisture, "dry feet", etc.) | §7.2 |
