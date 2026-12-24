@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+build/
+plant-db/
+id-model/
+pictures/
+*.xcresult
+*.log
+Frameworks/

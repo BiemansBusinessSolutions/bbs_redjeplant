@@ -1,0 +1,16 @@
+{
+  "camera_reason": "Mach ein Foto von einer Pflanze, um zu sehen, welche es ist, oder um sie bei deinen Pflanzen zu zeigen. Oder scanne den Pflanzencode deines anderen Geräts.",
+  "camera_denied": "Red je plant darf die Kamera nicht benutzen. Das kannst du in den Einstellungen deines iPhones ändern.",
+  "camera_settings": "Einstellungen öffnen",
+  "sync_backup": "Mit einer Sicherung bewahrst du deine Pflanzen und Fotos in einer Datei auf.",
+  "sync_scan": "Code scannen",
+  "subscribe_offer": "Die Synchronisierung kostet %1$@ pro Monat.",
+  "subscribe_apple_terms": "Du zahlst über den App Store. Das Abo verlängert sich jeden Monat, bis du es in den Einstellungen deines Apple-Accounts kündigst.",
+  "subscribe_apple_eula": "Nutzungsbedingungen von Apple",
+  "subscribe_restore": "Kauf wiederherstellen",
+  "subscribe_apple_pending": "Apple wartet noch auf deine Zahlung. Danach beginnt die Synchronisierung.",
+  "subscribe_apple_elsewhere": "Dein Apple-Account hat schon ein Abo, für einen anderen Pflanzencode. Wenn du es hier nutzt, endet die Synchronisierung dort.",
+  "subscribe_apple_twice": "Für diesen Pflanzencode wird schon bezahlt. Kündige das Abo bei Apple, damit du nicht doppelt zahlst.",
+  "subscribe_move": "Hier nutzen",
+  "subscribe_not_confirmed": "Wir konnten dein Abo noch nicht prüfen. Die App versucht es erneut, wenn du sie wieder öffnest."
+}

@@ -1,0 +1,62 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "eula": "",
+        "locale": "nl",
+        "policyText": "",
+        "policyURL": "https://redjeplant.nl/privacy.html"
+      }
+    ]
+  },
+  "identifier": "5D1E9A40",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "nl_NL",
+    "_storefront": "NLD",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "6F0B2C11",
+      "localizations": [],
+      "name": "Synchroniseren",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "7A3C5D22",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Dezelfde planten op al je apparaten",
+              "displayName": "Synchroniseren",
+              "locale": "nl"
+            },
+            {
+              "description": "The same plants on all your devices",
+              "displayName": "Sync",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "nl.redjeplant.app.sync.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Sync, monthly",
+          "subscriptionGroupID": "6F0B2C11",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

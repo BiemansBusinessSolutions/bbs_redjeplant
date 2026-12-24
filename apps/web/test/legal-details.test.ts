@@ -1,16 +1,17 @@
 import { render } from 'svelte/server';
 import { expect, test } from 'vitest';
 import LegalDetails from '../src/lib/legal/LegalDetails.svelte';
+import { COMPANY_SITE } from '../src/lib/legal/legal.ts';
 
-const details = { name: 'Voorbeeld B.V.', kvk: '00000000', address: ['Voorbeeldstraat 1', '0000 AA Voorbeeldstad'] };
+const details = { name: 'Voorbeeld B.V.', kvk: '00000000' };
 
-test('the About section shows the address, the footer does not', () => {
+test('the company name links to the company site in the About section, not in the footer', () => {
   const about = render(LegalDetails, { props: { details } }).body;
   const footer = render(LegalDetails, { props: { details, compact: true } }).body;
-  for (const line of details.address) {
-    expect(about).toContain(line);
-    expect(footer).not.toContain(line);
+  expect(about).toContain(`href="${COMPANY_SITE}"`);
+  expect(footer).not.toContain('href');
+  for (const body of [about, footer]) {
+    expect(body).toContain('Voorbeeld B.V.');
+    expect(body).toContain('00000000');
   }
-  expect(footer).toContain('Voorbeeld B.V.');
-  expect(footer).toContain('00000000');
 });
