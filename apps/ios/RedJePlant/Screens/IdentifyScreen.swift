@@ -65,7 +65,7 @@ struct IdentifyScreen: View {
                 .padding(.top, 16).padding(.bottom, 20)
                 if let probable = model.probable {
                     Text(probable.hit.primaryName.hyphenated).heading(.name(probable.hit.primaryName)).accessibilityLabel(probable.hit.primaryName)
-                    Text(probable.hit.scientificName).padding(.top, 6)
+                    Text(probable.hit.scientificName).padding(.top, 14)
                     Button(t("identify_open")) { app.open(.species(probable.hit.id)) }.buttonStyle(.mainWide).padding(.top, 18).padding(.bottom, 24)
                 }
             }
