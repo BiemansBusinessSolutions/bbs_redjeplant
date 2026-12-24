@@ -88,6 +88,9 @@ jobs:
           print(phones[-1]["udid"])')
           # The first start takes minutes, longer than a test waits for the app.
           xcrun simctl bootstatus "$device" -b > /dev/null
+          # A copy, so that its date is today.
+          cp ../../shared/conformance/identification/monstera.jpg newest.jpg
+          xcrun simctl addmedia "$device" newest.jpg
           xcodebuild test-without-building -project RedJePlant.xcodeproj -scheme RedJePlant -destination "id=$device" \
             -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { sed -n '/^AUDIT/,/error:/p' test.log | cut -c1-300 | head -60; sed -n '/ON THE SCREEN/,/END OF THE SCREEN/p' test.log | cut -c1-200 | head -300; grep -vE "^\s*t =" test.log | cut -c1-300 | grep -E "error:|Test Case|[Cc]rash" | tail -40; failed=1; }
           xcrun xcresulttool export attachments --path round.xcresult --output-path pictures || true

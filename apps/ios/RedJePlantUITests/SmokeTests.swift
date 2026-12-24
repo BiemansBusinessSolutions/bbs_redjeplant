@@ -114,6 +114,38 @@ nonisolated final class SmokeTests: XCTestCase {
         return found
     }
 
+    /// Recognising a photo, and cutting the plant out of it. CI puts shared/conformance/identification/monstera.jpg in the
+    /// photo library as its newest photo.
+    @MainActor func testRecognition() {
+        launch()
+        need(app.tabBars.buttons["Plantengids"], 30)
+        app.tabBars.buttons["Plantengids"].tap()
+        choosePhoto()
+        need(app.buttons["Naar deze plant"], 60)
+        shot("R1 recognised")
+        XCTAssertTrue(app.staticTexts["Gatenplant"].exists)
+        app.buttons["Naar deze plant"].tap()
+        need(app.buttons["add"], 10)
+        app.buttons["add"].tap()
+        need(app.buttons["look"], 10)
+        app.buttons["look"].tap()
+        need(app.buttons["tab-photo"], 10)
+        app.buttons["tab-photo"].tap()
+        choosePhoto()
+        need(app.staticTexts["Mist er iets, of staat er te veel op?"], 90)
+        shot("R2 cut out")
+    }
+
+    @MainActor private func choosePhoto() {
+        need(app.buttons["choose-photo"], 10)
+        app.buttons["choose-photo"].tap()
+        // The other photos of a simulator are years old.
+        let year = Calendar(identifier: .gregorian).component(.year, from: .now)
+        let photo = app.images.matching(NSPredicate(format: "label CONTAINS %@", "\(year)")).firstMatch
+        need(photo, 30)
+        photo.tap()
+    }
+
     /// Making a plant code and paying for it. Shop.storekit takes the place of the App Store, and nobody pays.
     @MainActor func testSync() throws {
         let shop = try SKTestSession(configurationFileNamed: "Shop")
