@@ -133,7 +133,7 @@ bbs_redjeplant/
 ├── apps/
 │   ├── ios/                      # Xcode project (SwiftUI, Swift 6), Swift packages:
 │   │   ├── RedJePlant/           #   app target (UI)
-│   │   └── Packages/             #   RJPCore (care engine), RJPData (GRDB), RJPCrypto, RJPSync, RJPML
+│   │   └── Packages/             #   RJPCore (data, care engine, sync), RJPVision (recognition)
 │   ├── web/                      # Svelte 5 + SvelteKit (static adapter) + TypeScript, PWA
 │   │   └── src/lib/              #   core/ (care engine), data/ (SQLite WASM), crypto/, sync/, ml/
 │   └── android/                  # Kotlin + Jetpack Compose app for Google Play (ADR 0016):
@@ -152,7 +152,7 @@ bbs_redjeplant/
 │   ├── build/                    # normalise → validate → plant.db + FTS5 + embeddings
 │   └── tests/
 │
-├── ml/                           # model training/export (Python): ONNX (web) + Core ML (iOS)
+├── ml/                           # model training/export (Python): ONNX, the same file for every app
 │
 ├── packages/
 │   └── care-engine/              # TypeScript REFERENCE care engine (facts + JsonLogic rules);
@@ -189,7 +189,7 @@ flowchart TB
   end
 
   subgraph ios["apps/ios (Swift)"]
-    I1["GRDB runs the same .sql migrations"]
+    I1["SQLite runs the same .sql migrations"]
     I2["Care engine (Swift)"]
     I3["Crypto + sync (swift-sodium)"]
     I4["API client (swift-openapi-generator)"]
@@ -215,14 +215,14 @@ flowchart TB
 
 | Shared artefact | Format | Consumed by iOS | Consumed by web | How agreement is enforced |
 |-----------------|--------|-----------------|-----------------|---------------------------|
-| **Plant DB** | One built SQLite file + `manifest.json` | GRDB (read-only) | [SQLite WASM](https://sqlite.org/wasm) + OPFS | Same file, same SHA-384 |
-| **User DB schema** | Plain `.sql` migration files | GRDB migrator | SQLite WASM migrator | Both run identical files; schema hash check in CI |
+| **Plant DB** | One built SQLite file + `manifest.json` | SQLite (read-only) | [SQLite WASM](https://sqlite.org/wasm) + OPFS | Same file, same SHA-384 |
+| **User DB schema** | Plain `.sql` migration files | Own migrator on SQLite | SQLite WASM migrator | Both run identical files; schema hash check in CI |
 | **Care rules** | Declarative JSON using [JsonLogic](https://jsonlogic.com/) conditions + outcome keys, evaluated over a shared, precomputed **facts** object | A small in-house evaluator for the JsonLogic subset we use. The existing Swift library is little maintained (last change May 2024) | [json-logic-js](https://github.com/jwadhams/json-logic-js) | Both evaluators pass the [official JsonLogic test suite](https://jsonlogic.com/tests.json) for that subset, plus the `conformance/care-engine` vectors |
 | **Crypto + sync** | Written spec + vectors | [swift-sodium](https://github.com/jedisct1/swift-sodium) (libsodium) | [libsodium.js](https://github.com/jedisct1/libsodium.js) (sumo build) | `conformance/crypto`, `conformance/sync` vectors, plus a cross-client round-trip test |
 | **Server API** | [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) | [swift-openapi-generator](https://github.com/apple/swift-openapi-generator) | [openapi-typescript](https://openapi-ts.dev/) | Generated clients; server contract tests |
 | **Design tokens** | `tokens.json` | Generated Swift colours/fonts | Generated CSS custom properties | [Style Dictionary](https://styledictionary.com/) build |
 | **Domain vocabulary** | i18n keys (nl/en) for symptoms, actions, care terms | Generated String Catalog | Generated TS dictionary | Key-coverage check in CI |
-| **ML models** | One training source → ONNX + Core ML exports | Core ML | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `conformance/embeddings` (cosine ≥ 0.99 to reference) and a shared identification eval set |
+| **ML models** | One training source → ONNX | ONNX Runtime ([ADR 0023](../adr/0023-iphone-app.md)) | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `conformance/embeddings` (cosine ≥ 0.99 to reference) and a shared identification eval set |
 
 Both apps use the **same libsodium library** underneath for crypto, which removes a whole class of
 interoperability bugs. UI strings that are specific to one platform stay in that app.
@@ -425,8 +425,8 @@ sequenceDiagram
 | Area | Choice | Why (proven) |
 |------|--------|--------------|
 | iOS | Swift 6, SwiftUI, **minimum iOS 26** | Needed for Foundation Models, CryptoKit ML-DSA/ML-KEM, and current SwiftUI |
-| iOS storage | [GRDB.swift](https://github.com/groue/GRDB.swift) (SQLite, FTS5) | Mature; runs the shared `.sql` migrations as-is |
-| iOS ML | [Core ML](https://developer.apple.com/documentation/coreml) + [Vision](https://developer.apple.com/documentation/vision); [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Native, on-device |
+| iOS storage | The system's SQLite (FTS5) with a thin layer of our own | Runs the shared `.sql` migrations and queries as-is ([ADR 0023](../adr/0023-iphone-app.md)) |
+| iOS ML | [ONNX Runtime](https://onnxruntime.ai/docs/tutorials/mobile/) 1.23; later [Foundation Models](https://developer.apple.com/documentation/foundationmodels) | Runs the same model file as the other apps ([ADR 0023](../adr/0023-iphone-app.md)) |
 | Android | Kotlin, [Jetpack Compose](https://developer.android.com/compose) + Material 3, **minimum Android 10 (API 29)** | Native app for Google Play ([ADR 0016](../adr/0016-native-android-app.md)) |
 | Android storage | [Bundled SQLite driver](https://developer.android.com/kotlin/multiplatform/sqlite) (`androidx.sqlite:sqlite-bundled`) | Same SQLite (STRICT, FTS5 trigram) on every Android version; runs the shared `.sql` migrations as-is |
 | Android ML | [ONNX Runtime](https://onnxruntime.ai/docs/tutorials/mobile/) 1.23 | Runs the same model file as the web app ([ADR 0018](../adr/0018-onnx-runtime-on-android.md)) |
@@ -495,7 +495,7 @@ flowchart LR
 | 3 | UUIDv7 for user data, UUIDv5 for plant-DB entities, random 256-bit values for secrets | 2026-12-15 (proposal) |
 | 4 | libsodium on all platforms; symmetric-only encryption for user data (post-quantum resistant) | 2026-12-15 (proposal) |
 | 5 | Care rules as JsonLogic data over a shared facts object, with shared conformance vectors; in-house Swift evaluator | 2026-12-15 (proposal) |
-| 6 | Svelte 5/SvelteKit (web), Slim 4 (server), GRDB (iOS), Python (pipeline/ML) | 2026-12-15 (proposal) |
+| 6 | Svelte 5/SvelteKit (web), Slim 4 (server), Python (pipeline/ML) | 2026-12-15 (proposal) |
 | 7 | Minimum iOS 26 | 2026-12-15 (proposal) |
 | 8 | Launch content: 200–300 most common NL/BE houseplants and garden plants. Care profiles are compiled from the consensus of public sources, with a confidence level, conservative toxicity and an independent automated check in CI. **No per-plant owner review** (charter §8.4, revised 2026-12-15). Corrections come in through user reports | 2026-12-15 |
 | 9 | Release 1 = iOS app + web app (+ the Google Play app, added 2026-12-16), all free and local-only. Release 1.1 = paid account with E2E sync. The web app may go live a few weeks before the App Store release | 2026-12-15 |

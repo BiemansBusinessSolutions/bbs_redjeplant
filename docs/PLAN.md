@@ -215,8 +215,11 @@ the Play Billing Library.
 builds in CI; the app runs on a physical Android phone; the app is ready for production review.
 
 ## Phase 4 — iOS app MVP (local-only)
-- An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore, RJPData, RJPML.
-- GRDB running the same migrations; the bundled plant DB with SHA-384 + ML-DSA-65 verification.
+Built 2026-12-24 ([apps/ios](../apps/ios/README.md), [ADR 0023](adr/0023-iphone-app.md)), with sync and the app side of paying through Apple. Still to do, after the Apple
+fee is paid: signing, TestFlight on a real iPhone, and the server side of Apple's payments. The list is in the README of the app.
+
+- An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore and RJPVision.
+- SQLite running the same migrations; the bundled plant DB with SHA-384 + ML-DSA-65 verification.
 - An in-house JsonLogic evaluator that passes the official JsonLogic tests (for the subset used) and all care-engine vectors.
 - The same screens as the web app; local notifications; export/import; About screen using `/v1/legal`.
 - A `ci-ios` workflow on macOS runners.
@@ -226,7 +229,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
 ## Phase 5 — Identification
 - A spike to decide **D5** (BioCLIP vs a fine-tuned compact model), measured on a shared evaluation set.
   Spike done 2026-12-18: [report](spikes/2026-12-18-d5-identification-model.md), decided in [ADR 0015](adr/0015-on-device-identification-model.md); evaluation set in `ml/spike-d5/eval-set.tsv`.
-- `ml/`: training/export to ONNX (web and Android) and Core ML (iOS).
+- `ml/`: training/export to ONNX, for every app.
   Student trained 2026-12-22 with `ml/distill/`: 79.3% top-1 / 92.5% top-5 at 18.8 MB (fp16 ONNX), go per [ADR 0015](adr/0015-on-device-identification-model.md#result-2026-12-22-go).
 - **Only on the device** ([ADR 0017](adr/0017-on-device-identification-only.md), 2026-12-22): no server part. Design and steps:
   [on-device identification](superpowers/specs/2026-12-22-on-device-identification-design.md).
