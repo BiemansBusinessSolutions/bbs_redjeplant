@@ -9,6 +9,9 @@ belongs to a garden, for all of them: [sync spec §6](../shared/sync/SPEC.md).
 2. Google gives the app a purchase token, and the app sends it with `POST /v1/billing/google` `{token, move}`, with the `Authorization` header of the garden.
 3. The server asks Google about the token, connects the purchase to the garden and acknowledges it. The answer is `{subscription}`, as in `GET /v1/sync/garden`.
 
+`GET /v1/billing/google` answers `{available}`: whether this server can check purchases. The app offers a new plant code only then. An answer other than 200 means that
+the server has no sync at all, and then the app does not show it.
+
 | Error | Means |
 |---|---|
 | `409 payment_pending` | Google does not have the money yet |

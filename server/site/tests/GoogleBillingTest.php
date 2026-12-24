@@ -213,10 +213,11 @@ test('google: the token goes when the garden goes', function () {
 test('google: the endpoint', function () {
     $g = freeGarden();
     $path = '/v1/billing/google';
-    assertSame([405, ['error' => 'method_not_allowed']], call('GET', $path, $g['token']));
+    assertSame([405, ['error' => 'method_not_allowed']], call('PUT', $path, $g['token']));
     assertSame([401, ['error' => 'unknown_garden']], call('POST', $path, newToken(), ['token' => 'x']));
     assertSame([400, ['error' => 'bad_request']], call('POST', $path, $g['token'], ['token' => 'x']));
     // The test server has no key for Google.
+    assertSame([200, ['available' => false]], call('GET', $path));
     assertSame([503, ['error' => 'not_configured']], call('POST', $path, $g['token'], ['token' => 'token.' . str_repeat('0', 40)]));
     assertSame([404, ['error' => 'not_found']], call('GET', '/v1/billing/nothing'));
 });

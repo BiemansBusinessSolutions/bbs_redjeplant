@@ -13,6 +13,9 @@ final class GoogleBilling
     /** The route of /v1/billing/google. @return array<string, mixed> */
     public static function handle(PDO $db, string $method, ?GooglePlay $play = null): array
     {
+        if ($method === 'GET') {
+            return ['available' => $play !== null || self::isReady()];
+        }
         if ($method !== 'POST') {
             throw new ApiError(405, 'method_not_allowed');
         }
@@ -29,6 +32,17 @@ final class GoogleBilling
             throw new ApiError(503, 'google_unavailable');
         }
         return ['subscription' => Subscriptions::forGarden($db, $garden['id'])];
+    }
+
+    /** Whether purchases can be checked. Without that the app has no subscription to offer. */
+    private static function isReady(): bool
+    {
+        try {
+            self::play();
+            return true;
+        } catch (ApiError) {
+            return false;
+        }
     }
 
     /**

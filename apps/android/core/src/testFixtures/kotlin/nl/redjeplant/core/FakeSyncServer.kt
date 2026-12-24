@@ -24,6 +24,8 @@ class FakeSyncServer : SyncHttp {
         var seq = 0L
         var state = "none"
         var renews = false
+        var provider: String? = null
+        var until: String? = null
         val records = mutableMapOf<String, Stored>()
         val photos = mutableMapOf<String, ByteArray>()
     }
@@ -31,6 +33,8 @@ class FakeSyncServer : SyncHttp {
     val gardens = mutableMapOf<String, Garden>()
     val log = mutableListOf<String>()
     var offline = false
+    /** Whether purchases can be checked; null: the server has no sync. */
+    var selling: Boolean? = true
     /** Loses the answer to the next request of this kind, after handling it. */
     var dropAnswerTo: String? = null
     var before: ((String) -> Unit)? = null
@@ -52,10 +56,11 @@ class FakeSyncServer : SyncHttp {
 
     private fun info(g: Garden) = buildJsonObject {
         put("epoch", g.epoch); put("billing_ref", g.ref); put("seq", g.seq)
-        putJsonObject("subscription") { put("state", g.state); put("provider", JsonNull); put("until", JsonNull); put("renews", g.renews); put("kept_until", JsonNull) }
+        putJsonObject("subscription") { put("state", g.state); put("provider", g.provider); put("until", g.until); put("renews", g.renews); put("kept_until", JsonNull) }
     }
 
     private fun handle(request: String, query: String, token: String, raw: ByteArray?): Pair<Int, Any> {
+        if (request == "GET /v1/billing/google") return selling?.let { 200 to buildJsonObject { put("available", it) } } ?: error(503, "not_configured")
         if (request == "PUT garden") gardens.getOrPut(token) { Garden(UUID.randomUUID().toString()) }
         val g = gardens[token] ?: return error(401, "unknown_garden")
         fun body() = Json.parseToJsonElement(raw!!.decodeToString()).jsonObject
