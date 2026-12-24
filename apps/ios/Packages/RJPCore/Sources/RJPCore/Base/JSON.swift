@@ -66,7 +66,7 @@ public enum JSON: Codable, Equatable, Sendable {
 /// Something that should not happen: broken data in the app, or a call that makes no sense.
 public struct CoreError: Error, CustomStringConvertible {
     public let description: String
-    init(_ description: String) { self.description = description }
+    public init(_ description: String) { self.description = description }
 }
 
 func require(_ condition: Bool, _ message: @autoclosure () -> String) throws {
