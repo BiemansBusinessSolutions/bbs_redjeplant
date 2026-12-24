@@ -1,5 +1,6 @@
 package nl.redjeplant.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -39,8 +42,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import nl.redjeplant.app.billing.PlayShop
+import nl.redjeplant.app.billing.SubscribeBlock
+import nl.redjeplant.app.billing.SubscribeViewModel
 import nl.redjeplant.app.reminders.ReminderWorker
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.check.CheckScreen
@@ -62,26 +69,50 @@ import nl.redjeplant.app.ui.settings.SettingsScreen
 import nl.redjeplant.app.ui.settings.SettingsViewModel
 import nl.redjeplant.app.ui.species.SpeciesScreen
 import nl.redjeplant.app.ui.species.SpeciesViewModel
+import nl.redjeplant.app.ui.sync.SyncScreen
+import nl.redjeplant.app.ui.sync.SyncViewModel
 import nl.redjeplant.app.ui.theme.RedJePlantTheme
 import nl.redjeplant.app.ui.theme.Rjp
 
 class MainActivity : ComponentActivity() {
+    /** The plant code in the link that opened the app, until the sync screen has it. */
+    private val link = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as RedJePlantApp
         // A new start has no use for a photo that was left behind when Android closed the app.
-        if (savedInstanceState == null) listOf(app.photo, app.ownPhoto).forEach { it.delete() }
+        if (savedInstanceState == null) {
+            listOf(app.photo, app.ownPhoto).forEach { it.delete() }
+            openLink(intent)
+        }
         setContent {
             RedJePlantTheme {
-                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { AppNav(app) }
+                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { AppNav(app, link) }
             }
         }
     }
 
     override fun onStart() {
         super.onStart()
-        (application as RedJePlantApp).plantDbUpdater.checkDaily()
+        val app = application as RedJePlantApp
+        app.plantDbUpdater.checkDaily()
+        app.opened()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as RedJePlantApp).left()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    private fun openLink(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) link.value = intent.data?.fragment.orEmpty()
     }
 }
 
@@ -90,6 +121,7 @@ private object Routes {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val IDENTIFY = "identify"
+    const val SYNC = "sync"
     const val SPECIES = "species/{id}"
     const val PLANT = "plant/{id}?ask={ask}"
     const val LOOK = "plant/{id}/look?size={size}"
@@ -103,8 +135,9 @@ private object Routes {
 }
 
 @Composable
-private fun AppNav(app: RedJePlantApp) {
+private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
     val nav = rememberNavController()
+    val linked by link.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     // Reads the entry so that the menu follows every move.
     val tab = entry.let { nav.tab() }
@@ -122,6 +155,11 @@ private fun AppNav(app: RedJePlantApp) {
     val onAdded = { plantId: String ->
         nav.goTo(Routes.PLANTS)
         nav.navigate(Routes.plant(plantId))
+    }
+    LaunchedEffect(linked) {
+        if (linked == null) return@LaunchedEffect
+        nav.goTo(Routes.SETTINGS)
+        nav.navigate(Routes.SYNC) { launchSingleTop = true }
     }
     // The screens draw their own ground up to and behind the status bar; only the menu takes space here.
     Scaffold(
@@ -153,7 +191,8 @@ private fun AppNav(app: RedJePlantApp) {
         NavHost(nav, startDestination = Routes.PLANTS, modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             composable(Routes.PLANTS) {
                 val model: PlantsViewModel = viewModel(factory = viewModelFactory { initializer { PlantsViewModel(app.userDb, app.plantDb, app.careRules, lang) } })
-                PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }, onAsk = { nav.navigate(Routes.plant(it, ask = true)) }) {
+                PlantsScreen(model, again.of(Routes.PLANTS), onFindPlant = { nav.goTo(Routes.SEARCH) }, onOpen = { nav.navigate(Routes.plant(it)) }, onAsk = { nav.navigate(Routes.plant(it, ask = true)) },
+                    sync = app.sync.state, onSync = { nav.navigate(Routes.SYNC) }) {
                     // Without plants, My plants opens with the question what yours is called.
                     val search: SearchViewModel = viewModel(factory = viewModelFactory { initializer { SearchViewModel(app.plantDb, app.drawings, lang) } })
                     SearchScreen(search, again.of(Routes.PLANTS), onOpen = { nav.navigate(Routes.species(it)) }, photoButtons)
@@ -174,9 +213,20 @@ private fun AppNav(app: RedJePlantApp) {
             }
             composable(Routes.SETTINGS) {
                 val model: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, app.plantDb, onReminders = { ReminderWorker.start(app) }) }
+                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, app.plantDb, app.sync, onReminders = { ReminderWorker.start(app) }) }
                 })
-                SettingsScreen(model, again.of(Routes.SETTINGS))
+                SettingsScreen(model, again.of(Routes.SETTINGS), onSync = { nav.navigate(Routes.SYNC) })
+            }
+            composable(Routes.SYNC) {
+                val model: SyncViewModel = viewModel(factory = viewModelFactory { initializer { SyncViewModel(app.sync, app.plantCode) } })
+                LaunchedEffect(linked) {
+                    linked?.let(model::openLink)
+                    link.value = null
+                }
+                SyncScreen(model, onBack = { nav.popBackStack() }) {
+                    val pay: SubscribeViewModel = viewModel(factory = viewModelFactory { initializer { SubscribeViewModel(PlayShop(app), app.purchases, onPaid = app.sync::refresh) } })
+                    SubscribeBlock(pay)
+                }
             }
             composable(Routes.SPECIES) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()

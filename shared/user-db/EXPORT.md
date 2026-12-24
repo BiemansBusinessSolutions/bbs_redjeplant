@@ -8,7 +8,7 @@ unless the user moves the file themselves. Every platform writes and reads this 
   "format": "redjeplant-export",
   "version": 1,
   "exported_at": "2026-12-16T10:33:00.000Z",
-  "migrations": ["0001_init.sql", "0002_plant_look.sql", "0003_watering.sql", "0004_plant_photo.sql", "0005_plant_check.sql", "0006_plant_cutout.sql"],
+  "migrations": ["0001_init.sql", "0002_plant_look.sql", "0003_watering.sql", "0004_plant_photo.sql", "0005_plant_check.sql", "0006_plant_cutout.sql", "0007_sync.sql"],
   "plant": [ { "id": "…", "species_id": "…", "nickname": null, "location": null,
                "light_at_location": null, "acquired_on": null,
                "pot_colour": "lilac", "pot_shape": "belly", "pot_decoration": "face",
@@ -37,8 +37,9 @@ platform must refuse.
 - Rows use the table's own column names and value formats ([README](README.md)).
 - **Tombstones and `hlc` are included**, so a restore can tell which version of a row is newer.
 - `migrations` lists the migrations applied to the exporting database.
-- **`setting` and `sync_meta` are never exported.** They are device-local, and a copied `device_id` would make two devices share HLC identities.
+- **`setting`, `sync_meta` and `sync_held` are never exported.** They are device-local, and a copied `device_id` would make two devices share HLC identities.
 - `photo.jpeg` is the picture itself (`photo_file.jpeg`) in standard base64 with padding, on one line. A deleted photo has no picture: `null`.
+- A photo whose picture has not been synced to this device yet is left out.
 - `photo.cutout` is its 8192 bytes in the same base64, or `null`.
 - `photo.blob_key` belongs to sync and is not exported.
 - `observation.photo_id` is not exported: no app stores a photo with an observation yet.

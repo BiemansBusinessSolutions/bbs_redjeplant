@@ -23,7 +23,7 @@ flowchart LR
   P3B --> P7
   P5 --> P6["6 Advice + search intelligence"]
   P6 --> P7["7 Launch release 1<br/>(free, local-only)"]
-  P7 --> P8["8 Release 1.1<br/>accounts + E2E sync + billing"]
+  P7 --> P8["8 Release 1.1<br/>E2E sync + billing"]
 ```
 
 Phases 3, 3B and 4 can run in parallel once Phases 1 and 2 are done. The web app may launch a few weeks
@@ -266,11 +266,11 @@ been tried on real ill plants yet.
 
 **Done when:** the web app is live; the Play app and the iOS app are approved and live.
 
-## Phase 8 — Release 1.1: accounts, E2E sync, billing
-- `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
-- Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
-- Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
-- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API + real-time developer notifications (Android); one entitlement for all.
+## Phase 8 — Release 1.1: E2E sync, billing
+- `shared/sync/SPEC.md` with conformance vectors; a plant code instead of accounts ([ADR 0022](adr/0022-sync-with-a-plant-code.md)).
+- Server: sync API, encrypted photos, limits (1 GB), subscription lifecycle (90-day retention).
+- Clients: crypto, the sync engine (HLC, optimistic concurrency), showing, scanning, typing and replacing the plant code.
+- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API, asked again instead of real-time notifications ([GOOGLE_PLAY.md](../server/GOOGLE_PLAY.md)) (Android); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
 **Done when:** devices on iOS, Android and the web sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.

@@ -4,7 +4,6 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.SQLITE_DATA_BLOB
 import androidx.sqlite.SQLITE_DATA_INTEGER
-import androidx.sqlite.execSQL
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -117,53 +116,27 @@ class UserRepo private constructor(
             ${lastOf("watered")}, ${lastOf("fertilised")}, ${lastOf("repotted")},
             p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
             ${lastOf("soil_wet")}, p.water_interval_days, p.rhythm_since, p.shown_as,
-            (SELECT f.id FROM photo f WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
+            -- Only with its picture: with sync, that can come later than the photo's row.
+            (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
             FROM plant p WHERE p.deleted_at IS NULL"""
 
         /** Trimmed text, with an empty result stored as null. */
         private fun clean(v: String?): String? = v?.trim()?.takeIf { it.isNotEmpty() }
     }
 
+    /** The side of sync that knows this database (shared/sync/SPEC.md §5). */
+    val sync = SyncStore(db, clock, time) { at, hlc ->
+        for (r in listReminders()) recompute(r.plantId, r.kind.eventType, at, hlc, keepToday = true)
+    }
+
     private data class Stamp(val at: String, val hlc: String)
 
     /** Runs a write in a transaction with one record timestamp and a fresh hlc. */
-    private fun <T> write(block: (Stamp) -> T): T {
-        db.execSQL("BEGIN IMMEDIATE")
-        try {
-            val result = block(Stamp(LocalTime.utc(time.instant()), clock.tick()))
-            db.execSQL("COMMIT")
-            return result
-        } catch (e: Throwable) {
-            db.execSQL("ROLLBACK")
-            throw e
-        }
-    }
+    private fun <T> write(block: (Stamp) -> T): T = db.transaction { block(Stamp(LocalTime.utc(time.instant()), clock.tick())) }
 
-    private fun exec(sql: String, vararg args: Any?) {
-        db.prepare(sql).use { st ->
-            bind(st, args)
-            st.step()
-        }
-    }
+    private fun exec(sql: String, vararg args: Any?) = db.exec(sql, *args)
 
-    private fun bind(st: SQLiteStatement, args: Array<out Any?>) {
-        args.forEachIndexed { i, a ->
-            when (a) {
-                null -> st.bindNull(i + 1)
-                is String -> st.bindText(i + 1, a)
-                is Int -> st.bindLong(i + 1, a.toLong())
-                is Long -> st.bindLong(i + 1, a)
-                is ByteArray -> st.bindBlob(i + 1, a)
-                else -> error("cannot bind ${a::class}")
-            }
-        }
-    }
-
-    private fun <T> query(sql: String, vararg args: Any?, row: (SQLiteStatement) -> T): List<T> =
-        db.prepare(sql).use { st ->
-            bind(st, args)
-            buildList { while (st.step()) add(row(st)) }
-        }
+    private fun <T> query(sql: String, vararg args: Any?, row: (SQLiteStatement) -> T): List<T> = db.query(sql, *args, row = row)
 
     private fun count(sql: String, vararg args: Any?): Long = query(sql, *args) { it.getLong(0) }.first()
 
@@ -391,7 +364,9 @@ class UserRepo private constructor(
         out.append(migrations().joinToString(",", "[", "]") { JsonPrimitive(it).toString() })
         for ((table, columns) in Backup.TABLES) {
             out.append(",\n\"$table\":[")
-            db.prepare("SELECT ${columns.joinToString { it.name }} FROM $table ORDER BY id").use { st ->
+            // A photo whose picture is still to come from another device stays out: a backup cannot have one without.
+            val where = if (table == "photo") "WHERE deleted_at IS NOT NULL OR id IN (SELECT photo_id FROM photo_file)" else ""
+            db.prepare("SELECT ${columns.joinToString { it.name }} FROM $table $where ORDER BY id").use { st ->
                 var first = true
                 while (st.step()) {
                     out.append(if (first) "\n" else ",\n")
@@ -425,8 +400,7 @@ class UserRepo private constructor(
         var inserted = 0
         var updated = 0
         var skipped = 0
-        db.execSQL("BEGIN IMMEDIATE")
-        try {
+        db.transaction {
             var newest = ""
             for ((table, rows) in content.rows) {
                 val columns = Backup.TABLES.getValue(table).map { it.name }
@@ -461,10 +435,6 @@ class UserRepo private constructor(
                 // Merged care events can move due dates.
                 for (r in listReminders()) recompute(r.plantId, r.kind.eventType, at, hlc)
             }
-            db.execSQL("COMMIT")
-        } catch (e: Throwable) {
-            db.execSQL("ROLLBACK")
-            throw e
         }
         return RestoreResult(inserted, updated, skipped)
     }
@@ -480,12 +450,17 @@ class UserRepo private constructor(
         return Watering.due(last(kind.eventType), wet, intervalDays) ?: LocalDate.now(time)
     }
 
-    private fun recompute(plantId: String, type: String, at: String, hlc: String) {
+    /**
+     * Brings the plant's live reminder for this event type up to date. With [keepToday], a reminder without an event keeps its
+     * date: "due today" would be another date on every device and every day.
+     */
+    private fun recompute(plantId: String, type: String, at: String, hlc: String, keepToday: Boolean = false) {
         val kind = ReminderKind.ofEvent(type) ?: return
         val row = query(
             "SELECT id, interval_days, next_due_at FROM reminder WHERE plant_id = ? AND kind = ? AND deleted_at IS NULL",
             plantId, kind.name,
         ) { Triple(it.getText(0), it.getLong(1).toInt(), it.getText(2)) }.firstOrNull() ?: return
+        if (keepToday && count("SELECT count(*) FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL", plantId, kind.eventType) == 0L) return
         val due = dueDate(plantId, kind, row.second).toString()
         if (due == row.third) return
         exec("UPDATE reminder SET next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?", due, at, hlc, row.first)

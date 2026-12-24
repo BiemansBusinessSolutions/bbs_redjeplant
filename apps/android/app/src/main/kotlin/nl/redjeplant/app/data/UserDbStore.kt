@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 /**
  * The local user DB, created by the shared migrations (assets/user-db/, copied from shared/user-db/ at
  * build time). It lives in no-backup storage: user data stays on this device unless the user exports it
- * or, from release 1.1, turns on end-to-end encrypted sync. One connection, used from one thread.
+ * or turns on end-to-end encrypted sync. One connection, used from one thread.
  */
 class UserDbStore(private val context: Context) {
     private val dispatcher = Executors.newSingleThreadExecutor { Thread(it, "user-db") }.asCoroutineDispatcher()
@@ -34,10 +34,21 @@ class UserDbStore(private val context: Context) {
     /** Increases after every write, so screens can reload. */
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
+    private val _ownChanges = MutableStateFlow(0)
+
+    /** Increases after every write of the user, and not after what sync brings in. */
+    val ownChanges: StateFlow<Int> = _ownChanges.asStateFlow()
+
+    /** Sync brought something in: screens have to read again. */
+    fun changedBySync() = _revision.update { it + 1 }
+
     suspend fun <T> read(block: (UserRepo) -> T): T = withContext(dispatcher) { block(open()) }
 
     suspend fun <T> write(block: (UserRepo) -> T): T = withContext(dispatcher) {
-        block(open()).also { _revision.update { it + 1 } }
+        block(open()).also {
+            _revision.update { it + 1 }
+            _ownChanges.update { it + 1 }
+        }
     }
 
     private suspend fun open(): UserRepo = mutex.withLock { repo ?: create().also { repo = it } }

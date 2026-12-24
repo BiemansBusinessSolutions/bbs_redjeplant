@@ -27,7 +27,7 @@ same migration files**. Rationale: [ARCHITECTURE.md §7.2](../../docs/architectu
   while its UTC form would wrongly be 29 January. A `CHECK` enforces the shape (date, time, and `Z` or `±HH:MM`).
 - Dates without a time (`acquired_on`, `reminder.next_due_at`): `YYYY-MM-DD`.
 - Syncable tables carry `created_at`, `updated_at`, `deleted_at` (tombstone) and `hlc`.
-- `setting` and `sync_meta` are device-local and never synced.
+- `setting`, `sync_meta` and `sync_held` are device-local and never synced. The last two are the bookkeeping of [sync](../sync/SPEC.md).
 
 ## How a plant looks
 `pot_colour`, `pot_shape`, `pot_decoration`, `pot_diameter_cm`, `height_cm` and `drawing` on `plant` are what someone chose

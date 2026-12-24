@@ -27,7 +27,16 @@ export const REPO_METHODS = [
   'deleteReminder',
   'listReminders',
   'exportData',
-  'importData'
+  'importData',
+  'syncSettings',
+  'setSyncSettings',
+  'syncStartOver',
+  'syncPending',
+  'syncPushed',
+  'syncApply',
+  'syncSettle',
+  'syncMissingPictures',
+  'syncStorePicture'
 ] as const;
 
 export type RepoMethod = (typeof REPO_METHODS)[number];
@@ -35,6 +44,9 @@ export type RepoMethod = (typeof REPO_METHODS)[number];
 /** Methods that change data; the page re-queries after them. */
 export const WRITE_METHODS: ReadonlySet<RepoMethod> = new Set(['addPlant', 'updatePlant', 'setLook', 'setRhythm', 'keepRhythm', 'deletePlant', 'setPhoto', 'setCutout', 'removePhoto', 'saveCheck', 'setOutcome', 'deleteCheck', 'restoreCheck', 'logCare', 'deleteCareEvent', 'restoreCareEvent',
   'setReminder', 'deleteReminder', 'importData']);
+
+/** Methods that say with `true` that they brought something new from another device. */
+export const MERGE_METHODS: ReadonlySet<RepoMethod> = new Set(['syncApply', 'syncSettle', 'syncStorePicture']);
 
 export type Request = { id: number; method: RepoMethod; args: unknown[] };
 export type Response = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
