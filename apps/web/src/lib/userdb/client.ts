@@ -1,5 +1,5 @@
 // The page's side of the user-DB worker: typed calls over postMessage.
-import type { ReadyMessage, RepoMethod, Request, Response } from './protocol.ts';
+import { CLOSE, type ReadyMessage, type RepoMethod, type Request, type Response } from './protocol.ts';
 import type { UserRepo } from './repo.ts';
 
 export type RepoArgs<M extends RepoMethod> = Parameters<UserRepo[M]>;
@@ -11,6 +11,9 @@ export interface StartOptions {
   /** Called once if the worker dies after it was ready. */
   onFail?: (error: Error) => void;
 }
+
+/** Ending the worker frees the files too, only less promptly. */
+const CLOSE_LIMIT = 1_000;
 
 const defaultWorker = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
@@ -52,6 +55,23 @@ export class UserDbClient {
     this.#pending.clear();
     this.#worker.terminate();
     onFail?.(error);
+  }
+
+  /** Closes the database and ends the worker. Call it when no call waits. */
+  async close(): Promise<void> {
+    if (this.#failed) return;
+    this.#failed = new Error('User DB is closed');
+    await new Promise<void>((resolve) => {
+      const late = setTimeout(resolve, CLOSE_LIMIT);
+      this.#worker.onerror = null;
+      this.#worker.onmessage = (event: MessageEvent<unknown>) => {
+        if (event.data !== CLOSE) return;
+        clearTimeout(late);
+        resolve();
+      };
+      this.#worker.postMessage(CLOSE);
+    });
+    this.#worker.terminate();
   }
 
   #settle(res: Response): void {

@@ -333,6 +333,7 @@
     <string name="sync_join_yes">Koppel dit apparaat</string>
     <string name="sync_join_clear">Opnieuw invullen</string>
     <string name="sync_join_busy_other">Dit apparaat gebruikt al een andere plantencode. Stop daar eerst mee als je deze wilt gebruiken.</string>
+    <string name="sync_join_same">Dit apparaat gebruikt deze plantencode al.</string>
     <string name="sync_looking">Even kijken…</string>
     <string name="sync_updated">Bijgewerkt: %1$s</string>
     <string name="sync_never">Nog niet bijgewerkt</string>

@@ -39,6 +39,9 @@
     };
   });
   $effect(() => {
+    if (userDb.otherTabs > 0) untrack(() => void sync.refresh().catch(() => {}));
+  });
+  $effect(() => {
     if (userDb.ownChanges > 0) untrack(() => sync.soon());
   });
 
