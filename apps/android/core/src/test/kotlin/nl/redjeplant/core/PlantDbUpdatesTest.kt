@@ -106,13 +106,13 @@ class PlantDbUpdatesTest {
 
     @Test
     fun aReleaseWithAnotherSchemaIsNotTaken() {
-        publish("2026.12.25", schema = "5")
+        publish("2026.12.25", schema = "999")
         assertEquals(Outcome.OTHER_SCHEMA, download())
         assertTrue(asked.none { it.endsWith(".db") })
         // A download from before an app update that expects another schema is dropped too.
         publish("2026.12.25")
         download()
-        assertNull(PlantDbUpdates(dir, PlantDbVerifier(pem), schema = "5").newest(bundled))
+        assertNull(PlantDbUpdates(dir, PlantDbVerifier(pem), schema = "999").newest(bundled))
     }
 
     @Test
