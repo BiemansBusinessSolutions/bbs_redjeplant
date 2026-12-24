@@ -262,7 +262,8 @@
       </div>
       <div id="others" class="others" role="group" aria-label={t('plants.log_other')} hidden={!othersOpen} {@attach showOthers}>
         {#each OTHER as other (other.type)}
-          <button type="button" onclick={() => log(other.type)}><span><ActionIcon name={other.icon} /></span>{t(`care_event.${other.type}`)}</button>
+          <!-- The bug on the icon says against what; the log, without icons, has it in words. -->
+          <button type="button" aria-label={t(`care_event.${other.type}`)} onclick={() => log(other.type)}><span><ActionIcon name={other.icon} /></span>{other.type === 'pest_treated' ? t('plants.treated') : t(`care_event.${other.type}`)}</button>
         {/each}
       </div>
     </div>

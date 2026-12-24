@@ -147,6 +147,7 @@
     <string name="plants_watered_today_short">Vandaag gehad</string>
     <string name="plants_add_another">Nog een plant</string>
     <string name="plants_log_other">Iets anders gedaan?</string>
+    <string name="plants_treated">Behandeld</string>
     <string name="nav_settings">Instellingen</string>
     <string name="settings_title">Instellingen</string>
     <string name="settings_language">Taal</string>

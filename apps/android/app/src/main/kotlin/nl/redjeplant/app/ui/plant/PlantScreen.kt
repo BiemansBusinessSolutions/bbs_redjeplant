@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -297,8 +299,11 @@ private fun OtherCare(columns: Int, onLog: (String) -> Unit) {
                         Box(Modifier.fillMaxWidth().height(52.dp).background(Rjp.colours.stage, MaterialTheme.shapes.medium), Alignment.Center) {
                             Icon(painterResource(icon), contentDescription = null, Modifier.size(26.dp))
                         }
+                        val name = stringResource(Labels.of("care_event", type))
                         Text(
-                            stringResource(Labels.of("care_event", type)), Modifier.padding(top = 6.dp, bottom = 2.dp), textAlign = TextAlign.Center,
+                            // The bug on the icon says against what; the log, without icons, has it in words.
+                            if (type == "pest_treated") stringResource(R.string.plants_treated) else name,
+                            Modifier.padding(top = 6.dp, bottom = 2.dp).clearAndSetSemantics { contentDescription = name }, textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelSmall.hyphenated(),
                         )
                     }

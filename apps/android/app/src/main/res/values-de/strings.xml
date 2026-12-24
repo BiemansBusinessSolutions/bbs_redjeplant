@@ -146,6 +146,7 @@
     <string name="plants_watered_today_short">Heute gegossen</string>
     <string name="plants_add_another">Noch eine Pflanze</string>
     <string name="plants_log_other">Etwas anderes gemacht?</string>
+    <string name="plants_treated">Behandelt</string>
     <string name="nav_settings">Einstellungen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
