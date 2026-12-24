@@ -4,7 +4,7 @@ What the store entry needs, next to the texts that are kept in Play Console.
 
 ## Images
 
-Per language (`nl/`, `en/`): `feature-graphic.png` (1024 × 500) and seven phone screenshots (1080 × 1920), in the order to
+Per language (`nl/`, `en/`, `fr/`, `de/`): `feature-graphic.png` (1024 × 500) and seven phone screenshots (1080 × 1920), in the order to
 upload them. `icon-512.png` is the store icon. They are made from the app itself; after a visible change, make them again:
 
 ```sh
@@ -18,16 +18,26 @@ Check it again when the reference photo of Papaver orientale or Papaver rhoeas c
 
 ## Data safety form
 
-Answers for version 0.1, by [Google's definitions](https://support.google.com/googleplay/android-developer/answer/10787469)
-(checked 2026-12-22). Checked again 2026-12-23 for the plant data updates: the answers stay the same. Check them again when the app starts to send
-anything, such as sync or photos.
+Two sets of answers, by [Google's definitions](https://support.google.com/googleplay/android-developer/answer/10787469).
+
+**Up to version 0.1** (build 82), checked 2026-12-23: nothing is collected or shared.
+
+**From version 0.2, the first with sync** (checked 2026-12-24). Put these in Play Console together with that release, not earlier.
 
 | Question | Answer | Why |
 |---|---|---|
-| Does the app collect or share any of the required user data types? | No | Plants, names, places, the care log and reminders stay in the app's own storage. There is no account, no analytics, no crash reporting and no advertising library. |
+| Does the app collect or share any of the required user data types? | Yes | Paying for sync, see below. |
+| Is all of it encrypted in transit? | Yes | HTTPS only (`usesCleartextTraffic="false"`). |
+| Can users ask for their data to be deleted? | Yes | Settings, Sync, "Delete everything from the server"; and by email. |
+| Financial info: Purchase history | Collected, not shared, optional, for app functionality | The server keeps the purchase token and until when is paid (`server/GOOGLE_PLAY.md`). |
+| Personal info: User IDs | Collected, not shared, optional, for app functionality | A random number per garden goes along with the purchase, and Google shows it to us with the order. |
+| Everything else | Not collected | See below. |
 | Privacy policy | https://redjeplant.nl/privacy.html | Also linked in the app: Settings, under About. |
 
-- The app only gets files from https://redjeplant.nl: `/v1/legal` when Settings opens, and newer plant data
+- **Plants, photos, log and reminders** go to the server only with sync, encrypted with a key that the server never gets
+  ([sync spec](../../../shared/sync/SPEC.md)). By Google's rules, data that only the user can read because of end-to-end encryption is not declared.
+- **Payment details** go straight to Google Play. The app never sees them, so Google does not ask for them here.
+- Without sync, the app only gets files from https://redjeplant.nl: `/v1/legal` and whether there is sync when Settings opens, and newer plant data
   (`/data/plant-db/`) when the app opens, at most once a day. The requests carry no user data. The server
   sees the IP address, as with any request; it is not used to find a location or to follow anyone, so it is not declared.
 - A photo to identify a plant is compared on the phone, and deleted when the user leaves the result. It comes from the
@@ -36,8 +46,16 @@ anything, such as sync or photos.
 - Android's own backup is off (`allowBackup`, `data_extraction_rules.xml`).
 
 Permissions in the release: `INTERNET` (the requests above), `POST_NOTIFICATIONS` (reminders, asked when the first one goes
-on), and what WorkManager adds for the daily check (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`,
-`FOREGROUND_SERVICE`). None of these needs a declaration in Play Console.
+on), `com.android.vending.BILLING` (paying for sync), and what WorkManager adds for the daily check (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`,
+`RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`). None of these needs a declaration in Play Console.
+
+## The first release with sync
+
+In Play Console, next to the new images, the release notes and the Data safety answers:
+
+1. **Content rating:** fill in the questionnaire again, with digital purchases: yes.
+2. **App integrity:** the SHA-256 of the app signing key, for `assetlinks.json` on the site. Until then a plant code's QR code opens the site.
+3. **Release notes:** [release-notes.md](release-notes.md).
 
 ## Accessibility
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Uses the release build on a running emulator: find a plant, add it, restart, open the settings, identify a photo, check
-a plant, cut out a photo.
+"""Uses the release build on a running emulator: find a plant, add it, water it, restart, open the settings, identify a photo,
+check a plant, cut out a photo, enter a plant code.
 
 The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
 an app that passes every other check. Run after `./gradlew :app:assembleRelease` without an upload key; this script signs
@@ -104,7 +104,9 @@ def main() -> None:
     tap("Monstera deliciosa", scroll=True)
     find(STRINGS["species_toxic_to_pets_toxic"])
     tap(STRINGS["plants_add"], scroll=True)
-    find(STRINGS["plants_log_other"], scroll=True)
+    # The plant reacts to its care, and its page then says so.
+    tap(STRINGS["plants_water_now"], scroll=True)
+    find(STRINGS["plants_watered_today"])
 
     # The plant is still there after a restart.
     adb("shell", "am", "force-stop", APP)
@@ -143,6 +145,12 @@ def main() -> None:
     tap(STRINGS["look_tab_photo"])
     choose_photo("spathiphyllum")
     find(STRINGS["look_cutout_fix"], seconds=90, scroll=True)
+
+    # Sync, as far as it goes without a subscription: the keys from a plant code, and what the server says about it. Nobody
+    # has plants with this code.
+    link = json.loads((ROOT.parent.parent / "shared/conformance/sync/crypto.json").read_text(encoding="utf-8"))["vectors"][0]["link"]
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", f"'{link}'", "-n", f"{APP}/.MainActivity")
+    find(STRINGS["sync_join_none"], seconds=60, scroll=True)
     if APP in crashes():
         sys.exit(crashes())
     print("The release build works.")

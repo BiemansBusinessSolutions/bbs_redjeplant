@@ -163,7 +163,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = providers.environmentVariable("RJP_VERSION_CODE").orElse("1").get().toInt()
-        versionName = "0.1.0"
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
