@@ -301,7 +301,7 @@ private struct OtherCare: View {
                     VStack(spacing: 6) {
                         ActionIcon(icon).frame(maxWidth: .infinity, minHeight: 52).background(Rjp.stage, in: .rect(cornerRadius: Corner.medium))
                         // The bug on the icon says against what; the log, without icons, has it in words.
-                        Text((type == "pest_treated" ? t("plants_treated") : label("care_event", type)).hyphenated).type(.labelSmall).multilineTextAlignment(.center)
+                        Text((type == "pest_treated" ? t("plants_treated") : label("care_event", type))).type(.labelSmall).lineLimit(1).minimumScaleFactor(0.75)
                     }
                 }
                 .buttonStyle(.press).accessibilityLabel(label("care_event", type)).accessibilityIdentifier("care")
