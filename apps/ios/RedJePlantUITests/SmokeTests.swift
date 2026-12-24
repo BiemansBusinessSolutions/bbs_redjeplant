@@ -103,9 +103,11 @@ nonisolated final class SmokeTests: XCTestCase {
         XCTAssertEqual(found, [])
     }
 
+    /// Not the contrast: it is measured on the picture, so a drawing or the tab bar in front of a text counts as its ground.
+    /// The colours are checked in tools/shared-check/test/tokens.test.ts.
     @MainActor private func audit(_ screen: String) throws -> [String] {
         var found: [String] = []
-        try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .sufficientElementDescription, .trait]) { issue in
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .trait]) { issue in
             found.append("\(screen): \(issue.compactDescription) \(issue.element?.debugDescription.split(separator: "\n").first(where: { $0.contains("label") }) ?? "")")
             return true
         }

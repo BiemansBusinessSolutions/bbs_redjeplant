@@ -108,12 +108,23 @@ struct PlantsScreen: View {
         .toast($model.toast)
     }
 
+    private var another: some View { Button(t("plants_add_another")) { app.tab = .guide }.buttonStyle(.line) }
+
     private func shelves(_ loaded: PlantsModel.Loaded) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Text(t("plants_title")).heading(.displaySmall).frame(maxWidth: .infinity, alignment: .leading)
-                    Button(t("plants_add_another")) { app.tab = .guide }.buttonStyle(.line)
+                // With large letters the button goes under the title, so that neither has to break in the middle of a word.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        Text(t("plants_title")).heading(.displaySmall).fixedSize()
+                        Spacer(minLength: 0)
+                        another.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(t("plants_title")).heading(.displaySmall)
+                        another
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, gutter).padding(.top, 12).padding(.bottom, 16)
                 if let attention = app.sync.attention {

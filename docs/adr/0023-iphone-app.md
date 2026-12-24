@@ -19,7 +19,7 @@ account or a Mac at hand, and after the Android app. That changed some choices o
 - **Texts and data are put in at build time** from the Android app, the site and `shared`, by one script.
 
 ## Consequences
-- The app has the runtime (about 15 MB) that Core ML would not need. Recognition runs on the processor.
+- The app is larger by the runtime, which Core ML would not need. Recognition runs on the processor.
 - Notifications can be behind on what happened on another device when iOS gave the app no time in the background.
 - Texts in the Android app are also texts of the iPhone app. `resources.py --check` in the build finds one that is missing.
 - The user's data is not in the iCloud backup. A backup file or sync brings it to a new phone, as on Android.

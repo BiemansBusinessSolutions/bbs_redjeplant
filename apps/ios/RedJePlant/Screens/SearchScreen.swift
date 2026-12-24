@@ -57,6 +57,8 @@ struct SearchScreen: View {
     @Environment(AppModel.self) private var app
     @State private var model = SearchModel()
     @State private var width: CGFloat = 390
+    /// How high the names under the three plants are: the floor starts above them.
+    @State private var names: [String: CGFloat] = [:]
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -80,7 +82,7 @@ struct SearchScreen: View {
     }
 
     private var ask: some View {
-        Stage(ground: Rjp.ground, floor: Rjp.floor, floorHeight: 96) {
+        Stage(ground: Rjp.ground, floor: Rjp.floor, floorHeight: 78 + (names.values.max() ?? 18)) {
             Text(t("finder_title")).heading(.displayLarge).padding(.top, 16).padding(.bottom, 20)
             HStack(spacing: 8) {
                 TextField("", text: $model.query, prompt: Text(t("finder_placeholder")).foregroundStyle(Rjp.muted))
@@ -115,6 +117,7 @@ struct SearchScreen: View {
                                 // A little wider than its column, so that the leaves of the three touch.
                                 Inset(share: 1.24) { Plant(species: hit.scientificName, grow: true) }
                                 Text(hit.primaryName.hyphenated).type(.labelSmall).multilineTextAlignment(.center)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { names[hit.id] = $0 }
                             }
                         }
                         .buttonStyle(.press).accessibilityElement(children: .ignore).accessibilityLabel(hit.primaryName).accessibilityAddTraits(.isButton)
