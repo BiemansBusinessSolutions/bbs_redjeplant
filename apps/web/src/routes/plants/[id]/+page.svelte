@@ -430,8 +430,9 @@
   .cols { display: grid; }
   .added { margin: 8px 0 14px; font-weight: 700; }
   .top { display: flex; justify-content: space-between; margin-right: -14px; }
-  .plantstage { --floor-h: 70px; }
-  .drawing { width: min(66%, 270px); margin: 0 auto; }
+  .plantstage { --floor-h: 84px; }
+  /* The legs hang below the drawing, and the stage cuts off what is outside it. */
+  .drawing { width: min(66%, 270px); margin: 0 auto 14px; }
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .amount { margin: -8px 0 16px; }
@@ -439,8 +440,8 @@
   .offer h2 { margin: 0 0 6px; font-size: 1.25rem; }
   .offer p { margin: 0 0 14px; }
 
-  /* One row of buttons, on the floor that the plant stands on. The pots' legs hang a little below the drawing. */
-  .doing { padding-block: 18px 20px; background: var(--stage-floor); }
+  /* One row of buttons, on the floor that the plant stands on. */
+  .doing { padding-block: 6px 20px; background: var(--stage-floor); }
   .buttons { container-type: inline-size; }
   .row { display: flex; gap: 8px; }
   .row :global(.icon-button) { min-width: 56px; min-height: 60px; }
@@ -460,7 +461,7 @@
     .now { align-self: center; padding: 10px 0 60px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 52svh); }
+    .drawing { width: min(440px, 52svh); margin-bottom: 20px; }
     .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
   .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }

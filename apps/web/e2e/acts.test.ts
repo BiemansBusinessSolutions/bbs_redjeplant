@@ -31,7 +31,7 @@ test('watering shows on the plant, once', async ({ page }) => {
 
 test('undoing stops it', async ({ page }) => {
   await page.goto(`/plants/${ids[0]}`);
-  await page.locator('.now .button').first().click();
+  await page.locator('.row .water').click();
   await expect(page.locator('svg.acting')).toBeVisible();
   await page.locator('.toast button').first().click();
   await expect(page.locator('svg.acting')).toHaveCount(0, { timeout: 1000 });
@@ -50,7 +50,7 @@ test('the legs swing when the page scrolls, and come to rest', async ({ page }) 
 test('with reduced motion nothing moves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`/plants/${ids[0]}`);
-  await page.locator('.now .button').first().click();
+  await page.locator('.row .water').click();
   await expect(page.locator('.toast')).toBeVisible();
   await expect(page.locator('svg.acting')).toHaveCount(0);
 });
