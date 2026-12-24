@@ -3,7 +3,7 @@
      (care_event_*, cause_*, action_*, symptom_*) is generated from shared/i18n at build time. -->
 <resources>
     <string name="nav_plants">Meine Pflanzen</string>
-    <string name="nav_search">Pflanzenführer</string>
+    <string name="nav_search">Lexikon</string>
     <string name="plants_title">Meine Pflanzen</string>
     <string name="plants_add">Die habe ich</string>
     <string name="plants_unknown_species">Unbekannte Pflanze</string>
@@ -33,8 +33,8 @@
     <string name="userdb_error">Deine Pflanzen konnten nicht geöffnet werden. Schließ die App und öffne sie noch einmal.</string>
     <string name="search_none">Keine Pflanze mit „%1$s“ im Namen. Versuch den lateinischen Namen oder einen kürzeren.</string>
     <string name="search_also_known">auch: %1$s</string>
-    <string name="species_back">Pflanzenführer</string>
-    <string name="species_not_found">Diese Pflanze steht nicht im Pflanzenführer.</string>
+    <string name="species_back">Pflanzenlexikon</string>
+    <string name="species_not_found">Diese Pflanze steht nicht im Pflanzenlexikon.</string>
     <string name="species_care">Pflege</string>
     <string name="species_about">Namen</string>
     <string name="species_names">Heißt auch</string>
@@ -67,7 +67,7 @@
     <string name="confidence_high">Öffentliche Quellen sind sich darüber einig</string>
     <string name="confidence_medium">Öffentliche Quellen sind sich darüber weitgehend einig</string>
     <string name="confidence_low">Es gibt wenige öffentliche Quellen zu dieser Pflanze, also prüf es auch selbst nach</string>
-    <string name="plantdb_error">Der Pflanzenführer konnte nicht geöffnet werden. Installiere die App neu, wenn das wieder passiert.</string>
+    <string name="plantdb_error">Das Pflanzenlexikon konnte nicht geöffnet werden. Installiere die App neu, wenn das wieder passiert.</string>
     <string name="search_clear">Löschen</string>
     <string name="advice_title">Was jetzt?</string>
     <string name="advice_nothing_urgent">Du musst gerade nichts tun.</string>

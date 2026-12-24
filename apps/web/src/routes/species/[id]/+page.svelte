@@ -25,7 +25,7 @@
   const t = $derived(i18n.t);
   const canCheck = $derived(!!(plantDb.db && species && checkPlant(plantDb.db, species.id, i18n.language)));
   const otherNames = $derived(species
-    ? [...species.names[i18n.language], ...species.names[i18n.language === 'nl' ? 'en' : 'nl'], ...species.names.la]
+    ? [...species.names[i18n.language], ...species.names[i18n.language === 'en' ? 'nl' : 'en'], ...species.names.la]
         .filter((n, i, all) => n !== species.primaryName && n !== species.scientificName && all.indexOf(n) === i)
     : []);
   const reportUrl = $derived(species

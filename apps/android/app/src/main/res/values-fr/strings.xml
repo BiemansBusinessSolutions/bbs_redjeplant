@@ -3,7 +3,7 @@
      (care_event_*, cause_*, action_*, symptom_*) is generated from shared/i18n at build time. -->
 <resources>
     <string name="nav_plants">Mes plantes</string>
-    <string name="nav_search">Guide des plantes</string>
+    <string name="nav_search">Guide</string>
     <string name="plants_title">Mes plantes</string>
     <string name="plants_add">J’ai cette plante</string>
     <string name="plants_unknown_species">Plante inconnue</string>
@@ -129,16 +129,16 @@
     <string name="finder_browse">Nom oublié ? Jette un œil</string>
     <string name="species_hardiness">Hiver</string>
     <string name="toxicity_none">Non toxique</string>
-    <string name="toxicity_mild">Légèrement toxique</string>
+    <string name="toxicity_mild">Un peu toxique</string>
     <string name="toxicity_toxic">Toxique</string>
     <string name="toxicity_unknown">Inconnu</string>
     <string name="toxicity_both_unknown">Toxicité inconnue</string>
     <string name="species_toxic_to_pets_none">Non toxique pour les animaux</string>
-    <string name="species_toxic_to_pets_mild">Légèrement toxique pour les animaux</string>
+    <string name="species_toxic_to_pets_mild">Un peu toxique pour les animaux</string>
     <string name="species_toxic_to_pets_toxic">Toxique pour les animaux</string>
     <string name="species_toxic_to_pets_unknown">Toxicité pour les animaux inconnue</string>
     <string name="species_toxic_to_children_none">Non toxique pour les humains</string>
-    <string name="species_toxic_to_children_mild">Légèrement toxique pour les humains</string>
+    <string name="species_toxic_to_children_mild">Un peu toxique pour les humains</string>
     <string name="species_toxic_to_children_toxic">Toxique pour les humains</string>
     <string name="species_toxic_to_children_unknown">Toxicité pour les humains inconnue</string>
     <string name="species_family_label">Famille</string>
