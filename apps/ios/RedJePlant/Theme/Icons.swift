@@ -107,7 +107,7 @@ struct Disclosure: View {
         Button { open.toggle() } label: {
             HStack(spacing: 8) {
                 ActionIcon("more", size: 20).rotationEffect(.degrees(open ? 45 : 0))
-                Text(text).multilineTextAlignment(.leading)
+                Text(text).type(.label).multilineTextAlignment(.leading)
             }
             .frame(minHeight: 48, alignment: .leading)
         }

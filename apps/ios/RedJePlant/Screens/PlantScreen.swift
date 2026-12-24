@@ -24,63 +24,7 @@ final class PlantModel {
         let checks: [PastCheck]
 
         var name: String { plant.nickname ?? species?.primaryName ?? t("plants_unknown_species") }
-        /// One row of buttons right below the plant. The plus opens the other care.
-private struct Doing: View {
-    let state: PlantModel.Loaded
-    let model: PlantModel
-    @Environment(AppModel.self) private var app
-    @State private var others = false
-
-    var body: some View {
-        VStack(spacing: 16) {
-            // The lifebuoy has its word where there is room for it.
-            ViewThatFits(in: .horizontal) {
-                row(word: true)
-                row(word: false)
-            }
-            if others { OtherCare { model.log($0) } }
-        }
-        .padding(.bottom, 20).column()
-        .background { Rjp.stageFloor.padding(.horizontal, -200) }
-        .animation(.snappy, value: others)
-    }
-
-    private func row(word: Bool) -> some View {
-        HStack(spacing: 8) {
-            IconButton("water", t("plants_water_now"), look: state.thirst.now ? .due : .main, wide: true, height: 60, size: 32) { model.log("watered") }
-                .accessibilityIdentifier("water")
-            if state.thirst.now { IconButton("wet", t("water_still_wet"), height: 60) { model.log("soil_wet") } }
-            if let species = state.species, state.check != nil {
-                IconButton("rescue", t("check_open"), word: word, height: 60) { app.open(.check(species: species.id, plant: state.plant.id)) }.accessibilityIdentifier("check")
-            }
-            IconButton("edit", t("look_open"), height: 60) { app.open(.look(state.plant.id, sizeFirst: false)) }.accessibilityIdentifier("look")
-            IconButton(others ? "close" : "more", t("plants_log_other"), height: 60) { others.toggle() }.accessibilityIdentifier("others")
-        }
-    }
-}
-
-private struct OtherCare: View {
-    let log: (String) -> Void
-    private static let kinds = [("fertilised", "feed"), ("repotted", "repot"), ("pruned", "prune"), ("pest_treated", "pests"), ("moved", "move")]
-    @ScaledMetric(relativeTo: .body) private var least: CGFloat = 62
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: least), spacing: 6, alignment: .top)], spacing: 12) {
-            ForEach(Self.kinds, id: \.0) { type, icon in
-                Button { log(type) } label: {
-                    VStack(spacing: 6) {
-                        ActionIcon(icon).frame(maxWidth: .infinity, minHeight: 52).background(Rjp.stage, in: .rect(cornerRadius: Corner.medium))
-                        // The bug on the icon says against what; the log, without icons, has it in words.
-                        Text((type == "pest_treated" ? t("plants_treated") : label("care_event", type)).hyphenated).type(.labelSmall).multilineTextAlignment(.center)
-                    }
-                }
-                .buttonStyle(.press).accessibilityLabel(label("care_event", type)).accessibilityIdentifier("care")
-            }
-        }
-    }
-}
-
-/// Two weeks after a check: how did it go?
+        /// Two weeks after a check: how did it go?
         var askAbout: PastCheck? { check == nil ? nil : CheckHistory.followUp(checks, today: today) }
         var tooDark: Bool { species?.care.map { Watering.tooDark(needs: $0.light, stands: plant.look.light) } ?? false }
         func text(_ key: String) -> String { texts.of(key, check) ?? "" }
@@ -300,6 +244,62 @@ private struct Top: View {
                 MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop).frame(maxWidth: 270)
             }
             .padding(.top, 8).padding(.bottom, 18)
+        }
+    }
+}
+
+/// One row of buttons right below the plant. The plus opens the other care.
+private struct Doing: View {
+    let state: PlantModel.Loaded
+    let model: PlantModel
+    @Environment(AppModel.self) private var app
+    @State private var others = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            // The lifebuoy has its word where there is room for it.
+            ViewThatFits(in: .horizontal) {
+                row(word: true)
+                row(word: false)
+            }
+            if others { OtherCare { model.log($0) } }
+        }
+        .padding(.bottom, 20).column()
+        .background { Rjp.stageFloor.padding(.horizontal, -200) }
+        .animation(.snappy, value: others)
+    }
+
+    private func row(word: Bool) -> some View {
+        HStack(spacing: 8) {
+            IconButton("water", t("plants_water_now"), look: state.thirst.now ? .due : .main, wide: true, height: 60, size: 32) { model.log("watered") }
+                .accessibilityIdentifier("water")
+            if state.thirst.now { IconButton("wet", t("water_still_wet"), height: 60) { model.log("soil_wet") } }
+            if let species = state.species, state.check != nil {
+                IconButton("rescue", t("check_open"), word: word, height: 60) { app.open(.check(species: species.id, plant: state.plant.id)) }.accessibilityIdentifier("check")
+            }
+            IconButton("edit", t("look_open"), height: 60) { app.open(.look(state.plant.id, sizeFirst: false)) }.accessibilityIdentifier("look")
+            IconButton(others ? "close" : "more", t("plants_log_other"), height: 60) { others.toggle() }.accessibilityIdentifier("others")
+        }
+    }
+}
+
+private struct OtherCare: View {
+    let log: (String) -> Void
+    private static let kinds = [("fertilised", "feed"), ("repotted", "repot"), ("pruned", "prune"), ("pest_treated", "pests"), ("moved", "move")]
+    @ScaledMetric(relativeTo: .body) private var least: CGFloat = 62
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: least), spacing: 6, alignment: .top)], spacing: 12) {
+            ForEach(Self.kinds, id: \.0) { type, icon in
+                Button { log(type) } label: {
+                    VStack(spacing: 6) {
+                        ActionIcon(icon).frame(maxWidth: .infinity, minHeight: 52).background(Rjp.stage, in: .rect(cornerRadius: Corner.medium))
+                        // The bug on the icon says against what; the log, without icons, has it in words.
+                        Text((type == "pest_treated" ? t("plants_treated") : label("care_event", type)).hyphenated).type(.labelSmall).multilineTextAlignment(.center)
+                    }
+                }
+                .buttonStyle(.press).accessibilityLabel(label("care_event", type)).accessibilityIdentifier("care")
+            }
         }
     }
 }
