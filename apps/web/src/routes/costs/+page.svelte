@@ -57,7 +57,7 @@
         {#each COSTS.filter((c) => c.step === step) as cost (cost.step)}
           <svg viewBox="0 0 180 244" aria-hidden="true">
             <Pot species={cost.species} x={90} y={242} look={{ pot: cost.pot, potShape: cost.potShape }}
-              symbol={step === 'pay' ? route : (step as 'hosting' | 'ai' | 'books')} ink={cost.ink} />
+              symbol={step === 'pay' ? route : (step as 'vat' | 'hosting' | 'ai' | 'books')} ink={cost.ink} />
           </svg>
         {/each}
         {#if step === 'in'}
