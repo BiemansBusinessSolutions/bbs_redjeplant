@@ -123,6 +123,21 @@ internal object Backup {
      */
     class Content(val rows: Map<String, List<List<Any?>>>, val pictures: Map<String, String>)
 
+    /** A row from another device, in the order of the columns, and what a newer app added to it. */
+    class Row(val values: List<Any?>, val extra: JsonObject)
+
+    /** Checks one row from another device like a row of a backup (shared/sync/SPEC.md §5). Null when a value does not pass: a newer app may know what it means. */
+    fun row(table: String, row: JsonObject): Row? {
+        val columns = TABLES.getValue(table)
+        val values = columns.map { column ->
+            when (val value = row[column.name]) {
+                null, is JsonNull -> if (column.optional) null else return null
+                else -> (value as? JsonPrimitive)?.let(column::read) ?: return null
+            }
+        }
+        return Row(values, JsonObject(row - columns.map { it.name }.toSet()))
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     fun parse(json: InputStream, knownMigrations: Collection<String>): Content {
         // Text that is nested absurdly deep ends in a StackOverflowError, which is just as invalid.

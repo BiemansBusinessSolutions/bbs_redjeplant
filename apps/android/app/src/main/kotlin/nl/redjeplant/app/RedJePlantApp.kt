@@ -1,6 +1,10 @@
 package nl.redjeplant.app
 
 import android.app.Application
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import nl.redjeplant.app.billing.PurchaseClaims
 import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.CheckTextStore
 import nl.redjeplant.app.data.LegalStore
@@ -9,12 +13,21 @@ import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantDbUpdater
 import nl.redjeplant.app.data.PlantIdentifier
 import nl.redjeplant.app.data.PlantPhoto
+import nl.redjeplant.app.data.Site
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.reminders.ReminderNotifications
+import nl.redjeplant.app.reminders.ReminderWorker
+import nl.redjeplant.app.sync.KeystoreSecrets
+import nl.redjeplant.app.sync.SyncManager
+import nl.redjeplant.app.sync.SyncStatus
+import nl.redjeplant.app.sync.SyncWorker
 import nl.redjeplant.app.ui.draw.OwnPhotos
 import nl.redjeplant.app.ui.draw.PlantDrawings
+import nl.redjeplant.core.sync.PlantCode
 
 class RedJePlantApp : Application() {
+    private val scope = MainScope()
+
     /** Opened lazily on a background dispatcher by whoever needs them first. */
     val plantDb: PlantDbStore by lazy { PlantDbStore(this) }
     val userDb: UserDbStore by lazy { UserDbStore(this) }
@@ -31,6 +44,24 @@ class RedJePlantApp : Application() {
     val plantDbUpdater: PlantDbUpdater by lazy { PlantDbUpdater(this, plantDb, identifier) }
     val careRules: CareRules by lazy { CareRules(this) }
     val checkTexts: CheckTextStore by lazy { CheckTextStore(this, plantDb) }
+
+    val plantCode: PlantCode by lazy { PlantCode(assets.open("sync/plants.txt").use { it.readBytes().decodeToString() }) }
+    val sync: SyncManager by lazy { SyncManager(userDb, Site::send, KeystoreSecrets, onReminders = { ReminderWorker.start(this) }) }
+    val purchases: PurchaseClaims by lazy { PurchaseClaims(sync, getSharedPreferences("purchases", MODE_PRIVATE)) }
+
+    /** The app comes to the front: get what other devices did. */
+    fun opened() {
+        scope.launch {
+            if (sync.state.first { it.status != SyncStatus.LOADING }.status != SyncStatus.ON) return@launch
+            purchases.retry()
+            sync.refresh()
+        }
+    }
+
+    /** The app goes to the back, where a round may be cut off. */
+    fun left() {
+        if (sync.hasNews) SyncWorker.start(this)
+    }
 
     override fun onCreate() {
         super.onCreate()

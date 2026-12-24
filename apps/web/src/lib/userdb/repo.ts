@@ -7,6 +7,7 @@ import { fromBase64, toBase64 } from './base64.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
 import type { Advice, Answer, Outcome, PastCheck, StoredResult } from '../check/history.ts';
 import { waterDue } from '../plants/watering.ts';
+import { SyncStore, type PendingRecord, type PulledRecord, type PushedRecord, type SyncSettings } from './sync-store.ts';
 import { localDate, nowUtc } from './time.ts';
 
 export type { CareEventType };
@@ -110,7 +111,8 @@ const lastOf = (type: CareEventType) => `(SELECT e.occurred_at FROM care_event e
 const PLANT_SELECT = `SELECT p.id, p.species_id, p.nickname, p.location, p.created_at,
   p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
   p.water_interval_days, p.rhythm_since, p.shown_as,
-  (SELECT f.id FROM photo f WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1) AS photo_id,
+  -- Only with its picture: with sync, that can come later than the photo's row.
+  (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1) AS photo_id,
   ${lastOf('watered')} AS last_watered_at, ${lastOf('soil_wet')} AS last_wet_at, ${lastOf('fertilised')} AS last_fertilised_at,
   ${lastOf('repotted')} AS last_repotted_at
   FROM plant p WHERE p.deleted_at IS NULL`;
@@ -157,11 +159,18 @@ export class UserRepo {
   readonly #db: Database;
   readonly #clock: HlcClock;
   readonly #now: () => Date;
+  readonly #sync: SyncStore;
 
   constructor(db: Database, clock: HlcClock, now: () => Date = () => new Date()) {
     this.#db = db;
     this.#clock = clock;
     this.#now = now;
+    this.#sync = new SyncStore(db, clock, {
+      write: (fn) => this.#write(fn),
+      recomputeReminders: (at, hlc) => {
+        for (const r of this.listReminders()) this.#recompute(r.plantId, REMINDER_EVENT[r.kind], at, hlc, true);
+      }
+    });
   }
 
   /** Reads or creates this device's id and continues the clock above every stored `hlc`. */
@@ -465,8 +474,11 @@ export class UserRepo {
     return waterDue(last(REMINDER_EVENT[kind]), kind === 'water' ? last('soil_wet') : null, intervalDays) ?? localDate(this.#now());
   }
 
-  /** Brings the plant's live reminder for this event type up to date, inside the caller's write. */
-  #recompute(plantId: string, type: string, at: string, hlc: string): void {
+  /**
+   * Brings the plant's live reminder for this event type up to date, inside the caller's write. With `keepToday`, a reminder
+   * without an event keeps its date: "due today" would be another date on every device and every day.
+   */
+  #recompute(plantId: string, type: string, at: string, hlc: string, keepToday = false): void {
     const kind = KIND_OF_EVENT.get(type);
     if (!kind) return;
     const row = this.#db.selectObject(
@@ -474,6 +486,7 @@ export class UserRepo {
       [plantId, kind]
     );
     if (!row) return;
+    if (keepToday && this.#db.selectValue('SELECT 1 FROM care_event WHERE plant_id = ? AND type = ? AND deleted_at IS NULL LIMIT 1', [plantId, REMINDER_EVENT[kind]]) !== 1) return;
     const due = this.#dueDate(plantId, kind, Number(row.interval_days));
     if (due === row.next_due_at) return;
     this.#db.exec({ sql: 'UPDATE reminder SET next_due_at = ?, updated_at = ?, hlc = ? WHERE id = ?', bind: [due, at, hlc, String(row.id)] });
@@ -540,13 +553,51 @@ export class UserRepo {
       }));
   }
 
+  // --- Sync (sync-store.ts) ---
+
+  syncSettings(): SyncSettings {
+    return this.#sync.settings();
+  }
+
+  setSyncSettings(settings: { [K in keyof SyncSettings]: string | undefined }): void {
+    this.#sync.set(settings);
+  }
+
+  syncStartOver(settings: { [K in keyof SyncSettings]: string | undefined }): void {
+    this.#sync.startOver(settings);
+  }
+
+  syncPending(limit: number): PendingRecord[] {
+    return this.#sync.pending(limit);
+  }
+
+  syncPushed(records: PushedRecord[]): void {
+    this.#sync.pushed(records);
+  }
+
+  syncApply(records: PulledRecord[], epoch: string, since: number): boolean {
+    return this.#sync.apply(records, epoch, since);
+  }
+
+  syncSettle(): boolean {
+    return this.#sync.settle();
+  }
+
+  syncMissingPictures(): string[] {
+    return this.#sync.missingPictures();
+  }
+
+  syncStorePicture(photoId: string, jpeg: Uint8Array): boolean {
+    return this.#sync.storePicture(photoId, jpeg);
+  }
+
   // --- Backup (format: shared/user-db/EXPORT.md) ---
 
   #migrations(): string[] {
     return this.#db.selectValues('SELECT name FROM rjp_migration ORDER BY name').map(String);
   }
 
-  /** Every row of the synced tables, tombstones included. Never `setting` or `sync_meta`. */
+  /** Every row of the synced tables, tombstones included. Never `setting` or the bookkeeping of sync. */
   exportData(): ExportV1 {
     const rows = (table: string): ExportRow[] =>
       this.#db.selectObjects(`SELECT ${Object.keys(TABLES[table as keyof typeof TABLES]).join(', ')} FROM ${table} ORDER BY id`) as ExportRow[];
@@ -558,8 +609,10 @@ export class UserRepo {
       plant: rows('plant'),
       care_event: rows('care_event'),
       reminder: rows('reminder'),
-      photo: rows('photo').map((row) => {
+      photo: rows('photo').flatMap((row) => {
         const picture = this.getPhoto(String(row.id));
+        // Its picture is still to come from another device, and a backup cannot have a photo without one.
+        if (!picture && row.deleted_at === null) return [];
         return { ...row, cutout: picture?.cutout ? toBase64(picture.cutout) : null, jpeg: picture ? toBase64(picture.jpeg) : null };
       }),
       observation: rows('observation')

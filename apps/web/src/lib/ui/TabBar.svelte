@@ -8,7 +8,7 @@
   const tabs = [
     { href: () => '/', key: 'nav.plants', match: (p: string) => p === '/' || p.startsWith('/plants') },
     { href: () => lastQuery.href, key: 'nav.search', match: (p: string) => p.startsWith('/search') || p.startsWith('/species') },
-    { href: () => '/settings', key: 'nav.settings', match: (p: string) => p.startsWith('/settings') }
+    { href: () => '/settings', key: 'nav.settings', match: (p: string) => p.startsWith('/settings') || p.startsWith('/sync') }
   ];
   // The pages of one plant have their own colour, and the header takes it over.
   const stage = $derived(/^\/(species|plants)\//.test(page.url.pathname));
