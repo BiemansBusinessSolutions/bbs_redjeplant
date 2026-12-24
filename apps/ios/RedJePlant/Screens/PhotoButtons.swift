@@ -17,8 +17,8 @@ struct PhotoButtons: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Flow {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) { Button(t("identify_take")) { take() }.buttonStyle(.line) }
-                Button(t("identify_choose")) { choosing = true }.buttonStyle(.line).accessibilityIdentifier("choose-photo")
+                if UIImagePickerController.isSourceTypeAvailable(.camera) { IconButton("camera", t("identify_take")) { take() } }
+                IconButton("photo", t("identify_choose")) { choosing = true }.accessibilityIdentifier("choose-photo")
             }
             if failed { Text(t("identify_error")).announced() }
         }

@@ -113,23 +113,12 @@ struct PlantsScreen: View {
         .toast($model.toast)
     }
 
-    private var another: some View { Button(t("plants_add_another")) { app.tab = .guide }.buttonStyle(.line) }
-
     private func shelves(_ loaded: PlantsModel.Loaded) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                // With large letters the button goes under the title, so that neither has to break in the middle of a word.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        Text(t("plants_title")).heading(.displaySmall).fixedSize()
-                        Spacer(minLength: 0)
-                        another.fixedSize()
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(t("plants_title")).heading(.displaySmall)
-                        another
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 12) {
+                    Text(t("plants_title")).heading(.displaySmall).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .leading)
+                    IconButton("add", t("plants_add_another")) { app.tab = .guide }
                 }
                 .padding(.horizontal, gutter).padding(.top, 12).padding(.bottom, 16)
                 if let attention = app.sync.attention {
@@ -206,8 +195,7 @@ private struct Today: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
                     }
                     .buttonStyle(.press)
-                    Button { model.log(app, reminder.plantId, name, reminder.kind.eventType) } label: { Image(systemName: "checkmark") }
-                        .buttonStyle(.main).accessibilityLabel(t("reminders_done_for", task, name))
+                    IconButton("check", t("reminders_done_for", task, name), look: .main) { model.log(app, reminder.plantId, name, reminder.kind.eventType) }
                 }
                 .padding(.vertical, 8)
             }
@@ -282,8 +270,8 @@ private struct WaterButton: View {
         let done = card.plant.lastWateredAt.flatMap { try? LocalTime.date(of: $0) }.map { $0 >= today } ?? false
         let due = card.thirst.droop > 0
         Button(action: water) {
-            Text(t(done ? "plants_watered_today_short" : "plants_water_now")).type(.label)
-                .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 48)
+            ActionIcon(done ? "check" : "water", size: done ? 26 : 32)
+                .padding(.horizontal, 12).padding(.vertical, 8).frame(minWidth: 76, minHeight: 50)
                 .foregroundStyle(due && !done ? Rjp.onAccent : Rjp.onShelf)
                 .background(due && !done ? Rjp.accent : .clear, in: .rect(cornerRadius: Corner.medium))
                 .overlay { if !due && !done { RoundedRectangle(cornerRadius: Corner.medium).strokeBorder(Rjp.onShelf.opacity(0.55), lineWidth: 2) } }

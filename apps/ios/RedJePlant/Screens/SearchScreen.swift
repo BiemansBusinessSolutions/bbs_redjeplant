@@ -142,14 +142,37 @@ struct SearchScreen: View {
         }
     }
 
+    @ViewBuilder private func icons(word: Bool) -> some View {
+        ForEach(SpeciesFilter.allCases, id: \.self) { filter in
+            let (name, on) = (label("filter", filter.rawValue), model.filters.contains(filter))
+            Button { model.filters.formSymmetricDifference([filter]) } label: {
+                HStack(spacing: 8) {
+                    ActionIcon(filter.rawValue)
+                    if word && filter == .easy { Text(name).type(.label).fixedSize() }
+                }
+                .padding(.leading, 10).padding(.trailing, word && filter == .easy ? 14 : 10).frame(minWidth: 48, minHeight: 48)
+                .foregroundStyle(on ? Rjp.ground : Rjp.text)
+                .background(on ? Rjp.text : .clear, in: .rect(cornerRadius: Corner.medium))
+                .overlay { RoundedRectangle(cornerRadius: Corner.medium).strokeBorder(Rjp.text, lineWidth: 2) }
+            }
+            .buttonStyle(.press).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityShowsLargeContentViewer { Text(name) }.accessibilityIdentifier("filter-\(filter.rawValue)")
+        }
+        if model.hits.isEmpty && !model.filters.isEmpty { IconButton("close", t("filter_clear"), look: .quiet, height: 48) { model.filters = [] } }
+    }
+
     private var filters: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(found).heading(.headline).accessibilityAddTraits(.updatesFrequently)
-            Flow {
-                ForEach(SpeciesFilter.allCases, id: \.self) { filter in
-                    Chip(text: label("filter", filter.rawValue), on: model.filters.contains(filter)) { model.filters.formSymmetricDifference([filter]) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(found).heading(.headline).accessibilityAddTraits(.updatesFrequently)
+                // What the pressed icons mean.
+                if !model.filters.isEmpty {
+                    Text(SpeciesFilter.allCases.filter(model.filters.contains).map { label("filter", $0.rawValue) }.joined(separator: ", ")).foregroundStyle(Rjp.muted).announced()
                 }
-                if model.hits.isEmpty && !model.filters.isEmpty { Button(t("filter_clear")) { model.filters = [] }.buttonStyle(.link).padding(.horizontal, 8) }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { icons(word: true) }
+                Flow(spacing: 6) { icons(word: false) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
