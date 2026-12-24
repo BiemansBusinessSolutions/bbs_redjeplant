@@ -6,10 +6,11 @@ const OK = { available: true, name: 'Voorbeeld B.V.', kvk: '00000000', address: 
 
 describe('parseLegal', () => {
   it('accepts a valid response', () => {
-    expect(parseLegal(OK)).toEqual({ name: 'Voorbeeld B.V.', kvk: '00000000', address: ['Voorbeeldstraat 1'], email: 'info@example.invalid' });
+    expect(parseLegal(OK)).toEqual({ name: 'Voorbeeld B.V.', kvk: '00000000', email: 'info@example.invalid' });
   });
 
-  it('drops unknown keys', () => {
+  it('drops the address and unknown keys', () => {
+    expect(parseLegal(OK)).not.toHaveProperty('address');
     expect(parseLegal({ ...OK, extra: 'x' })).not.toHaveProperty('extra');
   });
 
@@ -17,7 +18,6 @@ describe('parseLegal', () => {
     expect(parseLegal({ available: false })).toBeUndefined();
     expect(parseLegal({ ...OK, name: '' })).toBeUndefined();
     expect(parseLegal({ ...OK, kvk: 1 })).toBeUndefined();
-    expect(parseLegal({ ...OK, address: 'Voorbeeldstraat 1' })).toBeUndefined();
     expect(parseLegal(null)).toBeUndefined();
     expect(parseLegal('<html>')).toBeUndefined();
   });
