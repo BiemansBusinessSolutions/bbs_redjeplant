@@ -37,18 +37,25 @@ describe('paying for sync', () => {
   it('passes on the error code of the server, and calls anything unreadable offline', async () => {
     expect(await code(server([409, { error: 'has_subscription' }]).pay.checkout('t', 'nl'))).toBe('has_subscription');
     expect(await code(server([502, '<html>']).pay.price())).toBe('offline');
-    expect(await code(server(new TypeError('network')).pay.price())).toBe('offline');
+    expect(await code(server(new TypeError('network'), new TypeError('network')).pay.price())).toBe('offline');
     expect(await code(server([200, { amount: 0, currency: 'eur' }]).pay.price())).toBe('offline');
+  });
+
+  it('repeats a call whose connection was closed', async () => {
+    const { pay, asked } = server(new TypeError('closed'), [200, { url: 'https://checkout.stripe.com/x' }]);
+    expect(await pay.checkout('t', 'nl')).toBe('https://checkout.stripe.com/x');
+    expect(asked[1]).toEqual(asked[0]);
   });
 
   it('keeps asking after a payment until it is in', async () => {
     const { pay, asked } = server(
       [200, { subscription: NONE, withdraw_until: null }],
       new TypeError('network'),
+      new TypeError('network'),
       [200, { subscription: ACTIVE, withdraw_until: '2027-01-08T00:00:00Z' }]
     );
     expect(await pay.settled('t', [0, 0, 0])).toEqual({ subscription: ACTIVE, withdrawUntil: '2027-01-08T00:00:00Z' });
-    expect(asked).toHaveLength(3);
+    expect(asked).toHaveLength(4);
   });
 
   it('stops asking in the end, and at once when the garden is gone', async () => {
