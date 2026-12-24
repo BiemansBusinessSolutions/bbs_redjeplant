@@ -326,9 +326,7 @@ private fun Paying(sub: Subscription, ref: String, pay: @Composable () -> Unit) 
             }
         }
     }
-    if (sub.state != Subscription.State.NONE) {
-        Text(stringResource(R.string.sync_support, ref), color = Rjp.colours.muted, style = MaterialTheme.typography.bodySmall)
-    }
+    Text(stringResource(R.string.sync_support, ref), color = Rjp.colours.muted, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
