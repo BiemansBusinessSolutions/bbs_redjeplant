@@ -10,7 +10,16 @@ final class Database
     public static function open(?array $config = null): PDO
     {
         $config ??= Config::load('database');
-        $db = new PDO((string) $config['dsn'], (string) $config['user'], (string) $config['password'], [
+        $db = self::connect($config['dsn'], $config['user'], $config['password']);
+        $admin = $config['admin'] ?? null;
+        self::migrate($db, admin: $admin === null ? null : static fn (): PDO => self::connect($config['dsn'], $admin['user'], $admin['password']));
+        self::$secret = hash('sha256', 'rjp-api|' . $config['password'], true);
+        return $db;
+    }
+
+    private static function connect(string $dsn, string $user, #[SensitiveParameter] string $password): PDO
+    {
+        $db = new PDO($dsn, $user, $password, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
@@ -18,8 +27,6 @@ final class Database
         ]);
         // Moments are stored in UTC, and a value that does not fit is an error instead of being cut off.
         $db->exec("SET time_zone = '+00:00', sql_mode = 'STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION', NAMES utf8mb4");
-        self::migrate($db);
-        self::$secret = hash('sha256', 'rjp-api|' . $config['password'], true);
         return $db;
     }
 
@@ -31,9 +38,10 @@ final class Database
 
     /**
      * Runs the migrations that this database does not have yet. A release brings its own files, so the first request
-     * after a deploy does this. Files are append-only, like those of the user DB.
+     * after a deploy does this. Files are append-only, like those of the user DB, and only change tables: rows are for $db.
+     * @param ?Closure(): PDO $admin connects as the account that may change tables, when that is not the one of $db
      */
-    public static function migrate(PDO $db, string $dir = __DIR__ . '/migrations'): void
+    public static function migrate(PDO $db, string $dir = __DIR__ . '/migrations', ?Closure $admin = null): void
     {
         $files = array_map('basename', glob("$dir/*.sql") ?: []);
         sort($files);
@@ -44,10 +52,11 @@ final class Database
             throw new ApiError(503, 'busy');
         }
         try {
-            $db->exec('CREATE TABLE IF NOT EXISTS migration (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=ascii');
+            $tables = $admin === null ? $db : $admin();
+            $tables->exec('CREATE TABLE IF NOT EXISTS migration (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=ascii');
             foreach (array_diff($files, self::applied($db)) as $file) {
                 foreach (self::statements((string) file_get_contents("$dir/$file")) as $sql) {
-                    $db->exec($sql);
+                    $tables->exec($sql);
                 }
                 $db->prepare('INSERT INTO migration (name, applied_at) VALUES (?, UTC_TIMESTAMP())')->execute([$file]);
             }

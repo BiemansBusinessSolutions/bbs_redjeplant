@@ -42,7 +42,7 @@ class PlantCheckTest {
     private fun <T> withCheck(block: (PlantDb, CheckPlant) -> T): T = withDb(
         *tables(),
         "INSERT INTO species (id, scientific_name) VALUES ('$maple', 'Acer palmatum')",
-        "INSERT INTO species_check VALUES ('$maple', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 7)",
+        "INSERT INTO species_check VALUES ('$maple', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 'ton érable du Japon', 'dein Japanischer Ahorn', 7)",
         """INSERT INTO check_question VALUES ('soil', '["wet","moist","dry","unknown"]')""",
         """INSERT INTO check_node VALUES (1, '["soil",2,null,3,4]'), (2, '["one","too_wet"]'), (3, '["two","too_dry","too_hot"]'),
            (4, '["feel_soil_first"]'), (5, '["normal",1]')""",
@@ -82,6 +82,16 @@ class PlantCheckTest {
     fun hasNoCheckForAnUnknownPlantOrInAnOlderDatabase() {
         withCheck { db, _ -> assertNull(db.checkPlant("nothing", Lang.nl)) }
         withDb(tables().first()) { assertNull(it.checkPlant(maple, Lang.nl)) }
+    }
+
+    @Test
+    fun usesTheScientificNameWhenTheDatabaseIsFromBeforeALanguage() = withDb(
+        *tables().map { it.replace(Regex("""name_(fr|de)\s+TEXT NOT NULL,"""), "") }.toTypedArray(),
+        "INSERT INTO species (id, scientific_name) VALUES ('$maple', 'Acer palmatum')",
+        "INSERT INTO species_check VALUES ('$maple', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 7)",
+    ) { db ->
+        assertEquals("Acer palmatum", db.checkPlant(maple, Lang.de)!!.name)
+        assertEquals("Japanese maple", db.checkPlant(maple, Lang.en)!!.name)
     }
 
     @Test

@@ -36,11 +36,12 @@ export function seasonOf(date: string): Season {
 export function checkPlant(db: PlantDb, speciesId: string, lang: Lang): CheckPlant | undefined {
   if (!db.selectObjects("SELECT name FROM pragma_table_info('species_check') WHERE name = 'name_nl'").length) return undefined;
   const [r] = db.selectObjects(
-    `SELECT s.scientific_name, c.plant_group, c.leaf_cycle, c.place, c.name_nl, c.name_en, c.routes
+    `SELECT s.scientific_name, c.*
        FROM species_check c JOIN species s ON s.id = c.species_id WHERE c.species_id = $id`, { $id: speciesId });
   return r && {
     scopes: [String(r.scientific_name).split(' ')[0]!, String(r.plant_group), String(r.leaf_cycle), String(r.place)],
-    name: String(lang === 'nl' ? r.name_nl : r.name_en),
+    // A database from before this language has no column for it.
+    name: String(r[`name_${lang}`] ?? r.scientific_name),
     routes: Number(r.routes)
   };
 }

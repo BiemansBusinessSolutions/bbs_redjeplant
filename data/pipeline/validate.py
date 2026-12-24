@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from data.pipeline.curated import Plant, load
+from data.pipeline.curated import LANGUAGES, Plant, load
 
 SEVERITY = {"none": 0, "mild": 1, "toxic": 2}
 MAX_LOW_CONFIDENCE = 0.15
@@ -48,9 +48,10 @@ def check(plants: list[Plant], rules: Rules) -> list[str]:
     for name, n in Counter(p.scientific_name for p in plants).items():
         if n > 1:
             errors.append(f"duplicate scientific_name: {name}")
-    for name, n in Counter(p.names_nl[0].casefold() for p in plants).items():
-        if n > 1:
-            errors.append(f"duplicate primary Dutch name: {name}")
+    for lang in LANGUAGES:
+        for name, n in Counter(p.names(lang)[0].casefold() for p in plants).items():
+            if n > 1:
+                errors.append(f"duplicate primary name ({lang}): {name}")
     low = sum(p.confidence == "low" for p in plants)
     if plants and low / len(plants) > MAX_LOW_CONFIDENCE:
         errors.append(f"too many low confidence profiles: {low} of {len(plants)}")

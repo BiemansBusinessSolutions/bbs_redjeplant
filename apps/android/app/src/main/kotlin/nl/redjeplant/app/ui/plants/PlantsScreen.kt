@@ -99,7 +99,7 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
             when (message) {
                 is PlantsMessage.Logged -> {
                     val name = message.name ?: res.getString(R.string.plants_unknown_species)
-                    val event = res.getString(Labels.of("care_event", message.type)).replaceFirstChar { it.lowercase() }
+                    val event = Labels.inSentence(res.getString(Labels.of("care_event", message.type)))
                     val result = snackbar.showSnackbar(
                         res.getString(R.string.plants_logged_for, name, event),
                         actionLabel = res.getString(R.string.plants_undo),

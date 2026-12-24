@@ -1,7 +1,8 @@
 // Read queries on the plant DB (schema: shared/plant-db/schema.sql). Pure functions over an open DB.
+import type { Language } from '../i18n/core.ts';
 import type { PlantDb } from './open.ts';
 
-export type Lang = 'nl' | 'en';
+export type Lang = Language;
 type Row = Record<string, unknown>;
 
 export interface SpeciesHit {
@@ -48,7 +49,7 @@ export interface Species {
   scientificName: string;
   family: string | null;
   primaryName: string;
-  names: Record<'nl' | 'en' | 'la', string[]>;
+  names: Record<Lang | 'la', string[]>;
   care: CareProfile | undefined;
   image: SpeciesImage | undefined;
   sources: { field: string | null; source: string; licence: string; retrievedOn: string; url: string | null }[];
@@ -201,7 +202,7 @@ export function getSpecies(db: PlantDb, id: string, lang: Lang): Species | undef
     `SELECT s.id, s.scientific_name, s.family, ${PRIMARY} AS primary_name FROM species s WHERE s.id = $id`,
     { $id: id, $lang: lang });
   if (!s) return undefined;
-  const names: Species['names'] = { nl: [], en: [], la: [] };
+  const names: Species['names'] = { nl: [], en: [], fr: [], de: [], la: [] };
   for (const n of db.selectObjects(
     'SELECT lang, name FROM species_name WHERE species_id = $id ORDER BY is_primary DESC, rowid', { $id: id })) {
     names[n.lang as keyof Species['names']].push(String(n.name));

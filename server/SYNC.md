@@ -6,9 +6,11 @@ What it does: [`shared/sync/SPEC.md`](../shared/sync/SPEC.md). Why: [ADR 0022](.
 
 Until this is done, `/v1/sync/` answers `503 not_configured`, and the site and the app do not show sync.
 
-1. **Database:** in the Infomaniak manager, make a MariaDB database for `redjeplant.nl` with a user of its own that may do everything in it. The API makes its own tables.
-2. **Connect it:** over SSH, run `php ~/sites/redjeplant.nl/current/src/database-setup.php`. It asks for the host, the name, the user and the password, tries them, and writes
-   `.deploy/database.php`.
+1. **Database:** in the Infomaniak manager, make a MariaDB database for `redjeplant.nl` with a user of its own that may read and write in it.
+   A second user that may make tables is optional; without it the first one has to be allowed to do that. The API makes its own tables.
+2. **Connect it:** over SSH, run `php ~/sites/redjeplant.nl/current/src/database-setup.php`. It takes these from `~/sites/redjeplant.env`, or asks for them:
+   `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and optionally `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD`. It tries them, makes the tables and writes
+   `.deploy/database.php`, the only file that the site reads. Run it again after changing a password.
 3. **Cloudflare:** run `node scripts/cloudflare-deploy-rule.mjs redjeplant.nl` with `CF_TOKEN` set (or `scripts/setup-deploy.sh`, which does it too). Apps and payment providers cannot
    solve a bot check, so `/v1/sync/` and `/v1/billing/` skip it. Both check every request themselves.
 4. **Selling it:** Stripe for the site, Google Play for the Android app. Before that, nobody can make a plant code.

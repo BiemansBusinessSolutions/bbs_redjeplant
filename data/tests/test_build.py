@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from data.pipeline.build import CHECK_TEXTS, BuildError, build
+from data.pipeline.curated import LANGUAGES
 from data.tests.test_curated import plant
 
 WD = {"Monstera deliciosa": {"qid": "Q161077", "labels": {"nl": "gatenplant", "en": "Monstera deliciosa"}, "retrieved_on": "2026-12-15"},
@@ -16,7 +17,8 @@ GB = {"Monstera deliciosa": {"key": 2868241, "status": "ACCEPTED", "family": "Ar
 
 def plants():
     echeveria = plant(scientific_name="Echeveria elegans", family="Crassulaceae", names_nl=("Mexicaanse sneeuwbal", "Échevéria"),
-                      names_en=("Mexican snowball", "Crème rosette"), toxicity_pets="none", toxicity_children="none",
+                      names_en=("Mexican snowball", "Crème rosette"),
+                      names_fr=("Echeveria élégant",), names_de=("Schöne Echeverie",), toxicity_pets="none", toxicity_children="none",
                       synonyms_la=())
     return [plant(), echeveria]
 
@@ -54,7 +56,7 @@ class BuildTest(unittest.TestCase):
         langs = {}
         for name, lang in rows:
             langs.setdefault(name, set()).add(lang)
-        self.assertEqual({"Monstera deliciosa": {"nl", "en", "la"}, "Echeveria elegans": {"nl", "en", "la"}}, langs)
+        self.assertEqual({name: {*LANGUAGES, "la"} for name in ("Monstera deliciosa", "Echeveria elegans")}, langs)
 
     def test_former_scientific_names_are_secondary_latin_names(self):
         _, _, db = run()
@@ -103,7 +105,7 @@ class BuildTest(unittest.TestCase):
 
     def test_plant_check_texts_are_in_the_database(self):
         _, _, db = run()
-        for lang in ("nl", "en"):
+        for lang in LANGUAGES:
             texts = json.loads((CHECK_TEXTS / f"checks.{lang}.json").read_text(encoding="utf-8"))
             self.assertEqual(texts, dict(db.execute("SELECT key, text FROM check_text WHERE lang = ?", (lang,))))
 

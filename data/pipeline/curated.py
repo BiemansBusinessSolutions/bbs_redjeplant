@@ -10,7 +10,11 @@ HEADER = [
     "scientific_name", "family", "category", "name_nl", "name_en", "water_need", "soil_moisture", "light",
     "temp_min_c", "temp_max_c", "humidity", "repot_interval_months", "fertilize_weeks", "toxicity_pets",
     "toxicity_children", "hardiness", "difficulty", "confidence", "synonyms_la", "plant_group", "leaf_cycle",
+    "gender_fr", "name_fr", "gender_de", "name_de",
 ]
+
+# The languages of the apps. Every plant has names in all of them, every text of the plant check too.
+LANGUAGES = ("nl", "en", "fr", "de")
 
 ENUMS = {
     "category": ("indoor", "outdoor", "both"),
@@ -31,6 +35,9 @@ ENUMS = {
     # What the leaves do in a normal year in the Netherlands and Belgium. dies_back: gone above ground in winter.
     # summer_rest: gone after flowering in spring. annual: grown for one season, or dies after flowering.
     "leaf_cycle": ("evergreen", "loses_leaves", "dies_back", "annual", "summer_rest"),
+    # Of the first name in that language: "ton pothos", "ta misère"; "dein Efeu", "deine Monstera".
+    "gender_fr": ("m", "f"),
+    "gender_de": ("m", "f", "n"),
 }
 
 # Genus, optionally "× " for hybrids, up to two lowercase epithets. Cultivars belong in names, not here.
@@ -49,6 +56,10 @@ class Plant:
     category: str
     names_nl: tuple[str, ...]
     names_en: tuple[str, ...]
+    names_fr: tuple[str, ...]
+    names_de: tuple[str, ...]
+    gender_fr: str
+    gender_de: str
     water_need: str
     soil_moisture: str
     light: str
@@ -66,6 +77,9 @@ class Plant:
     leaf_cycle: str
     synonyms_la: tuple[str, ...] = ()  # former scientific names people still use (Sansevieria trifasciata)
     line: int = 0
+
+    def names(self, lang: str) -> tuple[str, ...]:
+        return getattr(self, f"names_{lang}")
 
     @property
     def genus(self) -> str:
@@ -115,7 +129,9 @@ def _row(r: dict[str, str], line: int, width: int) -> Plant:
 
     return Plant(
         scientific_name=r["scientific_name"], family=r["family"], category=r["category"],
-        names_nl=names("name_nl"), names_en=names("name_en"), water_need=r["water_need"],
+        names_nl=names("name_nl"), names_en=names("name_en"),
+        names_fr=names("name_fr"), names_de=names("name_de"), gender_fr=r["gender_fr"], gender_de=r["gender_de"],
+        water_need=r["water_need"],
         soil_moisture=r["soil_moisture"], light=r["light"], temp_min_c=integer("temp_min_c", -40, 40),
         temp_max_c=integer("temp_max_c", 0, 50), humidity=r["humidity"],
         repot_interval_months=integer("repot_interval_months", 1, 120),

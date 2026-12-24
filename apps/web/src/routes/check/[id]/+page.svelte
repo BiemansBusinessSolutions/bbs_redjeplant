@@ -105,7 +105,7 @@
     userDb.call('saveCheck', own.id, check).then(() => (keepFailed = false), () => (keepFailed = true));
   });
 
-  const dates = $derived(new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }));
+  const dates = $derived(new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'long', timeZone: 'UTC' }));
 
   let adding = $state(false);
   let addFailed = $state(false);
