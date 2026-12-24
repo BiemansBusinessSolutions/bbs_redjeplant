@@ -10,6 +10,8 @@
 
   // Around the middle of a square pot, in the units of the plant drawing.
   const SIGNS: Record<Symbol, string> = {
+    // A public building with columns.
+    vat: 'M0 -28L30 -12V-7H-30V-12zM-24 -3H-15V15H-24zM-4.5 -3H4.5V15H-4.5zM15 -3H24V15H15zM-30 19H30V26H-30z',
     // A shop with an awning.
     store: 'M-24 -22H24L30 -6a7.5 7.5 0 0 1 -15 0a7.5 7.5 0 0 1 -15 0a7.5 7.5 0 0 1 -15 0a7.5 7.5 0 0 1 -15 0zM-23 7V25H3V10H17V25H23V7z',
     // A bank card.

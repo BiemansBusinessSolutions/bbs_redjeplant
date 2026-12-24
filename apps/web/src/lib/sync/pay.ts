@@ -105,7 +105,10 @@ export class Pay {
     let res: Response;
     let answer: unknown;
     try {
-      res = await this.#fetch(`/v1/billing/stripe/${action}`, { method, headers, cache: 'no-store', ...(method === 'POST' && { body: JSON.stringify(body) }) });
+      const ask = () => this.#fetch(`/v1/billing/stripe/${action}`, { method, headers, cache: 'no-store', ...(method === 'POST' && { body: JSON.stringify(body) }) });
+      // A browser may send this over a connection that was closed while the page stood open, and then does not repeat a POST
+      // by itself. Every call here is safe to repeat.
+      res = await ask().catch(ask);
       answer = await res.json();
     } catch {
       throw new PayError('offline');
