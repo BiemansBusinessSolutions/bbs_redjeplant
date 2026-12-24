@@ -193,7 +193,7 @@ private struct About: View {
             }
             .padding(.vertical, 8)
         }
-        // The postal address stands there, and not in the app.
+        // It links to the site of the company, which has the postal address.
         WebLink(text: t("legal_details"), url: URL(string: company))
         WebLink(text: t("settings_privacy"), url: URL(string: privacy))
         Text(t("settings_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
