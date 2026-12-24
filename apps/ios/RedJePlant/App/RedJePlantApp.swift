@@ -14,10 +14,13 @@ struct RedJePlantApp: App {
                 .type(.body)
                 .foregroundStyle(Rjp.text)
                 .tint(Rjp.text)
+                .onOpenURL { app.opened($0) }
         }
         .onChange(of: phase, initial: true) { _, now in
             if now == .active { app.opened() }
+            if now == .background { app.left() }
         }
+        .backgroundTask(.appRefresh(AppModel.dailyRound)) { await app.daily() }
     }
 }
 
@@ -29,6 +32,7 @@ enum Route: Hashable {
     case look(String, sizeFirst: Bool)
     case check(species: String, plant: String? = nil, symptom: String? = nil)
     case identify
+    case sync
 }
 
 enum AppTab: Hashable { case plants, guide, settings }
@@ -59,6 +63,7 @@ private struct Stack<Root: View>: View {
                 case .look(let id, let sizeFirst): LookScreen(id: id, sizeFirst: sizeFirst)
                 case .check(let species, let plant, let symptom): CheckScreen(speciesId: species, plantId: plant, symptom: symptom)
                 case .identify: IdentifyScreen()
+                case .sync: SyncScreen()
                 }
             }
         }

@@ -1,5 +1,16 @@
 {
-  "camera_reason": "Maak een foto van een plant om te zien welke het is, of om hem bij je planten te laten zien.",
+  "camera_reason": "Maak een foto van een plant om te zien welke het is of om hem bij je planten te laten zien, of scan de plantencode van je andere apparaat.",
   "camera_denied": "Red je plant mag de camera niet gebruiken. Dat kun je veranderen in de instellingen van je iPhone.",
-  "camera_settings": "Instellingen openen"
+  "camera_settings": "Instellingen openen",
+  "sync_backup": "Met een back-up bewaar je je planten en foto’s in een bestand.",
+  "sync_scan": "Scan de code",
+  "subscribe_offer": "Synchroniseren kost %1$@ per maand.",
+  "subscribe_apple_terms": "Je betaalt via de App Store. Het abonnement wordt elke maand verlengd tot je het opzegt in de instellingen van je Apple-account.",
+  "subscribe_apple_eula": "Gebruiksvoorwaarden van Apple",
+  "subscribe_restore": "Aankoop terugzetten",
+  "subscribe_apple_pending": "Apple wacht nog op je betaling. Daarna begint het synchroniseren.",
+  "subscribe_apple_elsewhere": "Je Apple-account heeft al een abonnement, bij een andere plantencode. Gebruik je het hier, dan stopt het synchroniseren daar.",
+  "subscribe_apple_twice": "Voor deze plantencode wordt al betaald. Zeg het abonnement bij Apple op, zodat je niet twee keer betaalt.",
+  "subscribe_move": "Hier gebruiken",
+  "subscribe_not_confirmed": "We konden je abonnement nog niet controleren. De app probeert het vanzelf opnieuw als je hem weer opent."
 }

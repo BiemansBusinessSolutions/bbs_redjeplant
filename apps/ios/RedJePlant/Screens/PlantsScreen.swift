@@ -116,6 +116,17 @@ struct PlantsScreen: View {
                     Button(t("plants_add_another")) { app.tab = .guide }.buttonStyle(.line)
                 }
                 .padding(.horizontal, gutter).padding(.top, 12).padding(.bottom, 16)
+                if let attention = app.sync.attention {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(attentionText(attention))
+                        Button(t("sync_notice_link")) {
+                            app.settingsPath = [.sync]
+                            app.tab = .settings
+                        }
+                        .buttonStyle(.link)
+                    }
+                    .card().padding(.horizontal, gutter).padding(.bottom, 12)
+                }
                 if !loaded.due.isEmpty || !loaded.toAsk.isEmpty { Today(loaded: loaded, model: model) }
                 Shelves(items: loaded.plants, columns: columnsFor(width)) { card in
                     OnShelf(card: card, today: loaded.today) { app.open(.plant(card.id)) } water: { model.log(app, card.id, card.shownName, "watered") }

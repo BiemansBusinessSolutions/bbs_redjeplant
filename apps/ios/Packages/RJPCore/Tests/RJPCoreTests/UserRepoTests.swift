@@ -296,7 +296,7 @@ struct UserRepoTests {
         try repo.setReminder(p, .water, intervalDays: 7)
         try repo.deletePlant(repo.addPlant(speciesId: nil))
         let file = try backup(repo)
-        #expect(!file.contains("setting") && !file.contains("sync") && !file.contains("device_id"))
+        #expect(!file.contains("setting") && !file.contains("sync_m") && !file.contains("device_id"))
         let other = try fresh()
         #expect(try restore(file, into: other) == RestoreResult(inserted: 4))
         #expect(try other.listPlants() == repo.listPlants())

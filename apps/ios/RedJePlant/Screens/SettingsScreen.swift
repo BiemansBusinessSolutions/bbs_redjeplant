@@ -115,6 +115,11 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t("settings_title")).heading(.displaySmall)
+                PageSection(t("sync_title")) {
+                    let on = app.sync.status == .on
+                    if !on { Text(t("sync_settings_off")) } else if let text = app.sync.attention.map(attentionText) { Text(text) }
+                    Button(on ? t("sync_settings_manage") : t("sync_settings_open")) { app.open(.sync) }.buttonStyle(.line).accessibilityIdentifier("sync")
+                }
                 backup
                 PageSection(t("settings_language")) {
                     // iOS keeps the language per app, in its own settings.
@@ -131,7 +136,7 @@ struct SettingsScreen: View {
 
     private var backup: some View {
         PageSection(t("backup_title")) {
-            Text(t("backup_body"))
+            Text(t(app.sync.status == .on ? "sync_backup" : "backup_body"))
             Flow(spacing: 10) {
                 Button(t("backup_save")) { model.save(app) }.buttonStyle(.main)
                 Button(t("backup_restore")) { picking = true }.buttonStyle(.lineTall)
@@ -158,6 +163,15 @@ struct SettingsScreen: View {
         case .tooNew: t("backup_too_new")
         case .failed: t("plants_action_failed")
         }
+    }
+}
+
+/// Why the plants of this device are no longer kept up to date.
+func attentionText(_ attention: SyncState.Attention) -> String {
+    switch attention {
+    case .gone: t("sync_notice_gone")
+    case .lapsed: t("sync_notice_lapsed")
+    case .full: t("sync_notice_full")
     }
 }
 
@@ -204,6 +218,7 @@ private let software = [
     ("BioCLIP 2", "bioclip-2-MIT.txt"),
     ("ONNX Runtime", "onnx-runtime-MIT.txt"),
     ("Rethink Sans", "rethink-sans-OFL.txt"),
+    ("libsodium", "libsodium-ISC.txt"),
 ]
 
 private struct Software: View {

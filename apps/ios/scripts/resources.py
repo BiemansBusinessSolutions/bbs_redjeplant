@@ -42,6 +42,17 @@ def unescape(text: str) -> str:
     return re.sub(r"%(\d)\$s", r"%\1$@", text)
 
 
+def site_texts(lang: str) -> dict[str, str]:
+    """What the site says about sync and paying: `sync.file_text` with {names} and {link} becomes sync_file_text with %1$@ and %2$@."""
+    read = lambda l: json.loads((REPO / f"apps/web/src/lib/i18n/{l}.json").read_text("utf-8"))
+    dutch, out = read("nl"), {}
+    for key, text in read(lang).items():
+        if key.startswith(("sync.", "pay.")):
+            slots = list(dict.fromkeys(re.findall(r"\{(\w+)\}", dutch[key])))
+            out[key.replace(".", "_")] = re.sub(r"\{(\w+)\}", lambda m: f"%{slots.index(m[1]) + 1}$@", text)
+    return out
+
+
 def texts() -> dict[str, dict[str, str]]:
     out = {}
     for domain in sorted(SHARED.glob("i18n/domain.*.json")):
@@ -50,7 +61,7 @@ def texts() -> dict[str, dict[str, str]]:
         own = IOS / f"Resources/strings/{lang}.json"
         if not (folder / "strings.xml").exists() or not own.exists():
             fail(f"{lang}: needs {folder}/strings.xml and {own}")
-        words = {k.replace(".", "_"): v for k, v in json.loads(domain.read_text("utf-8")).items()}
+        words = site_texts(lang) | {k.replace(".", "_"): v for k, v in json.loads(domain.read_text("utf-8")).items()}
         for item in ET.parse(folder / "strings.xml").getroot().iter("string"):
             words[item.get("name")] = unescape("".join(item.itertext()))
         words |= json.loads(own.read_text("utf-8"))
@@ -62,7 +73,7 @@ def check(words: dict[str, dict[str, str]]) -> None:
     """Every key in the code exists in every language, with the same places to fill in."""
     used = {}
     for file in sorted((IOS / "RedJePlant").rglob("*.swift")):
-        for match in re.finditer(r'\bt\(\s*"([^"\\]+)"', file.read_text("utf-8")):
+        for match in re.finditer(r'\bt\((?:[\w. =]+\? *)?\s*"([^"\\]+)"', file.read_text("utf-8")):
             used.setdefault(match[1], file.name)
     if len(used) < 50:
         fail("the texts in the code were not found")
@@ -115,6 +126,7 @@ def build(app: Path, words: dict[str, dict[str, str]]) -> None:
     names = json.loads((SHARED / "identification/model.json").read_text("utf-8"))["files"]
     copy([SHARED / "identification/model.json", *(model / n for n in names)], app / "identify")
     copy([SHARED / "cutout" / n for n in ("model.json", "encoder.onnx", "decoder.onnx")], app / "cutout")
+    copy([SHARED / "sync/plants.txt"], app / "sync")
     copy(RES.glob("font/rethink_sans_*.ttf"), app / "fonts")
     android = ANDROID / "app/src/main/assets/licences"
     copy([*(android / n for n in ("apache-2.0.txt", "bioclip-2-MIT.txt", "onnx-runtime-MIT.txt", "rethink-sans-OFL.txt")),

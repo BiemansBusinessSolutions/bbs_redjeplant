@@ -21,7 +21,7 @@ public struct Subscription: Hashable, Sendable {
         (self.state, self.provider, self.until, self.renews, self.keptUntil) = (state, provider, until, renews, keptUntil)
     }
 
-    init?(_ json: JSON?) {
+    public init?(json: JSON?) {
         guard let state = json?["state"]?.string.flatMap(State.init) else { return nil }
         self.init(
             state: state, provider: json?["provider"]?.string.flatMap(Provider.init), until: json?["until"]?.string,
@@ -39,7 +39,7 @@ public struct Garden: Hashable, Sendable {
     public var subscription: Subscription
 
     init(_ json: JSON) throws(SyncError) {
-        guard let epoch = json["epoch"]?.string, let seq = json["seq"]?.int, let ref = json["billing_ref"]?.string, let subscription = Subscription(json["subscription"]) else { throw .offline }
+        guard let epoch = json["epoch"]?.string, let seq = json["seq"]?.int, let ref = json["billing_ref"]?.string, let subscription = Subscription(json: json["subscription"]) else { throw .offline }
         (self.epoch, self.seq, billingRef, records, self.subscription) = (epoch, seq, ref, json["records"]?.int ?? 0, subscription)
     }
 }

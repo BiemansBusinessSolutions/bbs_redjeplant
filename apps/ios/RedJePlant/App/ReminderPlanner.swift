@@ -16,14 +16,17 @@ final class ReminderPlanner {
 
     init(users: UserStore, plants: PlantStore, lang: Lang) { (self.users, self.plants, self.lang) = (users, plants, lang) }
 
-    func plan() {
+    @discardableResult
+    func plan() -> Task<Void, Never> {
         work?.cancel()
-        work = Task { [users, plants, lang] in
+        let task = Task { [users, plants, lang] in
             // A few changes in a row are planned once.
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             try? await Self.replan(users, plants, lang)
         }
+        work = task
+        return task
     }
 
     static func allowed() async -> Bool {

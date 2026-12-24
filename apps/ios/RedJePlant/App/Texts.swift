@@ -80,3 +80,12 @@ func wateredText(_ lastWateredAt: String?, today: LocalDate) -> String {
 func foundText(_ past: PastCheck, _ texts: CheckTexts, _ plant: CheckPlant?) -> String {
     texts.found(past, plant) + (past.outcome.map { ", " + label("check.outcome", $0.rawValue) } ?? "")
 }
+
+/// A moment of the server (UTC) as a day here.
+func dateText(_ utc: String?) -> String {
+    guard let utc, let date = try? Date(utc, strategy: .iso8601) else { return "" }
+    return date.formatted(Date.FormatStyle(date: .long, time: nil, locale: Lang.current.locale))
+}
+
+/// A moment on this phone.
+func nowText(_ date: Date) -> String { date.formatted(Date.FormatStyle(locale: Lang.current.locale).day().month(.wide).hour().minute()) }
