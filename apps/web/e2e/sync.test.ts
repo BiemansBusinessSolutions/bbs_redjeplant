@@ -1,0 +1,138 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { FakeServer } from '../test/helpers/sync-server.ts';
+
+// Two devices with one garden, through the pages. The API is the one of the unit tests, or, with RJP_API (its address) and
+// RJP_API_ROOT (its folder, see server/tools/dev-api.sh), the real one with its database.
+const API = process.env.RJP_API;
+const fake = new FakeServer();
+
+async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: () => Promise<void> }> {
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'nl-NL', viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  let auth = '';
+  await context.route('**/v1/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/v1/billing/stripe/price')) return route.fulfill({ json: { amount: 200, currency: 'eur' } });
+    if (!url.pathname.startsWith('/v1/sync/')) return route.fulfill({ status: 503, json: { error: 'not_configured' } });
+    auth = (await request.headerValue('authorization')) ?? '';
+    const body = request.postDataBuffer();
+    const answer = await (API ? fetch : fake.fetch)(`${API ?? ''}${url.pathname}${url.search}`, {
+      method: request.method(),
+      headers: { Authorization: auth, 'Content-Type': (await request.headerValue('content-type')) ?? '' },
+      ...(body ? { body: API || url.pathname.includes('/photos/') ? new Uint8Array(body) : body.toString() } : {})
+    });
+    await route.fulfill({ status: answer.status, headers: { 'Content-Type': answer.headers.get('content-type') ?? '' }, body: Buffer.from(await answer.arrayBuffer()) });
+  });
+  await page.goto(`/sync${hash}`);
+  const pay = async () => {
+    if (!API) return void (fake.of(auth).state = 'active');
+    const garden = (await (await fetch(`${API}/v1/sync/garden`, { headers: { Authorization: auth } })).json()) as { billing_ref: string };
+    execFileSync('php', [`${process.env.RJP_API_ROOT}/release/src/gift.php`, garden.billing_ref, '30']);
+  };
+  return { page, pay };
+}
+
+const JPEG = 'data:image/jpeg;base64,';
+async function addPlant(page: Page, nickname: string): Promise<void> {
+  // A backup is the shortest way to a plant without the plant DB; this one has a photo.
+  const id = `01a27998-0000-7000-8000-00000000000${nickname.length}`;
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 40;
+    canvas.getContext('2d')!.fillRect(0, 0, 40, 40);
+    return canvas.toDataURL('image/jpeg');
+  });
+  const at = new Date().toISOString();
+  const row = { created_at: at, updated_at: at, hlc: `${Date.now()}-0000-${id}` };
+  await page.goto('/settings');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql', '0004_photos.sql'],
+      plant: [{ ...row, id, nickname, photo_shown_as: 'framed' }],
+      photo: [{ ...row, id: id.replace('01a2', '01a3'), plant_id: id, width: 40, height: 40, jpeg: jpeg.slice(JPEG.length) }]
+    }))
+  });
+  await page.locator('.confirm button').first().click();
+  await expect(page.locator('.confirm')).toHaveCount(0);
+}
+
+test('a new device gets the plants and the photos with the plant code', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const a = await device(browser);
+  await addPlant(a.page, 'Fikkie');
+  await a.page.goto('/sync');
+  await expect(a.page.getByText('€ 2')).toBeVisible();
+  await a.page.getByRole('button', { name: 'Maak een plantencode' }).click();
+  await expect(a.page.getByRole('list', { name: 'Plantencode' }).getByRole('listitem')).toHaveCount(12);
+  await a.page.getByRole('button', { name: 'Kopieer' }).click();
+  const code = await a.page.evaluate(() => navigator.clipboard.readText());
+  expect(code.split(' ')).toHaveLength(12);
+  await a.page.getByRole('button', { name: 'Ik heb de code bewaard' }).click();
+  await expect(a.page.getByRole('button', { name: /^Betaal/ })).toBeVisible();
+  await a.pay();
+  await a.page.reload();
+  await expect(a.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+
+  // Typed on the other device: a name with a suggestion, and the rest pasted.
+  const b = await device(browser);
+  await b.page.getByRole('button', { name: 'Ik heb al een code' }).click();
+  const field = b.page.getByLabel('Plant 1 van 12');
+  const [first = '', ...rest] = code.split(' ');
+  await field.pressSequentially(first.slice(0, 4).toLowerCase());
+  await b.page.locator('.suggestions').getByRole('button', { name: first, exact: true }).click();
+  await b.page.getByLabel('Plant 2 van 12').fill(rest.join('\n'));
+  await b.page.getByRole('button', { name: 'Koppel dit apparaat' }).click();
+  await expect(b.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+  await b.page.getByRole('link', { name: 'Mijn planten' }).click();
+  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  await expect(b.page.locator('.plant-photo img')).toHaveJSProperty('naturalWidth', 40);
+
+  // A plant from the second device comes to the first by itself, when it comes back to the app.
+  await addPlant(b.page, 'Bertje!');
+  await b.page.goto('/');
+  await expect(b.page.getByRole('link', { name: /Bertje/ })).toBeVisible();
+  await expect.poll(async () => {
+    await a.page.goto('/');
+    await a.page.waitForTimeout(1500);
+    return a.page.getByRole('link', { name: /Bertje/ }).count();
+  }, { timeout: 30_000 }).toBe(1);
+
+  // A new code: the second device is told, keeps its plants, and goes on with the link of the new one.
+  await a.page.goto('/sync');
+  await a.page.getByRole('button', { name: 'Maak een nieuwe code' }).click();
+  await a.page.locator('.confirm').getByRole('button', { name: 'Maak een nieuwe code' }).click();
+  await expect(a.page.getByRole('heading', { name: 'Je nieuwe plantencode' })).toBeVisible({ timeout: 20_000 });
+  await a.page.getByRole('button', { name: 'Kopieer' }).click();
+  const next = await a.page.evaluate(() => navigator.clipboard.readText());
+  expect(next).not.toBe(code);
+  await a.page.getByRole('button', { name: 'Ik heb de code bewaard' }).click();
+  await b.page.goto('/');
+  await expect(b.page.getByText('de plantencode werkt niet meer')).toBeVisible({ timeout: 15_000 });
+  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  await b.page.goto(`/sync#${next.replaceAll(' ', '-').toLowerCase()}`);
+  await b.page.getByRole('button', { name: 'Koppel dit apparaat' }).click();
+  await expect(b.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+  expect(b.page.url()).not.toContain('#');
+
+  // Stopping leaves the plants.
+  await b.page.getByRole('button', { name: 'Stop op dit apparaat' }).click();
+  await b.page.locator('.confirm').getByRole('button', { name: 'Stop op dit apparaat' }).click();
+  await expect(b.page.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
+  await b.page.goto('/');
+  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+});
+
+test('a code that is not right says why', async ({ browser }) => {
+  const { page } = await device(browser);
+  await page.getByRole('button', { name: 'Ik heb al een code' }).click();
+  await page.getByLabel('Plant 1 van 12').fill('Monstera Kaasplant ');
+  await expect(page.getByRole('alert')).toContainText('Kaasplant staat niet in de lijst');
+  await page.getByLabel('Plant 2 van 12').fill(Array(11).fill('Monstera').join(' '));
+  await expect(page.getByRole('alert')).toContainText('Deze code klopt niet');
+  await page.getByRole('button', { name: 'Haal Monstera weg' }).nth(2).click();
+  await expect(page.getByLabel('Plant 3 van 12')).toBeFocused();
+});

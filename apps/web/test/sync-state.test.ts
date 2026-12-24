@@ -44,10 +44,10 @@ describe('sync on a device', () => {
   });
 
   it('brings the plants to a new device with the code alone', async () => {
-    a.repo.addPlant({ nickname: 'Fien' });
+    a.repo.addPlant({ speciesId: null, nickname: 'Fien' });
     await started(a);
     const b = await device();
-    b.repo.addPlant({ nickname: 'Bert' });
+    b.repo.addPlant({ speciesId: null, nickname: 'Bert' });
     const read = readCode(codeLink(a.sync.entropy!));
     if (!read.ok) throw new Error(read.why);
     expect((await b.sync.find(read.entropy)).records).toBe(1);
@@ -74,7 +74,7 @@ describe('sync on a device', () => {
   });
 
   it('moves everything and the subscription to a new code', async () => {
-    a.repo.addPlant({ nickname: 'Fien' });
+    a.repo.addPlant({ speciesId: null, nickname: 'Fien' });
     await started(a);
     const old = { token: a.sync.token!, entropy: a.sync.entropy! };
     const b = await device();
@@ -94,7 +94,7 @@ describe('sync on a device', () => {
   });
 
   it.each(['POST garden/take-over', 'POST records', 'DELETE garden'])('finishes the move later when the answer to %s gets lost', async (request) => {
-    a.repo.addPlant({ nickname: 'Fien' });
+    a.repo.addPlant({ speciesId: null, nickname: 'Fien' });
     await started(a);
     const old = a.sync.token!;
     server.dropAnswerTo = request;
@@ -116,7 +116,7 @@ describe('sync on a device', () => {
   });
 
   it('stops on this device only, and leaves the plants', async () => {
-    a.repo.addPlant({ nickname: 'Fien' });
+    a.repo.addPlant({ speciesId: null, nickname: 'Fien' });
     await started(a);
     const token = a.sync.token!;
     await a.sync.stop();
@@ -142,7 +142,7 @@ describe('sync on a device', () => {
     await started(a);
     server.log.length = 0;
     const first = a.sync.sync();
-    a.repo.addPlant({ nickname: 'Later' });
+    a.repo.addPlant({ speciesId: null, nickname: 'Later' });
     await Promise.all([first, a.sync.sync()]);
     expect(server.of(a.sync.token!).records.size).toBe(1);
     expect(server.log.filter((r) => r === 'GET garden')).toHaveLength(2);
