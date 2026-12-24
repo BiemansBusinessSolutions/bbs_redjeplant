@@ -5,7 +5,7 @@ Why it is built this way: [ADR 0023](../../docs/adr/0023-iphone-app.md).
 
 ## Building
 
-You need a Mac with Xcode 27 and the [GitHub CLI](https://cli.github.com/).
+You need a Mac with Xcode 26.6 or later and the [GitHub CLI](https://cli.github.com/).
 
 ```sh
 bash scripts/fetch-releases.sh   # plant data, recognition model and ONNX Runtime, checked against their sums

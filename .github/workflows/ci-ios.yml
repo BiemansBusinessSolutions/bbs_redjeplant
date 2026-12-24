@@ -30,7 +30,6 @@ concurrency:
 
 jobs:
   core:
-    # Needs no Xcode 27: Macs with that are scarce, and the app job waits for one.
     runs-on: macos-26
     timeout-minutes: 20
     defaults:
@@ -54,7 +53,8 @@ jobs:
         run: swift test --package-path Packages/RJPCore
 
   app:
-    runs-on: xcode-27
+    # The oldest iOS that the app supports. Macs with Xcode 27 are scarce: a job often found none in a quarter of an hour.
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
