@@ -1,7 +1,7 @@
 <?php
 // Connects the API to its MariaDB database and writes .deploy/database.php. On the server:
 //   php ~/sites/redjeplant.nl/current/src/database-setup.php
-// It takes the details from the .env file beside the folder of the site, or asks for them. It tries them, makes the
+// It takes the details from redjeplant.env beside the folder of the site, or asks for them. It tries them, makes the
 // tables, and only then writes the file. See server/SYNC.md.
 declare(strict_types=1);
 
@@ -45,7 +45,7 @@ function env(string $file): array
 }
 
 $dir = Config::dir() ?? fail('No .deploy folder above ' . __DIR__);
-$envFile = dirname($dir, 2) . '/.env';
+$envFile = dirname($dir, 2) . '/redjeplant.env';
 $env = env($envFile);
 if ($env !== []) {
     foreach (['HOST', 'NAME', 'USER', 'PASSWORD'] as $key) {
