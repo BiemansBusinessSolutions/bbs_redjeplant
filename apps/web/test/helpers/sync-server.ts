@@ -14,6 +14,7 @@ export class FakeServer {
   dropAnswerTo: string | undefined;
 
   of(token: string): Garden {
+    // Undefined when it was deleted; the tests look at that too.
     return this.gardens.get(token.split('.')[1]!)!;
   }
 
@@ -50,7 +51,8 @@ export class FakeServer {
     if (request === 'PUT garden' || request === 'GET garden') return [200, this.#info(g)];
     if (request === 'DELETE garden') return g.renews ? [409, { error: 'subscription_renews' }] : (this.gardens.delete(id), [200, {}]);
     if (request === 'POST garden/take-over') {
-      const old = this.of(body.from as string);
+      const old = this.of(body.from as string) as Garden | undefined;
+      if (!old) return [401, { error: 'unknown_garden' }];
       if (old.state !== 'none') [g.state, g.renews, g.ref, old.state, old.renews, old.ref] = [old.state, old.renews, old.ref, 'none', false, crypto.randomUUID()];
       return [200, this.#info(g)];
     }
