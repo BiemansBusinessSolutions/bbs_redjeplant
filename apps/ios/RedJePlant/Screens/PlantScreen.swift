@@ -51,7 +51,7 @@ final class PlantModel {
                 return
             }
             let found = try? await app.plants.use { db in try plant.speciesId.map { (try db.species($0, lang), try db.checkPlant($0, lang)) } }
-            let (species, check) = (found??.0, found??.1)
+            let (species, check) = (found?.0, found?.1)
             let texts = try await app.plants.checkTexts(lang)
             guard !Task.isCancelled else { return }
             let care = species?.care

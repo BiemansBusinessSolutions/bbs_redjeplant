@@ -6,8 +6,8 @@ import UserNotifications
 /// planned again after every change.
 final class ReminderPlanner {
     /// The system keeps at most 64 for an app. After this many days without opening the app they stop.
-    private static let days = 60
-    private static let hour = 9
+    private nonisolated static let days = 60
+    private nonisolated static let hour = 9
 
     private let users: UserStore
     private let plants: PlantStore

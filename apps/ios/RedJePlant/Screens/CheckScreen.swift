@@ -4,7 +4,7 @@ import SwiftUI
 /// The plant check: one symptom, a few questions made for this plant, and careful advice.
 @Observable
 final class CheckModel {
-    struct Loaded: Sendable {
+    nonisolated struct Loaded: Sendable {
         let species: Species
         /// The user's own plant that the check is about; nil from the guide.
         let plant: PlantRow?
@@ -85,8 +85,8 @@ final class CheckModel {
         }
     }
 
-    func take(_ question: String, _ choice: Choice) { go { [known = $0.known] db in try db.take(question, choice, known: known) } }
-    func more(_ next: Int) { go { [known = $0.known] db in try db.takeMore(next, known: known) } }
+    func take(_ question: String, _ choice: Choice) { go { now in { [known = now.known] db in try db.take(question, choice, known: known) } } }
+    func more(_ next: Int) { go { now in { [known = now.known] db in try db.takeMore(next, known: known) } } }
 
     private func go(_ step: (Loaded) -> @Sendable (PlantDb) throws -> [Taken]) {
         // A second press on the same screen changes nothing.

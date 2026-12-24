@@ -62,19 +62,24 @@ struct Subscribe: View {
     }
 
     @ViewBuilder private func words(_ notice: Shop.Notice) -> some View {
-        Text(switch notice {
-        case .pending: t("subscribe_apple_pending")
-        case .notConfirmed: t("subscribe_not_confirmed")
-        case .otherGarden: t("subscribe_apple_elsewhere")
-        case .paidElsewhere: t("subscribe_apple_twice")
-        case .failed: t("pay_error_failed")
-        })
-        .announced()
+        Text(notice.text).announced()
         switch notice {
         case .otherGarden: Button(t("subscribe_move")) { Task { await shop.move() } }.buttonStyle(.line).disabled(shop.busy)
         case .notConfirmed: Button(t("pay_check_again")) { Task { await shop.load() } }.buttonStyle(.line)
         case .paidElsewhere: Button(t("pay_manage")) { managing = true }.buttonStyle(.line)
         case .pending, .failed: EmptyView()
+        }
+    }
+}
+
+private extension Shop.Notice {
+    var text: String {
+        switch self {
+        case .pending: t("subscribe_apple_pending")
+        case .notConfirmed: t("subscribe_not_confirmed")
+        case .otherGarden: t("subscribe_apple_elsewhere")
+        case .paidElsewhere: t("subscribe_apple_twice")
+        case .failed: t("pay_error_failed")
         }
     }
 }
