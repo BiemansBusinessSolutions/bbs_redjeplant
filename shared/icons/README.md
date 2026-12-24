@@ -33,7 +33,7 @@ text. Most come from [Lucide](https://lucide.dev) (ISC licence); `water`, `dry` 
 ### Rules for buttons
 
 - A button is an icon. Its name is not on the screen, but always there for screen readers, and it shows when a mouse
-  rests on it (site) or a finger is held on it (Android).
+  rests on it (site) or a finger is held on it (Android; on the iPhone with large letters).
 - An icon that is not clear by itself may have no words when pressing it does no harm: people try it once and know it.
   Where there is room, the lifebuoy and "easy" get their word.
 - Words stay on what is hard to undo or costs money (paying, cancelling, deleting, replacing a code, restoring a backup),

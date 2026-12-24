@@ -38,6 +38,11 @@ nonisolated final class SmokeTests: XCTestCase {
         need(app.buttons["water"], 10)
         app.buttons["water"].tap()
         shot("4 plant")
+        app.buttons["others"].tap()
+        need(app.buttons["care"].firstMatch, 5)
+        XCTAssertTrue(app.buttons["care"].firstMatch.isHittable)
+        shot("4a other care")
+        app.buttons["others"].tap()
         for part in ["4b", "4c", "4d"] {
             app.swipeUp()
             shot("\(part) plant, lower")
@@ -56,6 +61,8 @@ nonisolated final class SmokeTests: XCTestCase {
         shot("5c photo")
         app.buttons["tab-drawing"].tap()
         shot("5d drawing")
+        app.buttons["tab-name"].tap()
+        shot("5e name")
         back()
 
         need(app.buttons["check"], 10)
