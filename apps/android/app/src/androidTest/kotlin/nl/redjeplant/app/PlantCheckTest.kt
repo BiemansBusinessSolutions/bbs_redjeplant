@@ -1,12 +1,15 @@
 package nl.redjeplant.app
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.core.check.Advised
@@ -19,7 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 /** Two weeks after a plant check: the app asks how it went, and the next check leaves out what did not help. Removes its own plant. */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +36,10 @@ class PlantCheckTest {
     private fun string(id: Int) = compose.activity.getString(id)
     private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = compose.waitUntil(10_000) { shown(text) }
+
+    /** For a button that is an icon. */
+    private fun waitForButton(label: String) =
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
     fun asksAgainAndCompares() {
@@ -74,8 +80,8 @@ class PlantCheckTest {
                 }
             }
             waitFor(string(R.string.check_earlier))
-            compose.onNodeWithText(string(R.string.check_done)).performScrollTo().performClick()
-            waitFor(string(R.string.plants_log_other))
+            compose.pressIcon(string(R.string.check_done))
+            waitForButton(string(R.string.plants_log_other))
 
             val checks = runBlocking { app.userDb.read { it.listChecks(plant) } }
             assertEquals(2, checks.size)

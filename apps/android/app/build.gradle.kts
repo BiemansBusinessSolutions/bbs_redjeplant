@@ -124,6 +124,33 @@ val factIcons = tasks.register("factIcons") {
     }
 }
 
+// The line icons of the buttons, of shared/icons/actions.json, as drawables (action_water, ...). They take the colour of the text.
+val actionIcons = tasks.register("actionIcons") {
+    val input = sharedDir.file("icons/actions.json")
+    val output = layout.buildDirectory.dir("generated/rjp-action-icons")
+    inputs.file(input).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        val out = output.get().asFile
+        out.deleteRecursively()
+        val dir = out.resolve("drawable").apply { mkdirs() }
+        val json = groovy.json.JsonSlurper().parse(input.asFile) as Map<*, *>
+        val (_, _, width, height) = (json["viewBox"] as String).split(" ")
+        for ((name, paths) in json["icons"] as Map<*, *>) {
+            val xml = buildString {
+                appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
+                appendLine("<!-- Generated from shared/icons/actions.json. Do not edit. -->")
+                appendLine("<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" android:width=\"${width}dp\" android:height=\"${height}dp\" android:viewportWidth=\"$width\" android:viewportHeight=\"$height\">")
+                for (path in paths as List<*>) {
+                    appendLine("    <path android:strokeColor=\"#000000\" android:strokeWidth=\"${json["strokeWidth"]}\" android:strokeLineCap=\"round\" android:strokeLineJoin=\"round\" android:pathData=\"$path\" />")
+                }
+                appendLine("</vector>")
+            }
+            dir.resolve("action_$name.xml").writeText(xml)
+        }
+    }
+}
+
 android {
     namespace = "nl.redjeplant.app"
     // Compose 1.13 (BOM 2026.12) needs the 37.1+ APIs. The target stays on API level 37.
@@ -200,6 +227,7 @@ android {
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-res").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-colours").get().asFile.path
     sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-icons").get().asFile.path
+    sourceSets["main"].res.directories += layout.buildDirectory.dir("generated/rjp-action-icons").get().asFile.path
 }
 
 // The Android builds of the bundled SQLite and ONNX Runtime do not load on a computer; their JVM builds have the same classes.
@@ -208,7 +236,7 @@ configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configu
     exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime-android")
 }
 
-tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours, factIcons) }
+tasks.named("preBuild") { dependsOn(sharedAssets, domainStrings, tokenColours, factIcons, actionIcons) }
 
 dependencies {
     implementation(project(":core"))

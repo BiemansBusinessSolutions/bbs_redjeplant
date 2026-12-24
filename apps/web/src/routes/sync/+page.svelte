@@ -3,7 +3,6 @@
   import { onMount } from 'svelte';
   import { afterNavigate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { ChevronLeft } from '@lucide/svelte';
   import { renderSVG } from 'uqr';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
@@ -14,6 +13,7 @@
   import { money, Pay, PayError, type Price } from '#lib/sync/pay.ts';
   import Subscribe from '#lib/sync/Subscribe.svelte';
   import { errorText } from '#lib/sync/texts.ts';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   const t = $derived(i18n.t);
@@ -91,7 +91,7 @@
 {/snippet}
 
 <div class="narrow">
-  <a class="back" href="/settings"><ChevronLeft size={20} aria-hidden="true" />{t('settings.title')}</a>
+  <IconButton class="back" look="quiet" href="/settings" icon="back" label={t('settings.title')} />
 
   {#if userDb.status !== 'ready' || sync.status === 'loading'}
     <h1>{t('sync.heading')}</h1>
@@ -136,7 +136,7 @@
       {#if sub?.state === 'active'}
         <div class="status">
           <p role="status">{status}</p>
-          <button class="button secondary" type="button" disabled={sync.running} onclick={() => sync.sync()}>{t('sync.now')}</button>
+          <IconButton icon="refresh" label={t('sync.now')} disabled={sync.running} onclick={() => sync.sync()} />
         </div>
       {:else if !sub}
         <p role="status">{status}</p>

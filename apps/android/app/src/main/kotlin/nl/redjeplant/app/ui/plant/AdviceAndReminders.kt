@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import java.time.format.DateTimeFormatter
 import nl.redjeplant.app.R
 import nl.redjeplant.app.reminders.ReminderNotifications
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.ui.common.IconAction
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Section
@@ -136,7 +136,10 @@ internal fun WhyRhythm(state: PlantState.Loaded, actions: PlantActions, onFillIn
         if (own) {
             LineButton(stringResource(R.string.rhythm_back, suggested.days.toString()), { actions.setRhythm(null, suggested.days) })
         } else if (look.light == null || look.potDiameterCm == null) {
-            LinkButton(stringResource(R.string.rhythm_fill_in), onFillIn)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.rhythm_fill_in), Modifier.weight(1f))
+                IconAction(R.drawable.action_size, stringResource(R.string.look_tab_size), onFillIn)
+            }
         }
     }
 }
@@ -173,11 +176,11 @@ internal fun RemindersContent(state: PlantState.Loaded, actions: PlantActions) {
 
     if (state.reminders.isNotEmpty() && !notifications) {
         Text(stringResource(R.string.notify_off), color = Rjp.colours.muted)
-        TextButton(onClick = {
+        LineButton(stringResource(R.string.notify_turn_on), {
             context.startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
             )
-        }) { Text(stringResource(R.string.notify_turn_on)) }
+        }, icon = R.drawable.action_reminders)
     }
 }
 

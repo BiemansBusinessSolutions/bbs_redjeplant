@@ -19,7 +19,6 @@
     <string name="plants_history">Protokoll</string>
     <string name="plants_history_empty">Hier siehst du, wann du gegossen, gedüngt oder umgetopft hast.</string>
     <string name="plants_delete_event">%1$s vom %2$s löschen</string>
-    <string name="plants_edit">Name und Platz</string>
     <string name="plants_nickname">Wie nennst du sie?</string>
     <string name="plants_location">Wo steht sie?</string>
     <string name="plants_save">Speichern</string>
@@ -101,7 +100,6 @@
     <string name="reminders_days">Tage</string>
     <string name="reminders_due_now">Heute</string>
     <string name="reminders_next">Wieder am %1$s</string>
-    <string name="reminders_done">Erledigt</string>
     <string name="reminders_done_for">Erledigt: %1$s, %2$s</string>
     <string name="thirst_in_days">In %1$s Tagen gießen</string>
     <string name="thirst_tomorrow">Morgen gießen</string>
@@ -147,7 +145,8 @@
     <string name="species_water_every">Alle %1$s Tage Wasser</string>
     <string name="plants_watered_today_short">Heute gegossen</string>
     <string name="plants_add_another">Noch eine Pflanze</string>
-    <string name="plants_log_other">Oder hast du etwas anderes gemacht?</string>
+    <string name="plants_log_other">Etwas anderes gemacht?</string>
+    <string name="plants_treated">Behandelt</string>
     <string name="nav_settings">Einstellungen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
@@ -173,11 +172,12 @@
     <string name="settings_plant_data">Pflanzendaten %1$s</string>
     <string name="settings_privacy">Datenschutz</string>
     <string name="settings_software">Verwendete Software</string>
-    <string name="look_open">Topf, Platz oder Foto ändern</string>
+    <string name="look_open">Pflanze anpassen</string>
     <string name="look_back">Zurück zu deiner Pflanze</string>
     <string name="look_tab_pot">Topf</string>
     <string name="look_tab_size">Größe und Platz</string>
     <string name="look_tab_drawing">Zeichnung</string>
+    <string name="look_tab_name">Name und Platz</string>
     <string name="look_colour">Farbe</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Blau</string>
