@@ -403,7 +403,12 @@ private func picture(_ n: Int) -> Picture { Picture(jpeg: Data([0xff, 0xd8, 0xff
 
 private final class MemorySecrets: SyncSecrets {
     let kept = Mutex<Data?>(nil)
-    func read() -> Data? { kept.withLock { $0 } }
+    let locked = Mutex(false)
+    struct Locked: Error {}
+    func read() throws -> Data? {
+        if locked.withLock({ $0 }) { throw Locked() }
+        return kept.withLock { $0 }
+    }
     func write(_ secret: Data?) { kept.withLock { $0 = secret } }
 }
 
@@ -456,6 +461,20 @@ private final class MemorySecrets: SyncSecrets {
         #expect(b.sync.status == .on && b.sync.kept && b.sync.problem == nil)
     }
 
+    /// Before the first unlock of the phone. It must not look as if sync is off.
+    @Test func waitsForAKeychainThatCannotBeRead() async throws {
+        let secrets = MemorySecrets()
+        let users = UserStore { try memoryRepo(now: { Date() }) }
+        let before = try await Phone(server, users: users, secrets: secrets)
+        try await before.sync.start()
+        secrets.locked.withLock { $0 = true }
+        let after = try await Phone(server, users: users, secrets: secrets)
+        #expect(after.sync.status == .loading)
+        secrets.locked.withLock { $0 = false }
+        await after.sync.load()
+        #expect(after.sync.status == .on && after.sync.code == before.sync.code)
+    }
+
     @Test func isStillOnAfterTheAppClosed() async throws {
         let first = try await Phone(server)
         try await first.sync.start()
@@ -463,7 +482,7 @@ private final class MemorySecrets: SyncSecrets {
         #expect(again.sync.status == .on && !again.sync.kept && again.sync.code == first.sync.code)
         // Installed again: the keychain still has the code, but the plants are gone.
         let new = try await Phone(server, secrets: first.secrets)
-        #expect(new.sync.status == .off && first.secrets.read() == nil)
+        #expect(try new.sync.status == .off && first.secrets.read() == nil)
     }
 
     @Test func saysWhenThereIsNoGarden() async throws {
@@ -510,7 +529,7 @@ private final class MemorySecrets: SyncSecrets {
         try await a.started(server)
         let token = a.sync.keys!.token
         try await a.sync.stop()
-        #expect(a.sync.status == .off && a.sync.code == nil && a.secrets.read() == nil)
+        #expect(try a.sync.status == .off && a.sync.code == nil && a.secrets.read() == nil)
         let names = try await a.names()
         #expect(names == ["Fien"] && server[token]?.records.count == 1)
     }

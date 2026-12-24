@@ -67,22 +67,29 @@ public final class SyncState {
     /// A change waits to be pushed.
     public var waiting: Bool { timer != nil }
 
-    /// Reads how it was left. The keychain can outlive the app; what it has without our own data is removed.
+    /// Reads how it was left; call it again as long as `status` is `loading`. The keychain can outlive the app; what it has without our own data is removed.
     public func load() async {
+        guard status == .loading else { return }
+        let settings: [SyncSetting: String], found: Data?
         do {
-            let settings = try await users.read { try $0.syncSettings() }
-            guard settings[.kept] != nil, let data = try secrets.read() else {
-                try? secrets.write(nil)
-                return use(nil, nil)
-            }
-            let secret = try JSONDecoder().decode(Secret.self, from: data)
+            settings = try await users.read { try $0.syncSettings() }
+            found = try settings[.kept] == nil ? nil : secrets.read()
+        } catch {
+            // Not readable now, such as before the first unlock. It must not look as if sync is off: a new code would replace this one.
+            return
+        }
+        guard let found else {
+            try? secrets.write(nil)
+            return use(nil, nil)
+        }
+        do {
+            let secret = try JSONDecoder().decode(Secret.self, from: found)
             let keys = try GardenKeys(root: secret.root)
             use(secret, keys)
             kept = settings[.kept] == "1"
             last = settings[.last].flatMap { try? Date($0, strategy: .iso8601) }
         } catch {
-            // Not readable now, such as before the first unlock: the next start tries again.
-            status = .off
+            use(nil, nil)
         }
     }
 

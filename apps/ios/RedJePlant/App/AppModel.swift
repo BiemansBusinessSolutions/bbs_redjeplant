@@ -148,6 +148,8 @@ final class AppModel {
         reminders.plan()
         Task { [started, sync] in
             await started?.value
+            // The app can have started in the background before the phone was unlocked.
+            await sync.load()
             await sync.sync()
         }
         Task { [plants, identifier, site] in

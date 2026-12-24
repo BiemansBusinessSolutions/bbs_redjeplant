@@ -57,7 +57,7 @@ jobs:
           set -o pipefail
           xcodebuild -version
           xcodebuild build-for-testing -project RedJePlant.xcodeproj -scheme RedJePlant -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|warning: unre|checksum" build.log | sort -u | head -100; tail -30 build.log; exit 1; }
+            -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep -E "error:|warning: unre|checksum" build.log | sort -u | head -100; tail -30 build.log; exit 1; }
           grep -E "warning:" build.log | sort -u | head -40 || true
 
       - name: Go through the app in a simulator
