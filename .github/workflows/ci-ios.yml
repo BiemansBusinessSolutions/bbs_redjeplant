@@ -1,0 +1,106 @@
+name: ci-ios
+
+# The native iPhone app (apps/ios, Swift + SwiftUI).
+# Tests the core against the shared conformance vectors, builds the app with Xcode, and goes through it once in a simulator.
+# The pictures of that round are kept as an artifact.
+# Nothing is signed or uploaded: that needs the paid Apple account.
+
+on:
+  pull_request:
+    paths:
+      - apps/ios/**
+      - apps/android/app/src/main/res/**
+      - shared/**
+      - .github/workflows/ci-ios.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/ios/**
+      - apps/android/app/src/main/res/**
+      - shared/**
+      - .github/workflows/ci-ios.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    # One job, because Macs are scarce: a job that finds none in a quarter of an hour is dropped. Those with Xcode 27 are the
+    # scarcest, and this one has the oldest iOS that the app supports.
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the signed plant DB, the identification model and ONNX Runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          command -v sha384sum || brew install --quiet coreutils
+          bash scripts/fetch-releases.sh
+
+      - name: Core tests on Apple's own libraries
+        env:
+          RJP_REQUIRE_RELEASES: "1"
+        run: swift test --package-path Packages/RJPCore
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project RedJePlant.xcodeproj -scheme RedJePlant -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGN_IDENTITY=- > build.log 2>&1 || failed=1
+          grep -E "(error|warning):" build.log | sort -u | head -100 || true
+          [ -z "${failed:-}" ] || { grep -iE -A12 "undefined symbol|failed|not found" build.log | head -80 || true; tail -30 build.log; exit 1; }
+          du -sh build/Build/Products/Debug-iphonesimulator/RedJePlant.app Packages/RJPVision/Frameworks/onnxruntime.xcframework/*/onnxruntime.framework/* || true
+
+      - name: Go through the app in a simulator
+        run: |
+          # Not a later iOS 26: the test shop has no products there (https://developer.apple.com/forums/thread/826971).
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          phones = [d for r, ds in json.load(sys.stdin)["devices"].items() if r.endswith("iOS-26-2") for d in ds if re.fullmatch(r"iPhone \d+", d["name"])]
+          print(phones[-1]["udid"])')
+          # The first start takes minutes, longer than a test waits for the app.
+          xcrun simctl bootstatus "$device" -b > /dev/null
+          # A copy, so that its date is today.
+          cp ../../shared/conformance/identification/monstera.jpg newest.jpg
+          xcrun simctl addmedia "$device" newest.jpg
+          xcodebuild test-without-building -project RedJePlant.xcodeproj -scheme RedJePlant -destination "id=$device" \
+            -derivedDataPath build -resultBundlePath round.xcresult > test.log 2>&1 || { sed -n '/^AUDIT/,/error:/p' test.log | cut -c1-300 | head -60; sed -n '/ON THE SCREEN/,/END OF THE SCREEN/p' test.log | cut -c1-200 | head -300; grep -vE "^\s*t =" test.log | cut -c1-300 | grep -E "error:|Test Case|[Cc]rash" | tail -40; failed=1; }
+          xcrun xcresulttool export attachments --path round.xcresult --output-path pictures || true
+          exit "${failed:-0}"
+
+      - name: Show small pictures in the log
+        if: always()
+        run: |
+          [ -f pictures/manifest.json ] || exit 0
+          python3 - <<'PY'
+          import json
+          for test in json.load(open("pictures/manifest.json")):
+              for one in test["attachments"]:
+                  print("NAME", one["exportedFileName"], one["suggestedHumanReadableName"])
+          PY
+          for picture in pictures/*.png; do
+            sips -s format jpeg -s formatOptions 45 -Z 1000 "$picture" --out small.jpg > /dev/null
+            echo "PICTURE $(basename "$picture") $(base64 -i small.jpg | tr -d '\n')"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: round-through-the-app
+          path: |
+            apps/ios/pictures/
+            apps/ios/*.log
+          retention-days: 7

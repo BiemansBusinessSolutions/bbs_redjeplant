@@ -26,3 +26,4 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0020](0020-plant-cutouts.md) | Cutting a plant out of its photo with MobileSAM | accepted |
 | [0021](0021-plant-data-updates-on-android.md) | The Android app fetches newer plant data itself | accepted |
 | [0022](0022-sync-with-a-plant-code.md) | Sync with a plant code instead of an account | accepted |
+| [0023](0023-iphone-app.md) | How the iPhone app is built | accepted |

@@ -1,0 +1,16 @@
+{
+  "camera_reason": "Take a photo of a plant to see which one it is or to show it with your plants, or scan the plant code of your other device.",
+  "camera_denied": "Red je plant is not allowed to use the camera. You can change that in the settings of your iPhone.",
+  "camera_settings": "Open settings",
+  "sync_backup": "A backup keeps your plants and photos in a file.",
+  "sync_scan": "Scan the code",
+  "subscribe_offer": "Sync costs %1$@ a month.",
+  "subscribe_apple_terms": "You pay through the App Store. The subscription renews every month until you cancel it in the settings of your Apple account.",
+  "subscribe_apple_eula": "Apple's terms of use",
+  "subscribe_restore": "Restore purchase",
+  "subscribe_apple_pending": "Apple is still waiting for your payment. After that, syncing starts.",
+  "subscribe_apple_elsewhere": "Your Apple account already has a subscription, for another plant code. If you use it here, syncing stops there.",
+  "subscribe_apple_twice": "This plant code is already paid for. Cancel the subscription with Apple, so that you don't pay twice.",
+  "subscribe_move": "Use it here",
+  "subscribe_not_confirmed": "We could not check your subscription yet. The app tries again when you next open it."
+}

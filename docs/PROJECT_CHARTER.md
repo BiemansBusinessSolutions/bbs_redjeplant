@@ -120,13 +120,13 @@ easy to stumble upon.
 | Phase | Platform | Approach |
 |-------|----------|----------|
 | 1 | **Web (PWA)** at redjeplant.nl | A full, **mobile-first** [Progressive Web App](https://web.dev/explore/progressive-web-apps) (decided 2026-12-15): works offline and can be added to the home screen. It is the app for desktop users and for Android users outside Google Play, and handles account/subscription management. On desktop it nudges people towards their phone. |
-| 2 | **iOS App Store** | A **fully native SwiftUI app**, the main product (decided 2026-12-15): camera, on-device Core ML, local notifications, native storage, on-device language model. It shares *specifications and data* with the web app (plant DB, care rules, sync/crypto spec, API contract, design tokens), not code. See [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §5. |
+| 2 | **iOS App Store** | A **fully native SwiftUI app**, the main product (decided 2026-12-15): camera, on-device recognition, local notifications, native storage, on-device language model. It shares *specifications and data* with the web app (plant DB, care rules, sync/crypto spec, API contract, design tokens), not code. See [ARCHITECTURE.md](architecture/ARCHITECTURE.md) §5. |
 | 3 | **Google Play** | A **fully native Android app** in Kotlin and Jetpack Compose (decided 2026-12-21, [ADR 0016](adr/0016-native-android-app.md), replacing the Trusted Web Activity of ADR 0013): local notifications, camera, on-device identification, native storage. Like the iOS app, it shares *specifications and data* with the other apps, not code. |
 
 ### 4.1 App Store review risks (must be designed for from day one)
 - **Minimum functionality:** Apple rejects apps that are "just a website in a wrapper"
   ([App Review Guidelines §4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)).
-  The iOS app must offer real native value: on-device Core ML identification, local notifications
+  The iOS app must offer real native value: on-device identification, local notifications
   for watering, camera integration, offline storage.
 - **Payments:** selling sync *inside* the iOS app must use **In-App Purchase**
   ([§3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase),
@@ -228,8 +228,7 @@ online recognition service. This replaces the decision of 2026-12-15 to use the 
 - Web: [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/),
   [Transformers.js](https://huggingface.co/docs/transformers.js), [TensorFlow.js](https://www.tensorflow.org/js),
   accelerated by [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API) where available, with a WASM fallback.
-- iOS: [Core ML](https://developer.apple.com/documentation/coreml) with the
-  [Vision framework](https://developer.apple.com/documentation/vision).
+- iOS: [ONNX Runtime](https://onnxruntime.ai/), with the same model file as the other apps ([ADR 0023](adr/0023-iphone-app.md)).
 - Candidate models/datasets (check licences before use):
   [BioCLIP](https://huggingface.co/imageomics/bioclip) (zero-shot species classification),
   a fine-tuned small vision model (MobileNet/EfficientNet class) trained on
