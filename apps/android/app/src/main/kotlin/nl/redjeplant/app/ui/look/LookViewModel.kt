@@ -56,6 +56,8 @@ sealed interface LookState {
         val hits: List<SpeciesHit> = emptyList(),
         /** The last change could not be saved. */
         val failed: Boolean = false,
+        /** The name and the place were saved. */
+        val renamed: Boolean = false,
     ) : LookState
 }
 
@@ -108,6 +110,13 @@ class LookViewModel(
         viewModelScope.launch {
             val saved = runCatching { userDb.write { it.setLook(plantId, look) } }.isSuccess
             loaded { it.copy(failed = !saved) }
+        }
+    }
+
+    fun rename(nickname: String, location: String) {
+        viewModelScope.launch {
+            val saved = runCatching { userDb.write { it.updatePlant(plantId, nickname, location); it.getPlant(plantId) } }.getOrNull()
+            loaded { if (saved == null) it.copy(failed = true) else it.copy(plant = saved, renamed = true, failed = false) }
         }
     }
 

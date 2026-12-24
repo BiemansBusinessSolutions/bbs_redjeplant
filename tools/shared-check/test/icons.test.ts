@@ -6,6 +6,7 @@ const facts = JSON.parse(readFileSync(sharedPath('icons', 'facts.json'), 'utf8')
   colors: Record<string, string>;
   icons: Record<string, { d: string; fill: string }[]>;
 };
+const actions = JSON.parse(readFileSync(sharedPath('icons', 'actions.json'), 'utf8')) as { icons: Record<string, string[]> };
 const schema = readFileSync(sharedPath('plant-db', 'schema.sql'), 'utf8');
 
 /** The values a care_profile column allows, parsed from its CHECK constraint. */
@@ -47,6 +48,16 @@ describe('fact icons', () => {
       const shape = luminance(facts.colors[paths.find((p) => ['ink', 'white', 'water'].includes(p.fill))!.fill]!);
       const ratio = (Math.max(ground, shape) + 0.05) / (Math.min(ground, shape) + 0.05);
       expect(ratio, name).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe('action icons', () => {
+  it('are lines that every app can draw', () => {
+    for (const [name, paths] of Object.entries(actions.icons)) {
+      expect(name).toMatch(/^[a-z]+$/);
+      expect(paths.length, name).toBeGreaterThan(0);
+      for (const d of paths) expect(d, name).toMatch(/^[Mm][MLHVCSQAZmlhvcsqaz\d., -]+$/);
     }
   });
 });

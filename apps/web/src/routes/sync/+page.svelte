@@ -3,17 +3,17 @@
   import { onMount } from 'svelte';
   import { afterNavigate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
-  import { ChevronLeft } from '@lucide/svelte';
   import { renderSVG } from 'uqr';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
-  import { codeLink, codeWords } from '#lib/sync/code.ts';
+  import { codeLink, codeWords, readCode } from '#lib/sync/code.ts';
   import { sync } from '#lib/sync/index.svelte.ts';
   import JoinCode from '#lib/sync/JoinCode.svelte';
   import KeepCode from '#lib/sync/KeepCode.svelte';
   import { money, Pay, PayError, type Price } from '#lib/sync/pay.ts';
   import Subscribe from '#lib/sync/Subscribe.svelte';
   import { errorText } from '#lib/sync/texts.ts';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   const t = $derived(i18n.t);
@@ -56,6 +56,12 @@
   // Always dark on white: not every camera reads the reverse.
   const qr = $derived(shown && sync.entropy ? renderSVG(codeLink(sync.entropy), { border: 2, blackColor: '#2b1230', whiteColor: '#ffffff' }) : '');
 
+  // The camera also finds this device's own code again.
+  const sameCode = $derived.by(() => {
+    const code = readCode(link);
+    return code.ok && !!sync.entropy && codeLink(code.entropy) === codeLink(sync.entropy);
+  });
+
   async function act(fn: () => Promise<void>): Promise<void> {
     busy = true;
     problem = undefined;
@@ -85,7 +91,7 @@
 {/snippet}
 
 <div class="narrow">
-  <a class="back" href="/settings"><ChevronLeft size={20} aria-hidden="true" />{t('settings.title')}</a>
+  <IconButton class="back" look="quiet" href="/settings" icon="back" label={t('settings.title')} />
 
   {#if userDb.status !== 'ready' || sync.status === 'loading'}
     <h1>{t('sync.heading')}</h1>
@@ -118,7 +124,8 @@
     </div>
   {:else}
     <h1>{t('sync.heading')}</h1>
-    {#if joining}<p class="card" role="alert">{t('sync.join_busy_other')}</p>{/if}
+    {#if joining && sameCode}<p class="card" role="status">{t('sync.join_same')}</p>
+    {:else if joining}<p class="card" role="alert">{t('sync.join_busy_other')}</p>{/if}
 
     {#if sync.attention === 'gone'}
       <div class="card stack">
@@ -129,7 +136,7 @@
       {#if sub?.state === 'active'}
         <div class="status">
           <p role="status">{status}</p>
-          <button class="button secondary" type="button" disabled={sync.running} onclick={() => sync.sync()}>{t('sync.now')}</button>
+          <IconButton icon="refresh" label={t('sync.now')} disabled={sync.running} onclick={() => sync.sync()} />
         </div>
       {:else if !sub}
         <p role="status">{status}</p>

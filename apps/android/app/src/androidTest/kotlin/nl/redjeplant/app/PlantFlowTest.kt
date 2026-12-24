@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * My plants end to end: add a species, log watering, undo it, log it again, set a reminder, rename the plant, choose its pot and remove it.
+ * My plants end to end: add a species, log watering, undo it, log it again, set a reminder, choose its pot, rename it and remove it.
  * Leaves the user DB as it found it, so tests can run in any order.
  */
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +34,10 @@ class PlantFlowTest {
 
     private fun waitFor(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** For a button that is an icon. */
+    private fun waitForButton(label: String) =
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun waitGone(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
@@ -52,18 +57,18 @@ class PlantFlowTest {
         // Every press also runs Google's accessibility checks on the screen (Android 14+): labels, contrast, touch targets.
         compose.enableAccessibilityChecks()
 
-        compose.onNodeWithText(string(R.string.nav_search)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.nav_search)).performClick()
         compose.findMonstera()
         waitFor(string(R.string.plants_add))
         compose.onNodeWithText(string(R.string.plants_add)).performScrollTo().performClick()
 
         // The plant page, with an empty history.
-        waitFor(string(R.string.plants_log_other))
+        waitForButton(string(R.string.plants_log_other))
         compose.onNodeWithText(string(R.string.plants_history_empty)).assertExists()
         compose.onNodeWithText(string(R.string.plants_never_watered)).assertExists()
 
         // Log watering, then undo it from the snackbar.
-        compose.onNodeWithText(string(R.string.plants_water_now)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.plants_water_now)).performScrollTo().performClick()
         waitFor(string(R.string.plants_logged, watered))
         waitFor(string(R.string.plants_watered_today))
         compose.onNodeWithText(string(R.string.plants_undo)).performClick()
@@ -71,7 +76,7 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_history_empty)).assertExists()
 
         // Log it again; it stays.
-        compose.onNodeWithText(string(R.string.plants_water_now)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.plants_water_now)).performScrollTo().performClick()
         waitFor(string(R.string.plants_watered_today))
         waitGone(string(R.string.plants_history_empty))
 
@@ -82,35 +87,35 @@ class PlantFlowTest {
         compose.onNodeWithText(reminder).performScrollTo().performClick()
         waitGone(string(R.string.reminders_every))
 
-        // Rename.
-        compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
-        // Not a touch: the page still moves when the keyboard opens or the message below it goes away, and a touch then misses.
-        compose.onNodeWithText(string(R.string.plants_save)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        // The name itself is already in the text field, so wait for the message, and for the page to be still again.
-        waitFor(string(R.string.plants_saved))
-        waitGone(string(R.string.plants_saved))
-
         // Choose another pot and a size; both are still there after going back and opening the screen again.
         val open = string(R.string.look_open)
-        compose.onNodeWithText(open).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(open).performScrollTo().performClick()
         waitFor(string(R.string.look_colour))
         for (choice in listOf(R.string.look_colour_green, R.string.look_shape_belly, R.string.look_decoration_face)) {
             compose.onNode(hasContentDescription(string(choice))).performScrollTo().performClick().assertIsSelected()
         }
-        compose.onNodeWithText(string(R.string.look_tab_size)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_size)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo().performClick().assertIsSelected()
-        compose.onNodeWithText(string(R.string.look_tab_drawing)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_drawing)).performScrollTo().performClick()
         waitFor(string(R.string.look_drawing))
-        compose.onNodeWithText("Testplant").performClick()
-        waitFor(string(R.string.plants_log_other))
-        compose.onNodeWithText(open).performScrollTo().performClick()
+
+        // Rename.
+        compose.onNodeWithContentDescription(string(R.string.look_tab_name)).performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasContentDescription(string(R.string.plants_nickname))).performScrollTo().performTextInput("Testplant")
+        // Not a touch: the page still moves when the keyboard opens, and a touch then misses.
+        compose.onNodeWithContentDescription(string(R.string.plants_save)).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(string(R.string.plants_saved))
+        compose.onNodeWithContentDescription(string(R.string.look_back)).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("Testplant")
+        waitForButton(string(R.string.plants_log_other))
+        compose.onNodeWithContentDescription(open).performScrollTo().performClick()
         waitFor(string(R.string.look_colour))
         compose.onNode(hasContentDescription(string(R.string.look_colour_green))).assertIsSelected()
-        compose.onNodeWithText(string(R.string.look_tab_size)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_size)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.look_cm, "12")).performScrollTo().assertIsSelected()
-        compose.onNodeWithText("Testplant").performClick()
-        waitFor(string(R.string.plants_log_other))
+        compose.onNodeWithContentDescription(string(R.string.look_back)).performClick()
+        waitForButton(string(R.string.plants_log_other))
         // The size of the pot and the place count: how much, how often and why.
         waitFor(string(R.string.water_amount, "150"))
         waitFor(string(R.string.rhythm_why, "11"))
@@ -120,7 +125,6 @@ class PlantFlowTest {
         compose.onNodeWithText(string(R.string.plants_remove)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.plants_remove_yes)).performClick()
         // Without plants, My plants asks what yours is called.
-        waitGone(string(R.string.plants_log_other))
         waitFor(string(R.string.finder_title))
         waitGone("Testplant")
     }

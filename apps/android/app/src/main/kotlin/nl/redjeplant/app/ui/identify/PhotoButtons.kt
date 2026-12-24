@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import nl.redjeplant.app.R
 import nl.redjeplant.app.data.PlantPhoto
-import nl.redjeplant.app.ui.common.LineButton
+import nl.redjeplant.app.ui.common.IconAction
 
 /** Take a photo with the phone's camera app, or choose one. Neither needs a permission. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -32,14 +32,14 @@ fun PhotoButtons(photo: PlantPhoto, onPhoto: () -> Unit, modifier: Modifier = Mo
         if (uri != null) scope.launch { if (photo.copy(uri)) onPhoto() else say(R.string.identify_error) }
     }
     FlowRow(modifier, Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-        LineButton(stringResource(R.string.identify_take), {
+        IconAction(R.drawable.action_camera, stringResource(R.string.identify_take), {
             try {
                 camera.launch(photo.forCamera())
             } catch (_: ActivityNotFoundException) {
                 say(R.string.identify_no_camera)
             }
         })
-        LineButton(stringResource(R.string.identify_choose), {
+        IconAction(R.drawable.action_photo, stringResource(R.string.identify_choose), {
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })
     }

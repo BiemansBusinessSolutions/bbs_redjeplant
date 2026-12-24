@@ -6,9 +6,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -21,6 +23,9 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import java.io.File
+import java.nio.file.Files
+import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.R
 import nl.redjeplant.app.billing.SubscribeContent
@@ -48,9 +53,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.nio.file.Files
-import java.util.Base64
 
 /** Sync on two phones, with a played server. The rounds themselves are tested in core. */
 @RunWith(RobolectricTestRunner::class)
@@ -59,6 +61,11 @@ import java.util.Base64
 class SyncTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private companion object {
+        /** A build machine can be slow, above all with the first screen. */
+        const val PATIENCE = 60_000L
+    }
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val server = FakeSyncServer()
@@ -85,7 +92,7 @@ class SyncTest {
         fun round() = runBlocking { sync.sync() }
     }
 
-    private fun waitFor(what: () -> Boolean) = compose.waitUntil(15_000, what)
+    private fun waitFor(what: () -> Boolean) = compose.waitUntil(PATIENCE, what)
     private fun pay(phone: Phone) = server.gardens.values.last().let {
         it.state = "active"; it.renews = true; it.provider = "google"; it.until = "2027-01-24T10:00:00Z"
         phone.round()
@@ -218,7 +225,7 @@ class SyncTest {
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun press(id: Int) = compose.onNodeWithText(text(id)).performScrollTo().performClick()
     private fun waitForText(id: Int, vararg args: Any) =
-        waitFor { compose.onAllNodes(hasText(text(id, *args))).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("the text '${text(id, *args)}'", PATIENCE) { compose.onAllNodes(hasText(text(id, *args))).fetchSemanticsNodes().isNotEmpty() }
 
     private fun shot(name: String) {
         repeat(8) { Thread.sleep(120); compose.waitForIdle() }
@@ -283,7 +290,7 @@ class SyncTest {
         press(R.string.sync_replace)
         waitForText(R.string.sync_code_new_heading)
         model = first
-        press(R.string.sync_now)
+        compose.onNodeWithContentDescription(text(R.string.sync_now)).performScrollTo().performClick()
         waitForText(R.string.sync_gone_enter)
         shot("8-gone")
         // A link with one name wrong.
@@ -293,7 +300,9 @@ class SyncTest {
         first.openLink(second.state.value.link!!)
         waitForText(R.string.sync_join_yes)
         press(R.string.sync_join_yes)
-        waitForText(R.string.sync_now)
+        waitFor { compose.onAllNodes(hasContentDescription(text(R.string.sync_now))).fetchSemanticsNodes().isNotEmpty() }
         assertNull(one.state.attention)
+        first.openLink(second.state.value.link!!)
+        waitForText(R.string.sync_join_same)
     }
 }

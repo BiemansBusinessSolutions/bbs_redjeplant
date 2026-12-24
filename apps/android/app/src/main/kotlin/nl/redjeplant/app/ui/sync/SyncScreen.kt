@@ -50,6 +50,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,6 +65,7 @@ import nl.redjeplant.app.sync.SyncState
 import nl.redjeplant.app.sync.SyncStatus
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.IconAction
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Page
@@ -68,12 +73,8 @@ import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.sync.PlantCode
-import nl.redjeplant.core.sync.SyncException
 import nl.redjeplant.core.sync.Subscription
-import java.io.IOException
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import nl.redjeplant.core.sync.SyncException
 
 /** Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md). [pay] is the way to pay. */
 @Composable
@@ -187,8 +188,8 @@ private fun KeepCode(state: SyncScreenState, model: SyncViewModel) {
     val fileName = stringResource(R.string.sync_file_name)
     CodeShelf(state.names)
     Buttons {
-        LineButton(stringResource(R.string.sync_save_file), { create.launch(fileName) })
-        LineButton(stringResource(if (copied) R.string.sync_copied else R.string.sync_copy), {
+        IconAction(R.drawable.action_save, stringResource(R.string.sync_save_file), { create.launch(fileName) })
+        IconAction(if (copied) R.drawable.action_check else R.drawable.action_copy, stringResource(if (copied) R.string.sync_copied else R.string.sync_copy), {
             copy(context, state.names.joinToString(" "))
             copied = true
         })
@@ -241,7 +242,11 @@ private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pa
     val gone = sync.attention == SyncAttention.GONE
     Title(stringResource(R.string.sync_heading))
     Stack {
-        if (state.join != null) Card { Text(stringResource(R.string.sync_join_busy_other)) }
+        if (state.join != null) {
+            // The camera also finds this device's own code again.
+            val same = state.join.names == state.names
+            Card { Text(stringResource(if (same) R.string.sync_join_same else R.string.sync_join_busy_other)) }
+        }
         if (gone) {
             Card {
                 Text(stringResource(R.string.sync_gone), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -249,7 +254,7 @@ private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pa
             }
         } else if (sub == null || sub.state == Subscription.State.ACTIVE) {
             Text(statusText(sync), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
-            if (!sync.running) LineButton(stringResource(R.string.sync_now), model::now)
+            if (!sync.running) IconAction(R.drawable.action_refresh, stringResource(R.string.sync_now), model::now)
         }
     }
     if (!gone && sub != null) {

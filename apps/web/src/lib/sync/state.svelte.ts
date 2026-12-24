@@ -58,6 +58,20 @@ export class SyncState {
     await this.#use(await this.#db.call('syncSettings'));
   }
 
+  /** Whether a round or a change of garden is going on. */
+  get busy(): boolean {
+    return this.#round !== undefined;
+  }
+
+  /** Follows what another tab changed. */
+  async refresh(): Promise<void> {
+    const s = await this.#db.call('syncSettings');
+    const sameCode = s.sync_code === (this.entropy && toBase64(this.entropy));
+    if (this.status !== 'loading' && sameCode && (s.sync_kept === '1') === this.kept && s.sync_old === this.#old) return;
+    if (!sameCode) this.garden = this.problem = undefined;
+    await this.#use(s);
+  }
+
   async #use(s: SyncSettings): Promise<void> {
     if (!s.sync_code || !s.sync_root) {
       this.entropy = this.garden = this.token = this.problem = this.last = this.#root = this.#old = undefined;
@@ -88,6 +102,7 @@ export class SyncState {
     let done!: () => void;
     this.#round = new Promise((resolve) => (done = resolve));
     try {
+      await this.refresh();
       return await fn();
     } finally {
       this.#round = undefined;
@@ -99,6 +114,7 @@ export class SyncState {
   /** A new garden with a new code. Nothing leaves the device before there is a subscription. */
   async start(): Promise<void> {
     await this.#alone(async () => {
+      if (this.status === 'on') return;
       const { newEntropy } = await import('./code.ts');
       const { settings, api } = await this.#open(newEntropy());
       const garden = await api.create();
@@ -152,8 +168,9 @@ export class SyncState {
   /** Deletes what is on the server, and stops. The plants stay on every device. */
   async delete(): Promise<void> {
     await this.#alone(async () => {
+      if (!this.token) return;
       if (this.#old) await this.#ignoreGone(this.#api(this.#old).delete());
-      await this.#ignoreGone(this.#api(this.token!).delete());
+      await this.#ignoreGone(this.#api(this.token).delete());
       await this.#switch({});
     });
   }
@@ -203,6 +220,8 @@ export class SyncState {
     try {
       do {
         this.#again = false;
+        await this.refresh();
+        if (!this.token) return;
         await this.#once();
       } while (this.#again);
       this.problem = undefined;
