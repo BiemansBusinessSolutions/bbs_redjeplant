@@ -11,8 +11,8 @@ public struct LegalStore: Sendable {
 
     public init(file: URL, send: @escaping Site.Send) { (self.file, self.send) = (file, send) }
 
-    /// The kept copy first (if any), then the current details.
-    public func details(_ show: (LegalDetails?) -> Void) async {
+    /// The kept copy first (if any), then the current details. Runs where the caller is, as `show` does.
+    public nonisolated(nonsending) func details(_ show: (LegalDetails?) -> Void) async {
         show((try? Data(contentsOf: file)).flatMap(LegalDetails.init(body:)))
         guard let url = URL(string: Site.url + "/v1/legal") else { return }
         var request = URLRequest(url: url)

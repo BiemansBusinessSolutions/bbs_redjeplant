@@ -60,6 +60,7 @@ An `appAccountToken` that is not this garden's is no error by itself: a garden w
    scanner in the app reads the code as well.
 5. **Subscription:** a group with the product `nl.redjeplant.app.sync.monthly`, one month, at the price of the site. The app shows the price that is set there.
 6. **Server:** an In-App Purchase key for the App Store Server API, and the endpoint above. Keys stay on the server, never in this repository.
-7. **Privacy label:** "Data Not Linked to You" for purchases and user content (sync, encrypted), nothing else. `RedJePlant/PrivacyInfo.xcprivacy` has to say the same.
+7. **Privacy label:** purchases, not linked to the user, for how the app works; `RedJePlant/PrivacyInfo.xcprivacy` says the same. Plants and photos in sync are encrypted before they leave the phone
+   and we can't read them, so they are not collected in [Apple's sense](https://developer.apple.com/app-store/app-privacy-details/). Add paying through Apple to the privacy page of the site.
 8. **Encryption:** the app uses standard algorithms outside those of iOS (libsodium, ML-DSA). Answer the export questions in App Store Connect once, and then put the answer in `Info.plist`.
 9. **Try it on a real iPhone** through TestFlight before the review: camera, recognition speed, notifications, paying in the sandbox, VoiceOver.
