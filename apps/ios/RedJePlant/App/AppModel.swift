@@ -60,7 +60,12 @@ final class AppModel {
         precondition(!rules.isEmpty, "no care rules in the app")
         guard let codes = try? PlantCode(list: String(decoding: Bundled.data("sync/plants.txt"), as: UTF8.self)) else { fatalError("plants.txt is broken") }
         plantCode = codes
-        sync = SyncState(users: users, secrets: Keychain(), send: send)
+        var syncSend = send
+        #if DEBUG
+        // The round through the app never makes gardens on the real server.
+        if ProcessInfo.processInfo.arguments.contains("-fakeSync") { syncSend = FakeGardens().send }
+        #endif
+        sync = SyncState(users: users, secrets: Keychain(), send: syncSend)
         shop = Shop(sync: sync)
         reminders = ReminderPlanner(users: users, plants: plants, lang: lang)
         changes.listen { [weak self] in self?.changed($0) }

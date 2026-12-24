@@ -74,7 +74,7 @@ struct SyncScreen: View {
         if let code = sync.code { KeepCode(code: code) }
         Text(t("sync_secret"))
         VStack(spacing: 8) {
-            Button(t("sync_kept")) { act { try await sync.keep() } }.buttonStyle(.mainWide)
+            Button(t("sync_kept")) { act { try await sync.keep() } }.buttonStyle(.mainWide).accessibilityIdentifier("kept")
             if state == Subscription.State.none { Button(t("sync_cancel")) { act { try await sync.delete() } }.buttonStyle(.lineWide) }
         }
         .disabled(busy)
@@ -143,7 +143,7 @@ struct SyncScreen: View {
     private var otherDevice: some View {
         PageSection(t("sync_device_heading")) {
             Text(t("sync_device_body"))
-            Button(t(shown ? "sync_hide" : "sync_show")) { shown.toggle() }.buttonStyle(.main)
+            Button(t(shown ? "sync_hide" : "sync_show")) { shown.toggle() }.buttonStyle(.main).accessibilityIdentifier("show-code")
             if shown, let code = sync.code {
                 VStack(alignment: .leading, spacing: 14) {
                     QRCode(text: app.plantCode.link(to: code))

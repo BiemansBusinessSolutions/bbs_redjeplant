@@ -37,7 +37,7 @@ struct Subscribe: View {
             Button(t("pay_try_again")) { Task { await shop.load() } }.buttonStyle(.line)
         case .ready(let product):
             Text(t("subscribe_offer", product.displayPrice))
-            Button(t("pay_subscribe", product.displayPrice)) { Task { await shop.buy(product) } }.buttonStyle(.mainWide).disabled(shop.busy)
+            Button(t("pay_subscribe", product.displayPrice)) { Task { await shop.buy(product) } }.buttonStyle(.mainWide).disabled(shop.busy).accessibilityIdentifier("pay")
             Text(t("subscribe_apple_terms")).type(.bodySmall).foregroundStyle(Rjp.muted)
             WebLink(text: t("sync_costs"), url: URL(string: "https://redjeplant.nl/costs"))
             WebLink(text: t("settings_privacy"), url: URL(string: "https://redjeplant.nl/privacy.html"))

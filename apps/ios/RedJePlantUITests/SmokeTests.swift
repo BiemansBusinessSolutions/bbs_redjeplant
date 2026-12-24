@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Goes through the whole app once, as someone new, and keeps a picture of every screen. The app starts with no plants on a
@@ -7,8 +8,13 @@ final class SmokeTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    func testEverything() {
-        app.launchArguments = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"]
+    func testEverything() throws {
+        // Apple's shop as Shop.storekit describes it: nobody pays.
+        let shop = try SKTestSession(configurationFileNamed: "Shop")
+        shop.disableDialogs = true
+        shop.clearTransactions()
+
+        app.launchArguments = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL", "-fakeSync"]
         app.launch()
 
         // Without plants the app opens with the question what yours is called.
@@ -76,6 +82,31 @@ final class SmokeTests: XCTestCase {
         app.tabBars.buttons["Instellingen"].tap()
         XCTAssert(app.buttons["Back-up opslaan"].waitForExistence(timeout: 10))
         shot("8 settings")
+
+        app.buttons["sync"].tap()
+        XCTAssert(app.buttons["make-code"].waitForExistence(timeout: 10))
+        shot("9 sync")
+        app.buttons["have-code"].tap()
+        let name = app.textFields["plant-name"]
+        XCTAssert(name.waitForExistence(timeout: 10))
+        name.typeText("mons")
+        shot("9b enter a code")
+        app.buttons["Toch niet"].tap()
+        app.buttons["make-code"].tap()
+        let kept = app.buttons["kept"]
+        XCTAssert(kept.waitForExistence(timeout: 20))
+        shot("9c new code")
+        for _ in 0..<4 where !kept.isHittable { app.swipeUp() }
+        kept.tap()
+        let pay = app.buttons["pay"]
+        XCTAssert(pay.waitForExistence(timeout: 20))
+        shot("9d pay")
+        pay.tap()
+        XCTAssert(app.buttons["show-code"].waitForExistence(timeout: 20))
+        shot("9e paid")
+        app.buttons["show-code"].tap()
+        app.swipeUp()
+        shot("9f another device")
     }
 
     private func back() { app.navigationBars.buttons.firstMatch.tap() }

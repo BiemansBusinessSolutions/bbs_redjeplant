@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fetch the signed plant DB and the identification model
+      - name: Fetch the signed plant DB, the identification model and ONNX Runtime
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

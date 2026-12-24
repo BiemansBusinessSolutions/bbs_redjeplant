@@ -12,13 +12,8 @@ let binary: [Target] = []
 let link: [LinkerSetting] = [.linkedLibrary("onnxruntime")]
 #else
 let runtime: [Target.Dependency] = [.target(name: "onnxruntime")]
-// The archive that Microsoft makes for CocoaPods; the checksum pins it.
-let binary: [Target] = [
-    .binaryTarget(
-        name: "onnxruntime", url: "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.23.0.zip",
-        checksum: "0000000000000000000000000000000000000000000000000000000000000000",
-    ),
-]
+// From Microsoft's own package; scripts/fetch-releases.sh gets it and checks its sum.
+let binary: [Target] = [.binaryTarget(name: "onnxruntime", path: "Frameworks/onnxruntime.xcframework")]
 let link: [LinkerSetting] = [.linkedLibrary("c++"), .linkedFramework("Foundation"), .linkedFramework("CoreML")]
 #endif
 

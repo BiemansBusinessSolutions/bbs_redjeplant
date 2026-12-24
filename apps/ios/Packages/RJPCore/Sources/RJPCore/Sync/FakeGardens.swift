@@ -1,12 +1,13 @@
+#if DEBUG
 import Foundation
 import Synchronization
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-@testable import RJPCore
 
 /// The sync API in memory, with the rules of server/site/src (shared/sync/SPEC.md §4). Like apps/web/test/helpers/sync-server.ts.
-final class FakeGardens: Sendable {
+/// For the tests, and for the round through the app (`-fakeSync`). It is not in a release.
+public final class FakeGardens: Sendable {
     struct Record { var seq: Int, version: Int, data: String }
     struct One {
         let secret: String
@@ -15,6 +16,8 @@ final class FakeGardens: Sendable {
         var seq = 0
         var state = Subscription.State.none
         var renews = false
+        var provider: Subscription.Provider?
+        var until: String?
         var records: [String: Record] = [:]
         var photos: [String: Data] = [:]
     }
@@ -30,6 +33,8 @@ final class FakeGardens: Sendable {
     }
     let state = Mutex(State())
 
+    public init() {}
+
     static func id(_ token: String) -> String { String(token.split(separator: ".")[1]) }
     subscript(token: String) -> One? {
         get { state.withLock { $0.gardens[Self.id(token)] } }
@@ -37,7 +42,7 @@ final class FakeGardens: Sendable {
     }
     func pay(_ token: String) { self[token]?.state = .active }
 
-    @Sendable func send(_ request: URLRequest, _ maxBytes: Int) async throws -> Site.Answer {
+    @Sendable public func send(_ request: URLRequest, _ maxBytes: Int) async throws -> Site.Answer {
         let url = request.url!
         let kind = "\(request.httpMethod!) \(url.path.replacingOccurrences(of: "/v1/sync/", with: ""))"
         let first = state.withLock { s -> (@Sendable () async throws -> Void)? in
@@ -67,7 +72,7 @@ final class FakeGardens: Sendable {
         func info() -> (Int, Data) {
             json(200, [
                 "epoch": .string(g.epoch), "billing_ref": .string(g.ref), "seq": .number(Double(g.seq)), "records": .number(Double(g.records.count)),
-                "subscription": .object(["state": .string(g.state.rawValue), "provider": .null, "until": .null, "renews": .bool(g.renews), "kept_until": .null]),
+                "subscription": .object(["state": .string(g.state.rawValue), "provider": g.provider.map { .string($0.rawValue) } ?? .null, "until": g.until.map(JSON.string) ?? .null, "renews": .bool(g.renews), "kept_until": .null]),
             ])
         }
         switch request {
@@ -84,6 +89,10 @@ final class FakeGardens: Sendable {
                 (old.state, old.renews, old.ref) = (.none, false, UUID().uuidString)
                 s.gardens[oldId] = old
             }
+            return info()
+        case "GET /v1/billing/apple": return json(200, ["ready": .bool(true)])
+        case "POST /v1/billing/apple":
+            (g.state, g.renews, g.provider, g.until) = (.active, true, .apple, "2030-01-24T12:00:00Z")
             return info()
         case "GET records":
             let since = Int(query.first { $0.name == "since" }!.value!)!
@@ -116,3 +125,4 @@ final class FakeGardens: Sendable {
         return g.photos[photo].map { (200, $0) } ?? error(404, "no_photo")
     }
 }
+#endif
