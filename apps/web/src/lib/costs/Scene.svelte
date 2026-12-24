@@ -75,9 +75,9 @@
             {@render rose(c.x, c.shelf - BRANCH + 24)}
             {@render drip(c.x, c.shelf - BRANCH + 24, branch(c.step, p) === 1)}
             <Pot species={c.species} x={c.x} y={c.shelf} look={{ pot: c.pot, potShape: c.potShape }} droop={droop(c.step, p)}
-              symbol={c.step === 'pay' ? route : (c.step as 'hosting' | 'ai' | 'books')} ink={c.ink} />
+              symbol={c.step === 'pay' ? route : (c.step as 'vat' | 'hosting' | 'ai' | 'books')} ink={c.ink} />
             <rect x={c.x - 150} y={c.shelf} width="300" height="13" rx="6.5" fill="currentColor" />
-            <text x={c.x} y={c.shelf + 66} text-anchor="middle">{t(`costs.label.${c.step === 'pay' ? route : c.step}`)}</text>
+            <text x={c.x} y={c.shelf + 58} text-anchor="middle">{t(`costs.label.${c.step === 'pay' ? route : c.step}`)}</text>
           </g>
         {/each}
 
@@ -106,7 +106,7 @@
   .water { fill: none; stroke: var(--water); stroke-width: 18; stroke-linecap: round; }
   .water-fill { fill: var(--water); }
   .floor { position: absolute; inset: auto 0 0; background: var(--floor); }
-  text { fill: var(--text); font-size: 50px; font-weight: 800; letter-spacing: -0.03em; }
+  text { fill: var(--text); font-size: 54px; font-weight: 800; letter-spacing: -0.03em; }
   .pick { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   @media (min-width: 900px) {
     .free { inset: 32px max(var(--gutter), calc(50% - var(--page) / 2)) 32px 46%; }
