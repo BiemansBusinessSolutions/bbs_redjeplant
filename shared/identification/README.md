@@ -16,13 +16,13 @@ The app shows the five most similar plants, always with "none of these".
 
 ## When the app is sure
 The first plant is presented as the probable one if its probability **and** its similarity reach `sure`. Otherwise the app
-asks which of the five looks most like it. Measured for `id-model-2026.12.23` (2026-12-23) with
+asks which of the five looks most like it. Measured for `id-model-2026.12.24` (2026-12-23) with
 `ml/distill/threshold.py`:
 
 | Photos | Presented as probable | Of those, correct |
 |---|---|---|
-| 3,794 test photos of the 412 plants the model knows | 55.5% | 97.9% |
-| 603 photos of 76 garden plants it does not know (`ml/distill/unknown-plants.tsv`) | 9.8% | 0% |
+| 3,794 test photos of the 412 plants the model knows | 55.1% | 98.5% |
+| 603 photos of 76 garden plants it does not know (`ml/distill/unknown-plants.tsv`) | 9.6% | 0% |
 
 ## Another model
 1. Set `release` and the SHA-384 of the files in `model.json`.
