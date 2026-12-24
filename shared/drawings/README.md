@@ -30,11 +30,12 @@ A leaf is `[shape, colours, pattern?, pattern colour?]`, a flower `[shape, main 
 
 - TypeScript, the reference: `apps/web/src/lib/draw/`.
 - Kotlin: `apps/android/core/src/main/kotlin/nl/redjeplant/core/draw/`.
+- Swift: `apps/ios/Packages/RJPCore/Sources/RJPCore/Draw/`.
 
-Both write the same SVG text. [`conformance/drawings/drawings.json`](../conformance/drawings/) has, for every recipe,
+All three write the same SVG text. [`conformance/drawings/drawings.json`](../conformance/drawings/) has, for every recipe,
 the first 16 hex digits of the SHA-256 of that text at three amounts of droop, and the rounded places the care facts
 point at. The pot is `#FF5A36`, with the shape `index % 3`; the id prefix (`p0`, `p1`, …) is written as `p`. A changed
-renderer therefore needs the same change in the other one.
+renderer therefore needs the same change in the other two.
 
 `looks` in the same file has the checksums for what people can choose for their own plant (pot, size), drawn for each
 plant in `looksOn` at a droop of 0 and 0.4, with the plant's name as the seed.

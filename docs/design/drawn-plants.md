@@ -21,8 +21,9 @@ They are made in the browser from a short recipe per species; there are no image
 | `Plant.svelte` | Puts a drawing on the page. It is hidden from screen readers, so the plant's name always stands next to it. |
 
 The native apps draw the same plants. The recipes go to them through [`shared/drawings/`](../../shared/drawings/README.md),
-and the Android app has a Kotlin port of `plant.ts`, `shapes.ts`, `life.ts` and `swing.ts` that must give the same result. After a change to a
-drawing, regenerate the shared files; after a change to one of those four, change the port too.
+and the Android app has a Kotlin port of `plant.ts`, `shapes.ts`, `life.ts` and `swing.ts`, the iPhone app a Swift port. Both
+must give the same result. After a change to a drawing, regenerate the shared files; after a change to one of those four,
+change both ports too.
 
 - A species without a recipe borrows the one of its genus, or else a plain leafy plant. New species can go live before
   they have a drawing.
