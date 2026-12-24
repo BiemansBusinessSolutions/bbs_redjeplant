@@ -11,7 +11,7 @@ const { POTS, recipeFor } = await import('../../web/src/lib/draw/species.ts');
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const SCREENS = ['6-plants', 'b-photo-papaver', 'c-check-1', 'c-check-4-advice', '4-species', '8-look-1-pot', '1-start'];
-const TITLES = { nl: 'Hoe heet<br>je plant?', en: 'What is your<br>plant called?' };
+const TITLES = { nl: 'Hoe heet<br>je plant?', en: 'What is your<br>plant called?', fr: 'Comment<br>s’appelle<br>ta plante ?', de: 'Wie heißt<br>deine Pflanze?' };
 const font = readFileSync(`${root}app/src/main/res/font/rethink_sans_extrabold.ttf`).toString('base64');
 const plant = (species, pot, left, width) =>
   `<svg viewBox="0 0 300 400" style="left:${left}px;width:${width}px">${drawPlant(recipeFor(species), pot)}</svg>`;

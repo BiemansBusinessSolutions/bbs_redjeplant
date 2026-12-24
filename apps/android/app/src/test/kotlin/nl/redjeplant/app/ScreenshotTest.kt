@@ -58,7 +58,7 @@ class ScreenshotTest(private val qualifiers: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "fr-notnight", "de-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store").map { arrayOf(it) }
+        fun variants() = listOf("nl-notnight", "nl-night", "en-notnight", "fr-notnight", "de-notnight", "nl-notnight-large", "nl-notnight-store", "en-notnight-store", "fr-notnight-store", "de-notnight-store").map { arrayOf(it) }
     }
 
     private val compose = createAndroidComposeRule<MainActivity>()
