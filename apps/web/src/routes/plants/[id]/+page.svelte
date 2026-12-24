@@ -10,6 +10,8 @@
   import { CHECK_MESSAGES } from '#lib/check/messages.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
   import { asWritten, daysAgo, localToday } from '#lib/plants/format.ts';
+  import { ACTS, type Act } from '#lib/draw/life.ts';
+  import type { Done } from '#lib/draw/playing.svelte.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
@@ -116,10 +118,22 @@
     }
   }
 
+  /** What the drawing shows: the plant gets water, food, a new pot. */
+  let done = $state.raw<Done | undefined>(undefined);
+  let drawing = $state<HTMLElement>();
+
   const log = (type: CareEventType) =>
     attempt(async () => {
-      const eventId = await userDb.call('logCare', id, type, localTimestamp());
-      toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
+      done = type in ACTS ? { kind: type as Act } : undefined;
+      // On a phone the drawing can be out of sight.
+      if (done) drawing?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      try {
+        const eventId = await userDb.call('logCare', id, type, localTimestamp());
+        toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => { done = undefined; void undo('deleteCareEvent', eventId); } });
+      } catch (error) {
+        done = undefined;
+        throw error;
+      }
     });
 
   const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
@@ -248,7 +262,7 @@
         <p class="next">{#if next}<strong>{t(next.key, next.params)}</strong>{/if}<span>{watered}</span></p>
         {#if amount}<p class="amount">{t('water.amount', { ml: amount })}</p>{/if}
       </div>
-      <div class="drawing"><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} /></div>
+      <div class="drawing" bind:this={drawing}><MyPlant id={plant.id} species={species?.scientificName ?? ''} look={plant.look} photoId={plant.photoId} droop={thirsty.droop} act={done} /></div>
     </div>
   </div>
   <div class="doing bleed">
@@ -416,8 +430,9 @@
   .cols { display: grid; }
   .added { margin: 8px 0 14px; font-weight: 700; }
   .top { display: flex; justify-content: space-between; margin-right: -14px; }
-  .plantstage { --floor-h: 70px; }
-  .drawing { width: min(66%, 270px); margin: 0 auto; }
+  .plantstage { --floor-h: 84px; }
+  /* The legs hang below the drawing, and the stage cuts off what is outside it. */
+  .drawing { width: min(66%, 270px); margin: 0 auto 14px; }
   .next { margin: 20px 0 16px; }
   .next strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .amount { margin: -8px 0 16px; }
@@ -425,8 +440,8 @@
   .offer h2 { margin: 0 0 6px; font-size: 1.25rem; }
   .offer p { margin: 0 0 14px; }
 
-  /* One row of buttons, on the floor that the plant stands on. The pots' legs hang a little below the drawing. */
-  .doing { padding-block: 18px 20px; background: var(--stage-floor); }
+  /* One row of buttons, on the floor that the plant stands on. */
+  .doing { padding-block: 6px 20px; background: var(--stage-floor); }
   .buttons { container-type: inline-size; }
   .row { display: flex; gap: 8px; }
   .row :global(.icon-button) { min-width: 56px; min-height: 60px; }
@@ -446,7 +461,7 @@
     .now { align-self: center; padding: 10px 0 60px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 52svh); }
+    .drawing { width: min(440px, 52svh); margin-bottom: 20px; }
     .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
   .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }

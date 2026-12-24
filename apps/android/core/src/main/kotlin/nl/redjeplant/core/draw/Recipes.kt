@@ -57,10 +57,17 @@ class Recipe internal constructor(val layers: List<Layer>) {
 }
 
 /**
- * A pot: its colour, one of the shapes in [Recipes.potShapes] and what stands on it. [scale] is its size and [growth]
- * that of the plant in it; 1 is the usual size.
+ * A pot: its colour, one of the shapes in [Recipes.potShapes] and what stands on it, in the colour that was chosen for that
+ * (see [decorationColour]). [scale] is its size and [growth] that of the plant in it; 1 is the usual size.
  */
-data class Pot(val colour: String, val shape: Int, val decoration: String? = null, val scale: Double = 1.0, val growth: Double = 1.0)
+data class Pot(
+    val colour: String,
+    val shape: Int,
+    val decoration: String? = null,
+    val decorationColour: String? = null,
+    val scale: Double = 1.0,
+    val growth: Double = 1.0,
+)
 
 /** How each plant is drawn (shared/drawings/recipes.json). */
 class Recipes private constructor(
@@ -68,7 +75,7 @@ class Recipes private constructor(
     private val genera: Map<String, String>,
     private val plain: JsonArray,
     private val pots: List<String>,
-    /** Every colour a pot can have, by the name in the user DB. */
+    /** Every colour a pot and what stands on it can have, by the name in the user DB. */
     val potColours: Map<String, String>,
     /** Names in the user DB, in the order of [Pot.shape]. */
     val potShapes: List<String>,
@@ -112,6 +119,7 @@ class Recipes private constructor(
             colour = potColours[look.potColour] ?: own.colour,
             shape = potShapes.indexOf(look.potShape).takeIf { it >= 0 } ?: own.shape,
             decoration = look.potDecoration?.takeIf { it in potDecorations },
+            decorationColour = potColours[look.potDecorationColour],
             scale = look.potDiameterCm?.let { sqrt(it / 17.0).coerceIn(0.6, 1.4) } ?: ((1 + growth) / 2),
             growth = growth,
         )

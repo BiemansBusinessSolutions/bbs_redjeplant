@@ -11,6 +11,7 @@ struct RedJePlantApp: App {
                 .environment(app)
                 .environment(app.drawings)
                 .environment(app.ownPhotos)
+                .environment(app.swings)
                 .type(.body)
                 .foregroundStyle(Rjp.text)
                 .tint(Rjp.text)

@@ -519,7 +519,7 @@ export function recipeFor(scientificName: string): Recipe {
   return recipe;
 }
 
-/** Every colour a pot can have, by the name in the user DB. */
+/** Every colour a pot and what stands on it can have, by the name in the user DB. */
 export const POT_COLOURS = {
   orange: '#FF5A36', blue: '#3D6BFF', white: '#FFFFFF', yellow: '#FFC933', pink: '#F08BC0',
   green: '#1F8451', lilac: '#9B7BE8', sky: '#9FD3F0', terracotta: '#B8613C', cream: '#F3E3C8'
@@ -528,7 +528,7 @@ export const POT_COLOURS = {
 export const POTS = ['#FF5A36', '#3D6BFF', '#FFFFFF', '#FFC933', '#F08BC0'];
 /** Names in the user DB, in the order of `PotShape`. */
 export const POT_SHAPES = ['classic', 'round', 'square', 'belly'] as const;
-export const POT_DECORATIONS: readonly PotDecoration[] = ['face', 'heart', 'star', 'dots', 'stripes', 'zigzag'];
+export const POT_DECORATIONS: readonly PotDecoration[] = ['heart', 'star', 'dots', 'stripes', 'zigzag'];
 
 /** The same plant always stands in the same pot. Two of a kind differ, because `seed` is the id of the plant. */
 export function potFor(seed: string): { pot: string; potShape: 0 | 1 | 2 } {
@@ -546,6 +546,7 @@ export function lookOptions(seed: string, look?: Omit<PlantLook, 'light' | 'show
     pot: Object.entries(POT_COLOURS).find(([name]) => name === look.potColour)?.[1] ?? own.pot,
     potShape: shape < 0 ? own.potShape : (shape as PotShape),
     decoration: POT_DECORATIONS.find((d) => d === look.potDecoration),
+    decorationColour: Object.entries(POT_COLOURS).find(([name]) => name === look.potDecorationColour)?.[1],
     ...sizes(look.heightCm, look.potDiameterCm)
   };
 }

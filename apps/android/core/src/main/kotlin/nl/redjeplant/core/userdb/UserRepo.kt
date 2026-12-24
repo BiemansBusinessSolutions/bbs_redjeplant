@@ -25,6 +25,7 @@ data class PlantLook(
     val potColour: String? = null,
     val potShape: String? = null,
     val potDecoration: String? = null,
+    val potDecorationColour: String? = null,
     val potDiameterCm: Int? = null,
     val heightCm: Int? = null,
     /** Scientific name of the species whose drawing to use. */
@@ -117,7 +118,8 @@ class UserRepo private constructor(
             p.pot_colour, p.pot_shape, p.pot_decoration, p.pot_diameter_cm, p.height_cm, p.drawing, p.light_at_location,
             ${lastOf("soil_wet")}, p.water_interval_days, p.rhythm_since, p.shown_as,
             -- Only with its picture: with sync, that can come later than the photo's row.
-            (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1)
+            (SELECT f.id FROM photo f JOIN photo_file x ON x.photo_id = f.id WHERE f.plant_id = p.id AND f.deleted_at IS NULL ORDER BY f.hlc DESC LIMIT 1),
+            p.pot_decoration_colour
             FROM plant p WHERE p.deleted_at IS NULL"""
 
         /** Trimmed text, with an empty result stored as null. */
@@ -146,7 +148,7 @@ class UserRepo private constructor(
 
     private fun toPlant(st: SQLiteStatement) = PlantRow(
         st.getText(0), st.text(1), st.text(2), st.text(3), st.getText(4), st.text(5), st.text(6), st.text(7),
-        PlantLook(st.text(8), st.text(9), st.text(10), st.int(11), st.int(12), st.text(13), st.text(14), st.text(18)),
+        PlantLook(st.text(8), st.text(9), st.text(10), st.text(20), st.int(11), st.int(12), st.text(13), st.text(14), st.text(18)),
         st.text(15), st.int(16), st.text(17), st.text(19),
     )
 
@@ -171,9 +173,9 @@ class UserRepo private constructor(
     /** Replaces the whole look; the database refuses values out of range. */
     fun setLook(id: String, look: PlantLook) = write { (at, hlc) ->
         exec(
-            """UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
+            """UPDATE plant SET pot_colour = ?, pot_shape = ?, pot_decoration = ?, pot_decoration_colour = ?, pot_diameter_cm = ?, height_cm = ?, drawing = ?,
                light_at_location = ?, shown_as = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL""",
-            look.potColour, look.potShape, look.potDecoration, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id,
+            look.potColour, look.potShape, look.potDecoration, look.potDecorationColour, look.potDiameterCm, look.heightCm, look.drawing, look.light, look.shownAs, at, hlc, id,
         )
     }
 

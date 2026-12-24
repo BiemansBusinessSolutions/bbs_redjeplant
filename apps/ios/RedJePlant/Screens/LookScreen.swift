@@ -253,6 +253,7 @@ private struct LookPage: View {
                     .column().padding(.top, 16).padding(.bottom, 40)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .swinging()
             }
         }
         .pageGround(model.name)
@@ -285,20 +286,10 @@ private struct LookPage: View {
 
     @ViewBuilder private var pot: some View {
         // At its usual size: these pictures are about the colour, the shape and what stands on it.
-        let pot = recipes.pot(plant.id, PlantLook(potColour: model.look.potColour, potShape: model.look.potShape, potDecoration: model.look.potDecoration))
+        let pot = recipes.pot(plant.id, PlantLook(potColour: model.look.potColour, potShape: model.look.potShape, potDecoration: model.look.potDecoration, potDecorationColour: model.look.potDecorationColour))
         Choices(t("look_colour")) {
             ForEach(colours, id: \.self) { name in
-                if let colour = recipes.potColours[name] {
-                    let on = pot.colour == colour
-                    Button { model.change { $0.potColour = name } } label: {
-                        Circle().fill(Color(svg: colour))
-                            .overlay { if !on { Circle().strokeBorder(Rjp.muted, lineWidth: 2) } }
-                            .padding(on ? 6 : 3)
-                            .overlay { if on { Circle().strokeBorder(Rjp.text, lineWidth: 3) } }
-                            .frame(width: 54, height: 54)
-                    }
-                    .buttonStyle(.press).choice(label("look.colour", name), on)
-                }
+                if let colour = recipes.potColours[name] { swatch(name, colour, pot.colour == colour) { $0.potColour = name } }
             }
         }
         Choices(t("look_shape")) {
@@ -308,10 +299,30 @@ private struct LookPage: View {
         }
         Choices(t("look_decoration")) {
             ForEach([nil] + recipes.potDecorations, id: \.self) { name in
-                potChoice(label("look.decoration", name ?? "none"), pot.decoration == name, Pot(pot.colour, pot.shape, decoration: name)) { $0.potDecoration = name }
+                potChoice(label("look.decoration", name ?? "none"), pot.decoration == name, Pot(pot.colour, pot.shape, decoration: name, decorationColour: pot.decorationColour)) { $0.potDecoration = name }
             }
         }
-        if pot.decoration == "face" { Text(t("look_face_hint")).foregroundStyle(Rjp.muted).padding(.top, 12) }
+        if pot.decoration != nil {
+            let now = decorationColour(pot.colour, pot.decorationColour)
+            Choices(t("look_decoration_colour")) {
+                ForEach(colours, id: \.self) { name in
+                    // Not the colour of the pot itself: it would not show.
+                    if let colour = recipes.potColours[name], colour != pot.colour { swatch(name, colour, now == colour) { $0.potDecorationColour = name } }
+                }
+            }
+        }
+        Text(t("look_face_hint")).foregroundStyle(Rjp.muted).padding(.top, 24)
+    }
+
+    private func swatch(_ name: String, _ colour: String, _ on: Bool, _ choose: @escaping (inout PlantLook) -> Void) -> some View {
+        Button { model.change(choose) } label: {
+            Circle().fill(Color(svg: colour))
+                .overlay { if !on { Circle().strokeBorder(Rjp.muted, lineWidth: 2) } }
+                .padding(on ? 6 : 3)
+                .overlay { if on { Circle().strokeBorder(Rjp.text, lineWidth: 3) } }
+                .frame(width: 54, height: 54)
+        }
+        .buttonStyle(.press).choice(label("look.colour", name), on)
     }
 
     private func potChoice(_ name: String, _ on: Bool, _ pot: Pot, _ choose: @escaping (inout PlantLook) -> Void) -> some View {

@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.columnsFor
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.common.spokenAs
+import nl.redjeplant.app.ui.draw.Done
 import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.sync.SyncNotice
 import nl.redjeplant.app.ui.theme.Rjp
@@ -91,6 +93,8 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val list = rememberLazyListState()
+    /** What each drawing shows, by the plant's id: it gets water, food, a new pot. */
+    val done = remember { mutableStateMapOf<String, Done>() }
 
     LaunchedEffect(again) { again.collectLatest { list.animateScrollToItem(0) } }
     LifecycleResumeEffect(model) {
@@ -109,9 +113,15 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
                         actionLabel = res.getString(R.string.plants_undo),
                         duration = SnackbarDuration.Long,
                     )
-                    if (result == SnackbarResult.ActionPerformed) model.undo(message)
+                    if (result == SnackbarResult.ActionPerformed) {
+                        done -= message.plantId
+                        model.undo(message)
+                    }
                 }
-                PlantsMessage.Failed -> snackbar.showSnackbar(res.getString(R.string.plants_action_failed))
+                is PlantsMessage.Failed -> {
+                    message.plantId?.let(done::remove)
+                    snackbar.showSnackbar(res.getString(R.string.plants_action_failed))
+                }
             }
         }
     }
@@ -122,7 +132,10 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
                 PlantsState.Loading -> CircularProgressIndicator(Modifier.statusBarsPadding().padding(24.dp))
                 PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.statusBarsPadding().padding(Gutter), color = Rjp.colours.text)
                 is PlantsState.Loaded ->
-                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, onAsk, model::log, list) {
+                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, onAsk, onLog = { id, name, type ->
+                        Done.of(type)?.let { done[id] = it } ?: done.remove(id)
+                        model.log(id, name, type)
+                    }, list, done) {
                         syncState.attention?.let { SyncNotice(it, onSync) }
                     }
             }
@@ -140,6 +153,7 @@ fun PlantsContent(
     onAsk: (String) -> Unit,
     onLog: (String, String?, String) -> Unit,
     list: LazyListState = rememberLazyListState(),
+    done: Map<String, Done> = emptyMap(),
     notice: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -162,7 +176,7 @@ fun PlantsContent(
             items(state.plants.chunked(columns), key = { it.first().plant.id }) { row ->
                 ShelfRow(row, columns, empty = { EmptyShelf(it) }) { card, modifier ->
                     key(card.plant.id) {
-                        OnShelf(card, state.today, modifier, { onOpen(card.plant.id) }) { onLog(card.plant.id, card.name, "watered") }
+                        OnShelf(card, state.today, done[card.plant.id], modifier, { onOpen(card.plant.id) }) { onLog(card.plant.id, card.name, "watered") }
                     }
                 }
             }
@@ -213,16 +227,17 @@ private val ABOVE = 18.dp
 private const val WIDTH = 0.86f
 
 @Composable
-private fun OnShelf(card: PlantCard, today: LocalDate, modifier: Modifier, onOpen: () -> Unit, onWatered: () -> Unit) {
+private fun OnShelf(card: PlantCard, today: LocalDate, done: Done?, modifier: Modifier, onOpen: () -> Unit, onWatered: () -> Unit) {
     val name = card.name ?: stringResource(R.string.plants_unknown_species)
     val thirst = thirstText(card.thirst) ?: wateredText(card.plant.lastWateredAt, today)
     // A thirsty plant already says so in its thirst.
     val attention = if (card.attention && card.thirst.droop == 0.0) stringResource(R.string.advice_needs_attention) else null
-    Column(modifier.clickable(onClick = onOpen).spokenAs(name, thirst, attention), horizontalAlignment = Alignment.CenterHorizontally) {
+    // The watering can comes in front of the neighbours.
+    Column(modifier.zIndex(if (done != null) 1f else 0f).clickable(onClick = onOpen).spokenAs(name, thirst, attention), horizontalAlignment = Alignment.CenterHorizontally) {
         // The pot stands in front of the edge of the shelf.
         MyPlant(
             card.plant.id, card.scientificName.orEmpty(), card.plant.look, card.plant.photoId,
-            Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f), droop = card.thirst.droop.toFloat(),
+            Modifier.padding(top = ABOVE).fillMaxWidth(WIDTH).offset(y = 14.dp).zIndex(1f), droop = card.thirst.droop.toFloat(), done = done,
         )
         Column(
             Modifier.fillMaxWidth().weight(1f).background(Rjp.colours.shelf).padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 28.dp),

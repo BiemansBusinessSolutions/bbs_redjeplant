@@ -74,6 +74,7 @@ import nl.redjeplant.app.ui.draw.Framed
 import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.draw.decorationColour
 import nl.redjeplant.core.userdb.PlantLook
 
 private enum class Tab { Pot, Size, Photo, Drawing, Name }
@@ -183,17 +184,7 @@ private fun PotTab(state: LookState.Loaded, onChange: ((PlantLook) -> PlantLook)
     val pot = recipes.pot(state.plant.id, state.look.copy(potDiameterCm = null, heightCm = null))
 
     Choices(stringResource(R.string.look_colour)) {
-        for ((name, colour) in recipes.potColours) {
-            val on = pot.colour == colour
-            val label = stringResource(Labels.of("look.colour", name))
-            Box(
-                Modifier.size(54.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { onChange { it.copy(potColour = name) } }
-                    .semantics { contentDescription = label }
-                    .border(if (on) 3.dp else 0.dp, if (on) Rjp.colours.text else Color.Transparent, CircleShape).padding(if (on) 6.dp else 3.dp)
-                    .clip(CircleShape).background(Color(android.graphics.Color.parseColor(colour)))
-                    .border(2.dp, if (on) Color.Transparent else Rjp.colours.muted, CircleShape),
-            )
-        }
+        for ((name, colour) in recipes.potColours) Swatch(name, colour, pot.colour == colour) { onChange { it.copy(potColour = name) } }
     }
     Choices(stringResource(R.string.look_shape)) {
         recipes.potShapes.forEachIndexed { i, name ->
@@ -209,7 +200,24 @@ private fun PotTab(state: LookState.Loaded, onChange: ((PlantLook) -> PlantLook)
             }
         }
     }
-    if (pot.decoration == "face") Text(stringResource(R.string.look_face_hint), Modifier.padding(top = 12.dp), color = Rjp.colours.muted)
+    if (pot.decoration != null) Choices(stringResource(R.string.look_decoration_colour)) {
+        val now = decorationColour(pot.colour, pot.decorationColour)
+        // Not the colour of the pot itself: it would not show.
+        for ((name, colour) in recipes.potColours) if (colour != pot.colour) Swatch(name, colour, now == colour) { onChange { it.copy(potDecorationColour = name) } }
+    }
+    Text(stringResource(R.string.look_face_hint), Modifier.padding(top = 24.dp), color = Rjp.colours.muted)
+}
+
+@Composable
+private fun Swatch(name: String, colour: String, on: Boolean, onClick: () -> Unit) {
+    val label = stringResource(Labels.of("look.colour", name))
+    Box(
+        Modifier.size(54.dp).clip(CircleShape).selectable(on, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+            .border(if (on) 3.dp else 0.dp, if (on) Rjp.colours.text else Color.Transparent, CircleShape).padding(if (on) 6.dp else 3.dp)
+            .clip(CircleShape).background(Color(android.graphics.Color.parseColor(colour)))
+            .border(2.dp, if (on) Color.Transparent else Rjp.colours.muted, CircleShape),
+    )
 }
 
 @Composable

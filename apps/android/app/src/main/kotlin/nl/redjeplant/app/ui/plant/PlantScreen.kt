@@ -78,6 +78,7 @@ import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.common.nameStyle
+import nl.redjeplant.app.ui.draw.Done
 import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.plants.thirstText
 import nl.redjeplant.app.ui.plants.wateredText
@@ -99,6 +100,7 @@ fun PlantScreen(
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var done by remember { mutableStateOf<Done?>(null) }
 
     LifecycleResumeEffect(model) {
         model.refresh()
@@ -114,13 +116,17 @@ fun PlantScreen(
                 is PlantMessage.Noted -> res.getString(R.string.check_noted) to true
                 PlantMessage.Failed -> res.getString(R.string.plants_action_failed) to false
             }
+            if (message == PlantMessage.Failed) done = null
             snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar(
                 text,
                 actionLabel = if (undoable) res.getString(R.string.plants_undo) else null,
                 duration = if (undoable) SnackbarDuration.Long else SnackbarDuration.Short,
             )
-            if (result == SnackbarResult.ActionPerformed) model.undo(message)
+            if (result == SnackbarResult.ActionPerformed) {
+                if (message is PlantMessage.Logged) done = null
+                model.undo(message)
+            }
         }
     }
 
@@ -132,7 +138,7 @@ fun PlantScreen(
                 PlantState.NotFound -> Notice(R.string.plants_back, R.string.plants_not_found, onBack)
                 PlantState.Error -> Notice(R.string.plants_back, R.string.userdb_error, onBack)
                 is PlantState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onCheck, onRemoved, asked)
+                    PlantContent(s, model, onBack, onOpenSpecies, onLook, onCheck, onRemoved, asked, done) { done = it }
                 }
             }
         }
@@ -164,12 +170,22 @@ fun PlantContent(
     onCheck: (speciesId: String, symptom: String?) -> Unit,
     onRemoved: () -> Unit,
     asked: Boolean = false,
+    /** What the drawing shows: the plant gets water, food, a new pot. */
+    done: Done? = null,
+    onDone: (Done?) -> Unit = {},
 ) {
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    val drawing = remember { BringIntoViewRequester() }
+    val log = { type: String ->
+        onDone(Done.of(type))
+        actions.log(type)
+    }
+    // The buttons are below the drawing, which can be out of sight by then.
+    LaunchedEffect(done) { if (done?.shown == false) drawing.bringIntoView() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies)
-        Doing(state, { onLook(false) }, { onCheck(it, null) }, actions::log)
+        Top(state, onBack, onOpenSpecies, done, drawing)
+        Doing(state, { onLook(false) }, { onCheck(it, null) }, log)
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
             state.askAbout?.let { check -> HowNow(state, check, actions, asked) { state.species?.let { onCheck(it.id, check.symptom) } } }
             state.offer?.let { Offer(it, actions) }
@@ -208,7 +224,7 @@ fun PlantContent(
 
 /** The plant itself: its name, when it wants water, and its drawing. */
 @Composable
-private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit) {
+private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, done: Done?, drawing: BringIntoViewRequester) {
     val plant = state.plant
     val species = state.species
     val name = plant.nickname ?: species?.primaryName ?: stringResource(R.string.plants_unknown_species)
@@ -235,8 +251,9 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         }
         MyPlant(
             plant.id, species?.scientificName.orEmpty(), plant.look, plant.photoId,
-            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp),
-            droop = state.thirst.droop.toFloat(),
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp)
+                .bringIntoViewRequester(drawing),
+            droop = state.thirst.droop.toFloat(), done = done,
         )
     }
 }

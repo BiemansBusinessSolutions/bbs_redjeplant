@@ -28,6 +28,8 @@ final class PlantsModel {
     private(set) var loaded: Loaded?
     private(set) var failed = false
     var toast: Toast?
+    /// What each drawing shows, by the plant's id: it gets water, food, a new pot.
+    private(set) var done: [String: Done] = [:]
 
     /// The plants in the order they stand in. It stays the same while the app is open: a watered plant keeps its place.
     @ObservationIgnored private var order: [String] = []
@@ -73,15 +75,18 @@ final class PlantsModel {
 
     /// Logs a care event now, in the phone's local time with that moment's offset.
     func log(_ app: AppModel, _ plantId: String, _ name: String, _ type: String) {
+        done[plantId] = Done(type)
         Task {
             do {
                 let id = try await app.users.write { try $0.logCare(plantId, type, at: $0.localNow) }
                 toast = Toast(text: t("plants_logged_for", name, label("care_event", type).inSentence)) { [self] in
+                    done[plantId] = nil
                     Task {
                         do { try await app.users.write { try $0.deleteCareEvent(id) } } catch { toast = Toast(text: t("plants_action_failed")) }
                     }
                 }
             } catch {
+                done[plantId] = nil
                 toast = Toast(text: t("plants_action_failed"))
             }
         }
@@ -129,7 +134,7 @@ struct PlantsScreen: View {
                 }
                 if !loaded.due.isEmpty || !loaded.toAsk.isEmpty { Today(loaded: loaded, model: model) }
                 Shelves(items: loaded.plants, columns: columnsFor(width)) { card in
-                    OnShelf(card: card, today: loaded.today) { app.open(.plant(card.id)) } water: { model.log(app, card.id, card.shownName, "watered") }
+                    OnShelf(card: card, today: loaded.today, done: model.done[card.id]) { app.open(.plant(card.id)) } water: { model.log(app, card.id, card.shownName, "watered") }
                 } empty: {
                     VStack(spacing: 0) {
                         Color.clear.aspectRatio(3 / 4, contentMode: .fit).containerRelativeShelf()
@@ -140,6 +145,7 @@ struct PlantsScreen: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
+        .swinging()
         .toolbar(.hidden, for: .navigationBar)
         .pageGround(t("plants_title"))
     }
@@ -214,6 +220,7 @@ private struct Today: View {
 private struct OnShelf: View {
     let card: PlantCard
     let today: LocalDate
+    let done: Done?
     let open: () -> Void
     let water: () -> Void
 
@@ -223,7 +230,7 @@ private struct OnShelf: View {
         let attention = card.attention && card.thirst.droop == 0 ? t("advice_needs_attention") : nil
         VStack(spacing: 0) {
             // The pot stands in front of the edge of the shelf.
-            MyPlant(id: card.id, species: card.scientificName ?? "", look: card.plant.look, photoId: card.plant.photoId, droop: card.thirst.droop)
+            MyPlant(id: card.id, species: card.scientificName ?? "", look: card.plant.look, photoId: card.plant.photoId, droop: card.thirst.droop, done: done)
                 .containerRelativeShelf().offset(y: 14).zIndex(1)
             VStack(spacing: 0) {
                 VStack(spacing: 4) {
@@ -248,6 +255,8 @@ private struct OnShelf: View {
         }
         .contentShape(.rect)
         .onTapGesture(perform: open)
+        // The watering can comes in front of the neighbours.
+        .zIndex(done == nil ? 0 : 1)
     }
 }
 

@@ -139,15 +139,15 @@ private const val FRAME = 3f / 4f
 
 /** The photo of someone's own plant in an arched frame, in the place of a drawing. Decoration next to its name. */
 @Composable
-fun Framed(photoId: String, modifier: Modifier = Modifier) {
+fun Framed(photoId: String, modifier: Modifier = Modifier, done: Done? = null) {
     val photos = LocalOwnPhotos.current
     var width by remember { mutableIntStateOf(0) }
     var bitmap by remember(photoId) { mutableStateOf(if (width > 0) photos.ready(photoId, width, false) else null) }
     LaunchedEffect(photoId, width) { if (width > 0) bitmap = photos.load(photoId, width) }
     val shape = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 4, bottomStartPercent = 4)
-    Box(modifier.aspectRatio(FRAME), contentAlignment = Alignment.BottomCenter) {
+    PhotoDone(done, modifier.aspectRatio(FRAME)) {
         Box(
-            Modifier.fillMaxWidth(0.84f).aspectRatio(FRAME).onSizeChanged { width = it.width }
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.84f).aspectRatio(FRAME).onSizeChanged { width = it.width }
                 .clip(shape).background(Rjp.colours.floor),
         ) {
             bitmap?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -159,7 +159,7 @@ fun Framed(photoId: String, modifier: Modifier = Modifier) {
 
 /** The plant in the photo, without its background, in the place of a drawing. Without a cut-out it is the photo in its frame. */
 @Composable
-fun CutoutPlant(photoId: String, modifier: Modifier = Modifier) {
+fun CutoutPlant(photoId: String, modifier: Modifier = Modifier, done: Done? = null) {
     val photos = LocalOwnPhotos.current
     var width by remember { mutableIntStateOf(0) }
     var bitmap by remember(photoId) { mutableStateOf<ImageBitmap?>(null) }
@@ -170,17 +170,17 @@ fun CutoutPlant(photoId: String, modifier: Modifier = Modifier) {
             none = bitmap == null
         }
     }
-    if (none) Framed(photoId, modifier) else Box(modifier.aspectRatio(FRAME).onSizeChanged { width = it.width }) {
+    if (none) Framed(photoId, modifier, done) else PhotoDone(done, modifier.aspectRatio(FRAME).onSizeChanged { width = it.width }) {
         bitmap?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), alignment = Alignment.BottomCenter) }
     }
 }
 
-/** A plant of someone's own, the way they chose: cut out of its photo, its photo in a frame, or its drawing. */
+/** A plant of someone's own, the way they chose: cut out of its photo, its photo in a frame, or its drawing. [done] is what was just done for it. */
 @Composable
-fun MyPlant(id: String, species: String, look: PlantLook, photoId: String?, modifier: Modifier = Modifier, droop: Float = 0f) {
+fun MyPlant(id: String, species: String, look: PlantLook, photoId: String?, modifier: Modifier = Modifier, droop: Float = 0f, done: Done? = null) {
     when {
-        photoId != null && look.shownAs == PlantLook.CUTOUT -> CutoutPlant(photoId, modifier)
-        photoId != null && look.shownAs == PlantLook.FRAMED -> Framed(photoId, modifier)
-        else -> Plant(species, modifier, seed = id, look = look, droop = droop)
+        photoId != null && look.shownAs == PlantLook.CUTOUT -> CutoutPlant(photoId, modifier, done)
+        photoId != null && look.shownAs == PlantLook.FRAMED -> Framed(photoId, modifier, done)
+        else -> Plant(species, modifier, seed = id, look = look, droop = droop, done = done)
     }
 }

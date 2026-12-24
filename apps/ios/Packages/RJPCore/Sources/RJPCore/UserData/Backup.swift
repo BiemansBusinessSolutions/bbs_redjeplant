@@ -98,7 +98,7 @@ enum Backup {
         ("plant", [
             needed("id", uuid), optional("species_id", uuid), optional("nickname", text), optional("location", text),
             optional("light_at_location", oneOf("full_sun", "bright_indirect", "partial_shade", "shade")), optional("acquired_on", date),
-            optional("pot_colour", name), optional("pot_shape", name), optional("pot_decoration", name),
+            optional("pot_colour", name), optional("pot_shape", name), optional("pot_decoration", name), optional("pot_decoration_colour", name),
             optional("pot_diameter_cm", upTo(200)), optional("height_cm", upTo(1000)), optional("drawing", text),
             optional("water_interval_days", upTo(3650)), optional("rhythm_since", realUtc), optional("shown_as", name),
         ] + record),

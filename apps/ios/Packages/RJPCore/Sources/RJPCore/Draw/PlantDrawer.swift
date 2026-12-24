@@ -16,36 +16,46 @@ public struct PlantSpots: Hashable, Sendable {
     public let potRight: Spot
 }
 
-/// A drawn plant of 300 by 400 as flat SVG. `defs` are the leaves and flowers by id, the same text for every droop. `behind`
-/// (the plant) comes before the pot and `front` (strands over the rim) after it; both are scaled by `scale` around
-/// (`PlantDrawer.x`, `rim`) and stand on the top of the pot, `potTop`.
+/// A drawn plant of 300 by 400 as flat SVG. `defs` are the leaves and flowers by id, the same text for every droop. The legs
+/// stand apart, so that they can swing while the rest stands still: `seat` is where they are, or nil when they are not in a
+/// pot now.
 public struct Drawing: Sendable {
     public let defs: [(id: String, svg: String)]
-    public let stool: String
-    public let behind: String
-    public let pot: String
-    public let front: String
-    public let scale: Double
-    public let rim: Double
-    public let potTop: Double
+    let plant: String
+    let legs: String
+    let front: String
+    public let seat: Seat?
 
     /// The same text as the web app's drawPlant: the inside of an `<svg viewBox="0 0 300 400">`.
     public var svg: String { "<defs>\(defs.map { "<g id=\"\($0.id)\">\($0.svg)</g>" }.joined())</defs>\(body)" }
 
     /// The drawing without its `defs`.
-    public var body: String {
-        func sized(_ inner: String) -> String {
-            inner.isEmpty ? "" : "<g class=\"growth\"><g transform=\"translate(150 \(n(potTop)))scale(\(n3(scale)))translate(-150 \(raw(-rim)))\">\(inner)</g></g>"
-        }
-        return "\(stool)\(sized(behind))\(pot)\(sized(front))"
-    }
+    public var body: String { plant + legs + front }
+
+    public var withoutLegs: Drawing { Drawing(defs: defs, plant: plant, legs: "", front: front, seat: seat) }
 }
 
 extension Recipe {
-    /// `droop` is 0 for a well watered plant and 1 for one that hangs over the edge of its pot.
-    public func draw(droop: Double = 0, pot: Pot = Pot("#FF5A36", 0)) -> Drawing { PlantDrawer(layers, droop: droop).draw(pot, scale: scale) }
+    /// `droop` is 0 for a well watered plant and 1 for one that hangs over the edge of its pot. Its face is sad then, and also
+    /// when something else is wrong with it (`sad`). `moment` is what happens to it now.
+    public func draw(droop: Double = 0, pot: Pot = Pot("#FF5A36", 0), sad: Bool = false, moment: ActMoment? = nil) -> Drawing {
+        PlantDrawer(layers, droop: droop * (moment?.thirstLeft ?? 1)).draw(pot, scale: scale, sad: sad, moment: moment)
+    }
 
     public var spots: PlantSpots { PlantDrawer(layers, droop: 0).spots() }
+}
+
+/// From 0 for black to 255 for white.
+private func brightness(_ colour: String) -> Double {
+    let c = channels(colour)
+    return Double(299 * c[0] + 587 * c[1] + 114 * c[2]) / 1000
+}
+
+/// The colour of what stands on this pot. Without a choice, or when it would not show, another one than the face has.
+public func decorationColour(_ pot: String, _ chosen: String? = nil) -> String {
+    if let chosen, chosen != pot { return chosen }
+    let light = brightness(pot)
+    return light < 128 ? "#FFC933" : light < 190 ? "#F3E3C8" : "#FF5A36"
 }
 
 /// -1, 0 or 1.
@@ -68,6 +78,7 @@ final class PlantDrawer {
     private var part = 0
     private let droop: Double
     private let hanging: Bool
+    private let empty: Bool
     /// Where the plant leaves the pot.
     private let rim: Double
     private var out = ""
@@ -82,6 +93,7 @@ final class PlantDrawer {
 
     init(_ layers: [Layer], droop: Double) {
         self.droop = droop
+        empty = layers.isEmpty
         hanging = layers.contains { $0.grow == "trail" }
         rim = hanging ? 306 - 118 : 306
         for layer in layers {
@@ -105,10 +117,20 @@ final class PlantDrawer {
 
     func fit() -> Double { min(1, min(146 / side, (rim - 6) / max(1, rim - top))) }
 
-    func draw(_ pot: Pot, scale: Double) -> Drawing {
-        let usual: Double = hanging ? 72 : 90
-        let w = (hanging ? 92 : 112) * pot.scale
-        let h = usual * pot.scale
+    /// A pot of one size, and where the plant is in it.
+    private struct PotShape {
+        let markup: String
+        let y: Double
+        let middle: Double
+        let unit: Double
+        let size: Double
+    }
+
+    private var usual: Double { hanging ? 72 : 90 }
+
+    private func shape(_ pot: Pot, _ potScale: Double, _ scale: Double) -> PotShape {
+        let w = (hanging ? 92 : 112) * potScale
+        let h = usual * potScale
         let y = rim + usual - h
         let c = pot.colour
         let body: String
@@ -118,52 +140,106 @@ final class PlantDrawer {
         case 3:
             body = "<path d=\"M\(n(x - w * 0.42)) \(n(y))h\(n(w * 0.84))c\(n(w * 0.22)) \(n(h * 0.35)) \(n(w * 0.12)) \(n(h * 0.8)) \(n(-w * 0.14)) \(n(h))"
                 + "h\(n(-w * 0.56))c\(n(-w * 0.26)) \(n(-h * 0.2)) \(n(-w * 0.36)) \(n(-h * 0.65)) \(n(-w * 0.14)) \(n(-h))z\" fill=\"\(c)\"/>"
-        default: body = "<path d=\"M\(n(x - w / 2)) \(n(y + 6 * pot.scale))h\(n(w))l\(n(-w * 0.13)) \(n(h - 6 * pot.scale))h\(n(-w * 0.74))z\" fill=\"\(c)\"/>"
+        default: body = "<path d=\"M\(n(x - w / 2)) \(n(y + 6 * potScale))h\(n(w))l\(n(-w * 0.13)) \(n(h - 6 * potScale))h\(n(-w * 0.74))z\" fill=\"\(c)\"/>"
         }
         let edge = pot.shape != 0 ? "" :
-            "<rect x=\"\(n(x - w * 0.55))\" y=\"\(n(y - 2 * pot.scale))\" width=\"\(n(w * 1.1))\" height=\"\(n(19 * pot.scale))\" rx=\"4\" fill=\"\(c)\"/>"
+            "<rect x=\"\(n(x - w * 0.55))\" y=\"\(n(y - 2 * potScale))\" width=\"\(n(w * 1.1))\" height=\"\(n(19 * potScale))\" rx=\"4\" fill=\"\(c)\"/>"
         let middle = y + h * (pot.shape == 0 ? 0.6 : pot.shape == 1 ? 0.42 : 0.52)
         let picture = pot.decoration.map {
             "<clipPath id=\"ppot\">\(body)</clipPath><g clip-path=\"url(#ppot)\"><g transform=\"translate(150 \(n(middle)))scale(\(n3(w / 112)))\">"
-                + "\(decoration($0, Self.ink(on: c), sad: droop > 0.2))</g></g>"
+                + "\(decoration($0, decorationColour(c, pot.decorationColour)))</g></g>"
         } ?? ""
+        // A larger pot starts higher, which leaves less room above it.
+        return PotShape(markup: body + edge + picture, y: y, middle: middle, unit: w / 112, size: scale * min(pot.growth, (y - 6) / (rim - 6)))
+    }
+
+    func draw(_ pot: Pot, scale: Double, sad: Bool, moment: ActMoment?) -> Drawing {
+        let ink = brightness(pot.colour) < 128 ? "#FFF3E0" : "#2A1240"
+        let bottom = rim + usual
+        let now = moment?.pose
+        let lift = now?.lift ?? 0
+        let first = shape(pot, pot.scale, scale)
+        let second = now.map { $0.renewed || $0.settled != 0 } == true ? shape(pot, pot.scale * Act.newPot, scale) : first
+        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * (now?.settled ?? 0) }
+        let y = mix(first.y, second.y)
+        let unit = mix(first.unit, second.unit)
+        let size = mix(first.size, second.size)
+        // In the air the plant swings around its roots, face and all.
+        let turned = lift != 0 ? "<g transform=\"translate(0 \(n(-(lift * 104))))rotate(\(n(now?.swing ?? 0)) 150 \(n(y)))\">" : ""
+        func inAir(_ inner: String) -> String { !turned.isEmpty && !inner.isEmpty ? "\(turned)\(inner)</g>" : inner }
+        var pose = "scale(\(n3(size)))"
+        if let now, now.lean != 0 || now.stretch != 1 { pose = "rotate(\(n(now.lean)))scale(\(n3(size * (2 - now.stretch))) \(n3(size * now.stretch)))" }
+        func sized(_ inner: String) -> String {
+            inner.isEmpty ? "" : inAir("<g class=\"growth\"><g transform=\"translate(150 \(n(y)))\(pose)translate(-150 \(raw(-rim)))\">\(inner)</g></g>")
+        }
+        let thePot = now?.renewed == true ? second : first
+        let shown = now?.pot ?? 1
+        let potPath = shown == 1 ? thePot.markup : shown > 0
+            ? "<g transform=\"translate(150 \(n(bottom)))scale(\(n3(shown)))translate(-150 \(n(-bottom)))\">\(thePot.markup)</g>" : ""
+        var soil = ""
+        if let now, lift != 0 {
+            soil = inAir("\(Seat(y: y + 48 * unit, apart: 17 * unit, size: unit).legs(now.legs))<g transform=\"translate(150 \(n(y)))scale(\(n3(unit)))\">\(roots)</g>")
+        }
+        let seat = empty || lift != 0 ? nil : Seat(y: y + usual * 0.79 * (unit / (hanging ? 92.0 / 112 : 1)), apart: 29 * unit, size: unit)
+        // On the roots the face sits a little higher than on the pot.
+        let low = mix(first.middle, second.middle)
+        let faceY = low + (y + 22 * unit - low) * lift
+        let mood = now?.mood ?? (sad || droop > 0.2 ? .sad : .smile)
+        let look = inAir(
+            "<g class=\"face\" transform=\"translate(150 \(n(faceY)))scale(\(n3(unit)))\">\(face(mood, lift > 0.5 ? "#FFF3E0" : ink, now?.lookX ?? 0, now?.lookY ?? 0))</g>",
+        )
         var stool = ""
         if hanging {
             let (seat, legs) = (raw(rim + usual + 4), raw(rim + usual + 6))
             stool = "<path d=\"M\(raw(x - 48)) \(seat)H\(raw(x + 48))M\(raw(x - 34)) \(legs)L\(raw(x - 46)) 396M\(raw(x + 34)) \(legs)L\(raw(x + 46)) 396\""
                 + " stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>"
         }
-        // A larger pot starts higher, which leaves less room above it.
-        let size = scale * min(pot.growth, (y - 6) / (rim - 6))
-        return Drawing(defs: defs, stool: stool, behind: out, pot: body + edge + picture, front: over, scale: size, rim: rim, potTop: y)
+        let scene = moment?.around(place(top: y, face: faceY, unit: unit, size: size)) ?? ""
+        return Drawing(
+            defs: defs, plant: "\(stool)\(sized(out))\(soil)\(potPath)\(sized(over))", legs: seat?.legs(now?.legs ?? .rest, out: now?.out ?? 1) ?? "",
+            front: look + scene, seat: seat,
+        )
     }
 
-    /// Dark on a light pot, light on a dark one.
-    private static func ink(on pot: String) -> String {
-        let c = channels(pot)
-        return 299 * c[0] + 587 * c[1] + 114 * c[2] < 128_000 ? "#FFF3E0" : "#2A1240"
+    /// Where things are for what happens around the plant.
+    private func place(top: Double, face: Double, unit: Double, size: Double) -> Place {
+        let all = greens.isEmpty ? [Spot(x - 26, rim - 58), Spot(x + 26, rim - 40)] : greens
+        let leaves = all.map { Spot(x + ($0.x - x) * size, top + ($0.y - rim) * size) }
+        // The outermost leaves in four directions, away from each other.
+        var ends: [Spot] = []
+        for angle in [-52.0, 52, -16, 16] {
+            func far(_ p: Spot) -> Double { (p.x - x) * sin(rad(angle)) - (p.y - top) * cos(rad(angle)) }
+            let free = leaves.filter { q in ends.allSatisfy { abs($0.x - q.x) > 24 } }
+            if let one = free.first { ends.append(free.dropFirst().reduce(one) { far($1) > far($0) ? $1 : $0 }) }
+        }
+        return Place(top: top, face: face, size: unit, leaves: leaves, ends: ends.sorted { $0.x < $1.x })
     }
 
-    /// What stands on a pot of 112 wide, around its middle.
-    private func decoration(_ kind: String, _ ink: String, sad: Bool) -> String {
-        func line(_ d: String, _ width: Double) -> String { "<path d=\"\(d)\" stroke=\"\(ink)\" stroke-width=\"\(raw(width))\" stroke-linecap=\"round\" fill=\"none\"/>" }
-        func dot(_ x: Int, _ y: Int, _ r: Double) -> String { "<circle cx=\"\(x)\" cy=\"\(y)\" r=\"\(raw(r))\" fill=\"\(ink)\"/>" }
+    /// What stands on a pot of 112 wide, around its face.
+    private func decoration(_ kind: String, _ colour: String) -> String {
         switch kind {
-        case "face":
-            if sad { return line("M-22 -4q5 5 10 0M12 -4q5 5 10 0", 4) + line("M-9 17q9 -9 18 0", 4.5) }
-            return dot(-17, -4, 4.6) + dot(17, -4, 4.6) + line("M-10 8q10 11 20 0", 4.5)
-        case "heart": return "<path d=\"M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z\" fill=\"\(ink)\"/>"
+        case "heart": return strewn("M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z", colour)
         case "star":
-            return "<path d=\"M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z\""
-                + " fill=\"\(ink)\" stroke=\"\(ink)\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+            return strewn(
+                "M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z", colour,
+                " stroke=\"\(colour)\" stroke-width=\"3\" stroke-linejoin=\"round\"",
+            )
         case "dots":
-            return [(-26, -12), (0, -12), (26, -12), (-39, 4), (-13, 4), (13, 4), (39, 4), (-26, 20), (0, 20), (26, 20)].map { dot($0.0, $0.1, 5) }.joined()
-        case "stripes": return line("M-64 -8H64M-64 12H64", 8)
+            return [(-44, -26), (-22, -26), (0, -26), (22, -26), (44, -26), (-38, -9), (38, -9), (-38, 11), (38, 11), (-11, 31), (11, 31)]
+                .map { "<circle cx=\"\($0.0)\" cy=\"\($0.1)\" r=\"5\" fill=\"\(colour)\"/>" }.joined()
+        case "stripes": return "<path d=\"M-64 -24H64M-64 31H64\" stroke=\"\(colour)\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/>"
         case "zigzag":
-            let up = String(repeating: "l12 -14l12 14", count: 6)
-            return "<path d=\"M-72 8\(up)\" stroke=\"\(ink)\" stroke-width=\"6\" stroke-linejoin=\"round\" fill=\"none\"/>"
+            let (high, low) = (String(repeating: "l12 -12l12 12", count: 6), String(repeating: "l12 -10l12 10", count: 6))
+            return "<path d=\"M-72 -18\(high)M-72 36\(low)\" stroke=\"\(colour)\" stroke-width=\"5\" stroke-linejoin=\"round\" fill=\"none\"/>"
         default: preconditionFailure("unknown decoration \(kind)")
         }
+    }
+
+    /// Large ones beside the face, small ones above it.
+    private func strewn(_ d: String, _ colour: String, _ extra: String = "") -> String {
+        [(-37, -4, -14, "0.56"), (37, -4, 14, "0.56"), (-20, -26, 8, "0.42"), (20, -26, -8, "0.42"), (0, -29, 0, "0.32")].map { x, y, turn, size in
+            "<path d=\"\(d)\" transform=\"translate(\(x) \(y))rotate(\(turn))scale(\(size))\" fill=\"\(colour)\"\(extra)/>"
+        }.joined()
     }
 
     /// A leaf high on the left, one on the right, one low on the left; and the pot.
@@ -483,7 +559,8 @@ final class PlantDrawer {
         for i in 0..<count {
             let u = across(i, count)
             let s = outwards(u)
-            let reach = 30 + abs(u) * 52
+            // Beside the pot, so that its face can be seen.
+            let reach = 58 + abs(u) * 40
             let len = layer.num("length") * (0.62 + 0.38 * abs(sin(Double(i) * 2.3 + 1)))
             let x0 = x + u * 26
             let lift = (30 + 22 * (1 - abs(u))) * (1 - droop * 0.75)

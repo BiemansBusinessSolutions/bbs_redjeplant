@@ -12,34 +12,37 @@ data class Spot(val x: Double, val y: Double)
 data class PlantSpots(val leafLeft: Spot, val leafRight: Spot, val lowLeft: Spot, val potLeft: Spot, val potRight: Spot)
 
 /**
- * A drawn plant of 300 by 400 as flat SVG. [defs] are the leaves and flowers by id, the same text for every droop.
- * [behind] (the plant) comes before the pot and [front] (strands over the rim) after it; both are scaled by [scale]
- * around ([PlantDrawer.X], [rim]) and stand on the top of the pot, [potTop].
+ * A drawn plant of 300 by 400 as flat SVG. [defs] are the leaves and flowers by id, the same text for every droop. The
+ * legs stand apart, so that they can swing while the rest stands still: [seat] is where they are, or null when they are
+ * not in a pot now.
  */
-class Drawing internal constructor(
-    val defs: Map<String, String>,
-    val stool: String,
-    val behind: String,
-    val pot: String,
-    val front: String,
-    val scale: Double,
-    val rim: Double,
-    val potTop: Double,
-) {
+class Drawing internal constructor(val defs: Map<String, String>, private val plant: String, private val legs: String, private val front: String, val seat: Seat?) {
     /** The same text as the web app's drawPlant: the inside of an `<svg viewBox="0 0 300 400">`. */
     fun svg(): String = "<defs>${defs.entries.joinToString("") { "<g id=\"${it.key}\">${it.value}</g>" }}</defs>${body()}"
 
     /** The drawing without its [defs]. */
-    fun body(): String {
-        fun sized(inner: String) = if (inner.isEmpty()) "" else
-            "<g class=\"growth\"><g transform=\"translate(150 ${n(potTop)})scale(${n3(scale)})translate(-150 ${raw(-rim)})\">$inner</g></g>"
-        return "$stool${sized(behind)}$pot${sized(front)}"
-    }
+    fun body(withLegs: Boolean = true): String = if (withLegs) plant + legs + front else plant + front
 }
 
-/** Draws [recipe]. [droop] is 0 for a well watered plant and 1 for one that hangs over the edge of its pot. */
-fun drawPlant(recipe: Recipe, droop: Double = 0.0, pot: Pot = Pot("#FF5A36", 0)): Drawing =
-    PlantDrawer(recipe, droop).draw(pot, recipe.scale)
+/**
+ * Draws [recipe]. [droop] is 0 for a well watered plant and 1 for one that hangs over the edge of its pot. Its face is sad
+ * then, and also when something else is wrong with it ([sad]). [moment] is what happens to it now.
+ */
+fun drawPlant(recipe: Recipe, droop: Double = 0.0, pot: Pot = Pot("#FF5A36", 0), sad: Boolean = false, moment: Moment? = null): Drawing =
+    PlantDrawer(recipe, droop * (moment?.thirstLeft() ?: 1.0)).draw(pot, recipe.scale, sad, moment)
+
+/** The colour of what stands on this pot. Without a choice, or when it would not show, another one than the face has. */
+fun decorationColour(pot: String, chosen: String? = null): String {
+    if (chosen != null && chosen != pot) return chosen
+    val light = brightness(pot)
+    return if (light < 128) "#FFC933" else if (light < 190) "#F3E3C8" else "#FF5A36"
+}
+
+/** From 0 for black to 255 for white. */
+private fun brightness(colour: String): Double {
+    val (r, g, b) = listOf(1, 3, 5).map { colour.substring(it, it + 2).toInt(16) }
+    return (299 * r + 587 * g + 114 * b) / 1000.0
+}
 
 fun plantSpots(recipe: Recipe): PlantSpots = PlantDrawer(recipe, 0.0).spots()
 
@@ -86,56 +89,114 @@ internal class PlantDrawer(private val recipe: Recipe, private val droop: Double
 
     fun fit(): Double = min(1.0, min(146 / side, (rim - 6) / max(1.0, rim - top)))
 
-    fun draw(pot: Pot, scale: Double): Drawing {
-        val usual = if (hanging) 72 else 90
-        val w = (if (hanging) 92 else 112) * pot.scale
-        val h = usual * pot.scale
-        val y = rim + usual - h
+    /** A pot of one size, and where the plant is in it. */
+    private class PotShape(val markup: String, val y: Double, val middle: Double, val unit: Double, val size: Double)
+
+    private val usual = if (hanging) 72 else 90
+    private val bottom = rim + usual
+
+    private fun potOf(pot: Pot, potScale: Double, scale: Double): PotShape {
+        val w = (if (hanging) 92 else 112) * potScale
+        val h = usual * potScale
+        val y = bottom - h
         val c = pot.colour
         val body = when (pot.shape) {
             1 -> "<path d=\"M${n(X - w / 2)} ${n(y)}h${n(w)}v${n(h * 0.45)}a${n(w / 2)} ${n(h * 0.55)} 0 0 1 ${n(-w)} 0z\" fill=\"$c\"/>"
             2 -> "<rect x=\"${n(X - w / 2)}\" y=\"${n(y)}\" width=\"${n(w)}\" height=\"${n(h)}\" rx=\"7\" fill=\"$c\"/>"
             3 -> "<path d=\"M${n(X - w * 0.42)} ${n(y)}h${n(w * 0.84)}c${n(w * 0.22)} ${n(h * 0.35)} ${n(w * 0.12)} ${n(h * 0.8)} ${n(-w * 0.14)} ${n(h)}" +
                 "h${n(-w * 0.56)}c${n(-w * 0.26)} ${n(-h * 0.2)} ${n(-w * 0.36)} ${n(-h * 0.65)} ${n(-w * 0.14)} ${n(-h)}z\" fill=\"$c\"/>"
-            else -> "<path d=\"M${n(X - w / 2)} ${n(y + 6 * pot.scale)}h${n(w)}l${n(-w * 0.13)} ${n(h - 6 * pot.scale)}h${n(-w * 0.74)}z\" fill=\"$c\"/>"
+            else -> "<path d=\"M${n(X - w / 2)} ${n(y + 6 * potScale)}h${n(w)}l${n(-w * 0.13)} ${n(h - 6 * potScale)}h${n(-w * 0.74)}z\" fill=\"$c\"/>"
         }
         val edge = if (pot.shape != 0) "" else
-            "<rect x=\"${n(X - w * 0.55)}\" y=\"${n(y - 2 * pot.scale)}\" width=\"${n(w * 1.1)}\" height=\"${n(19 * pot.scale)}\" rx=\"4\" fill=\"$c\"/>"
+            "<rect x=\"${n(X - w * 0.55)}\" y=\"${n(y - 2 * potScale)}\" width=\"${n(w * 1.1)}\" height=\"${n(19 * potScale)}\" rx=\"4\" fill=\"$c\"/>"
         val middle = y + h * when (pot.shape) { 0 -> 0.6; 1 -> 0.42; else -> 0.52 }
         val picture = pot.decoration?.let {
             "<clipPath id=\"ppot\">$body</clipPath><g clip-path=\"url(#ppot)\"><g transform=\"translate(150 ${n(middle)})scale(${n3(w / 112)})\">" +
-                "${decoration(it, inkOn(c), droop > 0.2)}</g></g>"
+                "${decoration(it, decorationColour(c, pot.decorationColour))}</g></g>"
         }.orEmpty()
+        // A larger pot starts higher, which leaves less room above it.
+        return PotShape(body + edge + picture, y, middle, w / 112, scale * min(pot.growth, (y - 6) / (rim - 6)))
+    }
+
+    fun draw(pot: Pot, scale: Double, sad: Boolean, moment: Moment?): Drawing {
+        val ink = if (brightness(pot.colour) < 128) "#FFF3E0" else "#2A1240"
+        val now = moment?.pose()
+        val lift = now?.lift ?: 0.0
+        val first = potOf(pot, pot.scale, scale)
+        val second = if (now != null && (now.renewed || now.settled != 0.0)) potOf(pot, pot.scale * Act.NEW_POT, scale) else first
+        fun mix(a: Double, b: Double) = a + (b - a) * (now?.settled ?: 0.0)
+        val y = mix(first.y, second.y)
+        val unit = mix(first.unit, second.unit)
+        val size = mix(first.size, second.size)
+        // In the air the plant swings around its roots, face and all.
+        val turned = if (now != null && lift != 0.0) "<g transform=\"translate(0 ${n(-(lift * LIFT))})rotate(${n(now.swing)} 150 ${n(y)})\">" else ""
+        fun inAir(inner: String) = if (turned.isNotEmpty() && inner.isNotEmpty()) "$turned$inner</g>" else inner
+        val pose = if (now != null && (now.lean != 0.0 || now.stretch != 1.0)) {
+            "rotate(${n(now.lean)})scale(${n3(size * (2 - now.stretch))} ${n3(size * now.stretch)})"
+        } else {
+            "scale(${n3(size)})"
+        }
+        fun sized(inner: String) = if (inner.isEmpty()) "" else
+            inAir("<g class=\"growth\"><g transform=\"translate(150 ${n(y)})${pose}translate(-150 ${raw(-rim)})\">$inner</g></g>")
+        val thePot = if (now?.renewed == true) second else first
+        val potPath = when {
+            now == null || now.pot == 1.0 -> thePot.markup
+            now.pot > 0 -> "<g transform=\"translate(150 ${n(bottom)})scale(${n3(now.pot)})translate(-150 ${n(-bottom)})\">${thePot.markup}</g>"
+            else -> ""
+        }
+        val roots = if (now == null || lift == 0.0) "" else
+            inAir("${Seat(y + 48 * unit, 17 * unit, unit).legs(now.legs)}<g transform=\"translate(150 ${n(y)})scale(${n3(unit)})\">$ROOTS</g>")
+        val seat = if (recipe.layers.isEmpty() || lift != 0.0) null else
+            Seat(y + usual * 0.79 * (unit / (if (hanging) 92.0 / 112 else 1.0)), 29 * unit, unit)
+        // On the roots the face sits a little higher than on the pot.
+        val low = mix(first.middle, second.middle)
+        val faceY = low + (y + 22 * unit - low) * lift
+        val mood = now?.mood ?: if (sad || droop > 0.2) Mood.SAD else Mood.SMILE
+        val look = inAir(
+            "<g class=\"face\" transform=\"translate(150 ${n(faceY)})scale(${n3(unit)})\">" +
+                "${face(mood, if (lift > 0.5) "#FFF3E0" else ink, now?.lookX ?: 0.0, now?.lookY ?: 0.0)}</g>",
+        )
         val stool = if (!hanging) "" else
             "<path d=\"M${raw(X - 48)} ${raw(rim + usual + 4)}H${raw(X + 48)}M${raw(X - 34)} ${raw(rim + usual + 6)}L${raw(X - 46)} 396" +
                 "M${raw(X + 34)} ${raw(rim + usual + 6)}L${raw(X + 46)} 396\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>"
-        // A larger pot starts higher, which leaves less room above it.
-        val size = scale * min(pot.growth, (y - 6) / (rim - 6))
-        return Drawing(defs, stool, out.toString(), body + edge + picture, over.toString(), size, rim, y)
+        val scene = moment?.around(place(y, faceY, unit, size)).orEmpty()
+        return Drawing(
+            defs, "$stool${sized(out.toString())}$roots$potPath${sized(over.toString())}", seat?.legs(now?.legs ?: Legs.REST, now?.out ?: 1.0).orEmpty(), look + scene, seat,
+        )
     }
 
-    /** Dark on a light pot, light on a dark one. */
-    private fun inkOn(pot: String): String {
-        val (r, g, b) = listOf(1, 3, 5).map { pot.substring(it, it + 2).toInt(16) }
-        return if (299 * r + 587 * g + 114 * b < 128000) "#FFF3E0" else "#2A1240"
+    /** Where things are for what happens around the plant. */
+    private fun place(top: Double, face: Double, unit: Double, size: Double): Place {
+        val leaves = greens.ifEmpty { listOf(Spot(X - 26, rim - 58), Spot(X + 26, rim - 40)) }.map { Spot(X + (it.x - X) * size, top + (it.y - rim) * size) }
+        fun far(p: Spot, angle: Int) = (p.x - X) * sin(rad(angle.toDouble())) - (p.y - top) * cos(rad(angle.toDouble()))
+        // The outermost leaves in four directions, away from each other.
+        val ends = ArrayList<Spot>()
+        for (angle in intArrayOf(-52, 52, -16, 16)) {
+            val free = leaves.filter { q -> ends.all { p -> abs(p.x - q.x) > 24 } }
+            if (free.isNotEmpty()) ends += free.reduce { p, q -> if (far(q, angle) > far(p, angle)) q else p }
+        }
+        return Place(top, face, unit, leaves, ends.sortedBy { it.x })
     }
 
-    /** What stands on a pot of 112 wide, around its middle. */
-    private fun decoration(kind: String, ink: String, sad: Boolean): String {
-        fun line(d: String, width: Number) = "<path d=\"$d\" stroke=\"$ink\" stroke-width=\"${raw(width)}\" stroke-linecap=\"round\" fill=\"none\"/>"
-        fun dot(x: Int, y: Int, r: Number) = "<circle cx=\"$x\" cy=\"$y\" r=\"${raw(r)}\" fill=\"$ink\"/>"
+    /** What stands on a pot of 112 wide, around its face. */
+    private fun decoration(kind: String, colour: String): String {
+        fun line(d: String) = "<path d=\"$d\" stroke=\"$colour\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/>"
         return when (kind) {
-            "face" -> if (sad) line("M-22 -4q5 5 10 0M12 -4q5 5 10 0", 4) + line("M-9 17q9 -9 18 0", 4.5) else
-                dot(-17, -4, 4.6) + dot(17, -4, 4.6) + line("M-10 8q10 11 20 0", 4.5)
-            "heart" -> "<path d=\"M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z\" fill=\"$ink\"/>"
-            "star" -> "<path d=\"M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z\" fill=\"$ink\" stroke=\"$ink\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
-            "dots" -> listOf(-26 to -12, 0 to -12, 26 to -12, -39 to 4, -13 to 4, 13 to 4, 39 to 4, -26 to 20, 0 to 20, 26 to 20)
-                .joinToString("") { (x, y) -> dot(x, y, 5) }
-            "stripes" -> line("M-64 -8H64M-64 12H64", 8)
-            "zigzag" -> "<path d=\"M-72 8l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14l12 -14l12 14\" stroke=\"$ink\" stroke-width=\"6\" stroke-linejoin=\"round\" fill=\"none\"/>"
+            "heart" -> strewn("M0 20C-26 2 -20 -16 -9 -16C-3 -16 0 -11 0 -8C0 -11 3 -16 9 -16C20 -16 26 2 0 20z", colour)
+            "star" -> strewn("M0 -21L5.3 -7.3L20 -6.5L8.6 2.8L12.3 17L0 9L-12.3 17L-8.6 2.8L-20 -6.5L-5.3 -7.3z", colour, " stroke=\"$colour\" stroke-width=\"3\" stroke-linejoin=\"round\"")
+            "dots" -> listOf(-44 to -26, -22 to -26, 0 to -26, 22 to -26, 44 to -26, -38 to -9, 38 to -9, -38 to 11, 38 to 11, -11 to 31, 11 to 31)
+                .joinToString("") { (x, y) -> "<circle cx=\"$x\" cy=\"$y\" r=\"5\" fill=\"$colour\"/>" }
+            "stripes" -> line("M-64 -24H64M-64 31H64")
+            "zigzag" -> "<path d=\"M-72 -18l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12l12 -12l12 12" +
+                "M-72 36l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10l12 -10l12 10\" stroke=\"$colour\" stroke-width=\"5\" stroke-linejoin=\"round\" fill=\"none\"/>"
             else -> error("unknown decoration $kind")
         }
     }
+
+    /** Large ones beside the face, small ones above it. */
+    private fun strewn(d: String, colour: String, extra: String = "") = listOf(
+        listOf(-37, -4, -14, 0.56), listOf(37, -4, 14, 0.56), listOf(-20, -26, 8, 0.42), listOf(20, -26, -8, 0.42), listOf(0, -29, 0, 0.32),
+    ).joinToString("") { (x, y, turn, size) -> "<path d=\"$d\" transform=\"translate($x $y)rotate($turn)scale($size)\" fill=\"$colour\"$extra/>" }
 
     /** A leaf high on the left, one on the right, one low on the left; and the pot. */
     fun spots(): PlantSpots {
@@ -437,7 +498,8 @@ internal class PlantDrawer(private val recipe: Recipe, private val droop: Double
         for (i in 0 until count) {
             val u = across(i, count)
             val s = outwards(u)
-            val reach = 30 + abs(u) * 52
+            // Beside the pot, so that its face can be seen.
+            val reach = 58 + abs(u) * 40
             val len = layer.num("length") * (0.62 + 0.38 * abs(sin(i * 2.3 + 1)))
             val x0 = X + u * 26
             val lift = (30 + 22 * (1 - abs(u))) * (1 - droop * 0.75)
@@ -574,6 +636,9 @@ internal class PlantDrawer(private val recipe: Recipe, private val droop: Double
 
         /** Where the plant leaves the pot. */
         private const val RIM = 306.0
+
+        /** How far a plant is lifted out of its pot. */
+        private const val LIFT = 104
 
         private fun pow(a: Double, b: Double) = StrictMath.pow(a, b)
     }

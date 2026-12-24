@@ -89,7 +89,7 @@ class PlantFlowTest {
         val open = string(R.string.look_open)
         compose.pressIcon(open)
         waitFor(string(R.string.look_colour))
-        for (choice in listOf(R.string.look_colour_green, R.string.look_shape_belly, R.string.look_decoration_face)) {
+        for (choice in listOf(R.string.look_colour_green, R.string.look_shape_belly, R.string.look_decoration_heart)) {
             compose.onNode(hasContentDescription(string(choice))).performScrollTo().performClick().assertIsSelected()
         }
         compose.onNodeWithContentDescription(string(R.string.look_tab_size)).performScrollTo().performClick()

@@ -65,6 +65,13 @@ public enum Svg {
         return painter.shapes
     }
 
+    /// The shapes of a text without parts.
+    public static func shapes(_ svg: String) throws -> [SvgShape] {
+        var painter = Painter(defs: [:])
+        for node in try Parser(svg).all() { try painter.draw(node, fill: nil, matrix: .identity, clips: []) }
+        return painter.shapes
+    }
+
     // Leaves and flowers are the same text in every drawing of a species, whatever its droop: read them once.
     private static let parts = Mutex<[String: [Node]]>([:])
 

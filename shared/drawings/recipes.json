@@ -744,7 +744,7 @@
   "pots": ["#FF5A36","#3D6BFF","#FFFFFF","#FFC933","#F08BC0"],
   "potColours": {"orange":"#FF5A36","blue":"#3D6BFF","white":"#FFFFFF","yellow":"#FFC933","pink":"#F08BC0","green":"#1F8451","lilac":"#9B7BE8","sky":"#9FD3F0","terracotta":"#B8613C","cream":"#F3E3C8"},
   "potShapes": ["classic","round","square","belly"],
-  "potDecorations": ["face","heart","star","dots","stripes","zigzag"],
+  "potDecorations": ["heart","star","dots","stripes","zigzag"],
   "frontRow": ["Monstera deliciosa","Dracaena trifasciata","Phalaenopsis","Pilea peperomioides","Strelitzia reginae","Tradescantia zebrina","Aloe vera","Hydrangea macrophylla","Citrus × limon","Peperomia argyreia","Lavandula angustifolia","Zamioculcas zamiifolia","Pelargonium × hortorum","Ficus elastica","Opuntia microdasys","Helianthus annuus","Epipremnum aureum","Spathiphyllum wallisii","Nephrolepis exaltata","Chlorophytum comosum","Rosa","Goeppertia orbifolia","Curio rowleyanus","Tulipa gesneriana","Anthurium andraeanum"],
   "trios": [["Dracaena trifasciata","Monstera deliciosa","Tradescantia zebrina"],["Opuntia microdasys","Strelitzia reginae","Curio rowleyanus"],["Phalaenopsis","Ficus elastica","Peperomia argyreia"],["Citrus × limon","Hydrangea macrophylla","Epipremnum aureum"],["Helianthus annuus","Pelargonium × hortorum","Aloe vera"],["Zamioculcas zamiifolia","Goeppertia orbifolia","Schlumbergera truncata"],["Pilea peperomioides","Pachira aquatica","Echinocactus grusonii"]]
 }

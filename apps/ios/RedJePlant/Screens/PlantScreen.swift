@@ -34,6 +34,8 @@ final class PlantModel {
 
     private(set) var state = State.loading
     var toast: Toast?
+    /// What the drawing shows: the plant gets water, food, a new pot.
+    private(set) var done: Done?
 
     @ObservationIgnored let id: String
     @ObservationIgnored private let app: AppModel
@@ -84,11 +86,16 @@ final class PlantModel {
 
     /// Logs a care event now, in the phone's local time with that moment's offset.
     func log(_ type: String) {
+        done = Done(type)
         Task { [id] in
             do {
                 let event = try await app.users.write { try $0.logCare(id, type, at: $0.localNow) }
-                toast = Toast(text: t("plants_logged", label("care_event", type))) { [self] in change { try $0.deleteCareEvent(event) } }
+                toast = Toast(text: t("plants_logged", label("care_event", type))) { [self] in
+                    done = nil
+                    change { try $0.deleteCareEvent(event) }
+                }
             } catch {
+                done = nil
                 toast = Toast(text: t("plants_action_failed"))
             }
         }
@@ -162,7 +169,7 @@ private struct PlantPage: View {
     private func content(_ state: PlantModel.Loaded) -> some View {
         ScrollViewReader { scroll in
             Page(title: state.name) {
-                Top(state: state)
+                Top(state: state, done: model.done)
                 Doing(state: state, model: model) {
                     // Into view, as the undo of the last watering can be on top of it.
                     withAnimation { scroll.scrollTo("doing", anchor: .center) }
@@ -179,6 +186,8 @@ private struct PlantPage: View {
                 }
                 .column().padding(.bottom, 40)
             }
+            // The buttons are below the drawing, which can be out of sight by then.
+            .onChange(of: model.done?.id) { if model.done != nil { withAnimation { scroll.scrollTo("drawing") } } }
             .toolbar {
                 if let species = state.species {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -231,6 +240,8 @@ private struct PlantPage: View {
 /// The plant itself: its name, when it wants water, and its drawing.
 private struct Top: View {
     let state: PlantModel.Loaded
+    /// What was just done for it.
+    let done: Done?
 
     var body: some View {
         let plant = state.plant
@@ -245,9 +256,9 @@ private struct Top: View {
             Text(wateredText(plant.lastWateredAt, today: state.today)).padding(.top, 2).padding(.bottom, 16)
             if let amount = Watering.amount(state.species, potDiameterCm: plant.look.potDiameterCm) { Text(t("water_amount", "\(amount)")).padding(.bottom, 16) }
             Inset(share: 0.66) {
-                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop).frame(maxWidth: 270)
+                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop, done: done).frame(maxWidth: 270)
             }
-            .padding(.top, 8).padding(.bottom, 18)
+            .padding(.top, 8).padding(.bottom, 18).id("drawing")
         }
     }
 }

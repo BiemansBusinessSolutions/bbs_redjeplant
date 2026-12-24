@@ -55,8 +55,9 @@ sealed interface PlantsState {
 }
 
 sealed interface PlantsMessage {
-    data class Logged(val eventId: String, val type: String, val name: String?) : PlantsMessage
-    data object Failed : PlantsMessage
+    data class Logged(val eventId: String, val plantId: String, val type: String, val name: String?) : PlantsMessage
+    /** [plantId] is set when care could not be logged. */
+    data class Failed(val plantId: String? = null) : PlantsMessage
 }
 
 class PlantsViewModel(
@@ -124,9 +125,9 @@ class PlantsViewModel(
     }
 
     /** Logs a care event now, in the device's local time with that moment's offset. */
-    fun log(plantId: String, name: String?, type: String) = attempt {
+    fun log(plantId: String, name: String?, type: String) = attempt(plantId) {
         val at = LocalTime.local(Instant.now(), ZoneId.systemDefault())
-        PlantsMessage.Logged(userDb.write { it.logCare(plantId, type, at) }, type, name)
+        PlantsMessage.Logged(userDb.write { it.logCare(plantId, type, at) }, plantId, type, name)
     }
 
     fun undo(message: PlantsMessage.Logged) = attempt {
@@ -134,9 +135,9 @@ class PlantsViewModel(
         null
     }
 
-    private fun attempt(action: suspend () -> PlantsMessage?) {
+    private fun attempt(logging: String? = null, action: suspend () -> PlantsMessage?) {
         viewModelScope.launch {
-            runCatching { action() }.getOrElse { PlantsMessage.Failed }?.let { _messages.send(it) }
+            runCatching { action() }.getOrElse { PlantsMessage.Failed(logging) }?.let { _messages.send(it) }
         }
     }
 }

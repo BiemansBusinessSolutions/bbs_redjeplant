@@ -10,6 +10,7 @@ public struct PlantLook: Hashable, Sendable {
     public var potColour: String?
     public var potShape: String?
     public var potDecoration: String?
+    public var potDecorationColour: String?
     public var potDiameterCm: Int?
     public var heightCm: Int?
     /// Scientific name of the species whose drawing to use.
@@ -20,10 +21,12 @@ public struct PlantLook: Hashable, Sendable {
     public var shownAs: String?
 
     public init(
-        potColour: String? = nil, potShape: String? = nil, potDecoration: String? = nil, potDiameterCm: Int? = nil, heightCm: Int? = nil,
+        potColour: String? = nil, potShape: String? = nil, potDecoration: String? = nil, potDecorationColour: String? = nil,
+        potDiameterCm: Int? = nil, heightCm: Int? = nil,
         drawing: String? = nil, light: String? = nil, shownAs: String? = nil,
     ) {
-        (self.potColour, self.potShape, self.potDecoration, self.potDiameterCm) = (potColour, potShape, potDecoration, potDiameterCm)
+        (self.potColour, self.potShape, self.potDecoration, self.potDecorationColour) = (potColour, potShape, potDecoration, potDecorationColour)
+        self.potDiameterCm = potDiameterCm
         (self.heightCm, self.drawing, self.light, self.shownAs) = (heightCm, drawing, light, shownAs)
     }
 }

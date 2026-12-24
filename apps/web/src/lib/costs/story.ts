@@ -29,7 +29,7 @@ export const BRANCH = 285;
 export const FLOOR = 1905;
 export const OWN = [
   { species: 'Strelitzia reginae', pot: '#F08BC0', potShape: 1, decoration: 'dots', x: 300 },
-  { species: 'Dracaena trifasciata', pot: '#FFC933', potShape: 0, decoration: 'face', x: 500 },
+  { species: 'Dracaena trifasciata', pot: '#FFC933', potShape: 0, decoration: 'star', x: 500 },
   { species: 'Pelargonium × hortorum', pot: '#3D6BFF', potShape: 3, decoration: 'heart', x: 700 }
 ] as const;
 

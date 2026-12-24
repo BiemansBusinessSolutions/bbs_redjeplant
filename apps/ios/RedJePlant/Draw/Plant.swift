@@ -16,6 +16,15 @@ final class PlantDrawings: Sendable {
         var seed: String
         var look = PlantLook()
         var symptom: DrawnSymptom?
+        /// Just repotted, in a larger pot.
+        var newPot = false
+    }
+
+    /// A drawing without its legs, and where they belong.
+    nonisolated final class Still: Sendable {
+        let image: CGImage
+        let seat: Seat?
+        init(_ image: CGImage, _ seat: Seat?) { (self.image, self.seat) = (image, seat) }
     }
 
     private nonisolated final class Key: NSObject, Sendable {
@@ -39,7 +48,7 @@ final class PlantDrawings: Sendable {
 
     private nonisolated let loaded = Mutex<Recipes?>(nil)
     /// The last drawings, so that scrolling back or returning to a screen shows them at once. NSCache is thread-safe.
-    private nonisolated(unsafe) let images = NSCache<Key, CGImage>()
+    private nonisolated(unsafe) let images = NSCache<Key, Still>()
 
     init() { images.totalCostLimit = 48 * 1024 * 1024 }
 
@@ -55,27 +64,38 @@ final class PlantDrawings: Sendable {
 
     @concurrent nonisolated func readRecipes() async -> Recipes { recipes }
 
-    nonisolated func ready(_ kind: Kind, droop: Double, width: Int, dark: Bool) -> CGImage? { images.object(forKey: Key(kind, droop, width, dark)) }
+    nonisolated func ready(_ kind: Kind, droop: Double, width: Int, dark: Bool) -> Still? { images.object(forKey: Key(kind, droop, width, dark)) }
 
-    @concurrent nonisolated func draw(_ kind: Kind, droop: Double, width: Int, dark: Bool, ink: CGColor) async -> CGImage? {
+    @concurrent nonisolated func draw(_ kind: Kind, droop: Double, width: Int, dark: Bool, ink: CGColor) async -> Still? {
         let key = Key(kind, droop, width, dark)
-        if let image = images.object(forKey: key) { return image }
+        if let still = images.object(forKey: key) { return still }
         let scale = CGFloat(width) / wide
         guard let context = SvgRenderer.canvas(width: Int(((wide + 2 * around) * scale).rounded()), height: Int(((high + 2 * around) * scale).rounded())) else { return nil }
         context.scaleBy(x: scale, y: scale)
         context.translateBy(x: around, y: around)
-        var recipe = recipes.of(kind.look.drawing ?? kind.species)
+        let drawing = plant(kind, droop: Double(key.droop) / 100)
+        guard let shapes = try? Svg.shapes(drawing.withoutLegs) else { return nil }
+        SvgRenderer.draw(shapes, in: context, ink: ink)
+        guard let image = context.makeImage() else { return nil }
+        let still = Still(image, drawing.seat)
+        images.setObject(still, forKey: key, cost: image.bytesPerRow * image.height)
+        return still
+    }
+
+    /// The plant while something happens to it. A frame is seen once, so it is not kept.
+    @concurrent nonisolated func frame(_ kind: Kind, droop: Double, moment: ActMoment) async -> [SvgShape] {
+        (try? Svg.shapes(plant(kind, droop: droop, moment: moment))) ?? []
+    }
+
+    private nonisolated func plant(_ kind: Kind, droop: Double, moment: ActMoment? = nil) -> RJPCore.Drawing {
+        let recipe = recipes.of(kind.look.drawing ?? kind.species)
         var pot = recipes.pot(kind.seed, kind.look)
         if let symptom = kind.symptom {
             // With a symptom the pot has its usual size, as on the site: what is wrong must be easy to see.
-            recipe = recipe.with(symptom)
-            pot = Pot(pot.colour, pot.shape, growth: symptom.growth)
+            return recipe.with(symptom).draw(droop: droop, pot: Pot(pot.colour, pot.shape, growth: symptom.growth), sad: true)
         }
-        guard let shapes = try? Svg.shapes(recipe.draw(droop: Double(key.droop) / 100, pot: pot)) else { return nil }
-        SvgRenderer.draw(shapes, in: context, ink: ink)
-        guard let image = context.makeImage() else { return nil }
-        images.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
-        return image
+        if kind.newPot { pot.scale *= Act.newPot }
+        return recipe.draw(droop: droop, pot: pot, moment: moment)
     }
 }
 
@@ -93,13 +113,18 @@ struct Plant: View {
     var droop: Double?
     /// Let it grow out of the ground when it appears.
     var grow = false
+    /// What was just done for it: shown once. Taking it away stops it.
+    var done: Done?
 
     @Environment(PlantDrawings.self) private var drawings
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var pixels
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var width: CGFloat = 0
-    @State private var image: CGImage?
+    @State private var image: PlantDrawings.Still?
+    @State private var frame: [SvgShape]?
+    /// After repotting it stays in its new pot for as long as people look at it.
+    @State private var newPot = false
     @State private var shown: PlantDrawings.Kind?
     @State private var hang = 0.0
     @State private var grown = false
@@ -113,7 +138,7 @@ struct Plant: View {
 
     private var wanted: Wanted {
         Wanted(
-            kind: .init(species: species, seed: seed ?? species, look: look, symptom: symptom), droop: droop ?? symptom?.droop ?? 0,
+            kind: .init(species: species, seed: seed ?? species, look: look, symptom: symptom, newPot: newPot), droop: droop ?? symptom?.droop ?? 0,
             width: Int((width * pixels).rounded()), dark: scheme == .dark,
         )
     }
@@ -125,22 +150,52 @@ struct Plant: View {
             .aspectRatio(wide / high, contentMode: .fit)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay(alignment: .topLeading) {
-                if let image = image ?? drawings.ready(wanted.kind, droop: wanted.droop, width: wanted.width, dark: wanted.dark) {
-                    Image(decorative: image, scale: pixels).resizable()
+                if let frame {
+                    SvgScene(shapes: frame, ink: ink(wanted), width: width)
+                } else if let still = image ?? drawings.ready(wanted.kind, droop: wanted.droop, width: wanted.width, dark: wanted.dark) {
+                    Image(decorative: still.image, scale: pixels).resizable()
                         .frame(width: (wide + 2 * around) * scale, height: (high + 2 * around) * scale)
                         .offset(x: -around * scale, y: -around * scale)
+                        .overlay(alignment: .topLeading) { if let seat = still.seat { SwingingLegs(seat: seat, width: width) } }
                 }
             }
             .scaleEffect(x: up ? 1 : 0.72, y: up ? 1 : 0.3, anchor: .bottom)
             .opacity(up ? 1 : 0)
             .task(id: wanted) { await draw(wanted) }
+            .task(id: done?.id) { await play() }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
+    private func ink(_ wanted: Wanted) -> CGColor {
+        UIColor(Rjp.text).resolvedColor(with: UITraitCollection(userInterfaceStyle: wanted.dark ? .dark : .light)).cgColor
+    }
+
+    private func play() async {
+        frame = nil
+        guard let done else { return newPot = false }
+        guard !still, !done.shown else { return }
+        // How thirsty it was when the watering can came.
+        let thirsty = hang
+        let ended = await done.play { moment in
+            let shapes = await drawings.frame(wanted.kind, droop: moment.act == .watered ? thirsty : hang, moment: moment)
+            if !Task.isCancelled { frame = shapes }
+        }
+        guard ended, !Task.isCancelled else { return }
+        if done.act == .repotted {
+            let last = wanted
+            var kind = last.kind
+            kind.newPot = true
+            // Ready before the last frame goes, so that the old pot does not come back for a moment.
+            if let drawn = await drawings.draw(kind, droop: last.droop, width: last.width, dark: last.dark, ink: ink(last)) { image = drawn }
+            newPot = true
+        }
+        frame = nil
+    }
+
     private func draw(_ wanted: Wanted) async {
         guard wanted.width > 0 else { return }
-        let ink = UIColor(Rjp.text).resolvedColor(with: UITraitCollection(userInterfaceStyle: wanted.dark ? .dark : .light)).cgColor
+        let ink = ink(wanted)
         func frame(_ value: Double) async {
             let drawn = await drawings.draw(wanted.kind, droop: value, width: wanted.width, dark: wanted.dark, ink: ink)
             if !Task.isCancelled, let drawn { image = drawn }

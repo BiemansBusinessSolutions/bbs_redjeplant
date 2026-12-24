@@ -30,7 +30,7 @@ same migration files**. Rationale: [ARCHITECTURE.md §7.2](../../docs/architectu
 - `setting`, `sync_meta` and `sync_held` are device-local and never synced. The last two are the bookkeeping of [sync](../sync/SPEC.md).
 
 ## How a plant looks
-`pot_colour`, `pot_shape`, `pot_decoration`, `pot_diameter_cm`, `height_cm` and `drawing` on `plant` are what someone chose
+`pot_colour`, `pot_shape`, `pot_decoration`, `pot_decoration_colour`, `pot_diameter_cm`, `height_cm` and `drawing` on `plant` are what someone chose
 for their own plant. `NULL` means "not filled in". The names are those of [`shared/drawings/`](../drawings/README.md). An app
 that does not know a name draws what it would without one. `drawing` is a scientific name, because species ids are not in
 the drawing data.

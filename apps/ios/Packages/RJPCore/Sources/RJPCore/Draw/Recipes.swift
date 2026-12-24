@@ -74,17 +74,20 @@ public struct Recipe: Sendable {
     public static let nothing = Recipe([])
 }
 
-/// A pot: its colour, one of the shapes in `Recipes.potShapes` and what stands on it. `scale` is its size and `growth` that of
+/// A pot: its colour, one of the shapes in `Recipes.potShapes` and what stands on it, in which colour (see
+/// `decorationColour`). `scale` is its size and `growth` that of
 /// the plant in it; 1 is the usual size.
 public struct Pot: Hashable, Sendable {
     public var colour: String
     public var shape: Int
     public var decoration: String?
+    public var decorationColour: String?
     public var scale: Double
     public var growth: Double
 
-    public init(_ colour: String, _ shape: Int, decoration: String? = nil, scale: Double = 1, growth: Double = 1) {
-        (self.colour, self.shape, self.decoration, self.scale, self.growth) = (colour, shape, decoration, scale, growth)
+    public init(_ colour: String, _ shape: Int, decoration: String? = nil, decorationColour: String? = nil, scale: Double = 1, growth: Double = 1) {
+        (self.colour, self.shape, self.decoration, self.decorationColour) = (colour, shape, decoration, decorationColour)
+        (self.scale, self.growth) = (scale, growth)
     }
 }
 
@@ -94,7 +97,7 @@ public final class Recipes: Sendable {
     private let genera: [String: String]
     private let plain: [Layer]
     private let pots: [String]
-    /// Every colour a pot can have, by the name in the user DB.
+    /// Every colour a pot and what stands on it can have, by the name in the user DB.
     public let potColours: [String: String]
     /// Names in the user DB, in the order of `Pot.shape`.
     public let potShapes: [String]
@@ -152,6 +155,7 @@ public final class Recipes: Sendable {
             look.potColour.flatMap { potColours[$0] } ?? own.colour,
             look.potShape.flatMap(potShapes.firstIndex) ?? own.shape,
             decoration: look.potDecoration.flatMap { potDecorations.contains($0) ? $0 : nil },
+            decorationColour: look.potDecorationColour.flatMap { potColours[$0] },
             scale: look.potDiameterCm.map { min(1.4, max(0.6, (Double($0) / 17).squareRoot())) } ?? ((1 + growth) / 2),
             growth: growth,
         )

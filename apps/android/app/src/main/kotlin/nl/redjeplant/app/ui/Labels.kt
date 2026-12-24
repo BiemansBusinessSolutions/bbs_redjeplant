@@ -109,7 +109,6 @@ object Labels {
         "look.shape.square" to R.string.look_shape_square,
         "look.shape.belly" to R.string.look_shape_belly,
         "look.decoration.none" to R.string.look_decoration_none,
-        "look.decoration.face" to R.string.look_decoration_face,
         "look.decoration.heart" to R.string.look_decoration_heart,
         "look.decoration.star" to R.string.look_decoration_star,
         "look.decoration.dots" to R.string.look_decoration_dots,

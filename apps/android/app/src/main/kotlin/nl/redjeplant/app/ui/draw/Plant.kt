@@ -34,18 +34,23 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.draw.Act
+import nl.redjeplant.core.draw.Drawing
 import nl.redjeplant.core.draw.DrawnSymptom
+import nl.redjeplant.core.draw.Moment
 import nl.redjeplant.core.draw.Pot
 import nl.redjeplant.core.draw.Recipe
 import nl.redjeplant.core.draw.Recipes
+import nl.redjeplant.core.draw.Seat
 import nl.redjeplant.core.draw.drawPlant
+import nl.redjeplant.core.draw.legs
 import nl.redjeplant.core.draw.with
 import nl.redjeplant.core.userdb.PlantLook
 import kotlin.math.roundToInt
 
 // The size of a drawing in its own units, and the room around it: wide leaves reach over the edge.
-private const val WIDE = 300f
-private const val HIGH = 400f
+internal const val WIDE = 300f
+internal const val HIGH = 400f
 private const val AROUND = 60f
 
 /** The recipes of the drawings, read once in the background. */
@@ -54,36 +59,48 @@ class PlantDrawings(private val load: () -> String) {
 
     suspend fun recipes(): Recipes = withContext(Dispatchers.Default) { recipes }
 
-    private data class Key(val species: String, val seed: String, val look: PlantLook, val symptom: DrawnSymptom?, val droop: Int, val width: Int, val ink: Int)
+    private data class Key(val species: String, val seed: String, val look: PlantLook, val symptom: DrawnSymptom?, val droop: Int, val width: Int, val ink: Int, val newPot: Boolean)
 
     /** The last drawings, so that scrolling back or returning to a screen shows them at once. */
-    private val bitmaps = object : LruCache<Key, ImageBitmap>(48 * 1024) {
-        override fun sizeOf(key: Key, value: ImageBitmap) = value.width * value.height * 4 / 1024
+    private val bitmaps = object : LruCache<Key, Still>(48 * 1024) {
+        override fun sizeOf(key: Key, value: Still) = value.bitmap.width * value.bitmap.height * 4 / 1024
     }
 
-    private fun key(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int) = Key(species, seed, look, symptom, (droop * 100).roundToInt(), width, ink)
+    private fun key(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int, newPot: Boolean) =
+        Key(species, seed, look, symptom, (droop * 100).roundToInt(), width, ink, newPot)
 
-    internal fun ready(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int): ImageBitmap? =
-        bitmaps[key(species, seed, look, symptom, droop, width, ink)]
+    internal fun ready(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int, newPot: Boolean): Still? =
+        bitmaps[key(species, seed, look, symptom, droop, width, ink, newPot)]
 
-    internal suspend fun draw(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int): ImageBitmap {
-        val key = key(species, seed, look, symptom, droop, width, ink)
+    internal suspend fun draw(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Float, width: Int, ink: Int, newPot: Boolean): Still {
+        val key = key(species, seed, look, symptom, droop, width, ink, newPot)
         return bitmaps[key] ?: withContext(Dispatchers.Default) {
             val scale = width / WIDE
             val bitmap = createBitmap(((WIDE + 2 * AROUND) * scale).roundToInt(), ((HIGH + 2 * AROUND) * scale).roundToInt(), Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bitmap)
             canvas.scale(scale, scale)
             canvas.translate(AROUND, AROUND)
-            val healthy = recipes.of(look.drawing ?: species)
-            val chosen = recipes.pot(seed, look)
-            // With a symptom the pot has its usual size, as on the site: what is wrong must be easy to see.
-            val (recipe, pot) = if (symptom == null) healthy to chosen else
-                healthy.with(symptom) to Pot(chosen.colour, chosen.shape, growth = symptom.growth)
-            SvgDrawing.parse(drawPlant(recipe, key.droop / 100.0, pot)).draw(canvas, ink)
-            bitmap.asImageBitmap().also { bitmaps.put(key, it) }
+            val drawing = plant(species, seed, look, symptom, key.droop / 100.0, newPot, null)
+            SvgDrawing.parse(drawing, withLegs = false).draw(canvas, ink)
+            Still(bitmap.asImageBitmap(), drawing.seat).also { bitmaps.put(key, it) }
         }
     }
+
+    /** The plant while something happens to it. A frame is seen once, so it is not kept. */
+    internal suspend fun frame(species: String, seed: String, look: PlantLook, droop: Float, newPot: Boolean, moment: Moment): SvgDrawing =
+        withContext(Dispatchers.Default) { SvgDrawing.parse(plant(species, seed, look, null, droop.toDouble(), newPot, moment)) }
+
+    private fun plant(species: String, seed: String, look: PlantLook, symptom: DrawnSymptom?, droop: Double, newPot: Boolean, moment: Moment?): Drawing {
+        val healthy = recipes.of(look.drawing ?: species)
+        val chosen = recipes.pot(seed, look).let { if (newPot) it.copy(scale = it.scale * Act.NEW_POT) else it }
+        // With a symptom the pot has its usual size, as on the site: what is wrong must be easy to see.
+        return if (symptom == null) drawPlant(healthy, droop, chosen, moment = moment) else
+            drawPlant(healthy.with(symptom), droop, Pot(chosen.colour, chosen.shape, growth = symptom.growth), sad = true)
+    }
 }
+
+/** A drawing without its legs, and where they belong. */
+internal class Still(val bitmap: ImageBitmap, val seat: Seat?)
 
 private val NO_LOOK = PlantLook()
 
@@ -98,6 +115,7 @@ val LocalPlantDrawings = staticCompositionLocalOf<PlantDrawings> { error("no pla
  * @param symptom show this wrong with it, for the plant check.
  * @param droop 0 is well watered, 1 is very thirsty. A change is animated: a watered plant perks up.
  * @param grow let it grow out of the ground when it appears.
+ * @param done what was just done for it: shown once. Taking it away stops it.
  */
 @Composable
 fun Plant(
@@ -108,21 +126,42 @@ fun Plant(
     symptom: DrawnSymptom? = null,
     droop: Float = symptom?.droop?.toFloat() ?: 0f,
     grow: Boolean = false,
+    done: Done? = null,
 ) {
     val drawings = LocalPlantDrawings.current
     val ink = Rjp.colours.text.toArgb()
     var width by remember { mutableIntStateOf(0) }
     val hang = remember(species, seed, symptom) { Animatable(droop) }
-    var bitmap by remember(species, seed, symptom, ink) { mutableStateOf(if (width > 0) drawings.ready(species, seed, look, symptom, droop, width, ink) else null) }
+    // After repotting it stays in its new pot for as long as people look at it.
+    var newPot by remember(species, seed) { mutableStateOf(done?.shown == true && done.act == Act.repotted) }
+    var still by remember(species, seed, symptom, ink) { mutableStateOf(if (width > 0) drawings.ready(species, seed, look, symptom, droop, width, ink, newPot) else null) }
+    var frame by remember(species, seed) { mutableStateOf<SvgDrawing?>(null) }
+    val swings = LocalSwings.current
+    val pair = remember(swings) { swings.next() }
     val grown = remember(species) { Animatable(if (grow) 0f else 1f) }
 
     // Animations take no time when the user turned them off in Android's settings.
     LaunchedEffect(hang, droop) { if (hang.value != droop) hang.animateTo(droop, tween(900, easing = FastOutSlowInEasing)) }
-    LaunchedEffect(species, seed, look, symptom, ink, width) {
+    LaunchedEffect(species, seed, done) {
+        if (done == null) newPot = false
+        if (done == null || done.shown) return@LaunchedEffect
+        // How thirsty it was when the watering can came.
+        val thirsty = hang.value
+        try {
+            done.play { moment -> frame = drawings.frame(species, seed, look, if (moment.act == Act.watered) thirsty else hang.value, newPot, moment) }
+            if (done.act == Act.repotted) {
+                if (width > 0) still = drawings.draw(species, seed, look, symptom, hang.value, width, ink, newPot = true)
+                newPot = true
+            }
+        } finally {
+            frame = null
+        }
+    }
+    LaunchedEffect(species, seed, look, symptom, ink, width, newPot) {
         if (width == 0) return@LaunchedEffect
         // Frames that come faster than they can be drawn are left out.
         snapshotFlow { hang.value }.conflate().collect { value ->
-            bitmap = drawings.draw(species, seed, look, symptom, value, width, ink)
+            still = drawings.draw(species, seed, look, symptom, value, width, ink, newPot)
             if (grown.value == 0f) launch { grown.animateTo(1f, tween(520, easing = CubicBezierEasing(0.2f, 1.1f, 0.4f, 1f))) }
         }
     }
@@ -133,13 +172,18 @@ fun Plant(
             scaleY = 0.3f + 0.7f * grown.value
         },
     ) {
-        bitmap?.let {
+        frame?.let {
+            drawSvg(it, ink)
+            return@Canvas
+        }
+        still?.let {
             val scale = size.width / WIDE
             val around = -(AROUND * scale).roundToInt()
             drawImage(
-                it, dstOffset = IntOffset(around, around),
+                it.bitmap, dstOffset = IntOffset(around, around),
                 dstSize = IntSize(((WIDE + 2 * AROUND) * scale).roundToInt(), ((HIGH + 2 * AROUND) * scale).roundToInt()),
             )
+            it.seat?.let { seat -> drawSvg(SvgDrawing.parse(seat.legs(swings.legs(pair))), ink) }
         }
     }
 }

@@ -9,6 +9,8 @@
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
+  import { ACTS, type Act } from '#lib/draw/life.ts';
+  import type { Done } from '#lib/draw/playing.svelte.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import { daysAgo, localToday } from '#lib/plants/format.ts';
   import { thirst, thirstText } from '#lib/plants/thirst.ts';
@@ -117,11 +119,21 @@
   const toast = new Toast();
   const DONE: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
 
+  /** What each drawing shows: the plant gets water, food, a new pot. */
+  let done = $state.raw<Record<string, Done>>({});
+  const stop = (plantId: string) => {
+    const { [plantId]: _, ...others } = done;
+    done = others;
+  };
+
   async function log(plantId: string, name: string, type: CareEventType): Promise<void> {
+    const { [plantId]: _, ...others } = done;
+    done = type in ACTS ? { ...others, [plantId]: { kind: type as Act } } : others;
     try {
       const eventId = await userDb.call('logCare', plantId, type, localTimestamp());
-      toast.show({ text: t('plants.logged_for', { name, event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo(eventId) });
+      toast.show({ text: t('plants.logged_for', { name, event: i18n.inSentence(`care_event.${type}`) }), undo: () => { stop(plantId); void undo(eventId); } });
     } catch {
+      stop(plantId);
       toast.show({ text: t('plants.action_failed') });
     }
   }
@@ -181,9 +193,9 @@
     {/if}
     <ul class="plants">
       {#each shelf as card (card.id)}
-        <li animate:flip={{ duration: still ? 0 : 500, delay: still ? 0 : 900 }}>
+        <li animate:flip={{ duration: still ? 0 : 500, delay: still ? 0 : Object.keys(done).length ? ACTS.watered + 200 : 900 }}>
           <a href="/plants/{card.id}">
-            <MyPlant id={card.id} species={card.species} look={card.look} photoId={card.photoId} droop={card.need.droop} />
+            <MyPlant id={card.id} species={card.species} look={card.look} photoId={card.photoId} droop={card.need.droop} act={done[card.id]} />
             <span class="caption">
               <strong>{card.name}</strong>
               <span>{card.next ? t(card.next.key, card.next.params) : card.watered}</span>
@@ -226,6 +238,8 @@
   .plants li { position: relative; min-width: 0; display: flex; flex-direction: column; }
   .plants a { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; color: var(--on-shelf); text-decoration: none; }
   .plants :global(:is(svg[viewBox='0 0 300 400'], .plant-photo)) { position: relative; z-index: 1; width: min(86%, 230px); margin: 18px auto -14px; color: var(--text); }
+  /* The watering can comes in front of the neighbours. */
+  .plants li:has(:global(.acting)) { z-index: 2; }
   .caption, .act { position: relative; background: var(--shelf); text-align: center; }
   .caption { flex: 1; display: block; padding: 24px 8px 0; line-height: 1.25; }
   .act { padding: 12px 8px 30px; min-height: 90px; }

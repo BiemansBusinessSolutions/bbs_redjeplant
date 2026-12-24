@@ -6,7 +6,7 @@
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, getSpecies, searchSpecies } from '#lib/plantdb/query.ts';
   import Plant from '#lib/draw/Plant.svelte';
-  import { drawPlant } from '#lib/draw/plant.ts';
+  import { decorationColour, drawPlant } from '#lib/draw/plant.ts';
   import { lookOptions, POT_COLOURS, POT_DECORATIONS, POT_SHAPES } from '#lib/draw/species.ts';
   import { frontRowFirst } from '#lib/search/frontRow.ts';
   import { Cutter } from '#lib/cutout/cutter.ts';
@@ -266,11 +266,22 @@
             <div class="options">
               {#each [undefined, ...POT_DECORATIONS] as key (key)}
                 <label class="pot"><input type="radio" name="decoration" checked={drawn.decoration === key} onchange={() => change({ potDecoration: key ?? null })} />
-                  <span><svg viewBox="80 298 140 104" aria-hidden="true">{@html potOnly({ decoration: key })}</svg></span><b class="sr-only">{t(`look.decoration.${key ?? 'none'}`)}</b></label>
+                  <span><svg viewBox="80 298 140 104" aria-hidden="true">{@html potOnly({ decoration: key, decorationColour: drawn.decorationColour })}</svg></span><b class="sr-only">{t(`look.decoration.${key ?? 'none'}`)}</b></label>
               {/each}
             </div>
-            {#if drawn.decoration === 'face'}<p class="muted">{t('look.face_hint')}</p>{/if}
           </fieldset>
+          {#if drawn.decoration}
+            <fieldset>
+              <legend>{t('look.decoration_colour')}</legend>
+              <div class="options">
+                {#each Object.entries(POT_COLOURS).filter(([, hex]) => hex !== drawn.pot) as [key, hex] (key)}
+                  <label class="swatch"><input type="radio" name="decoration-colour" checked={decorationColour(drawn.pot!, drawn.decorationColour) === hex} onchange={() => change({ potDecorationColour: key })} />
+                    <span style:background={hex}></span><b class="sr-only">{t(`look.colour.${key}`)}</b></label>
+                {/each}
+              </div>
+            </fieldset>
+          {/if}
+          <p class="muted hint-face">{t('look.face_hint')}</p>
         {:else if tab === 'size'}
           <div class="field">
             <label for="height">{t('look.height')}</label>
@@ -368,7 +379,7 @@
 <style>
   /* The plant stays in view while the choices below it scroll. */
   .plantstage { position: sticky; top: 0; z-index: 2; --floor-h: 56px; }
-  .drawing { width: min(52%, 27svh); margin: 0 auto -4px; }
+  .drawing { width: min(52%, 27svh); margin: 0 auto 10px; }
   .controls { max-width: 640px; margin: 0 auto; padding-top: 20px; }
 
   .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--rjp-radius-md); background: var(--surface); }
@@ -398,6 +409,7 @@
   .options .shown :checked + span { border-color: var(--text); }
   /* Its own line, so that nothing jumps with every tap. */
   .status { min-height: 1.5em; margin: 10px 0 0; }
+  .hint-face { margin: 24px 0 0; }
   .hint { margin: -8px 0 12px; }
   .photo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .photo label { position: relative; cursor: pointer; }
