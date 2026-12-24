@@ -80,7 +80,7 @@ class PlantCheckTest {
                 }
             }
             waitFor(string(R.string.check_earlier))
-            compose.onNodeWithContentDescription(string(R.string.check_done)).performScrollTo().performClick()
+            compose.pressIcon(string(R.string.check_done))
             waitForButton(string(R.string.plants_log_other))
 
             val checks = runBlocking { app.userDb.read { it.listChecks(plant) } }
