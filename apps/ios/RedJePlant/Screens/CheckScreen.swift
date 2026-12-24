@@ -330,14 +330,13 @@ private struct AdviceStep: View {
         }
         if let next { Button(state.text("result.normal.more") ?? "") { model.more(next) }.buttonStyle(.mainWide).padding(.top, 28) }
         if state.plant != nil {
-            if next == nil { Button(t("check_done")) { app.back() }.buttonStyle(.mainWide).padding(.top, 28) } else {
-                Button(t("check_done")) { app.back() }.buttonStyle(.lineWide).padding(.top, 8)
-            }
+            IconButton("check", t("check_done"), look: next == nil ? .main : .line, height: 60) { app.back() }.padding(.top, next == nil ? 28 : 8)
+                .accessibilityIdentifier("done")
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t("check_own")).heading(.titleLarge)
                 Text(advised != nil ? t("check_own_check") : t("check_own_text")).padding(.top, 6).padding(.bottom, 14)
-                Button(t("plants_add")) { model.add() }.buttonStyle(.mainWide)
+                Button { model.add() } label: { ActionLabel(t("plants_add"), "add") }.buttonStyle(.mainWide)
                 if state.addFailed { Text(t("plants_action_failed")).padding(.top, 10) }
             }
             .card().padding(.top, 28)
@@ -394,12 +393,12 @@ private struct Given: View {
     @State private var open = false
 
     var body: some View {
-        Button(t("check_answers")) { open.toggle() }.buttonStyle(.link).padding(.top, 20)
+        Disclosure(t("check_answers"), open: $open).padding(.top, 20)
         if open {
             ForEach(state.answered, id: \.question) { given in
                 FactRow(given.question == Taken.symptom ? t("check_what") : state.text("question.\(given.question)") ?? "", state.answer(given.question, given.answer))
             }
         }
-        Button(t("check_again")) { model.again() }.buttonStyle(.link)
+        IconButton("reset", t("check_again")) { model.again() }.padding(.top, 8)
     }
 }

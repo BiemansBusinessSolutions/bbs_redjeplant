@@ -79,8 +79,8 @@ struct IdentifyScreen: View {
                     PageSection(t("identify_none")) {
                         another
                         Flow {
-                            Button(t("identify_search")) { search() }.buttonStyle(.line)
-                            Button(t("identify_own")) { naming = true }.buttonStyle(.line)
+                            Button { search() } label: { ActionLabel(t("identify_search"), "guide") }.buttonStyle(.line)
+                            Button { naming = true } label: { ActionLabel(t("identify_own"), "name") }.buttonStyle(.line)
                         }
                     }
                     Credits(candidates: candidates)
@@ -148,7 +148,7 @@ private struct Credits: View {
     var body: some View {
         let shown = candidates.filter { $0.image != nil }
         if !shown.isEmpty {
-            Button(t("identify_credits")) { open.toggle() }.buttonStyle(.link).padding(.top, 20)
+            Disclosure(t("identify_credits"), open: $open).padding(.top, 20)
             if open {
                 ForEach(shown) { candidate in
                     if let image = candidate.image, let url = URL(string: image.sourceUrl), url.scheme == "https" {

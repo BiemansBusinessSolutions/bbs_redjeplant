@@ -1,5 +1,6 @@
 package nl.redjeplant.app.ui.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -32,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -42,9 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -60,6 +65,8 @@ import kotlinx.coroutines.flow.collectLatest
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.Stage
 import nl.redjeplant.app.ui.common.columnsFor
@@ -193,20 +200,48 @@ private fun Filters(state: SearchState, onFilter: (SpeciesFilter) -> Unit, onCle
             style = MaterialTheme.typography.headlineMedium,
             color = Rjp.colours.text,
         )
-        FlowRow(Modifier.padding(top = 14.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-            for (filter in SpeciesFilter.entries) {
-                val on = filter in state.filters
-                Surface(
-                    Modifier.toggleable(on, role = Role.Checkbox) { onFilter(filter) },
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (on) Rjp.colours.text else Color.Transparent,
-                    contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Rjp.colours.text),
-                ) {
-                    Text(stringResource(Labels.of("filter", filter.name)), Modifier.padding(horizontal = 14.dp, vertical = 12.dp), style = MaterialTheme.typography.labelLarge)
+        if (state.filters.isNotEmpty()) {
+            // What the pressed icons mean.
+            val names = SpeciesFilter.entries.filter { it in state.filters }.map { stringResource(Labels.of("filter", it.name)) }
+            Text(names.joinToString(), Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Rjp.colours.muted)
+        }
+        BoxWithConstraints(Modifier.padding(top = 14.dp)) {
+            val room = maxWidth / LocalDensity.current.fontScale
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (filter in SpeciesFilter.entries) {
+                    FilterIcon(filter, filter in state.filters, word = filter == SpeciesFilter.easy && room >= 350.dp) { onFilter(filter) }
+                }
+                if (state.hits.isEmpty() && state.filters.isNotEmpty()) {
+                    IconAction(R.drawable.action_close, stringResource(R.string.filter_clear), onClear, look = IconLook.Quiet)
                 }
             }
-            if (state.hits.isEmpty() && state.filters.isNotEmpty()) TextButton(onClick = onClear) { Text(stringResource(R.string.filter_clear)) }
+        }
+    }
+}
+
+@Composable
+private fun FilterIcon(filter: SpeciesFilter, on: Boolean, word: Boolean, onToggle: () -> Unit) {
+    val name = stringResource(Labels.of("filter", filter.name))
+    val icon = when (filter) {
+        SpeciesFilter.indoor -> R.drawable.action_indoor
+        SpeciesFilter.outdoor -> R.drawable.action_outdoor
+        SpeciesFilter.dry -> R.drawable.action_dry
+        SpeciesFilter.petsafe -> R.drawable.action_petsafe
+        SpeciesFilter.easy -> R.drawable.action_easy
+    }
+    Surface(
+        Modifier.toggleable(on, role = Role.Checkbox) { onToggle() }.semantics { contentDescription = name },
+        shape = MaterialTheme.shapes.medium,
+        color = if (on) Rjp.colours.text else Color.Transparent,
+        contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
+        border = BorderStroke(2.dp, Rjp.colours.text),
+    ) {
+        Row(
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).padding(start = if (word) 10.dp else 0.dp, end = if (word) 14.dp else 0.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, Modifier.size(26.dp))
+            if (word) Text(name, Modifier.padding(start = 8.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

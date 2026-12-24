@@ -3,6 +3,7 @@ package nl.redjeplant.app
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -24,7 +25,7 @@ class TabsTest {
 
     private fun string(id: Int) = compose.activity.getString(id)
 
-    private fun tab(id: Int) = compose.onNode(hasText(string(id)) and isSelectable())
+    private fun tab(id: Int) = compose.onNode(hasContentDescription(string(id)) and isSelectable())
 
     private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 

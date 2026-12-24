@@ -7,6 +7,8 @@
   import Plant from '#lib/draw/Plant.svelte';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, searchSpecies, SPECIES_FILTERS, type SpeciesFilter } from '#lib/plantdb/query.ts';
+  import ActionIcon, { type ActionIconName } from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { frontRowFirst, TRIOS } from '#lib/search/frontRow.ts';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { parseFilters, searchHref } from '#lib/search/url.ts';
@@ -25,6 +27,8 @@
   let query = $state(start().q);
   let debounced = $state(start().q);
   let filters = $state.raw<SpeciesFilter[]>(start().f);
+
+  const ICONS: Record<SpeciesFilter, ActionIconName> = { indoor: 'indoor', outdoor: 'outdoor', dry: 'dry', petsafe: 'petsafe', easy: 'easy' };
 
   function toggle(filter: SpeciesFilter): void {
     filters = SPECIES_FILTERS.filter((f) => (f === filter) !== filters.includes(f));
@@ -105,6 +109,7 @@
 </section>
 
 <section class="guide" aria-labelledby="browse">
+  <div class="head">
   <h2 id="browse" aria-live="polite">
     {#if plantDb.error && !plantDb.db}{t('search.title')}
     {:else if !words && !filters.length}{t('finder.browse')}
@@ -112,14 +117,18 @@
     {:else if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
     {:else if !filters.length}{t('search.none', { query: words })}
     {:else}{t('search.none_filtered')}{/if}
+    <!-- What the pressed icons mean. -->
+    {#if filters.length}<span>{filters.map((f) => t(`filter.${f}`)).join(', ')}</span>{/if}
   </h2>
   <div class="filters" role="group" aria-label={t('filter.title')}>
     {#each SPECIES_FILTERS as f (f)}
-      <button type="button" aria-pressed={filters.includes(f)} onclick={() => toggle(f)}>{t(`filter.${f}`)}</button>
+      <button type="button" aria-pressed={filters.includes(f)} aria-label={t(`filter.${f}`)} title={t(`filter.${f}`)} onclick={() => toggle(f)}
+        ><ActionIcon name={ICONS[f]} />{#if f === 'easy'}<span>{t('filter.easy')}</span>{/if}</button>
     {/each}
     {#if plantDb.db && results.length === 0 && filters.length > 0}
-      <button type="button" class="clear" onclick={() => (filters = [])}>{t('filter.clear')}</button>
+      <IconButton look="quiet" icon="close" label={t('filter.clear')} onclick={() => (filters = [])} />
     {/if}
+  </div>
   </div>
   {#if plantDb.error && !plantDb.db}
     <p role="alert">{t('search.error')}</p>
@@ -170,13 +179,16 @@
 
   .guide { padding-top: 28px; }
   h2 { margin: 0; font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.8rem); }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
-  .filters button {
-    min-height: var(--tap); padding: 0 16px; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+  h2 span { display: block; margin-top: 6px; color: var(--muted); font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; margin-bottom: 8px; }
+  .filters { display: flex; gap: 6px; }
+  .filters > button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 48px; padding: 0; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
   }
-  .filters button:hover { background: var(--floor); }
-  .filters button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
-  .filters .clear { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  .filters > button:has(span) { padding: 0 14px 0 10px; }
+  .filters > button:hover { background: var(--floor); }
+  .filters > button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+  @media (max-width: 388px) { .filters button span { display: none; } .filters > button:has(span) { padding: 0; } }
 
   /* No gaps between the plants, so the shelf runs on along the row. */
   .shelves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, 19%), 1fr)); }

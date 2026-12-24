@@ -24,7 +24,63 @@ final class PlantModel {
         let checks: [PastCheck]
 
         var name: String { plant.nickname ?? species?.primaryName ?? t("plants_unknown_species") }
-        /// Two weeks after a check: how did it go?
+        /// One row of buttons right below the plant. The plus opens the other care.
+private struct Doing: View {
+    let state: PlantModel.Loaded
+    let model: PlantModel
+    @Environment(AppModel.self) private var app
+    @State private var others = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            // The lifebuoy has its word where there is room for it.
+            ViewThatFits(in: .horizontal) {
+                row(word: true)
+                row(word: false)
+            }
+            if others { OtherCare { model.log($0) } }
+        }
+        .padding(.bottom, 20).column()
+        .background { Rjp.stageFloor.padding(.horizontal, -200) }
+        .animation(.snappy, value: others)
+    }
+
+    private func row(word: Bool) -> some View {
+        HStack(spacing: 8) {
+            IconButton("water", t("plants_water_now"), look: state.thirst.now ? .due : .main, wide: true, height: 60, size: 32) { model.log("watered") }
+                .accessibilityIdentifier("water")
+            if state.thirst.now { IconButton("wet", t("water_still_wet"), height: 60) { model.log("soil_wet") } }
+            if let species = state.species, state.check != nil {
+                IconButton("rescue", t("check_open"), word: word, height: 60) { app.open(.check(species: species.id, plant: state.plant.id)) }.accessibilityIdentifier("check")
+            }
+            IconButton("edit", t("look_open"), height: 60) { app.open(.look(state.plant.id, sizeFirst: false)) }.accessibilityIdentifier("look")
+            IconButton(others ? "close" : "more", t("plants_log_other"), height: 60) { others.toggle() }.accessibilityIdentifier("others")
+        }
+    }
+}
+
+private struct OtherCare: View {
+    let log: (String) -> Void
+    private static let kinds = [("fertilised", "feed"), ("repotted", "repot"), ("pruned", "prune"), ("pest_treated", "pests"), ("moved", "move")]
+    @ScaledMetric(relativeTo: .body) private var least: CGFloat = 62
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: least), spacing: 6, alignment: .top)], spacing: 12) {
+            ForEach(Self.kinds, id: \.0) { type, icon in
+                Button { log(type) } label: {
+                    VStack(spacing: 6) {
+                        ActionIcon(icon).frame(maxWidth: .infinity, minHeight: 52).background(Rjp.stage, in: .rect(cornerRadius: Corner.medium))
+                        // The bug on the icon says against what; the log, without icons, has it in words.
+                        Text((type == "pest_treated" ? t("plants_treated") : label("care_event", type)).hyphenated).type(.labelSmall).multilineTextAlignment(.center)
+                    }
+                }
+                .buttonStyle(.press).accessibilityLabel(label("care_event", type)).accessibilityIdentifier("care")
+            }
+        }
+    }
+}
+
+/// Two weeks after a check: how did it go?
         var askAbout: PastCheck? { check == nil ? nil : CheckHistory.followUp(checks, today: today) }
         var tooDark: Bool { species?.care.map { Watering.tooDark(needs: $0.light, stands: plant.look.light) } ?? false }
         func text(_ key: String) -> String { texts.of(key, check) ?? "" }
@@ -119,10 +175,6 @@ final class PlantModel {
     func setRhythm(own: Int?, days: Int) { change { [id] in try $0.setRhythm(id, own: own, days: days) } }
     func keepRhythm() { change { [id] in try $0.keepRhythm(id) } }
 
-    func save(nickname: String, location: String) {
-        change({ [id] in try $0.updatePlant(id, nickname: nickname, location: location) }) { [self] in toast = Toast(text: t("plants_saved")) }
-    }
-
     func remove() { change({ [id] in try $0.deletePlant(id) }) { [app] in app.back() } }
 }
 
@@ -166,19 +218,26 @@ private struct PlantPage: View {
     private func content(_ state: PlantModel.Loaded) -> some View {
         ScrollViewReader { scroll in
             Page(title: state.name) {
-                Top(state: state, model: model)
+                Top(state: state)
+                Doing(state: state, model: model)
                 VStack(alignment: .leading, spacing: 0) {
                     if let check = state.askAbout { HowNow(state: state, check: check, model: model).id("how") }
                     if let offer = state.offer { Offer(offer: offer, model: model) }
-                    otherCare
                     PageSection(t("advice_title")) { AdviceView(state: state) }
                     WhyRhythm(state: state, model: model)
                     PageSection(t("reminders_title")) { RemindersView(state: state, model: model) }
                     PageSection(t("plants_history")) { history(state) }
-                    PageSection(t("plants_edit")) { EditForm(plant: state.plant, model: model) }
-                    Button(t("plants_remove")) { confirming = true }.buttonStyle(.line).padding(.top, 36)
+                    Button { confirming = true } label: { ActionLabel(t("plants_remove"), "remove") }.buttonStyle(.line).padding(.top, 36)
                 }
                 .column().padding(.bottom, 40)
+            }
+            .toolbar {
+                if let species = state.species {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { app.open(.species(species.id)) } label: { ActionIcon("info", size: 22) }
+                            .accessibilityLabel(t("plants_species_link")).accessibilityIdentifier("species")
+                    }
+                }
             }
             .task { if asked, state.askAbout != nil { scroll.scrollTo("how", anchor: .center) } }
         }
@@ -186,17 +245,6 @@ private struct PlantPage: View {
             Button(t("plants_remove_yes"), role: .destructive) { model.remove() }
             Button(t("plants_cancel"), role: .cancel) {}
         }
-    }
-
-    private var otherCare: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(t("plants_log_other")).heading(.titleLarge)
-            Flow {
-                // Watering has its own, larger button: it is what people log most.
-                ForEach(UserRepo.quickEvents.filter { $0 != "watered" }, id: \.self) { type in Button(label("care_event", type)) { model.log(type) }.buttonStyle(.line) }
-            }
-        }
-        .padding(.top, 28)
     }
 
     private struct Entry: Identifiable {
@@ -224,7 +272,7 @@ private struct PlantPage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                Button(action: entry.delete) { Image(systemName: "trash").foregroundStyle(Rjp.muted).frame(width: 48, height: 48) }
+                Button(action: entry.delete) { ActionIcon("remove", size: 22).foregroundStyle(Rjp.muted).frame(width: 48, height: 48) }
                     .buttonStyle(.press).accessibilityLabel(t("plants_delete_event", entry.name, momentText(entry.at)))
             }
             Line()
@@ -232,29 +280,22 @@ private struct PlantPage: View {
     }
 }
 
-/// The plant itself: its name, when it wants water, the button for that, and its drawing.
+/// The plant itself: its name, when it wants water, and its drawing.
 private struct Top: View {
     let state: PlantModel.Loaded
-    let model: PlantModel
-    @Environment(AppModel.self) private var app
 
     var body: some View {
         let plant = state.plant
-        Stage(floorHeight: 110) {
+        Stage(floorHeight: 76) {
             Text(state.name.hyphenated).heading(.name(state.name)).accessibilityLabel(state.name)
             if let species = state.species {
                 Text("\(Text(species.scientificName).italic())\(plant.location.map { ", \($0)" } ?? "")").padding(.top, 14)
-                Button(t("plants_species_link")) { app.open(.species(species.id)) }.buttonStyle(.link)
             } else if let location = plant.location {
                 Text(location).padding(.top, 14)
             }
             if let thirst = thirstText(state.thirst) { Text(thirst).type(.headline).padding(.top, 12) }
             Text(wateredText(plant.lastWateredAt, today: state.today)).padding(.top, 2).padding(.bottom, 16)
             if let amount = Watering.amount(state.species, potDiameterCm: plant.look.potDiameterCm) { Text(t("water_amount", "\(amount)")).padding(.bottom, 16) }
-            Button(t("plants_water_now")) { model.log("watered") }.buttonStyle(.mainWide).accessibilityIdentifier("water")
-            if state.thirst.now { Button(t("water_still_wet")) { model.log("soil_wet") }.buttonStyle(.lineWide).padding(.top, 8) }
-            if let species = state.species, state.check != nil { CheckButton { app.open(.check(species: species.id, plant: plant.id)) } }
-            Button(t("look_open")) { app.open(.look(plant.id, sizeFirst: false)) }.buttonStyle(.link).accessibilityIdentifier("look")
             Inset(share: 0.66) {
                 MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop).frame(maxWidth: 270)
             }
@@ -321,7 +362,10 @@ private struct WhyRhythm: View {
                 if own {
                     Button(t("rhythm_back", "\(suggested.days)")) { model.setRhythm(own: nil, days: suggested.days) }.buttonStyle(.line)
                 } else if look.light == nil || look.potDiameterCm == nil {
-                    Button(t("rhythm_fill_in")) { app.open(.look(state.plant.id, sizeFirst: true)) }.buttonStyle(.link)
+                    HStack(spacing: 16) {
+                        Text(t("rhythm_fill_in")).frame(maxWidth: .infinity, alignment: .leading)
+                        IconButton("size", t("look_tab_size")) { app.open(.look(state.plant.id, sizeFirst: true)) }
+                    }
                 }
             }
         }
@@ -385,14 +429,14 @@ private struct RemindersView: View {
         .task(id: app.visit) { allowed = await ReminderPlanner.allowed() }
         if !state.reminders.isEmpty && !allowed {
             Text(t("notify_off")).foregroundStyle(Rjp.muted)
-            Button(t("notify_turn_on")) {
+            Button {
                 Task {
                     // Asks when that was not done yet; after that only the settings help.
                     allowed = await ReminderPlanner.ask()
                     if !allowed, let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 }
-            }
-            .buttonStyle(.link)
+            } label: { ActionLabel(t("notify_turn_on"), "reminders") }
+            .buttonStyle(.line)
         }
     }
 
@@ -429,7 +473,7 @@ private struct Interval: View {
                     // Saved when it is done, so that the page does not change under the keyboard.
                     .onChange(of: typing) { if !typing { save() } }
                 Text(t("reminders_days"))
-                if typing { Button(t("plants_save")) { typing = false }.buttonStyle(.link).padding(.leading, 8) }
+                if typing { IconButton("check", t("plants_save"), look: .main) { typing = false } }
             }
             Text(reminder.nextDueAt <= today ? t("reminders_due_now") : t("reminders_next", dayText(reminder.nextDueAt))).foregroundStyle(Rjp.muted)
         }
@@ -442,23 +486,4 @@ private struct Interval: View {
 
 extension Character {
     var isASCIIDigit: Bool { isASCII && isNumber }
-}
-
-private struct EditForm: View {
-    let plant: PlantRow
-    let model: PlantModel
-    @State private var name: String
-    @State private var place: String
-
-    init(plant: PlantRow, model: PlantModel) {
-        (self.plant, self.model) = (plant, model)
-        _name = State(initialValue: plant.nickname ?? "")
-        _place = State(initialValue: plant.location ?? "")
-    }
-
-    var body: some View {
-        Field(name: t("plants_nickname"), text: $name)
-        Field(name: t("plants_location"), text: $place)
-        Button(t("plants_save")) { model.save(nickname: name, location: place) }.buttonStyle(.main)
-    }
 }

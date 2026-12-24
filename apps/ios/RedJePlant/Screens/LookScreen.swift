@@ -27,6 +27,8 @@ final class LookModel {
     private(set) var badPhoto = false
     /// The last change could not be saved.
     private(set) var unsaved = false
+    /// The name and the place were saved.
+    private(set) var renamed = false
     /// To find another drawing by the name of its plant.
     var query = ""
     private(set) var hits: [SpeciesHit] = []
@@ -92,6 +94,16 @@ final class LookModel {
             } catch {
                 unsaved = true
             }
+        }
+    }
+
+    func rename(_ nickname: String, _ location: String) {
+        run { [self] in
+            plant = try await app.users.write { [id] in
+                try $0.updatePlant(id, nickname: nickname, location: location)
+                return try $0.plant(id: id)
+            }
+            renamed = true
         }
     }
 
@@ -179,7 +191,7 @@ final class LookModel {
     }
 }
 
-private enum LookTab: String, CaseIterable { case pot, size, photo, drawing }
+private enum LookTab: String, CaseIterable { case pot, size, photo, drawing, name }
 
 private let colours = ["orange", "blue", "white", "yellow", "pink", "green", "lilac", "sky", "terracotta", "cream"]
 private let widths = [nil, 9, 12, 15, 17, 21, 25, 30]
@@ -235,6 +247,7 @@ private struct LookPage: View {
                         case .size: SizeTab(model: model)
                         case .photo: PhotoTab(model: model, plant: plant)
                         case .drawing: DrawingTab(model: model)
+                        case .name: NameTab(model: model, plant: plant)
                         }
                     }
                     .column().padding(.top, 16).padding(.bottom, 40)
@@ -256,12 +269,13 @@ private struct LookPage: View {
             ForEach(LookTab.allCases, id: \.self) { each in
                 let on = each == tab
                 Button { tab = each } label: {
-                    Text(label("look.tab", each.rawValue).hyphenated).type(.label).multilineTextAlignment(.center).padding(4)
-                        .frame(maxWidth: .infinity, minHeight: 48, maxHeight: .infinity)
+                    ActionIcon(each.rawValue)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                         .foregroundStyle(on ? Rjp.ground : Rjp.text)
                         .background(on ? Rjp.text : .clear, in: .rect(cornerRadius: Corner.small))
                 }
-                .buttonStyle(.press).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tab-\(each.rawValue)")
+                .buttonStyle(.press).accessibilityLabel(label("look.tab", each.rawValue)).accessibilityShowsLargeContentViewer { Text(label("look.tab", each.rawValue)) }
+                .accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tab-\(each.rawValue)")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -357,11 +371,11 @@ private struct SizeTab: View {
             .onChange(of: height) { _, cm in if Int(cm) != look.heightCm ?? 40 { model.change(save: UIAccessibility.isVoiceOverRunning) { $0.heightCm = Int(cm) } } }
         Text(t("look_height_hint")).foregroundStyle(Rjp.muted)
         if look.heightCm != nil {
-            Button(t("look_clear_height")) {
+            IconButton("reset", t("look_clear_height")) {
                 model.change { $0.heightCm = nil }
                 height = 40
             }
-            .buttonStyle(.line).padding(.top, 8)
+            .padding(.top, 8)
         }
         Choices(t("look_width")) {
             ForEach(widths, id: \.self) { cm in
@@ -401,17 +415,19 @@ private struct PhotoTab: View {
                 Text(t("look_cutout_fix")).heading(.titleLarge).padding(.top, 12)
                 Text(t("look_cutout_hint")).foregroundStyle(Rjp.muted).padding(.top, 4).padding(.bottom, 12)
                 CutoutPhoto(picture: picture) { model.tap($0, $1) }
-                if !model.before.isEmpty { Button(t("look_cutout_undo")) { model.undoTap() }.buttonStyle(.link) }
+                if !model.before.isEmpty { IconButton("undo", t("look_cutout_undo")) { model.undoTap() }.padding(.top, 8) }
             }
         }
         Text(t(model.photoId == nil ? "look_photo" : "look_photo_other")).heading(.titleLarge).padding(.top, 28).padding(.bottom, 12)
-        PhotoButtons { model.use($0) }
-        if model.badPhoto { Text(t("identify_error")).padding(.top, 12).announced() }
-        if model.photoId != nil {
-            Button(t("look_photo_remove")) { model.removePhoto() }.buttonStyle(.link)
-        } else if model.removed != nil {
-            Button(t("look_photo_undo")) { model.restorePhoto() }.buttonStyle(.link)
+        HStack(alignment: .top, spacing: 8) {
+            PhotoButtons { model.use($0) }
+            if model.photoId != nil {
+                IconButton("remove", t("look_photo_remove")) { model.removePhoto() }
+            } else if model.removed != nil {
+                IconButton("undo", t("look_photo_undo")) { model.restorePhoto() }
+            }
         }
+        if model.badPhoto { Text(t("identify_error")).padding(.top, 12).announced() }
     }
 
     private func shown(_ name: String, _ on: Bool, choose: @escaping () -> Void, @ViewBuilder picture: () -> some View) -> some View {
@@ -426,6 +442,32 @@ private struct PhotoTab: View {
     }
 }
 
+/// Typed, so saved with a button.
+private struct NameTab: View {
+    let model: LookModel
+    let plant: PlantRow
+    @State private var name: String
+    @State private var place: String
+
+    init(model: LookModel, plant: PlantRow) {
+        (self.model, self.plant) = (model, plant)
+        _name = State(initialValue: plant.nickname ?? "")
+        _place = State(initialValue: plant.location ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Field(name: t("plants_nickname"), text: $name)
+            Field(name: t("plants_location"), text: $place)
+            HStack(spacing: 14) {
+                IconButton("check", t("plants_save"), look: .main) { model.rename(name, place) }
+                if model.renamed && name.trimmed == plant.nickname ?? "" && place.trimmed == plant.location ?? "" { Text(t("plants_saved")).announced() }
+            }
+        }
+        .padding(.top, 28)
+    }
+}
+
 private struct DrawingTab: View {
     @Bindable var model: LookModel
 
@@ -435,7 +477,7 @@ private struct DrawingTab: View {
             .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
             .fieldLook().accessibilityLabel(t("look_drawing"))
             .task(id: model.query) { await model.search() }
-        if model.look.drawing != nil { Button(t("look_drawing_reset")) { model.change { $0.drawing = nil } }.buttonStyle(.line).padding(.top, 10) }
+        if model.look.drawing != nil { IconButton("reset", t("look_drawing_reset")) { model.change { $0.drawing = nil } }.padding(.top, 10) }
         if model.hits.isEmpty && !model.query.isBlank { Text(t("search_none", model.query.trimmed)).foregroundStyle(Rjp.muted).padding(.top, 16) }
         let chosen = model.look.drawing ?? model.species?.scientificName
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 8) {

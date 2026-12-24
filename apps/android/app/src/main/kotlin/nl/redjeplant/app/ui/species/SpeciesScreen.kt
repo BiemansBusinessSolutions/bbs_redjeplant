@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,10 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.FactIcons
 import nl.redjeplant.app.ui.Labels
-import nl.redjeplant.app.ui.check.CheckButton
 import nl.redjeplant.app.ui.common.BackButton
+import nl.redjeplant.app.ui.common.Disclosure
 import nl.redjeplant.app.ui.common.FactRow
 import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.IconAction
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Notice
 import nl.redjeplant.app.ui.common.Page
@@ -91,8 +91,13 @@ fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, o
             val category = species.care?.let { ", " + Labels.inSentence(stringResource(Labels.of("category", it.category))) }.orEmpty()
             Text(species.scientificName + category, Modifier.padding(top = 8.dp))
             PlantAndFacts(species)
-            MainButton(stringResource(R.string.plants_add), onAdd, Modifier.fillMaxWidth().padding(top = 20.dp))
-            if (onCheck != null) CheckButton(onCheck)
+            BoxWithConstraints(Modifier.padding(top = 20.dp)) {
+                val room = maxWidth / LocalDensity.current.fontScale
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MainButton(stringResource(R.string.plants_add), onAdd, Modifier.weight(1f), icon = R.drawable.action_add)
+                    if (onCheck != null) IconAction(R.drawable.action_rescue, stringResource(R.string.check_open), onCheck, word = room >= 310.dp, height = 60.dp)
+                }
+            }
             Spacer(Modifier.height(24.dp))
         }
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
@@ -228,11 +233,7 @@ private fun Sources(species: Species) {
     if (species.sources.isEmpty()) return
     var open by rememberSaveable { mutableStateOf(false) }
     val links = LocalUriHandler.current
-    Text(
-        stringResource(R.string.species_sources),
-        Modifier.clickable { open = !open }.heightIn(min = 48.dp).padding(vertical = 12.dp),
-        textDecoration = TextDecoration.Underline,
-    )
+    Disclosure(stringResource(R.string.species_sources), open) { open = !open }
     if (open) {
         for (source in species.sources.distinctBy { it.source to it.url }) {
             val url = source.url?.takeIf { it.startsWith("https://") }

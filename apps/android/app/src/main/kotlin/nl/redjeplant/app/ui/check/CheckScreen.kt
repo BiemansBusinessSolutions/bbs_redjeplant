@@ -3,7 +3,6 @@ package nl.redjeplant.app.ui.check
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,14 +51,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.BackButton
+import nl.redjeplant.app.ui.common.Disclosure
 import nl.redjeplant.app.ui.common.FactRow
 import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Notice
@@ -79,16 +82,9 @@ import nl.redjeplant.core.check.Taken
 import nl.redjeplant.core.draw.DrawnSymptom
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.PlantLook
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The most questions anyone gets, the symptom included. */
 private const val MAX_STEPS = 5
-
-/** Opens the check from a plant's page. */
-@Composable
-fun CheckButton(onClick: () -> Unit) =
-    LineButton(stringResource(R.string.check_open), onClick, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp), R.drawable.ic_check)
 
 @Composable
 fun CheckScreen(model: CheckViewModel, onBack: () -> Unit, onAdded: (String) -> Unit) {
@@ -240,15 +236,16 @@ private fun Advice(state: CheckState.Loaded, result: Step.Result, advised: Advis
         MainButton(state.text("result.normal.more").orEmpty(), { actions.take(Taken.MORE, Choice("other", next)) }, Modifier.fillMaxWidth().padding(top = 28.dp))
     }
     if (state.plant != null) {
-        val back = stringResource(R.string.check_done)
-        if (result.next == null) MainButton(back, onBack, Modifier.fillMaxWidth().padding(top = 28.dp)) else
-            LineButton(back, onBack, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp))
+        IconAction(
+            R.drawable.action_check, stringResource(R.string.check_done), onBack, Modifier.padding(top = if (result.next == null) 28.dp else 8.dp),
+            if (result.next == null) IconLook.Main else IconLook.Line, height = 60.dp,
+        )
     } else {
         Surface(Modifier.fillMaxWidth().padding(top = 28.dp), MaterialTheme.shapes.large, Rjp.colours.surface, Rjp.colours.text) {
             Column(Modifier.padding(20.dp)) {
                 Text(stringResource(R.string.check_own), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(if (advised != null) R.string.check_own_check else R.string.check_own_text), Modifier.padding(top = 6.dp, bottom = 14.dp))
-                MainButton(stringResource(R.string.plants_add), actions::add, Modifier.fillMaxWidth())
+                MainButton(stringResource(R.string.plants_add), actions::add, Modifier.fillMaxWidth(), icon = R.drawable.action_add)
                 if (state.addFailed) Text(stringResource(R.string.plants_action_failed), Modifier.padding(top = 10.dp))
             }
         }
@@ -299,7 +296,7 @@ private fun Cause(title: String, steps: String?) {
 @Composable
 private fun Given(state: CheckState.Loaded, actions: CheckActions) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Link(stringResource(R.string.check_answers), Modifier.padding(top = 20.dp)) { open = !open }
+    Disclosure(stringResource(R.string.check_answers), open, Modifier.padding(top = 20.dp)) { open = !open }
     if (open) {
         for (given in state.answered) {
             FactRow(
@@ -308,11 +305,5 @@ private fun Given(state: CheckState.Loaded, actions: CheckActions) {
             )
         }
     }
-    Link(stringResource(R.string.check_again), onClick = actions::again)
+    IconAction(R.drawable.action_reset, stringResource(R.string.check_again), actions::again, Modifier.padding(top = 8.dp))
 }
-
-@Composable
-private fun Link(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Text(
-    text, modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 12.dp),
-    textDecoration = TextDecoration.Underline,
-)

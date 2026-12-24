@@ -4,7 +4,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -26,7 +26,7 @@ class SearchSmokeTest {
     fun searchAndOpenASpecies() {
         // Every press also runs Google's accessibility checks on the screen (Android 14+): labels, contrast, touch targets.
         compose.enableAccessibilityChecks()
-        compose.onNodeWithText(string(R.string.nav_search)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.nav_search)).performClick()
         compose.findMonstera()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(string(R.string.species_care))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasContentDescription(string(R.string.species_toxic_to_pets_toxic), substring = true)).assertExists()

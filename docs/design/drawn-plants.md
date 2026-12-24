@@ -26,7 +26,7 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 - Make a plant recognisable by one or two things people know it by (the holes in a monstera, the yellow edge of a snake
   plant), not by detail.
 - The same species always looks the same. The pot depends on the species, or on the plant itself in *My plants*.
-- **People can change how their own plant looks** (*Pot, plek of foto aanpassen* on its page): ten pot colours, four shapes,
+- **People can change how their own plant looks** (the pencil on its page): ten pot colours, four shapes,
   something on the pot, the height of the plant, the width of the pot, and the drawing of another species. Whatever they
   leave open stays as the app picks it, so nobody has to fill in anything. The names are in `species.ts`
   (`POT_COLOURS`, `POT_SHAPES`, `POT_DECORATIONS`) and in the user DB; never rename one. The app itself only picks from the
@@ -54,6 +54,9 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
   same layout.
   Each fact starts with a coloured icon: sun and cloud for light, a drop that is more or less full for water, a paw and
   a person for toxicity. The set and its rules are in [shared/icons](../../shared/icons/README.md), for all apps.
+- **Your own plant's page:** one row of icon buttons stands right below the plant, within reach of a thumb: water, "still wet"
+  when it wants water, the plant check, the pencil and a plus. The plus opens the other care (food, repotting, pruning,
+  pests, moving). Its name and place are changed with the pencil too.
 - **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
   Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
   (`thirst.ts`).
@@ -74,6 +77,7 @@ Tokens are in `shared/design-tokens/tokens.json`; `apps/web/src/lib/ui/app.css` 
   attention. Never colour alone: the words say it too.
 - Rethink Sans (OFL, self-hosted) for everything, headings at 800. Scientific names in italics.
 - Controls are at least 44 px high.
+- Buttons are icons; when they have words is in [shared/icons](../../shared/icons/README.md).
 
 ## Behaviour
 
