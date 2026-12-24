@@ -6,7 +6,7 @@
   import { renderSVG } from 'uqr';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
-  import { codeLink, codeWords } from '#lib/sync/code.ts';
+  import { codeLink, codeWords, readCode } from '#lib/sync/code.ts';
   import { sync } from '#lib/sync/index.svelte.ts';
   import JoinCode from '#lib/sync/JoinCode.svelte';
   import KeepCode from '#lib/sync/KeepCode.svelte';
@@ -55,6 +55,12 @@
   );
   // Always dark on white: not every camera reads the reverse.
   const qr = $derived(shown && sync.entropy ? renderSVG(codeLink(sync.entropy), { border: 2, blackColor: '#2b1230', whiteColor: '#ffffff' }) : '');
+
+  // The camera also finds this device's own code again.
+  const sameCode = $derived.by(() => {
+    const code = readCode(link);
+    return code.ok && !!sync.entropy && codeLink(code.entropy) === codeLink(sync.entropy);
+  });
 
   async function act(fn: () => Promise<void>): Promise<void> {
     busy = true;
@@ -118,7 +124,8 @@
     </div>
   {:else}
     <h1>{t('sync.heading')}</h1>
-    {#if joining}<p class="card" role="alert">{t('sync.join_busy_other')}</p>{/if}
+    {#if joining && sameCode}<p class="card" role="status">{t('sync.join_same')}</p>
+    {:else if joining}<p class="card" role="alert">{t('sync.join_busy_other')}</p>{/if}
 
     {#if sync.attention === 'gone'}
       <div class="card stack">

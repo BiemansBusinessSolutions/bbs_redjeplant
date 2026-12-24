@@ -62,6 +62,11 @@ class SyncTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private companion object {
+        /** A build machine can be slow, above all with the first screen. */
+        const val PATIENCE = 60_000L
+    }
+
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val server = FakeSyncServer()
     private val code = PlantCode(context.assets.open("sync/plants.txt").use { it.readBytes().decodeToString() })
@@ -87,7 +92,7 @@ class SyncTest {
         fun round() = runBlocking { sync.sync() }
     }
 
-    private fun waitFor(what: () -> Boolean) = compose.waitUntil(15_000, what)
+    private fun waitFor(what: () -> Boolean) = compose.waitUntil(PATIENCE, what)
     private fun pay(phone: Phone) = server.gardens.values.last().let {
         it.state = "active"; it.renews = true; it.provider = "google"; it.until = "2027-01-24T10:00:00Z"
         phone.round()
@@ -220,7 +225,7 @@ class SyncTest {
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun press(id: Int) = compose.onNodeWithText(text(id)).performScrollTo().performClick()
     private fun waitForText(id: Int, vararg args: Any) =
-        waitFor { compose.onAllNodes(hasText(text(id, *args))).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("the text '${text(id, *args)}'", PATIENCE) { compose.onAllNodes(hasText(text(id, *args))).fetchSemanticsNodes().isNotEmpty() }
 
     private fun shot(name: String) {
         repeat(8) { Thread.sleep(120); compose.waitForIdle() }
@@ -297,5 +302,7 @@ class SyncTest {
         press(R.string.sync_join_yes)
         waitFor { compose.onAllNodes(hasContentDescription(text(R.string.sync_now))).fetchSemanticsNodes().isNotEmpty() }
         assertNull(one.state.attention)
+        first.openLink(second.state.value.link!!)
+        waitForText(R.string.sync_join_same)
     }
 }

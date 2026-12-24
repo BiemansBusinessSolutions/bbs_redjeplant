@@ -7,7 +7,7 @@ import { FakeServer } from '../test/helpers/sync-server.ts';
 const API = process.env.RJP_API;
 const fake = new FakeServer();
 
-async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: () => Promise<void> }> {
+async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: () => Promise<void>; scan: (link: string) => Promise<Page> }> {
   const context = await browser.newContext({ serviceWorkers: 'block', locale: 'nl-NL', viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   let auth = '';
@@ -26,12 +26,18 @@ async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: (
     await route.fulfill({ status: answer.status, headers: { 'Content-Type': answer.headers.get('content-type') ?? '' }, body: Buffer.from(await answer.arrayBuffer()) });
   });
   await page.goto(`/sync${hash}`);
+  // Like a scan while the site is open: another tab of the same browser.
+  const scan = async (link: string) => {
+    const tab = await context.newPage();
+    await tab.goto(new URL(link).pathname + new URL(link).hash);
+    return tab;
+  };
   const pay = async () => {
     if (!API) return void (fake.of(auth).state = 'active');
     const garden = (await (await fetch(`${API}/v1/sync/garden`, { headers: { Authorization: auth } })).json()) as { billing_ref: string };
     execFileSync('php', [`${process.env.RJP_API_ROOT}/release/src/gift.php`, garden.billing_ref, '30']);
   };
-  return { page, pay };
+  return { page, pay, scan };
 }
 
 const JPEG = 'data:image/jpeg;base64,';
@@ -135,4 +141,58 @@ test('a code that is not right says why', async ({ browser }) => {
   await expect(page.getByRole('alert')).toContainText('Deze code klopt niet');
   await page.getByRole('button', { name: 'Haal Monstera weg' }).nth(2).click();
   await expect(page.getByLabel('Plant 3 van 12')).toBeFocused();
+});
+
+/** Hides a tab and stops it, as a phone does with a tab in the background. Headless Chromium says of every tab that it is visible. */
+async function freeze(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(1_500);
+  await (await page.context().newCDPSession(page)).send('Page.setWebLifecycleState', { state: 'frozen' });
+}
+
+test('a scanned link opens with the code filled in, whatever else is open', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const a = await device(browser);
+  await addPlant(a.page, 'Fikkie');
+  await a.page.goto('/sync');
+  await a.page.getByRole('button', { name: 'Maak een plantencode' }).click();
+  await a.page.getByRole('button', { name: 'Kopieer' }).click();
+  const code = await a.page.evaluate(() => navigator.clipboard.readText());
+  await a.page.getByRole('button', { name: 'Ik heb de code bewaard' }).click();
+  await expect(a.page.getByRole('button', { name: /^Betaal/ })).toBeVisible();
+  await a.pay();
+  await a.page.reload();
+  await expect(a.page.getByRole('button', { name: 'Nu bijwerken' })).toBeEnabled({ timeout: 15_000 });
+  const link = `https://redjeplant.nl/sync#${code.replaceAll(' ', '-').toLowerCase()}`;
+
+  // Nothing open yet.
+  const fresh = await device(browser, new URL(link).hash);
+  await expect(fresh.page.getByRole('button', { name: 'Koppel dit apparaat' })).toBeVisible();
+
+  // The site is open already, in a tab that the phone stopped.
+  const b = await device(browser);
+  await expect(b.page.getByRole('button', { name: 'Ik heb al een code' })).toBeVisible();
+  await freeze(b.page);
+  const scanned = await b.scan(link);
+  await expect(scanned.getByRole('list', { name: 'Plantencode' }).getByRole('listitem')).toHaveCount(12);
+  await scanned.getByRole('button', { name: 'Koppel dit apparaat' }).click();
+  await expect(scanned.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+
+  // Once more, with this device connected and a tab that is still awake.
+  const again = await b.scan(link);
+  await expect(again.getByText('Dit apparaat gebruikt deze plantencode al.')).toBeVisible();
+  await again.goto('/');
+  await expect(again.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  // The other tab goes on where it was, and knows what happened.
+  await scanned.getByRole('button', { name: 'Nu bijwerken' }).click();
+  await expect(scanned.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
+  await scanned.getByRole('button', { name: 'Stop op dit apparaat' }).click();
+  await scanned.locator('.confirm').getByRole('button', { name: 'Stop op dit apparaat' }).click();
+  await expect(scanned.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
+  await again.goto('/sync');
+  await expect(again.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
 });

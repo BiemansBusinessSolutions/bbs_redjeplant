@@ -242,7 +242,11 @@ private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pa
     val gone = sync.attention == SyncAttention.GONE
     Title(stringResource(R.string.sync_heading))
     Stack {
-        if (state.join != null) Card { Text(stringResource(R.string.sync_join_busy_other)) }
+        if (state.join != null) {
+            // The camera also finds this device's own code again.
+            val same = state.join.names == state.names
+            Card { Text(stringResource(if (same) R.string.sync_join_same else R.string.sync_join_busy_other)) }
+        }
         if (gone) {
             Card {
                 Text(stringResource(R.string.sync_gone), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
