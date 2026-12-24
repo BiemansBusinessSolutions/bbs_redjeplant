@@ -196,12 +196,12 @@
     <string name="look_shape_belly">Bulging</string>
     <string name="look_decoration">On the pot</string>
     <string name="look_decoration_none">Nothing</string>
-    <string name="look_decoration_face">Face</string>
     <string name="look_decoration_heart">Heart</string>
     <string name="look_decoration_star">Star</string>
     <string name="look_decoration_dots">Dots</string>
     <string name="look_decoration_stripes">Stripes</string>
     <string name="look_decoration_zigzag">Zigzag</string>
+    <string name="look_decoration_colour">Colour of the decoration</string>
     <string name="look_face_hint">The face looks sad when your plant wants water.</string>
     <string name="look_height">Height of the plant</string>
     <string name="look_height_hint">Without the pot.</string>

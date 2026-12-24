@@ -15,11 +15,14 @@ They are made in the browser from a short recipe per species; there are no image
 | `species.ts` | One recipe per scientific name: how it grows (`stalks`, `blades`, `crown`, `trail`, …), its leaf, its flower or fruit, and its colours. Also picks the pot. |
 | `shapes.ts` | The leaf, flower and fruit shapes. |
 | `plant.ts` | Turns a recipe into SVG, scaled to fit 300 × 400. `droop` runs from 0 (upright) to 1 (hangs over the pot). |
+| `life.ts` | The face, the legs, and what happens in an animation, all as a function of the time in it. |
+| `swing.ts`, `scroll.ts` | The springs in the legs, and how scrolling moves them. |
+| `playing.svelte.ts` | Plays an animation once. |
 | `Plant.svelte` | Puts a drawing on the page. It is hidden from screen readers, so the plant's name always stands next to it. |
 
 The native apps draw the same plants. The recipes go to them through [`shared/drawings/`](../../shared/drawings/README.md),
-and the Android app has a Kotlin port of `plant.ts` and `shapes.ts` that must give the same result. After a change to a
-drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts`, change the port too.
+and the Android app has a Kotlin port of `plant.ts`, `shapes.ts`, `life.ts` and `swing.ts` that must give the same result. After a change to a
+drawing, regenerate the shared files; after a change to one of those four, change the port too.
 
 - A species without a recipe borrows the one of its genus, or else a plain leafy plant. New species can go live before
   they have a drawing.
@@ -37,11 +40,25 @@ drawing, regenerate the shared files; after a change to `plant.ts` or `shapes.ts
 - **Or the plant cut out of that photo**, on the shelf like a drawing, with a soft edge and nothing added to the photo. To correct it,
   people tap the whole photo, in which everything that is not cut out is faded.
 - What stands on a pot is a drawing of our own, never a system emoji: those look different on every phone. It is dark on
-  a light pot and light on a dark one. The face looks sad when the plant hangs.
+  a light pot and light on a dark one.
+- **Every pot has a face, always.** What people put on the pot stands around it and never on it. It smiles, and looks sad
+  when the plant hangs or, in the plant check, when something is wrong with it. Only on the page about the costs does a
+  pot with a sign on it have no face: there the sign is what it is about.
+- What stands on the pot has a colour that people can choose (`decorationColour` in `plant.ts` picks one when they do not).
+  The colour of the pot itself is not offered, because it would not show.
+- **The plant sits in its pot**, with two short legs over the edge at the bottom. They need about 10 units of room below the
+  300 by 400 of the drawing, and nothing may cut them off there. They swing when the page scrolls, each plant a little
+  differently.
 - The plant grows with its height and the pot with its width, in smaller steps than in real life (`sizes` in
   `species.ts`): a plant of 20 cm must still be clear next to one of 150 cm.
 - In the plant check the same drawing shows the symptom: leaves turn yellow, brown or dull, get smaller, hang or are gone
   (`lib/draw/symptoms.ts`, `core/draw/Symptoms.kt`). It works on the recipe, so a new plant needs nothing extra.
+- **Care is shown** (`life.ts`): the plant gets water from a can or food from a bottle, is lifted into a larger pot, shakes off
+  its insects, or has its hair cut, and is happy with it at the end, with stars. It starts at the press, plays once, and
+  undo stops it. After repotting the larger pot stays for as long as the page is open; the width that people filled in is
+  not changed. In front of a photo the can, the insects and the scissors come where a plant usually has its pot and its leaves.
+  Moving and "still wet" have nothing to show.
+- Someone who turned animations off on their device sees no animations: the plant is well at once, and its legs hang still.
 - A drawing does not replace a photo for telling plants apart: the photo stays on the plant's page.
 
 ## Screens

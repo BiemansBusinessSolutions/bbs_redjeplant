@@ -29,6 +29,9 @@ internal class SvgDrawing private constructor(private val nodes: List<Node>, pri
         val path: Path? by lazy { outline() }
         val matrix: Matrix? by lazy { attributes["transform"]?.let(::matrixOf) }
 
+        /** The outline with the holes of its mask cut out. Kept, because a plant that moves is drawn for every frame. */
+        @Volatile var holed: Path? = null
+
         private fun num(name: String) = attributes[name]?.toFloat() ?: 0f
 
         private fun outline(): Path? = when (tag) {
@@ -72,12 +75,14 @@ internal class SvgDrawing private constructor(private val nodes: List<Node>, pri
         private fun shape(node: Node, inheritedFill: String?) {
             var path = node.path!!
             node.attributes["mask"]?.let { reference ->
-                // The first shape of a mask is all white; the others cut holes.
-                path = Path(path)
-                for (hole in cut(reference).children.drop(1)) {
-                    val shape = Path(hole.path!!)
-                    hole.matrix?.let(shape::transform)
-                    path.op(shape, Path.Op.DIFFERENCE)
+                path = node.holed ?: Path(path).also { whole ->
+                    // The first shape of a mask is all white; the others cut holes.
+                    for (hole in cut(reference).children.drop(1)) {
+                        val shape = Path(hole.path!!)
+                        hole.matrix?.let(shape::transform)
+                        whole.op(shape, Path.Op.DIFFERENCE)
+                    }
+                    node.holed = whole
                 }
             }
             canvas.withSave {
@@ -114,10 +119,13 @@ internal class SvgDrawing private constructor(private val nodes: List<Node>, pri
         // Leaves and flowers are the same text in every drawing of a species, whatever its droop: parse them once.
         private val parts = ConcurrentHashMap<String, List<Node>>()
 
-        fun parse(drawing: nl.redjeplant.core.draw.Drawing): SvgDrawing {
+        /** Of text without parts. */
+        fun parse(svg: String) = SvgDrawing(Parser(svg).nodes(), emptyMap())
+
+        fun parse(drawing: nl.redjeplant.core.draw.Drawing, withLegs: Boolean = true): SvgDrawing {
             if (parts.size > 1500) parts.clear()
             return SvgDrawing(
-                Parser(drawing.body()).nodes(),
+                Parser(drawing.body(withLegs)).nodes(),
                 drawing.defs.mapValues { (_, svg) -> parts.getOrPut(svg) { Parser(svg).nodes() } },
             )
         }

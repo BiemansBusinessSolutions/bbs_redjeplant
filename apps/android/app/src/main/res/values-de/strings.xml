@@ -196,12 +196,12 @@
     <string name="look_shape_belly">Bauchig</string>
     <string name="look_decoration">Auf dem Topf</string>
     <string name="look_decoration_none">Nichts</string>
-    <string name="look_decoration_face">Gesicht</string>
     <string name="look_decoration_heart">Herz</string>
     <string name="look_decoration_star">Stern</string>
     <string name="look_decoration_dots">Punkte</string>
     <string name="look_decoration_stripes">Streifen</string>
     <string name="look_decoration_zigzag">Zickzack</string>
+    <string name="look_decoration_colour">Farbe der Verzierung</string>
     <string name="look_face_hint">Das Gesicht guckt traurig, wenn deine Pflanze Wasser möchte.</string>
     <string name="look_height">Höhe der Pflanze</string>
     <string name="look_height_hint">Ohne den Topf.</string>

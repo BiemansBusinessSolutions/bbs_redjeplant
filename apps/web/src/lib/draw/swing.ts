@@ -23,7 +23,7 @@ export class Swing {
   step(speed: number, seconds: number): void {
     const open = speed < 0 ? Math.min(80, -speed / 22) : Math.min(34, speed / 50);
     const aside = this.#side * clamp(speed / 45, -40, 40);
-    const [k, brake] = [this.#pace ** 2, 0.26 * this.#pace];
+    const [k, brake] = [this.#pace * this.#pace, 0.26 * this.#pace];
     for (let left = seconds; left > 0; left -= 1 / 120) {
       const dt = Math.min(left, 1 / 120);
       this.#opening += (k * (open - this.#open) - brake * this.#opening) * dt;

@@ -75,7 +75,7 @@ class UserRepoTest {
 
     @Test
     fun keepsTheChosenLookAlsoInABackup() {
-        val look = PlantLook("green", "belly", "face", 12, 45, "Ficus lyrata", "shade")
+        val look = PlantLook("green", "belly", "heart", "yellow", 12, 45, "Ficus lyrata", "shade")
         val id = repo.addPlant(species)
         assertEquals(PlantLook(), repo.getPlant(id)!!.look)
         repo.setLook(id, look)

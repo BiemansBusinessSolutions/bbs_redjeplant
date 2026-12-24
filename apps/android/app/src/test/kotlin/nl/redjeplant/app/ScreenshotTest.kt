@@ -200,8 +200,8 @@ class ScreenshotTest(private val qualifiers: String) {
             repo.saveCheck(fern, "yellow_leaves", listOf(Answer("soil", "wet")), Advised("one", listOf("too_wet")), "${today.minusDays(15)}T19:00:00+01:00")
             val ficus = plant("Ficus lyrata", null, null, 0)
             // Someone who chose a pot, a size and something on the pot; the others keep what the app picks.
-            repo.setLook(fern, PlantLook("lilac", "belly", "face", 12, 40, light = "bright_indirect"))
-            repo.setLook(pilea, PlantLook("terracotta", "classic", "zigzag", 12, 25))
+            repo.setLook(fern, PlantLook("lilac", "belly", "heart", "yellow", 12, 40, light = "bright_indirect"))
+            repo.setLook(pilea, PlantLook("terracotta", "classic", "zigzag", null, 12, 25))
             repo.setLook(ficus, PlantLook(heightCm = 150, potDiameterCm = 25, potDecoration = "stripes"))
         }
     }

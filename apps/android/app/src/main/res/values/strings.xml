@@ -197,12 +197,12 @@
     <string name="look_shape_belly">Bol</string>
     <string name="look_decoration">Op de pot</string>
     <string name="look_decoration_none">Niets</string>
-    <string name="look_decoration_face">Gezichtje</string>
     <string name="look_decoration_heart">Hart</string>
     <string name="look_decoration_star">Ster</string>
     <string name="look_decoration_dots">Stippen</string>
     <string name="look_decoration_stripes">Strepen</string>
     <string name="look_decoration_zigzag">Zigzag</string>
+    <string name="look_decoration_colour">Kleur van de versiering</string>
     <string name="look_face_hint">Het gezichtje kijkt sip als je plant water wil.</string>
     <string name="look_height">Hoogte van de plant</string>
     <string name="look_height_hint">Zonder de pot.</string>

@@ -196,12 +196,12 @@
     <string name="look_shape_belly">Bombé</string>
     <string name="look_decoration">Sur le pot</string>
     <string name="look_decoration_none">Rien</string>
-    <string name="look_decoration_face">Visage</string>
     <string name="look_decoration_heart">Cœur</string>
     <string name="look_decoration_star">Étoile</string>
     <string name="look_decoration_dots">Pois</string>
     <string name="look_decoration_stripes">Rayures</string>
     <string name="look_decoration_zigzag">Zigzag</string>
+    <string name="look_decoration_colour">Couleur du décor</string>
     <string name="look_face_hint">Le visage a l’air triste quand ta plante veut de l’eau.</string>
     <string name="look_height">Hauteur de la plante</string>
     <string name="look_height_hint">Sans le pot.</string>

@@ -51,7 +51,7 @@ const wave = (ms: number, per: number) => Math.sin((ms / 1000) * per * 2 * Math.
 /** From 0 to 1, a little over it, and back to 1. */
 function spring(ms: number, from: number, to: number): number {
   const t = Math.min(1, Math.max(0, (ms - from) / (to - from)));
-  return t === 0 || t === 1 ? t : 1 - Math.cos(t * 9.5) * (1 - t) ** 2;
+  return t === 0 || t === 1 ? t : 1 - Math.cos(t * 9.5) * ((1 - t) * (1 - t));
 }
 
 /** How much of its thirst a plant still has: water makes it stand up. */
@@ -161,7 +161,7 @@ function stars(ms: number, from: number, to: number, { face: y, size }: Place): 
     const t = (ms - from - k * 80) / 950;
     if (t <= 0 || t >= 1) continue;
     const a = rad(((k * 137) % 230) - 205);
-    const far = 34 * size + 92 * (1 - (1 - t) ** 2);
+    const far = 34 * size + 92 * (1 - (1 - t) * (1 - t));
     out += at(X + Math.cos(a) * far, y + Math.sin(a) * far + 26 * t * t, k * 40 + t * 120, Math.sin(Math.PI * t) * (k % 3 ? 0.75 : 1.1),
       '<path d="M0 -17L4.7 -5.6L17 -5L7.4 2.8L10.6 15L0 8.2L-10.6 15L-7.4 2.8L-17 -5L-4.7 -5.6z" fill="#FFC933" stroke="#F5A300" stroke-width="3" stroke-linejoin="round"/>');
   }

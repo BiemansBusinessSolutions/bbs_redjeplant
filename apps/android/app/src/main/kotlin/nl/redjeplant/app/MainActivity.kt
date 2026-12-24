@@ -54,6 +54,7 @@ import nl.redjeplant.app.ui.check.CheckScreen
 import nl.redjeplant.app.ui.check.CheckViewModel
 import nl.redjeplant.app.ui.draw.LocalOwnPhotos
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
+import nl.redjeplant.app.ui.draw.SwingingLegs
 import nl.redjeplant.app.ui.identify.IdentifyScreen
 import nl.redjeplant.app.ui.identify.IdentifyViewModel
 import nl.redjeplant.app.ui.identify.PhotoButtons
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             RedJePlantTheme {
-                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { AppNav(app, link) }
+                CompositionLocalProvider(LocalPlantDrawings provides app.drawings, LocalOwnPhotos provides app.ownPhotos) { SwingingLegs { AppNav(app, link) } }
             }
         }
     }
