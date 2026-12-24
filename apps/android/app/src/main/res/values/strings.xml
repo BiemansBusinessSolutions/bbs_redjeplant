@@ -293,4 +293,18 @@
     <string name="check_outcome_better">ging daarna beter</string>
     <string name="check_outcome_same">hielp niet</string>
     <string name="check_outcome_unknown">onbekend of het hielp</string>
+    <string name="subscribe_loading">Even kijken bij Google Play…</string>
+    <string name="subscribe_no_shop">Google Play laat hier nu geen abonnement zien. Kijk of je bent ingelogd in de Play Store.</string>
+    <string name="subscribe_price">%1$s per maand</string>
+    <string name="subscribe_terms">Je betaalt via Google Play. Het abonnement wordt elke maand verlengd tot je het opzegt in Google Play.</string>
+    <string name="subscribe_buy">Abonnement starten</string>
+    <string name="subscribe_costs">Waar gaat het geld heen?</string>
+    <string name="subscribe_pending">Google wacht nog op je betaling. Daarna begint het synchroniseren.</string>
+    <string name="subscribe_elsewhere">Je Google-account heeft al een abonnement, bij een andere plantencode. Gebruik je het hier, dan stopt het synchroniseren daar.</string>
+    <string name="subscribe_move">Hier gebruiken</string>
+    <string name="subscribe_not_confirmed">We konden je abonnement nog niet controleren. De app probeert het vanzelf opnieuw als je hem weer opent.</string>
+    <string name="subscribe_retry">Opnieuw proberen</string>
+    <string name="subscribe_paid_elsewhere">Voor deze plantencode wordt al betaald. Zeg het abonnement in Google Play op, zodat je niet twee keer betaalt.</string>
+    <string name="subscribe_done">Je abonnement loopt.</string>
+    <string name="subscribe_manage">Beheren in Google Play</string>
 </resources>

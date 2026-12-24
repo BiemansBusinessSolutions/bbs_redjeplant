@@ -292,4 +292,18 @@
     <string name="check_outcome_better">got better after it</string>
     <string name="check_outcome_same">did not help</string>
     <string name="check_outcome_unknown">not known if it helped</string>
+    <string name="subscribe_loading">Checking with Google Play…</string>
+    <string name="subscribe_no_shop">Google Play shows no subscription here right now. Check that you are signed in to the Play Store.</string>
+    <string name="subscribe_price">%1$s a month</string>
+    <string name="subscribe_terms">You pay through Google Play. The subscription renews every month until you cancel it in Google Play.</string>
+    <string name="subscribe_buy">Start subscription</string>
+    <string name="subscribe_costs">Where does the money go?</string>
+    <string name="subscribe_pending">Google is still waiting for your payment. Syncing starts after that.</string>
+    <string name="subscribe_elsewhere">Your Google account already has a subscription, with another plant code. If you use it here, syncing stops there.</string>
+    <string name="subscribe_move">Use it here</string>
+    <string name="subscribe_not_confirmed">We could not check your subscription yet. The app tries again by itself when you next open it.</string>
+    <string name="subscribe_retry">Try again</string>
+    <string name="subscribe_paid_elsewhere">This plant code is already paid for. Cancel the subscription in Google Play, so that you do not pay twice.</string>
+    <string name="subscribe_done">Your subscription is active.</string>
+    <string name="subscribe_manage">Manage in Google Play</string>
 </resources>
