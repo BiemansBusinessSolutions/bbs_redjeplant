@@ -270,7 +270,7 @@ been tried on real ill plants yet.
 - `shared/sync/SPEC.md` with conformance vectors; a plant code instead of accounts ([ADR 0022](adr/0022-sync-with-a-plant-code.md)).
 - Server: sync API, encrypted photos, limits (1 GB), subscription lifecycle (90-day retention).
 - Clients: crypto, the sync engine (HLC, optimistic concurrency), showing, scanning, typing and replacing the plant code.
-- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API + real-time developer notifications (Android); one entitlement for all.
+- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API, asked again instead of real-time notifications ([GOOGLE_PLAY.md](../server/GOOGLE_PLAY.md)) (Android); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
 **Done when:** devices on iOS, Android and the web sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.

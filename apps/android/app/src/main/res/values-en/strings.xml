@@ -302,7 +302,7 @@
     <string name="subscribe_elsewhere">Your Google account already has a subscription, with another plant code. If you use it here, syncing stops there.</string>
     <string name="subscribe_move">Use it here</string>
     <string name="subscribe_not_confirmed">We could not check your subscription yet. The app tries again by itself when you next open it.</string>
-    <string name="subscribe_retry">Try again</string>
+    <string name="subscribe_retry">Check again</string>
     <string name="subscribe_paid_elsewhere">This plant code is already paid for. Cancel the subscription in Google Play, so that you do not pay twice.</string>
     <string name="subscribe_done">Your subscription is active.</string>
     <string name="subscribe_manage">Manage in Google Play</string>

@@ -303,7 +303,7 @@
     <string name="subscribe_elsewhere">Je Google-account heeft al een abonnement, bij een andere plantencode. Gebruik je het hier, dan stopt het synchroniseren daar.</string>
     <string name="subscribe_move">Hier gebruiken</string>
     <string name="subscribe_not_confirmed">We konden je abonnement nog niet controleren. De app probeert het vanzelf opnieuw als je hem weer opent.</string>
-    <string name="subscribe_retry">Opnieuw proberen</string>
+    <string name="subscribe_retry">Kijk opnieuw</string>
     <string name="subscribe_paid_elsewhere">Voor deze plantencode wordt al betaald. Zeg het abonnement in Google Play op, zodat je niet twee keer betaalt.</string>
     <string name="subscribe_done">Je abonnement loopt.</string>
     <string name="subscribe_manage">Beheren in Google Play</string>
