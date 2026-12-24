@@ -139,9 +139,8 @@ nonisolated final class SmokeTests: XCTestCase {
     @MainActor private func choosePhoto() {
         need(app.buttons["choose-photo"], 10)
         app.buttons["choose-photo"].tap()
-        // The other photos of a simulator are years old.
-        let year = Calendar(identifier: .gregorian).component(.year, from: .now)
-        let photo = app.images.matching(NSPredicate(format: "label CONTAINS %@", "\(year)")).firstMatch
+        // Apple's name for a photo in the picker; the newest is the first.
+        let photo = app.images["PXGGridLayout-Info"].firstMatch
         need(photo, 30)
         photo.tap()
     }
