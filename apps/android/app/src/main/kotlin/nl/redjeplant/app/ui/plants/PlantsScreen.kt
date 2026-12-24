@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -26,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -43,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -53,15 +57,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import nl.redjeplant.app.R
-import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.sync.SyncState
+import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.Gutter
-import nl.redjeplant.app.ui.common.LineButton
-import nl.redjeplant.app.ui.common.MainButton
+import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.ShelfRow
 import nl.redjeplant.app.ui.common.columnsFor
 import nl.redjeplant.app.ui.common.hyphenated
@@ -71,8 +77,6 @@ import nl.redjeplant.app.ui.sync.SyncNotice
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.userdb.LocalTime
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /**
  * Your plants on a dark shelf, thirstiest first. [start] is what someone without plants sees.
@@ -150,7 +154,7 @@ fun PlantsContent(
                         stringResource(R.string.plants_title), Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.displaySmall, color = Rjp.colours.text,
                     )
-                    LineButton(stringResource(R.string.plants_add_another), onFindPlant)
+                    IconAction(R.drawable.action_add, stringResource(R.string.plants_add_another), onFindPlant)
                 }
             }
             item(key = "notice") { notice() }
@@ -191,10 +195,7 @@ private fun Today(state: PlantsState.Loaded, onOpen: (String) -> Unit, onAsk: (S
                         color = Rjp.colours.text, style = LocalTextStyle.current.hyphenated(),
                     )
                 }
-                MainButton(
-                    stringResource(R.string.reminders_done), { onLog(reminder.plantId, item.name, reminder.kind.eventType) },
-                    Modifier.semantics { contentDescription = doneFor },
-                )
+                IconAction(R.drawable.action_check, doneFor, { onLog(reminder.plantId, item.name, reminder.kind.eventType) }, look = IconLook.Main)
             }
         }
         for (card in state.toAsk) {
@@ -249,10 +250,10 @@ private fun WaterButton(card: PlantCard, name: String, today: LocalDate, onWater
     // A second watering on the same day can be logged on the plant's own page.
     val done = card.plant.lastWateredAt?.let { LocalTime.dateOf(it) >= today } ?: false
     val due = card.thirst.droop > 0
-    val wateredFor = stringResource(R.string.plants_water_now_for, name)
+    val label = if (done) stringResource(R.string.plants_watered_today_short) else stringResource(R.string.plants_water_now_for, name)
     Button(
         onWatered,
-        Modifier.padding(top = 12.dp).heightIn(min = 48.dp).semantics { if (!done) contentDescription = wateredFor },
+        Modifier.padding(top = 12.dp).heightIn(min = 50.dp).widthIn(min = 76.dp).semantics { contentDescription = label },
         enabled = !done,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
@@ -263,10 +264,7 @@ private fun WaterButton(card: PlantCard, name: String, today: LocalDate, onWater
         border = if (due || done) null else BorderStroke(2.dp, Rjp.colours.onShelf.copy(alpha = 0.55f)),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(
-            stringResource(if (done) R.string.plants_watered_today_short else R.string.plants_water_now),
-            style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-        )
+        Icon(painterResource(if (done) R.drawable.action_check else R.drawable.action_water), contentDescription = null, Modifier.size(if (done) 26.dp else 32.dp))
     }
 }
 

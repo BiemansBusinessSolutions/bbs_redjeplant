@@ -19,7 +19,6 @@
     <string name="plants_history">Journal</string>
     <string name="plants_history_empty">Ici, tu verras quand tu as arrosé, donné de l’engrais ou rempoté.</string>
     <string name="plants_delete_event">Supprimer %1$s du %2$s</string>
-    <string name="plants_edit">Nom et place</string>
     <string name="plants_nickname">Comment l’appelles-tu ?</string>
     <string name="plants_location">Où est-elle ?</string>
     <string name="plants_save">Enregistrer</string>
@@ -101,7 +100,6 @@
     <string name="reminders_days">jours</string>
     <string name="reminders_due_now">Aujourd’hui</string>
     <string name="reminders_next">Prochaine fois le %1$s</string>
-    <string name="reminders_done">Fait</string>
     <string name="reminders_done_for">Fait : %1$s, %2$s</string>
     <string name="thirst_in_days">De l’eau dans %1$s jours</string>
     <string name="thirst_tomorrow">De l’eau demain</string>
@@ -147,7 +145,7 @@
     <string name="species_water_every">De l’eau tous les %1$s jours</string>
     <string name="plants_watered_today_short">Arrosée aujourd’hui</string>
     <string name="plants_add_another">Encore une plante</string>
-    <string name="plants_log_other">Ou as-tu fait autre chose ?</string>
+    <string name="plants_log_other">Tu as fait autre chose ?</string>
     <string name="nav_settings">Réglages</string>
     <string name="settings_title">Réglages</string>
     <string name="settings_language">Langue</string>
@@ -173,11 +171,12 @@
     <string name="settings_plant_data">Données des plantes %1$s</string>
     <string name="settings_privacy">Confidentialité</string>
     <string name="settings_software">Logiciels utilisés</string>
-    <string name="look_open">Changer le pot, la place ou la photo</string>
+    <string name="look_open">Modifier la plante</string>
     <string name="look_back">Retour à ta plante</string>
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Taille et place</string>
     <string name="look_tab_drawing">Dessin</string>
+    <string name="look_tab_name">Nom et place</string>
     <string name="look_colour">Couleur</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Bleu</string>

@@ -1,17 +1,20 @@
 package nl.redjeplant.app.ui.plant
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -20,13 +23,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,15 +44,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,17 +63,18 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
-import nl.redjeplant.app.ui.check.CheckButton
 import nl.redjeplant.app.ui.check.foundText
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.Gutter
+import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Notice
 import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.Stage
-import nl.redjeplant.app.ui.common.fieldColours
+import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.common.nameStyle
 import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.plants.thirstText
@@ -82,7 +86,6 @@ import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.ReminderKind
-import nl.redjeplant.core.userdb.UserRepo
 
 @Composable
 fun PlantScreen(
@@ -107,7 +110,6 @@ fun PlantScreen(
                 is PlantMessage.Deleted -> res.getString(R.string.plants_event_deleted, res.getString(Labels.of("care_event", message.type))) to true
                 is PlantMessage.CheckDeleted -> res.getString(R.string.plants_event_deleted, res.getString(R.string.check_open)) to true
                 is PlantMessage.Noted -> res.getString(R.string.check_noted) to true
-                PlantMessage.Saved -> res.getString(R.string.plants_saved) to false
                 PlantMessage.Failed -> res.getString(R.string.plants_action_failed) to false
             }
             snackbar.currentSnackbarData?.dismiss()
@@ -147,7 +149,6 @@ interface PlantActions {
     /** [own] is the rhythm the user chose (null: what we suggest); a water reminder follows with [days]. */
     fun setRhythm(own: Int?, days: Int)
     fun keepRhythm()
-    fun save(nickname: String, location: String)
     fun remove(onRemoved: () -> Unit)
 }
 
@@ -165,11 +166,11 @@ fun PlantContent(
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Top(state, onBack, onOpenSpecies, { onLook(false) }, { onCheck(it, null) }, actions::log)
+        Top(state, onBack, onOpenSpecies)
+        Doing(state, { onLook(false) }, { onCheck(it, null) }, actions::log)
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 40.dp)) {
             state.askAbout?.let { check -> HowNow(state, check, actions, asked) { state.species?.let { onCheck(it.id, check.symptom) } } }
             state.offer?.let { Offer(it, actions) }
-            OtherCare(actions::log)
             Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
             WhyRhythm(state, actions) { onLook(true) }
             Section(stringResource(R.string.reminders_title)) { RemindersContent(state, actions) }
@@ -187,8 +188,7 @@ fun PlantContent(
                     }
                 }
             }
-            Section(stringResource(R.string.plants_edit)) { EditForm(state.plant.id, state.plant.nickname, state.plant.location, actions::save) }
-            LineButton(stringResource(R.string.plants_remove), { confirmRemove = true }, Modifier.padding(top = 36.dp))
+            LineButton(stringResource(R.string.plants_remove), { confirmRemove = true }, Modifier.padding(top = 36.dp), R.drawable.action_remove)
         }
     }
 
@@ -204,21 +204,25 @@ fun PlantContent(
     }
 }
 
-/** The plant itself: its name, when it wants water, the button for that, and its drawing. */
+/** The plant itself: its name, when it wants water, and its drawing. */
 @Composable
-private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit, onLook: () -> Unit, onCheck: (String) -> Unit, onLog: (String) -> Unit) {
+private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (String) -> Unit) {
     val plant = state.plant
     val species = state.species
     val name = plant.nickname ?: species?.primaryName ?: stringResource(R.string.plants_unknown_species)
-    Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 110.dp) {
-        BackButton(stringResource(R.string.plants_back), onBack)
+    Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 76.dp) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            BackButton(stringResource(R.string.plants_back), onBack)
+            if (species != null) {
+                IconAction(R.drawable.action_info, stringResource(R.string.plants_species_link), { onOpenSpecies(species.id) }, Modifier.offset(x = 13.dp), IconLook.Quiet)
+            }
+        }
         Text(name, Modifier.semantics { heading() }, style = nameStyle(name))
         if (species != null) {
             Row(Modifier.padding(top = 8.dp)) {
                 Text(species.scientificName, fontStyle = FontStyle.Italic)
                 plant.location?.let { Text(", $it") }
             }
-            LinkButton(stringResource(R.string.plants_species_link)) { onOpenSpecies(species.id) }
         } else {
             plant.location?.let { Text(it, Modifier.padding(top = 8.dp)) }
         }
@@ -227,12 +231,6 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
         Watering.amount(species, plant.look.potDiameterCm)?.let {
             Text(stringResource(R.string.water_amount, it.toString()), Modifier.padding(bottom = 16.dp))
         }
-        MainButton(stringResource(R.string.plants_water_now), { onLog("watered") }, Modifier.fillMaxWidth())
-        if (state.thirst.now) {
-            LineButton(stringResource(R.string.water_still_wet), { onLog("soil_wet") }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 60.dp))
-        }
-        if (species != null && state.check != null) CheckButton { onCheck(species.id) }
-        LinkButton(stringResource(R.string.look_open), onLook)
         MyPlant(
             plant.id, species?.scientificName.orEmpty(), plant.look, plant.photoId,
             Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 18.dp).fillMaxWidth(0.66f).widthIn(max = 270.dp),
@@ -241,22 +239,72 @@ private fun Top(state: PlantState.Loaded, onBack: () -> Unit, onOpenSpecies: (St
     }
 }
 
+/** One row of buttons right below the plant. The plus opens the other care. */
 @Composable
-internal fun LinkButton(text: String, onClick: () -> Unit) {
-    TextButton(
-        onClick, contentPadding = PaddingValues(end = 12.dp), shape = MaterialTheme.shapes.small,
-        colors = ButtonDefaults.textButtonColors(contentColor = Rjp.colours.text),
-    ) { Text(text, textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyLarge) }
+private fun Doing(state: PlantState.Loaded, onLook: () -> Unit, onCheck: (String) -> Unit, onLog: (String) -> Unit) {
+    var others by rememberSaveable { mutableStateOf(false) }
+    val thirsty = state.thirst.now
+    val height = 60.dp
+    Box(Modifier.fillMaxWidth().background(Rjp.colours.stageFloor), Alignment.TopCenter) {
+        BoxWithConstraints(Modifier.widthIn(max = Page).padding(horizontal = Gutter).padding(bottom = 20.dp)) {
+            val room = maxWidth / LocalDensity.current.fontScale
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconAction(
+                        R.drawable.action_water, stringResource(R.string.plants_water_now), { onLog("watered") }, Modifier.weight(1f),
+                        if (thirsty) IconLook.Due else IconLook.Main, wide = true, height = height, iconSize = 32.dp,
+                    )
+                    if (thirsty) IconAction(R.drawable.action_wet, stringResource(R.string.water_still_wet), { onLog("soil_wet") }, height = height)
+                    val species = state.species
+                    if (species != null && state.check != null) {
+                        IconAction(
+                            R.drawable.action_rescue, stringResource(R.string.check_open), { onCheck(species.id) },
+                            word = room >= if (thirsty) 420.dp else 350.dp, height = height,
+                        )
+                    }
+                    IconAction(R.drawable.action_edit, stringResource(R.string.look_open), onLook, height = height)
+                    IconAction(
+                        if (others) R.drawable.action_close else R.drawable.action_more, stringResource(R.string.plants_log_other), { others = !others }, height = height,
+                    )
+                }
+                if (others) OtherCare((room / 64.dp).toInt().coerceIn(2, 5), onLog)
+            }
+        }
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private val OTHER_CARE = listOf(
+    "fertilised" to R.drawable.action_feed,
+    "repotted" to R.drawable.action_repot,
+    "pruned" to R.drawable.action_prune,
+    "pest_treated" to R.drawable.action_pests,
+    "moved" to R.drawable.action_move,
+)
+
 @Composable
-private fun OtherCare(onLog: (String) -> Unit) {
-    Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.plants_log_other), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Watering has its own, larger button: it is what people log most.
-            for (type in UserRepo.QUICK_EVENTS - "watered") LineButton(stringResource(Labels.of("care_event", type)), { onLog(type) })
+private fun OtherCare(columns: Int, onLog: (String) -> Unit) {
+    // It can open below the edge of the screen.
+    val here = remember { BringIntoViewRequester() }
+    LaunchedEffect(here) { here.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(here).padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
+        for (row in OTHER_CARE.chunked(columns)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((type, icon) in row) {
+                    Column(
+                        Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onLog(type) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(52.dp).background(Rjp.colours.stage, MaterialTheme.shapes.medium), Alignment.Center) {
+                            Icon(painterResource(icon), contentDescription = null, Modifier.size(26.dp))
+                        }
+                        Text(
+                            stringResource(Labels.of("care_event", type)), Modifier.padding(top = 6.dp, bottom = 2.dp), textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelSmall.hyphenated(),
+                        )
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -298,26 +346,4 @@ private fun HistoryRow(label: String, occurredAt: String, more: String?, onDelet
         }
     }
     HorizontalDivider()
-}
-
-@Composable
-private fun EditForm(plantId: String, nickname: String?, location: String?, onSave: (String, String) -> Unit) {
-    var name by rememberSaveable(plantId) { mutableStateOf(nickname.orEmpty()) }
-    var place by rememberSaveable(plantId) { mutableStateOf(location.orEmpty()) }
-    Field(stringResource(R.string.plants_nickname), name) { name = it }
-    Field(stringResource(R.string.plants_location), place) { place = it }
-    MainButton(stringResource(R.string.plants_save), { onSave(name, place) })
-}
-
-/** A text field under its label. */
-@Composable
-private fun Field(label: String, value: String, onChange: (String) -> Unit) {
-    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // The field itself carries the label for TalkBack.
-        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleSmall)
-        OutlinedTextField(
-            value, onChange, singleLine = true, shape = MaterialTheme.shapes.small, colors = fieldColours(),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        )
-    }
 }
