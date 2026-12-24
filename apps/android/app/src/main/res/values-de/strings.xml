@@ -332,6 +332,7 @@
     <string name="sync_join_yes">Dieses Gerät verbinden</string>
     <string name="sync_join_clear">Neu eingeben</string>
     <string name="sync_join_busy_other">Dieses Gerät nutzt schon einen anderen Pflanzencode. Beende den zuerst, wenn du diesen verwenden willst.</string>
+    <string name="sync_join_same">Dieses Gerät nutzt diesen Pflanzencode schon.</string>
     <string name="sync_looking">Einen Moment…</string>
     <string name="sync_updated">Aktualisiert: %1$s</string>
     <string name="sync_never">Noch nicht aktualisiert</string>
