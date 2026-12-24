@@ -97,9 +97,10 @@ The company's legal registration details (Chamber of Commerce number, VAT ID, ad
 the owner's **private home address**. They must be available for legal purposes, but should not be
 easy to stumble upon.
 - **Show them only** in the **web app footer** and on the **About screens** (web app settings, mobile app).
-- **The address** appears in **one place only**: the About section of the web app's settings page
-  (`https://redjeplant.nl/settings`). It is the owner's home address, so the footer and the mobile app leave it out;
-  the mobile app links to that page instead. Installed apps rely on that URL, so keep it working.
+- **The address** is the owner's home address, so neither the website nor the apps show it, and `/v1/legal` does not
+  serve it (decided 2026-12-24). It is on the company's own site, <https://biemansbusiness.solutions/>. The company name in
+  the About section of the web app's settings page (`https://redjeplant.nl/settings`) links there, and the mobile
+  app links to that page. Installed apps rely on that URL, so keep it working.
 - **Never** put them in the repository, README, docs, issues, PRs, commit messages, package metadata,
   code comments or test fixtures. Elsewhere, use the company **name** only, and use it sparingly.
 - Because the footer and About screens are built from this public repo, the values are **injected at
