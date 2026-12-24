@@ -163,7 +163,11 @@ private struct PlantPage: View {
         ScrollViewReader { scroll in
             Page(title: state.name) {
                 Top(state: state)
-                Doing(state: state, model: model)
+                Doing(state: state, model: model) {
+                    // Into view, as the undo of the last watering can be on top of it.
+                    withAnimation { scroll.scrollTo("doing", anchor: .center) }
+                }
+                .id("doing")
                 VStack(alignment: .leading, spacing: 0) {
                     if let check = state.askAbout { HowNow(state: state, check: check, model: model).id("how") }
                     if let offer = state.offer { Offer(offer: offer, model: model) }
@@ -252,6 +256,7 @@ private struct Top: View {
 private struct Doing: View {
     let state: PlantModel.Loaded
     let model: PlantModel
+    let opened: () -> Void
     @Environment(AppModel.self) private var app
     @State private var others = false
 
@@ -267,6 +272,7 @@ private struct Doing: View {
         .padding(.bottom, 20).column()
         .background { Rjp.stageFloor.padding(.horizontal, -200) }
         .animation(.snappy, value: others)
+        .onChange(of: others) { if others { opened() } }
     }
 
     private func row(word: Bool) -> some View {

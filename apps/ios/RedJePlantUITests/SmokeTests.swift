@@ -40,6 +40,7 @@ nonisolated final class SmokeTests: XCTestCase {
         shot("4 plant")
         app.buttons["others"].tap()
         need(app.buttons["care"].firstMatch, 5)
+        XCTAssertTrue(app.buttons["care"].firstMatch.isHittable)
         shot("4a other care")
         app.buttons["others"].tap()
         for part in ["4b", "4c", "4d"] {
