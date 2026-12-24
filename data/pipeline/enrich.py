@@ -13,16 +13,15 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from data.pipeline.curated import load
+from data.pipeline.curated import LANGUAGES, load
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "data/sources"
 USER_AGENT = "redjeplant-data-pipeline/1.0 (https://github.com/BiemansBusinessSolutions/bbs_redjeplant)"
-QUERY = """SELECT ?t ?name ?nl ?en WHERE {{
+QUERY = """SELECT ?t ?name {variables} WHERE {{
   VALUES ?name {{ {names} }}
   ?t wdt:P225 ?name; wdt:P31 wd:Q16521.
-  OPTIONAL {{ ?t rdfs:label ?nl FILTER(lang(?nl) = "nl") }}
-  OPTIONAL {{ ?t rdfs:label ?en FILTER(lang(?en) = "en") }}
+  {labels}
 }}"""
 
 
@@ -34,7 +33,7 @@ def parse_wikidata(response: dict) -> dict:
         entry = found.setdefault(name, {"qids": [], "labels": {}})
         if qid not in entry["qids"]:
             entry["qids"].append(qid)
-        for lang in ("nl", "en"):
+        for lang in LANGUAGES:
             if lang in b:
                 entry["labels"].setdefault(lang, b[lang]["value"])
     result = {}
@@ -104,7 +103,9 @@ def main(argv: list[str]) -> int:
     found: dict = {}
     for i in range(0, len(todo), 50):
         batch = todo[i:i + 50]
-        query = QUERY.format(names=" ".join(json.dumps(n) for n in batch))
+        query = QUERY.format(
+            names=" ".join(json.dumps(n) for n in batch), variables=" ".join(f"?{lang}" for lang in LANGUAGES),
+            labels=" ".join(f'OPTIONAL {{ ?t rdfs:label ?{lang} FILTER(lang(?{lang}) = "{lang}") }}' for lang in LANGUAGES))
         found.update(parse_wikidata(_get("https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query}))))
         time.sleep(1)
     wd["taxa"] = merge(wd["taxa"], {n: found.get(n, {"missing": True}) for n in todo}, today)

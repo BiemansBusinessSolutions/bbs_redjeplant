@@ -25,6 +25,7 @@ val sharedAssets = tasks.register<Sync>("sharedAssets") {
     from(plantDbDir.dir("thumbs")) { into("plant-photos") }
     from(sharedDir.file("identification/model.json")) { into("identify") }
     from(idModelDir) { into("identify") }
+    from(sharedDir.file("sync/plants.txt")) { into("sync") }
     from(sharedDir.dir("cutout")) {
         exclude("README.md")
         into("cutout")
@@ -47,7 +48,7 @@ val domainStrings = tasks.register("domainStrings") {
     doLast {
         val out = output.get().asFile
         out.deleteRecursively()
-        for ((lang, dir) in listOf("nl" to "values", "en" to "values-en")) {
+        for ((lang, dir) in listOf("nl" to "values", "en" to "values-en", "fr" to "values-fr", "de" to "values-de")) {
             @Suppress("UNCHECKED_CAST")
             val entries = groovy.json.JsonSlurper().parse(input.file("domain.$lang.json").asFile) as Map<String, String>
             val xml = buildString {
@@ -140,7 +141,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("nl", "en")
+        localeFilters += listOf("nl", "en", "fr", "de")
         // The plant DB is opened from a copy in app storage, so keep it uncompressed in the APK.
         noCompress += "db"
         // Compressing the model saves next to nothing, and it would have to be unpacked for every photo.
@@ -220,6 +221,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.onnxruntime.android)
+    implementation(libs.billing.ktx)
+    implementation(libs.zxing.core)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -227,6 +230,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(testFixtures(project(":core")))
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext.junit)

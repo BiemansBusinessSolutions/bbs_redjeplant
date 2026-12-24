@@ -8,7 +8,8 @@ from data.pipeline.validate import Rules, check
 
 GOOD = {
     "scientific_name": "Monstera deliciosa", "family": "Araceae", "category": "indoor",
-    "name_nl": "Gatenplant|Monstera", "name_en": "Swiss cheese plant", "water_need": "medium",
+    "name_nl": "Gatenplant|Monstera", "name_en": "Swiss cheese plant",
+    "name_fr": "Monstera|Faux philodendron", "gender_fr": "m", "name_de": "Monstera", "gender_de": "f", "water_need": "medium",
     "soil_moisture": "dry_between", "light": "bright_indirect", "temp_min_c": "15", "temp_max_c": "30",
     "humidity": "medium", "repot_interval_months": "24", "fertilize_weeks": "4", "toxicity_pets": "toxic",
     "toxicity_children": "mild", "hardiness": "tender", "difficulty": "easy", "confidence": "high",
@@ -41,6 +42,7 @@ class LoadTest(unittest.TestCase):
         p = load(write_tsv([GOOD]))[0]
         self.assertEqual("Monstera deliciosa", p.scientific_name)
         self.assertEqual(("Gatenplant", "Monstera"), p.names_nl)
+        self.assertEqual((("Monstera", "Faux philodendron"), "m"), (p.names("fr"), p.gender_fr))
         self.assertEqual(15, p.temp_min_c)
         self.assertEqual(4, p.fertilize_weeks)
         self.assertEqual("Monstera", p.genus)

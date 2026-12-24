@@ -5,7 +5,7 @@ import androidx.sqlite.SQLiteStatement
 import java.text.Normalizer
 import java.util.Locale
 
-enum class Lang { nl, en }
+enum class Lang { nl, en, fr, de }
 
 /**
  * What the guide can be narrowed down to; each is a condition on care_profile (c). A species without a profile
@@ -153,7 +153,7 @@ class PlantDb(internal val db: SQLiteConnection) {
             if (!st.step()) return null
             listOf(st.getText(0), st.getText(1), st.textOrNull(2), st.getText(3))
         }
-        val names = linkedMapOf<String, MutableList<String>>("nl" to mutableListOf(), "en" to mutableListOf(), "la" to mutableListOf())
+        val names = (Lang.entries.map { it.name } + "la").associateWithTo(linkedMapOf()) { mutableListOf<String>() }
         db.prepare("SELECT lang, name FROM species_name WHERE species_id = ?1 ORDER BY is_primary DESC, rowid").use { st ->
             st.bindText(1, id)
             while (st.step()) names.getOrPut(st.getText(0)) { mutableListOf() } += st.getText(1)

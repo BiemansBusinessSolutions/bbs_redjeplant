@@ -2,7 +2,7 @@ name: ci-android
 
 # The native Android app (apps/android, Kotlin + Jetpack Compose, ADR 0016).
 # - core-tests: the core unit tests, which include every shared conformance vector (IDs, care engine), the user-DB
-#   migrations on the bundled SQLite, and ML-DSA-65 verification of the bundled plant DB.
+#   migrations on the bundled SQLite, and ML-DSA-65 verification of the bundled plant DB. Also buying a subscription.
 # - device-tests: an end-to-end smoke test on an Android emulator (search, then a species page).
 # - bundle: the app bundle (AAB). Pull requests get an unsigned bundle, which is enough to check the build. On
 #   main the bundle is signed with the upload key once the `play` environment has its secrets, and kept as an
@@ -57,7 +57,7 @@ jobs:
       - name: Unit and conformance tests
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:?no JDK 21 on this runner}"
-          ./gradlew --no-daemon :core:test
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest --tests '*billing*' --tests '*SyncTest'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

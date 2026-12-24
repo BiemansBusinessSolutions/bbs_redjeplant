@@ -54,9 +54,11 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
+import nl.redjeplant.app.sync.SyncState
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
@@ -65,6 +67,7 @@ import nl.redjeplant.app.ui.common.columnsFor
 import nl.redjeplant.app.ui.common.hyphenated
 import nl.redjeplant.app.ui.common.spokenAs
 import nl.redjeplant.app.ui.draw.MyPlant
+import nl.redjeplant.app.ui.sync.SyncNotice
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Thirst
 import nl.redjeplant.core.userdb.LocalTime
@@ -76,7 +79,10 @@ import java.time.temporal.ChronoUnit
  * [again] is a press on the tab that is already open: back to the top.
  */
 @Composable
-fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> Unit, onOpen: (String) -> Unit, onAsk: (String) -> Unit, start: @Composable () -> Unit) {
+fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> Unit, onOpen: (String) -> Unit, onAsk: (String) -> Unit,
+    sync: StateFlow<SyncState>, onSync: () -> Unit, start: @Composable () -> Unit,
+) {
+    val syncState by sync.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -93,7 +99,7 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
             when (message) {
                 is PlantsMessage.Logged -> {
                     val name = message.name ?: res.getString(R.string.plants_unknown_species)
-                    val event = res.getString(Labels.of("care_event", message.type)).replaceFirstChar { it.lowercase() }
+                    val event = Labels.inSentence(res.getString(Labels.of("care_event", message.type)))
                     val result = snackbar.showSnackbar(
                         res.getString(R.string.plants_logged_for, name, event),
                         actionLabel = res.getString(R.string.plants_undo),
@@ -112,7 +118,9 @@ fun PlantsScreen(model: PlantsViewModel, again: Flow<Unit>, onFindPlant: () -> U
                 PlantsState.Loading -> CircularProgressIndicator(Modifier.statusBarsPadding().padding(24.dp))
                 PlantsState.Error -> Text(stringResource(R.string.userdb_error), Modifier.statusBarsPadding().padding(Gutter), color = Rjp.colours.text)
                 is PlantsState.Loaded ->
-                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, onAsk, model::log, list)
+                    if (s.plants.isEmpty()) start() else PlantsContent(s, onFindPlant, onOpen, onAsk, model::log, list) {
+                        syncState.attention?.let { SyncNotice(it, onSync) }
+                    }
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
@@ -128,6 +136,7 @@ fun PlantsContent(
     onAsk: (String) -> Unit,
     onLog: (String, String?, String) -> Unit,
     list: LazyListState = rememberLazyListState(),
+    notice: @Composable () -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = columnsFor(maxWidth)
@@ -144,6 +153,7 @@ fun PlantsContent(
                     LineButton(stringResource(R.string.plants_add_another), onFindPlant)
                 }
             }
+            item(key = "notice") { notice() }
             if (state.due.isNotEmpty() || state.toAsk.isNotEmpty()) item(key = "today") { Today(state, onOpen, onAsk, onLog) }
             items(state.plants.chunked(columns), key = { it.first().plant.id }) { row ->
                 ShelfRow(row, columns, empty = { EmptyShelf(it) }) { card, modifier ->

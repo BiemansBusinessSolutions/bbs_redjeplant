@@ -62,10 +62,11 @@ describe('user DB migrations', () => {
     for (const id of MALFORMED_IDS) expect(() => insertPlant(db, id), JSON.stringify(id)).toThrow(/CHECK constraint/);
   });
 
-  it('sync_meta rejects malformed record_id', () => {
+  it('sync_meta takes the synced tables only', () => {
     const db = openMigrated();
-    expect(() => db.prepare('INSERT INTO sync_meta (record_id, table_name, dirty) VALUES (?, ?, 1)')
-      .run('not-a-uuid', 'plant')).toThrow(/CHECK constraint/);
+    const add = db.prepare('INSERT INTO sync_meta (record_id, table_name, server_version, synced_hlc) VALUES (?, ?, 1, ?)');
+    add.run(PLANT_ID, 'plant', HLC);
+    expect(() => add.run('x', 'setting', HLC)).toThrow(/CHECK constraint/);
   });
 
   it('occurred_at must carry a time and an offset', () => {

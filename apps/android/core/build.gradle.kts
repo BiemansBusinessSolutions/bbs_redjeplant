@@ -2,6 +2,7 @@
 // user-DB migration runner. Plain Kotlin on the JVM, so the shared conformance vectors run as unit tests.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `java-test-fixtures`
 }
 
 java {

@@ -1,0 +1,116 @@
+{
+    "vectors": [
+        {
+            "entropy": "6bcb87fd13e43be10beb58f26bf2",
+            "code": "Gleditsia Canna Juncus Crocus Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea",
+            "link": "https://redjeplant.nl/sync#gleditsia-canna-juncus-crocus-stratiotes-torminalis-anarrhinum-visnaga-epipremnum-rhodiola-pontederia-patzkea",
+            "root": "70aae1255dbbca2d0e334d42316f95ab51afd906d5340db6b78ad6b9824709ae",
+            "garden_id": "009ac95ca9dd54908f5a0fa52a7778a7",
+            "secret": "cbfeadb011ef04feaeaab72ce2c5b85f2d4c5dc7143c0ca73b60818015520e47",
+            "record_key": "b84f5112ed8a6c42242302c715ea4d71f87c8846a565af86c72c7a054bef0f30",
+            "name_key": "8eca02a142714e15d1386fd966bd1b82572ef0c828a660b12b37d1ceb535ba17",
+            "photo_key": "5c52600da0684bba571fef7060b8e5ffa56628d53461ed8fd2d7f2a3cdbeddde",
+            "records": [
+                {
+                    "id": "019b0000-0000-7000-8000-000000000001",
+                    "version": 1,
+                    "json": "{\"table\":\"plant\",\"row\":{\"id\":\"019b0000-0000-7000-8000-000000000001\",\"nickname\":\"Gatenplant 🌿 é\"}}",
+                    "nonce": "7e47af158e9db54fc5e4902996f5360a933c581e7bad3543",
+                    "name": "56d993d04c13a06fb15e39f0b5c62ad3",
+                    "data": "AX5HrxWOnbVPxeSQKZb1NgqTPFgee601QyYaW8zWR4LPw7wGlVF569AAQNQSqpeAwIts3YOtBSaHOFPnPTHSc6J6apAOsGK9mkLMYpgU34xquIiW3VI7J2x5z8HS1Eb1HkDLke81hTR6cd1YBkkEii2bhTvWKYP29yUNdVLbmqNZt9i51U9Ar9ltDHxvPGunLNnI22u8e5RPbx2nTiUh9GNtxQBOY1Ieo50SfY1+IrCQIju3s/iZ2dTrvhPwmPabVxe5WQtZjM+3ohOzs0h2Yh3bu3F7uyKkSfgc2N3O6KzWgVg9erVqX1zlvZEvOClvi8JXXhphPpMPgRGL9LGCvNygoUtArCWlamNjXq7wS/ST9YPgiNQt3hDUTGSX9svksB5VJbczIsVd"
+                },
+                {
+                    "id": "019b0000-0000-7000-8000-000000000002",
+                    "version": 70000,
+                    "json": "{\"table\":\"plant\",\"row\":{\"id\":\"019b0000-0000-7000-8000-000000000001\",\"nickname\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}",
+                    "nonce": "654e2c87d7820cbeb1b5b550f43166549582b5b353e00e27",
+                    "name": "679c6ece1f6888982b909f23b606d49a",
+                    "data": "AWVOLIfXggy+sbW1UPQxZlSVgrWzU+AOJ90GSokb69bflpMwSGhaLolQ/S9y4oeyx+dm9c8BMtHu0smCjaWYLvcs2L+XaSuDFdWkm3+kePUIA7mOM1150ylcnvrSz4VPZaHYvSMlaVgsiebqPc3pYZkMaOfHqC7cikn0vn48uC1Ph7dW2qtQyWwFjkZtDxqXyPXXm1b7sgGsV9MlQbh3Quq1l6GnW0O8dgJHCs57VVSwh0U4mRvL9HesyjZYOHxaWjRMKZwNttoLviGvfAEINfGv57vYvLihwZOJ4XrlY1GerVF1UqEwKyhRemB4ipPp4atzQDhnhZecTu5DSPWHJ5qbFturmQ4/2TtLKWKdot8SdsQwfqipI/ru8ZYGby+ggADUDhVnUs5s"
+                }
+            ],
+            "photo": {
+                "id": "019b0000-0000-7000-8000-0000000000aa",
+                "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
+                "nonce": "768fa249e71a0b218db2d83b3a2005253a2adf43c42b8df9",
+                "name": "13b118a557c3c1a35ca841661003325b",
+                "data": "AXaPoknnGgshjbLYOzogBSU6Kt9DxCuN+Wi2rjk+N83tp600uhR5VjdJUwOCXujAPRMHygHMZqUdgiJs0Ef7gM1QUiMHWlJ5eaNazAYTlTha+mIJQpWSfuFcvbPZSPktjEr3gVhtDhp/jEFQjYPp/i88bAFvgYzaJwZ57Ho8pYHJ8LTgO2qIAtRmdJCSAjUDQkezXZBExBne4zZllBvx1CylAauzWPHMxVVLM68a9pT5oDIzAGo0v7fq1EfIscnxM3n1jTows9ILTsWMgVAIdfey8hvOn412l2bwa8+jmZa6wLzMLJC3FncGYICu7FDGX1B1A48qBjSTIN6XrHFPGoKr08puDXmpxg3JhcaX5rQx3H5vwsqM3M+l4IbB72bsNoNiQJNwRwPkdOTRLBWGfynBzQIAllg8ZTlvIEQlMp7qHP6kk1X3foq68J/hvEa3MCwseLAyEUnQ0Wzd3GBrDrwji2nK6+VSpDjIZQ=="
+            }
+        },
+        {
+            "entropy": "0000000000000000000000000000",
+            "code": "Abelia Abelia Abelia Abelia Abelia Abelia Abelia Abelia Abelia Abelia Abelia Cladanthus",
+            "link": "https://redjeplant.nl/sync#abelia-abelia-abelia-abelia-abelia-abelia-abelia-abelia-abelia-abelia-abelia-cladanthus",
+            "root": "1b5a56e643131adcf6c93f918a2191200cd82c8a11b2e30f83a170a6f33d15b7",
+            "garden_id": "3caece755c741eb27320020d3ed44b28",
+            "secret": "2642b8925e72f6ee97446674e8afa0d42357c41802518b3753163354da6eddcf",
+            "record_key": "4e771fe7972832044a8a08cf46161d60543fe947bd5af8f151292580206be81d",
+            "name_key": "1cb3268c6333b502b1cc8df745a31c69e9a7919ef60fbb4e37df9da8af35426c",
+            "photo_key": "99868a30c301bdde10d0fe989714c08be93fe27200fd245fc918963e34c5fa35",
+            "records": [],
+            "photo": {
+                "id": "019b0000-0000-7000-8000-0000000000aa",
+                "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
+                "nonce": "768fa249e71a0b218db2d83b3a2005253a2adf43c42b8df9",
+                "name": "533ad34f91443080458940e4b0b213ba",
+                "data": "AXaPoknnGgshjbLYOzogBSU6Kt9DxCuN+WYQdinTzWP56RC/naiQmPMfsR+2XMwPc6Wv2rEIUpG55AuItNWZbHYemYSAIy4sQitBN+/8rH/oMm40jYzOYE1Jb8EOjEzzEe9a5+7JvGoiJ8JmPftUAnSQ/2yPC4Rq99asQvT0q3J8AfDPU55Zl7qENS1bF2MMbshgTQrTbr2sd1oJmh7UL9qcNCXxdRJxmy8FwaZrRf0U/TlqL4f2yyzqfrAvthoHMdmNZgBMcK2t6V64akKVSkef/GwWoFXmVbUcaZPyxGIdvWW8jVEeCxAom589IP3jmSSl7oQf+CIkEmvS0YdjCnDQM3GtJpfamnF6Sxn/wBNU6SCXaei3YfEt69g+LX4g9ueEGS4TyXCFjq22ECYWfEYHmtPlX51dA6FH/Xhv693EMXcM/T3RUJy2ixKCJjP83QEYqlXgqxBnejCIV9TN88k1LDW26fIkbU4KNg=="
+            }
+        },
+        {
+            "entropy": "ffffffffffffffffffffffffffff",
+            "code": "Zostera Zostera Zostera Zostera Zostera Zostera Zostera Zostera Zostera Zostera Zostera Pulsatilla",
+            "link": "https://redjeplant.nl/sync#zostera-zostera-zostera-zostera-zostera-zostera-zostera-zostera-zostera-zostera-zostera-pulsatilla",
+            "root": "782847101a0374ca67b735e149e064115d903936e857b8f568a2f145b6a6d358",
+            "garden_id": "c738d94fc3c0edab24f7e6b2c3b52839",
+            "secret": "fe110b5bffffca0a10871d576cacad7f6f06d5fb5aa2a9729d7788c08a3ec416",
+            "record_key": "bc94ddfeb99a501ca15eeec85a892ea3232376ef2ac788347c5d18a7d677a3d7",
+            "name_key": "05fafffb4da063d35e41eaa7b2843595daed19e264f0c742f6c3747c9db98c8d",
+            "photo_key": "98b2348b260f86bf304ab946c057e588e2bb7d0d97c8e53c2a82849e0fbf8308",
+            "records": [],
+            "photo": {
+                "id": "019b0000-0000-7000-8000-0000000000ab",
+                "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
+                "nonce": "768fa249e71a0b218db2d83b3a2005253a2adf43c42b8df9",
+                "name": "6a95146e1172c6efc53a16513319feab",
+                "data": "AXaPoknnGgshjbLYOzogBSU6Kt9DxCuN+fRPmH7+bpNuhu+OOMSHZfuHAcna09ALjswmgpCQUCoF6mCsjAknDFTMwX8FSSFnnx2t+ANiCDO4y8WFSZ+tCVWEkRONRr5JzqnM+Xv14JL0fXzKvja5BTLO3JaZb3JtBe7mksaYDH+vl3iUHWzFWea+6E/3OxGUif/17UVTzLaN1wQ7n6AGfWP221wBoIRA+lIi901bYeys1PGvzKOPAIRvHyZK3vKpPJWeu0BuvW4wP84pjxkavSk9WwtJB0GcgBig+8+fIgVXxbWtOx0iv9S0w4yBSnA8Jm2tTPwlkJP7LpgXwjaH7xCaWHt9+i9Bgw7BwWezxLyvNnohX/QGmOV/ywIvvHICHEdrAceq9armRnw2ZjptXTwcetNS9iAzBJYhDD/mkI6XRhhUk1toD1kyInGYgSBIhZ8iTu8nrh9sTfJj05y1iJJt77BXi5mkumvNHw=="
+            }
+        }
+    ],
+    "reading": {
+        "accepted": [
+            "Gleditsia Canna Juncus Crocus Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea",
+            "GLEDITSIA CANNA JUNCUS CROCUS STRATIOTES TORMINALIS ANARRHINUM VISNAGA EPIPREMNUM RHODIOLA PONTEDERIA PATZKEA",
+            "https://redjeplant.nl/sync#gleditsia-canna-juncus-crocus-stratiotes-torminalis-anarrhinum-visnaga-epipremnum-rhodiola-pontederia-patzkea",
+            "Gleditsia\nCanna\nJuncus\nCrocus\nStratiotes\nTorminalis\nAnarrhinum\nVisnaga\nEpipremnum\nRhodiola\nPontederia\nPatzkea",
+            "  1. Gleditsia,  2. Canna,  3. Juncus,  4. Crocus,  5. Stratiotes,  6. Torminalis,  7. Anarrhinum,  8. Visnaga,  9. Epipremnum,  10. Rhodiola,  11. Pontederia,  12. Patzkea ",
+            "Gled Cann Junc Croc Stra Torm Anar Visn Epip Rhod Pont Patz"
+        ],
+        "refused": [
+            {
+                "text": "Gleditsia Canna Juncus Crocus Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia",
+                "why": "count"
+            },
+            {
+                "text": "Gleditsia Canna Juncus Crocus Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea Acer",
+                "why": "count"
+            },
+            {
+                "text": "",
+                "why": "count"
+            },
+            {
+                "text": "Gleditsia Canna Juncus Paddenstoel Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea",
+                "why": "unknown",
+                "word": "Paddenstoel"
+            },
+            {
+                "text": "Gleditsia Canna Juncus Crocus Stratiotes Torminalisx Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea",
+                "why": "unknown",
+                "word": "Torminalisx"
+            },
+            {
+                "text": "Canna Gleditsia Juncus Crocus Stratiotes Torminalis Anarrhinum Visnaga Epipremnum Rhodiola Pontederia Patzkea",
+                "why": "check"
+            }
+        ]
+    }
+}

@@ -68,7 +68,9 @@ A route never has more than four questions.
 | `normal` | The plant does this every year in this season. The next item is not a cause but the node to go on with when the user says there is something else |
 
 **Words.** The texts are in [`shared/i18n/checks.<lang>.json`](../i18n/), and since schema v4 also in `check_text`, for apps that
-fetch new data by themselves. A changed text reaches those apps with the next data release. In a text, `{plant}` is `species_check.name_<lang>`:
+fetch new data by themselves. A changed text reaches those apps with the next data release. In a text, `{plant}` is `species_check.name_<lang>`.
+In French and German (schema v5) that name comes with its possessive, because it depends on the gender ("ta misère", "dein Efeu"). So those
+texts never put "your" before `{plant}` or start with it, and in German it is always the subject of the sentence. The keys are
 `symptom.<symptom>`, `question.<question>` (some have a `.hint`), `answer.<question>.<answer>`, `answer.unknown`,
 `result.<result>.title` and `.text`, `result.normal.more` (the button to go on), and `cause.<cause>.name`, `.likely` (a sentence) and `.steps` (one step per
 line). A key can have a version for certain plants after an `@`. Take the first that exists:

@@ -23,7 +23,7 @@ flowchart LR
   P3B --> P7
   P5 --> P6["6 Advice + search intelligence"]
   P6 --> P7["7 Launch release 1<br/>(free, local-only)"]
-  P7 --> P8["8 Release 1.1<br/>accounts + E2E sync + billing"]
+  P7 --> P8["8 Release 1.1<br/>E2E sync + billing"]
 ```
 
 Phases 3, 3B and 4 can run in parallel once Phases 1 and 2 are done. The web app may launch a few weeks
@@ -235,6 +235,7 @@ builds in CI; the app runs on a physical Android phone; the app is ready for pro
   2. Extend the evaluation set with them and train the model again, in one GPU run.
      Done 2026-12-23: 1,204 test photos for 124 added plants; existing plants 80.1% / 92.2%, added 86.0% / 94.6%,
      21.8 MB, go ([ADR 0017](adr/0017-on-device-identification-only.md#result-of-the-training-run-2026-12-23-go)).
+     A second run that also uses the photos' species labels: 80.9% / 93.8% and 86.0% / 95.2% (release `id-model-2026.12.24`).
   3. Ship model, vectors, care information and thumbnails for all plants with the apps; candidate picker with "none of these".
      Android built 2026-12-22, with the model that knows all 412 plants since 2026-12-23; it says "probably" only above a
      [measured threshold](../shared/identification/README.md). A next model replaces it through `shared/identification/model.json`.
@@ -265,11 +266,11 @@ been tried on real ill plants yet.
 
 **Done when:** the web app is live; the Play app and the iOS app are approved and live.
 
-## Phase 8 — Release 1.1: accounts, E2E sync, billing
-- `shared/crypto/SPEC.md`, `shared/sync/SPEC.md`, `shared/api/openapi.yaml`, each with conformance vectors.
-- Server: accounts, passkeys, e-mail codes, sessions, key bundle, sync API, blobs, `410 Gone` full re-sync, quotas (~2 GB), subscription lifecycle (90-day retention).
-- Clients: libsodium crypto, the sync engine (HLC, optimistic concurrency), recovery-key flow, device sessions UI.
-- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API + real-time developer notifications (Android); one entitlement for all.
+## Phase 8 — Release 1.1: E2E sync, billing
+- `shared/sync/SPEC.md` with conformance vectors; a plant code instead of accounts ([ADR 0022](adr/0022-sync-with-a-plant-code.md)).
+- Server: sync API, encrypted photos, limits (1 GB), subscription lifecycle (90-day retention).
+- Clients: crypto, the sync engine (HLC, optimistic concurrency), showing, scanning, typing and replacing the plant code.
+- Billing: Stripe Billing + Checkout + customer portal (web, the owner's existing account), StoreKit 2 + App Store Server API + Notifications V2 (iOS), Play Billing Library + Play Developer API, asked again instead of real-time notifications ([GOOGLE_PLAY.md](../server/GOOGLE_PLAY.md)) (Android); one entitlement for all.
 - Security gate: ASVS L2 self-assessment, external review of the crypto spec, restore/rotation drills.
 
 **Done when:** devices on iOS, Android and the web sync E2E-encrypted under every conformance vector; the server DB contains only ciphertext for user content; the security gate has passed.

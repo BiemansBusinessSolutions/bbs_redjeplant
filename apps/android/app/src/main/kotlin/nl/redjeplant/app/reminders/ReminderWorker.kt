@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as RedJePlantApp
+        // What was watered on another device needs no reminder here.
+        app.sync.fresh()
         val (reminders, plants) = app.userDb.read { it.listReminders() to it.listPlants() }
         if (reminders.isEmpty()) {
             // Turning on a reminder starts the schedule again.
