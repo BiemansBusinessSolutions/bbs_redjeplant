@@ -29,9 +29,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core:
+  app:
+    # One job, because Macs are scarce: a job that finds none in a quarter of an hour is dropped. Those with Xcode 27 are the
+    # scarcest, and this one has the oldest iOS that the app supports.
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/ios
@@ -51,25 +53,6 @@ jobs:
         env:
           RJP_REQUIRE_RELEASES: "1"
         run: swift test --package-path Packages/RJPCore
-
-  app:
-    # The oldest iOS that the app supports. Macs with Xcode 27 are scarce: a job often found none in a quarter of an hour.
-    runs-on: macos-26
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: apps/ios
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Fetch the signed plant DB, the identification model and ONNX Runtime
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          command -v sha384sum || brew install --quiet coreutils
-          bash scripts/fetch-releases.sh
 
       - name: Build
         run: |
