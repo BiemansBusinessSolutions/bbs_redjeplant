@@ -84,7 +84,7 @@ struct SearchScreen: View {
             Text(t("finder_title")).heading(.displayLarge).padding(.top, 16).padding(.bottom, 20)
             HStack(spacing: 8) {
                 TextField("", text: $model.query, prompt: Text(t("finder_placeholder")).foregroundStyle(Rjp.muted))
-                    .type(TypeStyle(size: 26, line: 30, weight: .semibold))
+                    .type(TypeStyle(size: 26, line: 36, weight: .semibold))
                     .textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
                     .focused($typing)
                     .onSubmit { if let best = model.best { app.open(.species(best.id)) } }

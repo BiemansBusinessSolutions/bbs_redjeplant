@@ -122,9 +122,10 @@ struct Stage<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
             .column()
-            .background(alignment: .bottom) { floor.frame(height: floorHeight) }
+            // To the edges of the screen, also where the system keeps room at the side.
+            .background(alignment: .bottom) { floor.frame(height: floorHeight).padding(.horizontal, -200) }
             // Further up than the page can be pulled down.
-            .background { ground.padding(.top, -1200) }
+            .background { ground.padding(.top, -1200).padding(.horizontal, -200) }
     }
 }
 
