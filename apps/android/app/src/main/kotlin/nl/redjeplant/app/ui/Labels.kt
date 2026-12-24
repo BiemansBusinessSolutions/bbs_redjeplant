@@ -123,6 +123,9 @@ object Labels {
     @StringRes
     fun of(key: String): Int = map[key] ?: error("no label for $key")
 
-    /** The plant-DB language for the current UI locale: Dutch first, English otherwise. */
-    fun lang(locale: Locale = Locale.getDefault()): Lang = if (locale.language == "nl") Lang.nl else Lang.en
+    /** The plant-DB language for the current UI locale, English for a language the app does not have. */
+    fun lang(locale: Locale = Locale.getDefault()): Lang = Lang.entries.find { it.name == locale.language } ?: Lang.en
+
+    /** A label inside a sentence. German nouns keep their capital. */
+    fun inSentence(label: String): String = if (lang() == Lang.de) label else label.replaceFirstChar { it.lowercase() }
 }

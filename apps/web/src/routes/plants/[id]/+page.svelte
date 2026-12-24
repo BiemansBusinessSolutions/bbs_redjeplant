@@ -113,7 +113,7 @@
   const log = (type: CareEventType) =>
     attempt(async () => {
       const eventId = await userDb.call('logCare', id, type, localTimestamp());
-      toast.show({ text: t('plants.logged', { event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo('deleteCareEvent', eventId) });
+      toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
     });
 
   const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
@@ -122,7 +122,7 @@
   const deleteEvent = (e: CareEventRow) =>
     attempt(async () => {
       await userDb.call('deleteCareEvent', e.id);
-      toast.show({ text: t('plants.event_deleted', { event: t(`care_event.${e.type}`).toLowerCase() }), undo: () => void undo('restoreCareEvent', e.id) });
+      toast.show({ text: t('plants.event_deleted', { event: i18n.inSentence(`care_event.${e.type}`) }), undo: () => void undo('restoreCareEvent', e.id) });
     });
 
   /** The overview links to this question, which comes after the plant itself. */
@@ -139,7 +139,7 @@
   const deleteCheck = (c: CheckRow) =>
     attempt(async () => {
       await userDb.call('deleteCheck', c.id);
-      toast.show({ text: t('plants.event_deleted', { event: t('check.title').toLowerCase() }), undo: () => void undo('restoreCheck', c.id) });
+      toast.show({ text: t('plants.event_deleted', { event: i18n.inSentence('check.title') }), undo: () => void undo('restoreCheck', c.id) });
     });
 
   // The care log and the checks together, newest first.
@@ -161,7 +161,7 @@
   $effect(() => () => toast.clear());
 
   const formatter = $derived(
-    new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+    new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
   );
   /** Date and time as the user experienced them (the offset as written, not the device's zone). */
   const when = (occurredAt: string) => formatter.format(asWritten(occurredAt));
@@ -218,7 +218,7 @@
       if (reminderOf(kind) && validInterval(days)) await userDb.call('setReminder', id, kind, days);
     });
 
-  const dueFormatter = $derived(new Intl.DateTimeFormat(i18n.language === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }));
+  const dueFormatter = $derived(new Intl.DateTimeFormat(i18n.locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }));
   function dueText(nextDueAt: string): string {
     const today = localToday();
     if (nextDueAt <= today) return t('reminders.due_now');
