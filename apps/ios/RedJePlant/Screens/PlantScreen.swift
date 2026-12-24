@@ -182,7 +182,7 @@ private struct PlantPage: View {
                     WhyRhythm(state: state, model: model)
                     PageSection(t("reminders_title")) { RemindersView(state: state, model: model) }
                     PageSection(t("plants_history")) { history(state) }
-                    PageSection(t("plants_edit")) { EditForm(plant: state.plant, model: model) }
+                    PageSection(t("look_tab_name")) { EditForm(plant: state.plant, model: model) }
                     Button(t("plants_remove")) { confirming = true }.buttonStyle(.line).padding(.top, 36)
                 }
                 .column().padding(.bottom, 40)

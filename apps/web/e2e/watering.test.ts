@@ -27,7 +27,7 @@ test('soil that stays wet leads to a longer rhythm', async ({ page }) => {
   await expect(page.locator('.confirm')).toHaveCount(0);
   await page.goto(`/plants/${id}`);
 
-  const wet = page.locator('.now .secondary');
+  const wet = page.locator('.row.wet button').nth(1);
   await expect(page.locator('.offer')).toHaveCount(0);
   await wet.click();
   await expect(wet).toHaveCount(0);

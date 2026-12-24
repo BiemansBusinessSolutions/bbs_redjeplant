@@ -55,11 +55,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.BackButton
 import nl.redjeplant.app.ui.common.Gutter
-import nl.redjeplant.app.ui.common.LineButton
+import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.Notice
 import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Stage
@@ -71,13 +73,20 @@ import nl.redjeplant.app.ui.draw.EmptyPot
 import nl.redjeplant.app.ui.draw.Framed
 import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.draw.Plant
-import nl.redjeplant.app.ui.plant.LinkButton
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.draw.decorationColour
 import nl.redjeplant.core.userdb.PlantLook
-import kotlin.math.roundToInt
 
-private enum class Tab { Pot, Size, Photo, Drawing }
+private enum class Tab { Pot, Size, Photo, Drawing, Name }
+
+private val Tab.icon
+    get() = when (this) {
+        Tab.Pot -> R.drawable.action_pot
+        Tab.Size -> R.drawable.action_size
+        Tab.Photo -> R.drawable.action_photo
+        Tab.Drawing -> R.drawable.action_drawing
+        Tab.Name -> R.drawable.action_name
+    }
 
 private val WIDTHS = listOf(null, 9, 12, 15, 17, 21, 25, 30)
 private val LIGHTS = listOf(null, "full_sun", "bright_indirect", "partial_shade", "shade")
@@ -95,7 +104,7 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit, pho
             LookState.NotFound -> Notice(R.string.look_back, R.string.plants_not_found, onBack)
             LookState.Error -> Notice(R.string.look_back, R.string.userdb_error, onBack)
             is LookState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                LookContent(s, sizeFirst, model::change, model::onQuery, onBack) {
+                LookContent(s, sizeFirst, model::change, model::onQuery, model::rename, onBack) {
                     PhotoTab(s, model, photoButtons)
                 }
             }
@@ -105,16 +114,15 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit, pho
 
 @Composable
 private fun LookContent(
-    state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit,
+    state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onName: (String, String) -> Unit, onBack: () -> Unit,
     photoTab: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(if (sizeFirst) Tab.Size else Tab.Pot) }
-    val name = state.plant.nickname ?: state.species?.primaryName ?: stringResource(R.string.plants_unknown_species)
     BoxWithConstraints {
         val plantWidth = minOf(maxWidth * 0.5f, maxHeight * 0.28f)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 56.dp) {
-                BackButton(name, onBack)
+                BackButton(stringResource(R.string.look_back), onBack)
                 // The other tabs are about the drawing, so they show it, also when a photo stands on the shelf.
                 MyPlant(
                     state.plant.id, state.species?.scientificName.orEmpty(), if (tab == Tab.Photo) state.look else state.look.copy(shownAs = null),
@@ -134,6 +142,7 @@ private fun LookContent(
                     Tab.Size -> SizeTab(state.look, onChange)
                     Tab.Photo -> photoTab()
                     Tab.Drawing -> DrawingTab(state, onQuery) { onChange(true, it) }
+                    Tab.Name -> NameTab(state, onName)
                 }
             }
         }
@@ -148,15 +157,13 @@ private fun Tabs(open: Tab, onOpen: (Tab) -> Unit) {
     ) {
         for (tab in Tab.entries) {
             val on = tab == open
+            val label = stringResource(Labels.of("look.tab", tab.name.lowercase()))
             Box(
                 Modifier.weight(1f).clip(MaterialTheme.shapes.small).background(if (on) Rjp.colours.text else Color.Transparent)
-                    .selectable(on, role = Role.Tab) { onOpen(tab) }.heightIn(min = 48.dp).padding(4.dp),
+                    .selectable(on, role = Role.Tab) { onOpen(tab) }.semantics { contentDescription = label }.heightIn(min = 48.dp).padding(4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    stringResource(Labels.of("look.tab", tab.name.lowercase())), textAlign = TextAlign.Center,
-                    color = if (on) Rjp.colours.background else Rjp.colours.text, style = MaterialTheme.typography.labelLarge.hyphenated(),
-                )
+                Icon(painterResource(tab.icon), contentDescription = null, Modifier.size(26.dp), tint = if (on) Rjp.colours.background else Rjp.colours.text)
             }
         }
     }
@@ -242,7 +249,7 @@ private fun SizeTab(look: PlantLook, onChange: (Boolean, (PlantLook) -> PlantLoo
     )
     Text(stringResource(R.string.look_height_hint), color = Rjp.colours.muted)
     if (look.heightCm != null) {
-        LineButton(stringResource(R.string.look_clear_height), { onChange(true) { it.copy(heightCm = null) } }, Modifier.padding(top = 8.dp))
+        IconAction(R.drawable.action_reset, stringResource(R.string.look_clear_height), { onChange(true) { it.copy(heightCm = null) } }, Modifier.padding(top = 8.dp))
     }
     Choices(stringResource(R.string.look_width)) {
         for (cm in WIDTHS) {
@@ -296,19 +303,21 @@ private fun PhotoTab(state: LookState.Loaded, model: LookViewModel, buttons: @Co
                 picture, stringResource(R.string.look_cutout_photo), { x, y -> if (!state.cutting) model.tapPhoto(x, y) },
                 Modifier.fillMaxWidth(),
             )
-            if (state.before.isNotEmpty()) LinkButton(stringResource(R.string.look_cutout_undo), model::undoTap)
+            if (state.before.isNotEmpty()) IconAction(R.drawable.action_undo, stringResource(R.string.look_cutout_undo), model::undoTap, Modifier.padding(top = 8.dp))
         }
     }
     Text(
         stringResource(if (photoId == null) R.string.look_photo else R.string.look_photo_other),
         Modifier.padding(top = 28.dp, bottom = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
     )
-    buttons()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        buttons()
+        if (photoId != null) IconAction(R.drawable.action_remove, stringResource(R.string.look_photo_remove), model::removePhoto) else
+            if (state.removed != null) IconAction(R.drawable.action_undo, stringResource(R.string.look_photo_undo), model::restorePhoto)
+    }
     if (state.badPhoto) {
         Text(stringResource(R.string.identify_error), Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
     }
-    if (photoId != null) LinkButton(stringResource(R.string.look_photo_remove), model::removePhoto) else
-        if (state.removed != null) LinkButton(stringResource(R.string.look_photo_undo), model::restorePhoto)
 }
 
 @Composable
@@ -325,6 +334,35 @@ private fun Shown(label: String, on: Boolean, onClick: () -> Unit, picture: @Com
     }
 }
 
+/** Typed, so saved with a button. */
+@Composable
+private fun NameTab(state: LookState.Loaded, onSave: (String, String) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(state.plant.nickname.orEmpty()) }
+    var place by rememberSaveable { mutableStateOf(state.plant.location.orEmpty()) }
+    val saved = state.renamed && name.trim() == state.plant.nickname.orEmpty() && place.trim() == state.plant.location.orEmpty()
+    Column(Modifier.padding(top = 28.dp), Arrangement.spacedBy(16.dp)) {
+        Field(stringResource(R.string.plants_nickname), name) { name = it }
+        Field(stringResource(R.string.plants_location), place) { place = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconAction(R.drawable.action_check, stringResource(R.string.plants_save), { onSave(name, place) }, look = IconLook.Main)
+            if (saved) Text(stringResource(R.string.plants_saved), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
+}
+
+/** A text field under its label. */
+@Composable
+private fun Field(label: String, value: String, onChange: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // The field itself carries the label for TalkBack.
+        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
+        OutlinedTextField(
+            value, onChange, singleLine = true, shape = MaterialTheme.shapes.small, colors = fieldColours(),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        )
+    }
+}
+
 @Composable
 private fun DrawingTab(state: LookState.Loaded, onQuery: (String) -> Unit, onChange: ((PlantLook) -> PlantLook) -> Unit) {
     val title = stringResource(R.string.look_drawing)
@@ -335,7 +373,7 @@ private fun DrawingTab(state: LookState.Loaded, onQuery: (String) -> Unit, onCha
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
     )
     if (state.look.drawing != null) {
-        LineButton(stringResource(R.string.look_drawing_reset), { onChange { it.copy(drawing = null) } }, Modifier.padding(top = 10.dp))
+        IconAction(R.drawable.action_reset, stringResource(R.string.look_drawing_reset), { onChange { it.copy(drawing = null) } }, Modifier.padding(top = 10.dp))
     }
     if (state.hits.isEmpty() && state.query.isNotBlank()) {
         Text(stringResource(R.string.search_none, state.query.trim()), Modifier.padding(top = 16.dp), color = Rjp.colours.muted)

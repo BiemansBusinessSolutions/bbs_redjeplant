@@ -1,20 +1,19 @@
 package nl.redjeplant.app
 
 import android.app.Activity
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -25,6 +24,8 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.ui.Labels
@@ -45,8 +46,6 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.File
-import java.time.LocalDate
 
 /**
  * Pictures of the whole app with a few plants in it, per language and theme and with large text, in build/screenshots/.
@@ -94,11 +93,15 @@ class ScreenshotTest(private val qualifiers: String) {
     private fun waitFor(text: String) =
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
+    /** For a button that is an icon. */
+    private fun waitForButton(label: String) =
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty() }
+
     /** Presses "take a photo" and answers like the camera app. */
     private fun photograph(
         name: String, folder: String = "photo", from: File = File(System.getProperty("rjp.shared"), "conformance/identification"),
     ) {
-        compose.onNodeWithText(string(R.string.identify_take)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.identify_take)).performScrollTo().performClick()
         compose.waitForIdle()
         val activity = shadowOf(compose.activity)
         val request = activity.nextStartedActivityForResult
@@ -116,12 +119,12 @@ class ScreenshotTest(private val qualifiers: String) {
 
     /** The plant check, for as far as the plant data has it. */
     private fun check() {
-        if (compose.onAllNodes(hasText(string(R.string.check_open))).fetchSemanticsNodes().isEmpty()) return
+        if (compose.onAllNodes(hasContentDescription(string(R.string.check_open))).fetchSemanticsNodes().isEmpty()) return
         val app = ApplicationProvider.getApplicationContext<RedJePlantApp>()
         val texts = runBlocking { app.checkTexts.texts(Labels.lang()) }
         val monstera = runBlocking { app.plantDb.use { db -> db.checkPlant(db.search("Monstera deliciosa", Labels.lang()).first().id, Labels.lang())!! } }
         fun press(key: String) = compose.onNodeWithText(texts.of(key, monstera)!!).performScrollTo().performClick()
-        compose.onNodeWithText(string(R.string.check_open)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.check_open)).performScrollTo().performClick()
         waitFor(string(R.string.check_what))
         shot("c-check-1", wait = 14)
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
@@ -137,9 +140,9 @@ class ScreenshotTest(private val qualifiers: String) {
         }
         shot("c-check-4-advice")
         compose.onNodeWithText(string(R.string.check_answers)).performScrollTo().performClick()
-        compose.onNodeWithText(string(R.string.check_again)).performScrollTo()
+        compose.onNodeWithContentDescription(string(R.string.check_again)).performScrollTo()
         shot("c-check-5-answers")
-        compose.onNodeWithText(string(R.string.check_again)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.check_again)).performClick()
         waitFor(string(R.string.check_what))
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor(string(R.string.plants_add))
@@ -166,12 +169,12 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("d-again-2-advice")
         compose.onNodeWithText(string(R.string.check_answers)).performScrollTo()
         shot("d-again-3-earlier")
-        compose.onNodeWithText(string(R.string.check_done)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.check_done)).performScrollTo().performClick()
         waitFor(string(R.string.plants_history))
         compose.onNodeWithText(string(R.string.plants_history)).performScrollTo()
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
         shot("d-again-4-log")
-        compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
+        compose.onNode(hasContentDescription(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
     }
 
@@ -214,7 +217,7 @@ class ScreenshotTest(private val qualifiers: String) {
         compose.onNode(hasSetTextAction()).performTextInput("monst")
         waitFor("monst")
         shot("2-search", wait = 14)
-        compose.onNodeWithText(string(R.string.nav_search)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.nav_search)).performClick()
         waitFor(string(R.string.finder_browse))
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(1)
         shot("3-guide")
@@ -229,10 +232,10 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("5-species-care")
         // Once to close the plant's page, and once to clear the search.
         repeat(2) {
-            compose.onNode(hasText(string(R.string.nav_search)) and isSelectable()).performClick()
+            compose.onNode(hasContentDescription(string(R.string.nav_search)) and isSelectable()).performClick()
             compose.waitForIdle()
         }
-        waitFor(string(R.string.identify_take))
+        waitForButton(string(R.string.identify_take))
         for ((name, title) in listOf("monstera" to R.string.identify_sure, "spathiphyllum" to R.string.identify_unsure)) {
             photograph(name)
             waitFor(string(title))
@@ -248,7 +251,7 @@ class ScreenshotTest(private val qualifiers: String) {
         }
 
         addPlants()
-        compose.onNodeWithText(string(R.string.nav_plants)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.nav_plants)).performClick()
         waitFor("Greet")
         shot("6-plants")
         checkAgain()
@@ -256,16 +259,19 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("7-plants-more")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
         compose.onNodeWithText("Greet").performClick()
-        waitFor(string(R.string.plants_log_other))
+        waitForButton(string(R.string.plants_log_other))
         shot("8-plant")
-        compose.onNodeWithText(string(R.string.look_open)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.plants_log_other)).performClick()
+        shot("8-plant-other-care")
+        compose.onNodeWithContentDescription(string(R.string.plants_log_other)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_open)).performScrollTo().performClick()
         waitFor(string(R.string.look_colour))
         shot("8-look-1-pot")
-        compose.onNodeWithText(string(R.string.look_tab_size)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_size)).performClick()
         shot("8-look-2-size")
         compose.onNodeWithText(string(R.string.look_light_shade)).performScrollTo()
         shot("8-look-2-size-more")
-        compose.onNodeWithText(string(R.string.look_tab_photo)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_photo)).performScrollTo().performClick()
         shot("8-look-3-photo")
         photograph("spathiphyllum", folder = "photo/own")
         waitFor(string(R.string.look_cutout_fix))
@@ -273,18 +279,19 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-3-photo-framed", wait = 14)
         compose.onNodeWithContentDescription(string(R.string.look_cutout_photo)).performScrollTo()
         shot("8-look-3-photo-fix")
-        compose.onNodeWithText(string(R.string.look_photo_remove)).performScrollTo()
+        compose.onNodeWithContentDescription(string(R.string.look_photo_remove)).performScrollTo()
         shot("8-look-3-photo-more")
-        // The tab comes before the choice with the same name.
-        compose.onAllNodesWithText(string(R.string.look_tab_drawing)).onFirst().performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.look_tab_drawing)).performScrollTo().performClick()
         shot("8-look-4-drawing", wait = 14)
-        compose.onNodeWithText("Greet").performClick()
-        waitFor(string(R.string.plants_log_other))
+        compose.onNodeWithContentDescription(string(R.string.look_tab_name)).performClick()
+        shot("8-look-5-name")
+        compose.onNodeWithContentDescription(string(R.string.look_back)).performClick()
+        waitForButton(string(R.string.plants_log_other))
         repeat(4) { i ->
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")
         }
-        compose.onNode(hasText(string(R.string.nav_plants)) and isSelectable()).performClick()
+        compose.onNode(hasContentDescription(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
         shot("9-shelf-photo")
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Frits"))
@@ -293,7 +300,7 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("9-rhythm-1")
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.3f, durationMillis = 2000) }
         shot("9-rhythm-2")
-        compose.onNodeWithText(string(R.string.nav_settings)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.nav_settings)).performClick()
         waitFor(string(R.string.backup_save))
         shot("a-settings")
     }

@@ -4,6 +4,7 @@
 
 <script lang="ts">
   // What just happened, with an undo; or, without one, what went wrong.
+  import ActionIcon from './ActionIcon.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
 
   let { message }: { message: ToastMessage | undefined } = $props();
@@ -12,7 +13,7 @@
 {#if message}
   <div class="toast" role={message.undo ? 'status' : 'alert'}>
     <span>{message.text}</span>
-    {#if message.undo}<button type="button" onclick={message.undo}>{i18n.t('plants.undo')}</button>{/if}
+    {#if message.undo}<button type="button" onclick={message.undo} aria-label={i18n.t('plants.undo')} title={i18n.t('plants.undo')}><ActionIcon name="undo" /></button>{/if}
   </div>
 {/if}
 
@@ -24,7 +25,7 @@
     /* Keeps the edge visible over the dark ground of a shade plant. */
     outline: 2px solid var(--bg);
   }
-  button { min-height: var(--tap); padding: 0 var(--rjp-spacing-sm); border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; white-space: nowrap; cursor: pointer; }
+  button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; margin-right: -8px; border: 0; background: transparent; color: inherit; cursor: pointer; }
   button:focus-visible { outline-color: currentColor; }
   @media (min-width: 760px) { .toast { bottom: var(--rjp-spacing-lg); } }
 </style>

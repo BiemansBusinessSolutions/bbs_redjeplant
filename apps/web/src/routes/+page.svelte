@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
-  import { Check, CircleAlert, Plus } from '@lucide/svelte';
+  import { CircleAlert } from '@lucide/svelte';
   import type { CareEventType } from '@rjp/care-engine';
   import { followUp } from '#lib/check/history.ts';
   import { buildAdvice } from '#lib/advice/advice.ts';
@@ -16,6 +16,8 @@
   import { thirst, thirstText } from '#lib/plants/thirst.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import Finder from '#lib/search/Finder.svelte';
+  import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { Toast } from '#lib/ui/toast.svelte.ts';
   import UndoToast from '#lib/ui/UndoToast.svelte';
   import { sync } from '#lib/sync/index.svelte.ts';
@@ -155,7 +157,7 @@
   <header>
     <h1>{t('plants.title')}</h1>
     {#if cards.length > 0}
-      <a class="button secondary" href="/search"><Plus size={20} aria-hidden="true" />{t('plants.add_another')}</a>
+      <IconButton href="/search" icon="add" label={t('plants.add_another')} />
     {/if}
   </header>
 
@@ -167,7 +169,7 @@
     <p class="muted" aria-live="polite">{t('userdb.loading')}</p>
   {:else}
     {#if sync.attention}
-      <p class="card" role="status">{t(`sync.notice_${sync.attention}`)} <a href="/sync">{t('sync.notice_link')}</a></p>
+      <div class="card attend" role="status"><p>{t(`sync.notice_${sync.attention}`)}</p><a class="button secondary" href="/sync">{t('sync.notice_link')}</a></div>
     {/if}
     {#if dueToday.length > 0 || toAsk.length > 0}
       <section class="today" aria-labelledby="today">
@@ -179,10 +181,8 @@
                 <strong>{t(`reminders.task.${r.kind}`)}</strong>
                 <span>{r.name}{#if r.overdue}, {t('reminders.overdue')}{/if}</span>
               </a>
-              <button class="button" type="button" onclick={() => log(r.plantId, r.name, DONE[r.kind])}
-                aria-label={t('reminders.done_for', { task: t(`reminders.task.${r.kind}`), name: r.name })}>
-                <Check size={20} aria-hidden="true" />{t('reminders.done')}
-              </button>
+              <IconButton look="main" icon="check" label={t('reminders.done_for', { task: t(`reminders.task.${r.kind}`), name: r.name })}
+                onclick={() => log(r.plantId, r.name, DONE[r.kind])} />
             </li>
           {/each}
           {#each toAsk as c (c.id)}
@@ -205,9 +205,9 @@
           <div class="act">
             {#if card.wateredToday}
               <!-- Still a button, so keyboard focus stays put after logging. A second time can be logged on the plant's page. -->
-              <button type="button" class="done" aria-disabled="true"><Check size={18} aria-hidden="true" />{t('plants.watered_today_short')}</button>
+              <button type="button" class="done" aria-disabled="true" aria-label={t('plants.watered_today_short')} title={t('plants.watered_today_short')}><ActionIcon name="check" /></button>
             {:else}
-              <button type="button" class={{ due: card.need.droop > 0 }} onclick={() => log(card.id, card.name, 'watered')} aria-label={t('plants.water_now_for', { name: card.name })}>{t('plants.water_now')}</button>
+              <button type="button" class={{ due: card.need.droop > 0 }} onclick={() => log(card.id, card.name, 'watered')} aria-label={t('plants.water_now_for', { name: card.name })} title={t('plants.water_now')}><ActionIcon name="water" size={32} /></button>
             {/if}
           </div>
         </li>
@@ -230,7 +230,8 @@
   .today li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
   .today a { flex: 1; min-width: 0; display: grid; align-content: center; min-height: var(--tap); color: inherit; text-decoration: none; line-height: 1.25; }
   .today a:hover strong { text-decoration: underline; }
-  .today .button { padding: 0 16px; }
+  .attend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; }
+  .attend p { flex: 1 1 14rem; margin: 0; }
 
   /* The plants stand on one dark shelf that runs from edge to edge; a new row is a new shelf. */
   .plants { list-style: none; margin: 0 calc(50% - 50vw); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(160px, 19%), 1fr)); overflow: clip; }
@@ -248,12 +249,12 @@
   .plants a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
   .attention { display: flex; justify-content: center; gap: 6px; color: var(--accent); }
   .act button {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 16px; border: 2px solid color-mix(in srgb, var(--on-shelf) 55%, transparent); border-radius: var(--rjp-radius-md);
-    background: none; color: var(--on-shelf); font: inherit; font-size: 1rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 50px; border: 2px solid color-mix(in srgb, var(--on-shelf) 55%, transparent); border-radius: var(--rjp-radius-md);
+    background: none; color: var(--on-shelf); cursor: pointer;
   }
   .act button:not(.done):hover { border-color: var(--on-shelf); }
   .act .due { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
   .act .done { border-color: transparent; cursor: default; }
   .act :focus-visible, .plants a:focus-visible { outline-color: var(--accent); }
-  @media (max-width: 480px) { header .button { min-height: var(--tap); padding: 0 14px 0 10px; } header h1 { font-size: 2.5rem; } .act button { padding: 0 12px; } }
+  @media (max-width: 480px) { header h1 { font-size: 2.5rem; } }
 </style>

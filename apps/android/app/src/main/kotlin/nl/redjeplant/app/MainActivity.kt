@@ -5,30 +5,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -171,20 +165,17 @@ private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
                 NavigationBarItem(
                     selected = tab == Routes.PLANTS,
                     onClick = { onTab(Routes.PLANTS) },
-                    icon = { Icon(painterResource(R.drawable.ic_notification), contentDescription = null) },
-                    label = { MenuLabel(R.string.nav_plants) },
+                    icon = { Icon(painterResource(R.drawable.action_plants), contentDescription = stringResource(R.string.nav_plants), Modifier.size(26.dp)) },
                 )
                 NavigationBarItem(
                     selected = tab == Routes.SEARCH,
                     onClick = { onTab(Routes.SEARCH) },
-                    icon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    label = { MenuLabel(R.string.nav_search) },
+                    icon = { Icon(painterResource(R.drawable.action_guide), contentDescription = stringResource(R.string.nav_search), Modifier.size(26.dp)) },
                 )
                 NavigationBarItem(
                     selected = tab == Routes.SETTINGS,
                     onClick = { onTab(Routes.SETTINGS) },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { MenuLabel(R.string.nav_settings) },
+                    icon = { Icon(painterResource(R.drawable.action_settings), contentDescription = stringResource(R.string.nav_settings), Modifier.size(26.dp)) },
                 )
             }
         },
@@ -267,15 +258,6 @@ private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
                 }
             }
         }
-    }
-}
-
-/** The menu has a fixed place, so its text grows less than the rest: beyond this it would break inside words. */
-@Composable
-private fun MenuLabel(@StringRes text: Int) {
-    val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
-        Text(stringResource(text), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

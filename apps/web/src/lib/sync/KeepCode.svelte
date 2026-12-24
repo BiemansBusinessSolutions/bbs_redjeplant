@@ -1,7 +1,7 @@
 <script lang="ts">
   // The code of this device: its plants, and ways to keep it.
-  import { Copy, Download } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import CodeShelf from './CodeShelf.svelte';
   import { codeLink, codeNames } from './code.ts';
 
@@ -32,8 +32,8 @@
 
 <CodeShelf {names} />
 <div class="actions">
-  <button class="button secondary" type="button" onclick={save}><Download size={20} aria-hidden="true" />{t('sync.save_file')}</button>
-  <button class="button secondary" type="button" onclick={copy}><Copy size={20} aria-hidden="true" />{t(copied ? 'sync.copied' : 'sync.copy')}</button>
+  <IconButton icon="save" label={t('sync.save_file')} onclick={save} />
+  <IconButton icon={copied ? 'check' : 'copy'} label={t(copied ? 'sync.copied' : 'sync.copy')} onclick={copy} />
   <span class="sr-only" role="status">{copied ? t('sync.copied') : ''}</span>
 </div>
 

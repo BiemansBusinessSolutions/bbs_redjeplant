@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.common.BackButton
+import nl.redjeplant.app.ui.common.Disclosure
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.MainButton
@@ -158,8 +159,8 @@ private fun ColumnScope.NoneOfThese(onSearch: () -> Unit, onOwn: (String) -> Uni
     Section(stringResource(R.string.identify_none)) {
         photoButtons()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LineButton(stringResource(R.string.identify_search), onSearch)
-            LineButton(stringResource(R.string.identify_own), { naming = true })
+            LineButton(stringResource(R.string.identify_search), onSearch, icon = R.drawable.action_guide)
+            LineButton(stringResource(R.string.identify_own), { naming = true }, icon = R.drawable.action_name)
         }
     }
     if (naming) {
@@ -183,11 +184,7 @@ private fun Credits(candidates: List<Candidate>) {
     if (images.isEmpty()) return
     var open by rememberSaveable { mutableStateOf(false) }
     val links = LocalUriHandler.current
-    Text(
-        stringResource(R.string.identify_credits),
-        Modifier.padding(top = 20.dp).clickable { open = !open }.heightIn(min = 48.dp).padding(vertical = 12.dp),
-        textDecoration = TextDecoration.Underline,
-    )
+    Disclosure(stringResource(R.string.identify_credits), open, Modifier.padding(top = 20.dp)) { open = !open }
     if (open) {
         for ((hit, image) in images) {
             Text(

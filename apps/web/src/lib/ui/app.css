@@ -75,8 +75,21 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
 .button.big { min-height: 64px; padding: 0 30px; border-radius: 20px; font-size: 1.2rem; }
 .button.secondary { background: transparent; color: var(--primary); }
 .button.secondary:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
-.back { display: inline-flex; align-items: center; gap: var(--rjp-spacing-xs); min-height: var(--tap); color: var(--text); text-decoration: none; }
-.back:hover { text-decoration: underline; }
+/* An icon to press (lib/ui/IconButton.svelte). */
+.icon-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-width: 52px; min-height: 52px; padding: 0;
+  border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: var(--text);
+  font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.icon-button:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.icon-button:active { transform: translateY(1px); }
+.icon-button:disabled { opacity: 0.6; cursor: default; }
+.icon-button:has(.word) { padding: 0 16px 0 12px; }
+.icon-button.quiet { border-color: transparent; }
+.icon-button.main { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.icon-button.main:hover { background: color-mix(in srgb, var(--primary) 82%, var(--bg)); }
+.icon-button.due { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.icon-button.back { margin-left: -14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
@@ -93,6 +106,6 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
 /* A long name must not push the plant itself off the screen. */
 .plantstage h1.long { font-size: clamp(2.2rem, 1.4rem + 4vw, 5rem); }
 .plantstage .latin { margin: 8px 0 0; font-size: 1.12rem; }
-.plantstage a { color: inherit; }
+.plantstage a:not(.icon-button) { color: inherit; }
 /* A framed photo stands on the floor, a little away from its edge. */
 .plantstage .plant-photo { translate: 0 -26px; }

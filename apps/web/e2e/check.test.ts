@@ -48,6 +48,7 @@ test('two weeks later: what did not help is not advised again, and what the app 
   await page.goto('/');
   await page.getByRole('link', { name: /Hoe gaat het nu/ }).click();
   await expect(page.getByRole('heading', { name: 'Komen er nog nieuwe gele bladeren bij?' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Iets anders gedaan?' }).click();
   await page.getByRole('button', { name: 'Verplaatst', exact: true }).click();
   await page.getByRole('button', { name: 'Ja', exact: true }).click();
   await expect(heading).toHaveText('Hoe voelt de grond?');

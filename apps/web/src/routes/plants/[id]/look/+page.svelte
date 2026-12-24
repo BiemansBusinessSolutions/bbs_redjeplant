@@ -1,7 +1,7 @@
 <script lang="ts">
   // The pot, the size, the photo and the drawing of a plant of your own. Every choice is saved at once and shows on the plant above.
   import { page } from '$app/state';
-  import { ArrowLeft, Scissors } from '@lucide/svelte';
+  import { Scissors } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { browseSpecies, getSpecies, searchSpecies } from '#lib/plantdb/query.ts';
@@ -16,10 +16,12 @@
   import { shrink } from '#lib/photo/shrink.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
+  import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
   import type { Picture, PlantLook, PlantRow } from '#lib/userdb/repo.ts';
 
-  const TABS = ['pot', 'size', 'photo', 'drawing'] as const;
+  const TABS = ['pot', 'size', 'photo', 'drawing', 'name'] as const;
   const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
   const LIGHTS = ['full_sun', 'bright_indirect', 'partial_shade', 'shade'] as const;
   const HEIGHT = { min: 5, max: 250, step: 5, start: 40 };
@@ -57,6 +59,8 @@
         plant = row ?? null;
         look = row?.look ?? null;
         photoId = row?.photoId ?? null;
+        nickname = row?.nickname ?? '';
+        location = row?.location ?? '';
       },
       () => (loadFailed = true)
     );
@@ -85,6 +89,21 @@
     look = { ...look, ...patch };
     if (!save) return;
     userDb.call('setLook', id, look).then(() => (failed = false), () => (failed = true));
+  }
+
+  // Typed, so saved with a button.
+  let nickname = $state('');
+  let location = $state('');
+  let namesSaved = $state(false);
+  async function saveNames(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    try {
+      await userDb.call('updatePlant', id, { nickname, location });
+      namesSaved = true;
+      failed = false;
+    } catch {
+      failed = true;
+    }
   }
 
   async function pick(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
@@ -193,7 +212,7 @@
 <svelte:head><title>{t('look.title')} · {t('app.name')}</title></svelte:head>
 
 {#if !plant || !look}
-  <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{t('look.back')}</a>
+  <IconButton class="back" look="quiet" href="/plants/{id}" icon="back" label={t('look.back')} />
 {/if}
 
 {#if userDb.status !== 'ready'}
@@ -207,7 +226,7 @@
 {:else}
   <div class="page">
     <div class="plantstage bleed">
-      <a class="back" href="/plants/{id}"><ArrowLeft size={20} aria-hidden="true" />{name}</a>
+      <IconButton class="back" look="quiet" href="/plants/{id}" icon="back" label={t('look.back')} />
       <h1 class="sr-only">{t('look.title')}</h1>
       <!-- The other tabs are about the drawing, so they show it, also when a photo stands on the shelf. -->
       <div class="drawing"><MyPlant {id} species={species?.scientificName ?? ''} look={tab === 'photo' ? look : { ...look, shownAs: null }} {photoId} {picture} /></div>
@@ -217,7 +236,7 @@
       <div class="tabs" role="tablist" aria-label={t('look.title')}>
         {#each TABS as key (key)}
           <button type="button" role="tab" id="tab-{key}" aria-selected={tab === key} aria-controls="panel" tabindex={tab === key ? 0 : -1}
-            onclick={() => (tab = key)} onkeydown={onTabKey}>{t(`look.tab.${key}`)}</button>
+            onclick={() => (tab = key)} onkeydown={onTabKey} aria-label={t(`look.tab.${key}`)} title={t(`look.tab.${key}`)}><ActionIcon name={key} /></button>
         {/each}
       </div>
       {#if failed}<p class="card" role="alert">{t('plants.action_failed')}</p>{/if}
@@ -272,7 +291,7 @@
               oninput={(e) => change({ heightCm: e.currentTarget.valueAsNumber }, false)}
               onchange={(e) => change({ heightCm: e.currentTarget.valueAsNumber })} />
             <p class="muted">{t('look.height_hint')}</p>
-            {#if look.heightCm !== null}<button type="button" class="clear" onclick={() => change({ heightCm: null })}>{t('look.clear_height')}</button>{/if}
+            {#if look.heightCm !== null}<IconButton class="clear" icon="reset" label={t('look.clear_height')} onclick={() => change({ heightCm: null })} />{/if}
           </div>
           <fieldset>
             <legend>{t('look.width')}</legend>
@@ -312,23 +331,32 @@
               <h2>{t('look.cutout_fix')}</h2>
               <p class="muted hint">{t('look.cutout_hint')}</p>
               <CutoutPhoto {picture} label={t('look.cutout_photo')} busy={cutting} ontap={tapPhoto} />
-              {#if before.length}<button type="button" class="clear" disabled={cutting} onclick={undoTap}>{t('look.cutout_undo')}</button>{/if}
+              {#if before.length}<IconButton class="clear" icon="undo" label={t('look.cutout_undo')} disabled={cutting} onclick={undoTap} />{/if}
             {/if}
           {/if}
           <h2>{t(photoId ? 'look.photo_other' : 'look.photo')}</h2>
           <div class="photo" aria-busy={photoBusy}>
             <!-- Only a phone or tablet opens its camera for this. -->
-            <label class="button secondary camera"><input type="file" accept="image/*" capture="environment" disabled={photoBusy} onchange={pick} />{t('look.photo_take')}</label>
-            <label class="button secondary"><input type="file" accept="image/*" disabled={photoBusy} onchange={pick} />{t('look.photo_choose')}</label>
+            <label class="icon-button camera" title={t('look.photo_take')}><input aria-label={t('look.photo_take')} type="file" accept="image/*" capture="environment" disabled={photoBusy} onchange={pick} /><ActionIcon name="camera" /></label>
+            <label class="icon-button" title={t('look.photo_choose')}><input aria-label={t('look.photo_choose')} type="file" accept="image/*" disabled={photoBusy} onchange={pick} /><ActionIcon name="photo" /></label>
+            {#if photoId}<IconButton class="clear" icon="remove" label={t('look.photo_remove')} onclick={removePhoto} />
+            {:else if removed}<IconButton class="clear" icon="undo" label={t('look.photo_undo')} onclick={() => removed && setPhoto(removed)} />{/if}
           </div>
           {#if photoError}<p role="alert">{t('look.photo_error')}</p>{/if}
-          {#if photoId}<button type="button" class="clear" onclick={removePhoto}>{t('look.photo_remove')}</button>
-          {:else if removed}<button type="button" class="clear" onclick={() => removed && setPhoto(removed)}>{t('look.photo_undo')}</button>{/if}
+        {:else if tab === 'name'}
+          <form class="names" onsubmit={saveNames} oninput={() => (namesSaved = false)}>
+            <label>{t('plants.nickname')}<input class="text" bind:value={nickname} autocomplete="off" maxlength="80" /></label>
+            <label>{t('plants.location')}<input class="text" bind:value={location} autocomplete="off" maxlength="80" /></label>
+            <div>
+              <button class="icon-button main" type="submit" aria-label={t('plants.save')} title={t('plants.save')}><ActionIcon name="check" /></button>
+              <span role="status">{namesSaved ? t('plants.saved') : ''}</span>
+            </div>
+          </form>
         {:else}
           <div class="field">
             <label for="drawing">{t('look.drawing')}</label>
             <input id="drawing" class="text" type="search" bind:value={query} placeholder={t('look.drawing_search')} autocomplete="off" spellcheck="false" />
-            {#if look.drawing}<button type="button" class="clear" onclick={() => change({ drawing: null })}>{t('look.drawing_reset')}</button>{/if}
+            {#if look.drawing}<IconButton class="clear" icon="reset" label={t('look.drawing_reset')} onclick={() => change({ drawing: null })} />{/if}
           </div>
           {#if plantDb.error && !plantDb.db}
             <p role="alert">{t('search.error')}</p>
@@ -355,7 +383,7 @@
   .controls { max-width: 640px; margin: 0 auto; padding-top: 20px; }
 
   .tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--rjp-radius-md); background: var(--surface); }
-  .tabs button { flex: 1 1 auto; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .tabs button { display: grid; place-items: center; flex: 1; min-height: 48px; padding: 0; border: 0; border-radius: var(--rjp-radius-sm); background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
   .tabs button[aria-selected='true'] { background: var(--text); color: var(--bg); }
 
   fieldset { min-width: 0; margin: 28px 0 0; padding: 0; border: 0; }
@@ -398,7 +426,10 @@
   .field p { margin: 0; }
   [type='range'] { width: 100%; height: var(--tap); margin: 0; accent-color: var(--primary); cursor: pointer; }
   .text { width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm); background: var(--surface); color: var(--text); font: inherit; }
-  .clear { justify-self: start; min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .field > :global(.clear) { justify-self: start; margin-top: 8px; }
+  .names { display: grid; gap: 20px; margin-top: 28px; }
+  .names label { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+  .names > div { display: flex; align-items: center; gap: 14px; }
 
   .drawings { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
   .drawings button { display: block; width: 100%; height: 100%; padding: 12px 8px 10px; border: 3px solid transparent; border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 600; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; cursor: pointer; }

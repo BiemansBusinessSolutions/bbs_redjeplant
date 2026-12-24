@@ -85,6 +85,7 @@ object Labels {
         "look.tab.size" to R.string.look_tab_size,
         "look.tab.photo" to R.string.look_tab_photo,
         "look.tab.drawing" to R.string.look_tab_drawing,
+        "look.tab.name" to R.string.look_tab_name,
         "rhythm.light.full_sun" to R.string.rhythm_light_full_sun,
         "rhythm.light.partial_shade" to R.string.rhythm_light_partial_shade,
         "rhythm.light.shade" to R.string.rhythm_light_shade,

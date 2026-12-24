@@ -206,7 +206,7 @@ private struct Today: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
                     }
                     .buttonStyle(.press)
-                    Button(t("reminders_done")) { model.log(app, reminder.plantId, name, reminder.kind.eventType) }
+                    Button { model.log(app, reminder.plantId, name, reminder.kind.eventType) } label: { Image(systemName: "checkmark") }
                         .buttonStyle(.main).accessibilityLabel(t("reminders_done_for", task, name))
                 }
                 .padding(.vertical, 8)

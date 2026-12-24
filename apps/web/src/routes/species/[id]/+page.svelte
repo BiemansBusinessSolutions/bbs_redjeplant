@@ -2,7 +2,6 @@
   import { requestPersistence } from '#lib/pwa/install.svelte.ts';
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { ArrowLeft, LifeBuoy } from '@lucide/svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
@@ -15,6 +14,8 @@
   import { suggestInterval } from '#lib/pwa/reminders.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
+  import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   $effect(() => {
@@ -113,7 +114,7 @@
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
 {#if !species}
-  <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+  <IconButton class="back" look="quiet" href={lastQuery.href} onclick={back} icon="back" label={t('species.back')} />
 {/if}
 
 {#if plantDb.error && !plantDb.db}
@@ -124,7 +125,7 @@
   <p class="card">{t('species.not_found')}</p>
 {:else}
   <div class="plantstage bleed">
-    <a class="back" href={lastQuery.href} onclick={back}><ArrowLeft size={20} aria-hidden="true" />{t('species.back')}</a>
+    <IconButton class="back" look="quiet" href={lastQuery.href} onclick={back} icon="back" label={t('species.back')} />
     <h1 class={{ long: species.primaryName.length > 22 }}>{species.primaryName}</h1>
     <p class="latin">{species.scientificName}{#if species.care}, {i18n.inSentence(`category.${species.care.category}`)}{/if}</p>
     <div class="diagram" {@attach pointAt}>
@@ -162,12 +163,12 @@
     </div>
     <div class="have">
       {#if userDb.status === 'ready'}
-        <button class="button big" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}>{t('plants.add')}</button>
-        {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
+        <button class="button big" type="button" disabled={adding} onclick={() => addToMyPlants(species.id)}><ActionIcon name="add" />{t('plants.add')}</button>
       {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
         <UserDbNotice />
       {/if}
-      {#if canCheck}<a class="button big secondary" href="/check/{species.id}"><LifeBuoy size={24} aria-hidden="true" />{t('check.open')}</a>{/if}
+      {#if canCheck}<IconButton icon="rescue" label={t('check.open')} word href="/check/{species.id}" />{/if}
+      {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
     </div>
   </div>
 
@@ -236,9 +237,10 @@
     .fact { font-size: 1.5rem; }
     .note p { font-size: 1.08rem; }
   }
-  .have { position: relative; display: grid; gap: 12px; padding: 22px 0 26px; }
-  .have .button { width: 100%; }
-  .have p { margin: 0; }
+  .have { position: relative; display: flex; flex-wrap: wrap; gap: 10px; padding: 22px 0 26px; }
+  .have .button { flex: 1; padding: 0 16px; white-space: nowrap; }
+  .have :global(.icon-button) { min-height: 64px; border-radius: 20px; }
+  .have p { flex-basis: 100%; margin: 0; }
 
   .rest { display: grid; gap: 0 64px; }
   section { margin-top: 40px; }
@@ -264,7 +266,7 @@
     .lines { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--text); stroke-width: 2; }
     .lines circle { fill: var(--text); stroke: none; }
     .have { position: absolute; bottom: 0; padding: 0 0 30px; }
-    .have .button { width: auto; }
+    .have .button { flex: none; padding: 0 30px 0 22px; }
     .plantstage { padding-bottom: 14px; }
   }
   @media (min-width: 1280px) {

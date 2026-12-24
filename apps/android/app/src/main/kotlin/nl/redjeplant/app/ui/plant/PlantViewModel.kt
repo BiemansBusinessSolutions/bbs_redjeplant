@@ -74,7 +74,6 @@ sealed interface PlantMessage {
     data class Noted(val checkId: String) : PlantMessage
     data class Logged(val eventId: String, val type: String) : PlantMessage
     data class Deleted(val eventId: String, val type: String) : PlantMessage
-    data object Saved : PlantMessage
     data object Failed : PlantMessage
 }
 
@@ -195,11 +194,6 @@ class PlantViewModel(
     override fun keepRhythm() = attempt {
         userDb.write { it.keepRhythm(plantId) }
         null
-    }
-
-    override fun save(nickname: String, location: String) = attempt {
-        userDb.write { it.updatePlant(plantId, nickname, location) }
-        PlantMessage.Saved
     }
 
     override fun remove(onRemoved: () -> Unit) {
