@@ -318,7 +318,7 @@
   "check.outcome.unknown": "unbekannt, ob es geholfen hat",
   "check.unavailable": "Für diese Pflanze gibt es noch keinen Check.",
   "pay.offer": "Die Synchronisierung kostet {price} pro Monat, inklusive MwSt.",
-  "pay.subscribe": "Zahlungspflichtig bestellen: {price} pro Monat",
+  "pay.subscribe": "Zahlungspflichtig bestellen: {price} pro Monat",
   "pay.terms": "Das Abo verlängert sich jeden Monat. Du kannst jeden Monat kündigen.",
   "pay.waiting": "Deine Zahlung wird geprüft.",
   "pay.not_yet": "Deine Zahlung ist noch nicht eingegangen. Hast du bezahlt? Schau in ein paar Minuten noch einmal.",
