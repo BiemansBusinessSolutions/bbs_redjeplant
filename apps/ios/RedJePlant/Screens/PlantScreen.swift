@@ -169,7 +169,7 @@ private struct PlantPage: View {
     private func content(_ state: PlantModel.Loaded) -> some View {
         ScrollViewReader { scroll in
             Page(title: state.name) {
-                Top(state: state)
+                Top(state: state, done: model.done)
                 Doing(state: state, model: model) {
                     // Into view, as the undo of the last watering can be on top of it.
                     withAnimation { scroll.scrollTo("doing", anchor: .center) }
@@ -240,6 +240,8 @@ private struct PlantPage: View {
 /// The plant itself: its name, when it wants water, and its drawing.
 private struct Top: View {
     let state: PlantModel.Loaded
+    /// What was just done for it.
+    let done: Done?
 
     var body: some View {
         let plant = state.plant
@@ -254,7 +256,7 @@ private struct Top: View {
             Text(wateredText(plant.lastWateredAt, today: state.today)).padding(.top, 2).padding(.bottom, 16)
             if let amount = Watering.amount(state.species, potDiameterCm: plant.look.potDiameterCm) { Text(t("water_amount", "\(amount)")).padding(.bottom, 16) }
             Inset(share: 0.66) {
-                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop, done: model.done).frame(maxWidth: 270)
+                MyPlant(id: plant.id, species: state.species?.scientificName ?? "", look: plant.look, photoId: plant.photoId, droop: state.thirst.droop, done: done).frame(maxWidth: 270)
             }
             .padding(.top, 8).padding(.bottom, 18).id("drawing")
         }
