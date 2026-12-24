@@ -11,7 +11,7 @@ public struct DownloadedPlantDb: Sendable {
 /// data never changes under an open screen.
 public struct PlantDbUpdates: Sendable {
     /// The schema_version (data/pipeline/build.py) this app was made for. Raise it together with the code that reads the new schema.
-    public static let schema = "4"
+    public static let schema = "5"
     private static let path = "/data/plant-db"
 
     /// Downloads a file of the site, by its path, to a place of its own; never more than so many bytes. Anything else than

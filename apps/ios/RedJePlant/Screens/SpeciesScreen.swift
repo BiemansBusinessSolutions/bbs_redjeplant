@@ -175,7 +175,7 @@ private struct About: View {
     private var names: [String] {
         let own = Lang.current.rawValue
         var seen: Set = [species.primaryName, species.scientificName]
-        return ([own] + Lang.allCases.map(\.rawValue).filter { $0 != own } + ["la"]).flatMap { species.names[$0] ?? [] }.filter { seen.insert($0).inserted }
+        return [own, own == "en" ? "nl" : "en", "la"].flatMap { species.names[$0] ?? [] }.filter { seen.insert($0).inserted }
     }
 
     private var sources: [Source] {

@@ -163,13 +163,13 @@ struct PlantDbUpdatesTests {
     }
 
     @Test func aReleaseWithAnotherSchemaIsNotTaken() async throws {
-        try site.publish("2026.12.25", schema: "5")
+        try site.publish("2026.12.25", schema: "999")
         #expect(try await download() == .otherSchema)
         #expect(!site.asked.contains { $0.hasSuffix(".db") })
         // A download from before an app update that expects another schema is dropped too.
         try site.publish("2026.12.25")
         _ = try await download()
-        #expect(try PlantDbUpdates(dir: dir, verifier: PlantDbVerifier(publicKeyPem: site.pem), schema: "5").newest(after: bundled) == nil)
+        #expect(try PlantDbUpdates(dir: dir, verifier: PlantDbVerifier(publicKeyPem: site.pem), schema: "999").newest(after: bundled) == nil)
     }
 
     @Test func aReleaseWithoutAValidSignatureIsNotTaken() async throws {
@@ -222,15 +222,15 @@ struct PlantDbUpdatesTests {
 
     @Test func theDatabaseMustFitTheApp() throws {
         var manifest = bundled
-        (manifest.schemaVersion, manifest.dataVersion) = ("4", "2026.12.25")
+        (manifest.schemaVersion, manifest.dataVersion) = ("5", "2026.12.25")
         func problem(_ recognised: [String], _ manifest: PlantDbManifest, _ change: String = "") throws -> String? {
             let db = try Database(path: ":memory:")
             try db.run(script: Shared.plantSchema() + """
-                ;INSERT INTO db_meta VALUES ('schema_version', '4'), ('data_version', '2026.12.25');
+                ;INSERT INTO db_meta VALUES ('schema_version', '5'), ('data_version', '2026.12.25');
                 INSERT INTO species VALUES ('00000000-0000-5000-8000-000000000001', 'Dracaena trifasciata', NULL, NULL, NULL);
                 INSERT INTO species_name VALUES ('00000000-0000-5000-8000-000000000001', 'la', 'Dracaena trifasciata', 1);
                 INSERT INTO species_name VALUES ('00000000-0000-5000-8000-000000000001', 'la', 'Sansevieria trifasciata', 0);
-                INSERT INTO check_text VALUES ('nl', 'a', 'b'), ('en', 'a', 'b');
+                INSERT INTO check_text VALUES ('nl', 'a', 'b'), ('en', 'a', 'b'), ('fr', 'a', 'b'), ('de', 'a', 'b');
                 """ + change)
             do {
                 try PlantDb(db).requireFits(manifest, recognised: recognised)

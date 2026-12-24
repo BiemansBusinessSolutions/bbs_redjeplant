@@ -88,7 +88,7 @@ fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, o
         Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 128.dp) {
             BackButton(stringResource(back), onBack)
             Text(species.primaryName, Modifier.semantics { heading() }, style = nameStyle(species.primaryName))
-            val category = species.care?.let { ", " + stringResource(Labels.of("category", it.category)).replaceFirstChar { c -> c.lowercase() } }.orEmpty()
+            val category = species.care?.let { ", " + Labels.inSentence(stringResource(Labels.of("category", it.category))) }.orEmpty()
             Text(species.scientificName + category, Modifier.padding(top = 8.dp))
             PlantAndFacts(species)
             MainButton(stringResource(R.string.plants_add), onAdd, Modifier.fillMaxWidth().padding(top = 20.dp))
@@ -211,7 +211,7 @@ private fun repotText(months: Int): String = when {
 @Composable
 private fun About(species: Species) {
     val own = Labels.lang().name
-    val other = Lang.entries.first { it.name != own }.name
+    val other = if (own == Lang.en.name) Lang.nl.name else Lang.en.name
     val names = listOf(own, other, "la").flatMap { species.names[it].orEmpty() }.distinct() - species.primaryName - species.scientificName
     Section(stringResource(R.string.species_about)) {
         Column {

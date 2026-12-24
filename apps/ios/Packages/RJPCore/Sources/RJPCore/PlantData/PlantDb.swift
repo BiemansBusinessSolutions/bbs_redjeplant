@@ -1,7 +1,7 @@
 import Foundation
 
 /// The languages of the plant data and the texts.
-public enum Lang: String, CaseIterable, Sendable { case nl, en }
+public enum Lang: String, CaseIterable, Sendable { case nl, en, fr, de }
 
 /// What the guide can be narrowed down to; each is a condition on care_profile (c). A species without a profile matches no
 /// filter.

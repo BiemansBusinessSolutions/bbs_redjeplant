@@ -1,0 +1,16 @@
+{
+  "camera_reason": "Prends une photo d’une plante pour savoir laquelle c’est ou pour la montrer parmi tes plantes, ou scanne le code plante de ton autre appareil.",
+  "camera_denied": "Red je plant n’a pas accès à l’appareil photo. Tu peux changer cela dans les réglages de ton iPhone.",
+  "camera_settings": "Ouvrir les réglages",
+  "sync_backup": "Une sauvegarde garde tes plantes et tes photos dans un fichier.",
+  "sync_scan": "Scanner le code",
+  "subscribe_offer": "La synchronisation coûte %1$@ par mois.",
+  "subscribe_apple_terms": "Tu paies par l’App Store. L’abonnement est renouvelé chaque mois jusqu’à ce que tu l’arrêtes dans les réglages de ton compte Apple.",
+  "subscribe_apple_eula": "Conditions d’utilisation d’Apple",
+  "subscribe_restore": "Restaurer l’achat",
+  "subscribe_apple_pending": "Apple attend encore ton paiement. La synchronisation commencera ensuite.",
+  "subscribe_apple_elsewhere": "Ton compte Apple a déjà un abonnement, pour un autre code plante. Si tu l’utilises ici, la synchronisation s’arrête là-bas.",
+  "subscribe_apple_twice": "Ce code plante est déjà payé. Arrête l’abonnement chez Apple pour ne pas payer deux fois.",
+  "subscribe_move": "L’utiliser ici",
+  "subscribe_not_confirmed": "Nous n’avons pas encore pu vérifier ton abonnement. L’application réessaiera quand tu l’ouvriras de nouveau."
+}

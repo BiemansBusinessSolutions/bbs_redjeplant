@@ -52,7 +52,7 @@ struct PlantCheckTests {
         try db.run(script: Shared.plantSchema())
         try db.run(script: """
             INSERT INTO species (id, scientific_name) VALUES ('\(maple)', 'Acer palmatum');
-            INSERT INTO species_check VALUES ('\(maple)', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 7);
+            INSERT INTO species_check VALUES ('\(maple)', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 'ton érable du Japon', 'dein Japanischer Ahorn', 7);
             INSERT INTO check_question VALUES ('soil', '["wet","moist","dry","unknown"]');
             INSERT INTO check_node VALUES (1, '["soil",2,null,3,4]'), (2, '["one","too_wet"]'), (3, '["two","too_dry","too_hot"]'),
                (4, '["feel_soil_first"]'), (5, '["normal",1]');
@@ -82,6 +82,7 @@ struct PlantCheckTests {
         let texts = CheckTexts(["a": "x {plant}", "a@outdoor": "y {plant}", "a@Acer": "z {plant}", "b": "b", "b@indoor": "c"])
         #expect(texts.of("a", plant) == "z Japanse esdoorn")
         #expect(try texts.of("a", db.checkPlant(maple, .en)) == "z Japanese maple")
+        #expect(try texts.of("a", db.checkPlant(maple, .fr)) == "z ton érable du Japon")
         #expect(texts.of("b", plant) == "b")
         #expect(texts.of("c", plant) == nil)
     }
@@ -93,6 +94,17 @@ struct PlantCheckTests {
             for kind in ResultKind.allCases where kind != .one { #expect(texts.of("result.\(kind.rawValue).title", plant)?.isEmpty == false, "\(kind)") }
             #expect(texts.of("cause.too_wet.likely", plant)?.contains(plant.name) == true)
         }
+    }
+
+    @Test func usesTheScientificNameInADatabaseFromBeforeALanguage() throws {
+        let db = try Database(path: ":memory:")
+        try db.run(script: Shared.plantSchema().replacing(/name_(fr|de)\s+TEXT NOT NULL,/, with: "") + """
+            ;INSERT INTO species (id, scientific_name) VALUES ('\(maple)', 'Acer palmatum');
+            INSERT INTO species_check VALUES ('\(maple)', 'shrub', 'loses_leaves', 'outdoor', 'Japanse esdoorn', 'Japanese maple', 7);
+            """)
+        let plants = try PlantDb(db)
+        #expect(try plants.checkPlant(maple, .de)?.name == "Acer palmatum")
+        #expect(try plants.checkPlant(maple, .en)?.name == "Japanese maple")
     }
 
     @Test func hasNoCheckForAnUnknownPlantOrInAnOlderDatabase() throws {

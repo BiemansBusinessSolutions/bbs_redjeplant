@@ -1,17 +1,25 @@
 // Reactive language state for components. Choice persists in localStorage (a UI preference, not user data).
-import { createTranslator, MESSAGES, pickLanguage, type Language, type Translate } from './core.ts';
+import { createTranslator, LANGUAGES, LOCALES, MESSAGES, midSentence, pickLanguage, type Language, type Translate } from './core.ts';
 
 const KEY = 'rjp.language';
 
 function initial(): Language {
-  const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
-  if (saved === 'nl' || saved === 'en') return saved;
+  const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
+  const saved = LANGUAGES.find((l) => l === stored);
+  if (saved) return saved;
   return pickLanguage(typeof navigator !== 'undefined' ? navigator.languages : []);
 }
 
 class I18n {
   language = $state<Language>(initial());
   t: Translate = $derived(createTranslator(MESSAGES[this.language]));
+  /** For dates and numbers. */
+  locale = $derived(LOCALES[this.language]);
+
+  /** The label of a key inside a sentence. */
+  inSentence(key: string): string {
+    return midSentence(this.t(key), this.language);
+  }
 
   set(language: Language): void {
     this.language = language;

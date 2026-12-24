@@ -61,9 +61,12 @@ extension PlantDb {
     /// Nil for an unknown plant and for an older database without the check.
     public func checkPlant(_ speciesId: String, _ lang: Lang) throws -> CheckPlant? {
         guard try db.hasColumn("name_nl", in: "species_check") else { return nil }
+        // A database from before this language has no column for it.
+        let name = "name_\(lang.rawValue)"
+        let named = try db.hasColumn(name, in: "species_check") ? "c.\(name)" : "s.scientific_name"
         return try db.rows(
             """
-            SELECT s.scientific_name, c.plant_group, c.leaf_cycle, c.place, c.name_\(lang.rawValue), c.routes
+            SELECT s.scientific_name, c.plant_group, c.leaf_cycle, c.place, \(named), c.routes
               FROM species_check c JOIN species s ON s.id = c.species_id WHERE c.species_id = ?1
             """, [.text(speciesId)],
         ) { CheckPlant(scopes: [genus($0.text(0)), $0.text(1), $0.text(2), $0.text(3)], name: $0.text(4), routes: $0.int(5)) }.first

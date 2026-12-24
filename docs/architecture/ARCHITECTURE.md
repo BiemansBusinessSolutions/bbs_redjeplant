@@ -122,7 +122,7 @@ bbs_redjeplant/
 │   ├── sync/                     # SPEC.md (protocol, record envelope, conflict rules)
 │   ├── api/                      # openapi.yaml (server API contract)
 │   ├── design-tokens/            # tokens.json (colours, spacing, type, radii)
-│   ├── i18n/                     # domain vocabulary keys (symptoms, care actions) nl/en
+│   ├── i18n/                     # domain vocabulary keys (symptoms, care actions) nl/en/fr/de
 │   └── conformance/              # TEST VECTORS both apps must pass
 │       ├── care-engine/          #   input (profile + log + symptoms) → expected advice
 │       ├── crypto/               #   key derivation, encrypt/decrypt, wrap/unwrap
@@ -221,7 +221,7 @@ flowchart TB
 | **Crypto + sync** | Written spec + vectors | [swift-sodium](https://github.com/jedisct1/swift-sodium) (libsodium) | [libsodium.js](https://github.com/jedisct1/libsodium.js) (sumo build) | `conformance/crypto`, `conformance/sync` vectors, plus a cross-client round-trip test |
 | **Server API** | [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) | [swift-openapi-generator](https://github.com/apple/swift-openapi-generator) | [openapi-typescript](https://openapi-ts.dev/) | Generated clients; server contract tests |
 | **Design tokens** | `tokens.json` | Generated Swift colours/fonts | Generated CSS custom properties | [Style Dictionary](https://styledictionary.com/) build |
-| **Domain vocabulary** | i18n keys (nl/en) for symptoms, actions, care terms | Generated String Catalog | Generated TS dictionary | Key-coverage check in CI |
+| **Domain vocabulary** | i18n keys (nl/en/fr/de) for symptoms, actions, care terms | Generated String Catalog | Generated TS dictionary | Key-coverage check in CI |
 | **ML models** | One training source → ONNX | ONNX Runtime ([ADR 0023](../adr/0023-iphone-app.md)) | [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) | `conformance/embeddings` (cosine ≥ 0.99 to reference) and a shared identification eval set |
 
 Both apps use the **same libsodium library** underneath for crypto, which removes a whole class of

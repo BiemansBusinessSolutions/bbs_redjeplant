@@ -16,7 +16,7 @@ CREATE TABLE species (
 
 CREATE TABLE species_name (
     species_id TEXT NOT NULL REFERENCES species (id),
-    lang       TEXT NOT NULL CHECK (lang IN ('nl', 'en', 'la')),
+    lang       TEXT NOT NULL CHECK (lang IN ('nl', 'en', 'fr', 'de', 'la')),
     name       TEXT NOT NULL,
     is_primary INTEGER NOT NULL CHECK (is_primary IN (0, 1)),
     PRIMARY KEY (species_id, lang, name)
@@ -77,6 +77,8 @@ CREATE TABLE species_check (
     place       TEXT NOT NULL CHECK (place IN ('indoor', 'outdoor')),
     name_nl     TEXT NOT NULL,  -- as it stands in the middle of a sentence: 'vrouwentong', 'Japanse esdoorn'
     name_en     TEXT NOT NULL,
+    name_fr     TEXT NOT NULL,  -- schema v5; with the word for 'your': 'ton pothos', 'ta misère'
+    name_de     TEXT NOT NULL,  -- likewise, in the nominative: 'dein Efeu', 'deine Monstera'
     routes      INTEGER NOT NULL  -- plants with the same routes share them
 ) STRICT;
 
@@ -100,7 +102,7 @@ CREATE TABLE check_route (
 
 -- The words of the plant check (schema v4), from shared/i18n/checks.<lang>.json, so that they always fit the routes.
 CREATE TABLE check_text (
-    lang TEXT NOT NULL CHECK (lang IN ('nl', 'en')),
+    lang TEXT NOT NULL CHECK (lang IN ('nl', 'en', 'fr', 'de')),
     key  TEXT NOT NULL,
     text TEXT NOT NULL,
     PRIMARY KEY (lang, key)

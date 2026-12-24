@@ -15,17 +15,17 @@ import unicodedata
 import uuid
 from pathlib import Path
 
-from data.pipeline.checks import SEASONS, UNKNOWN, Knowledge, Routes, in_sentence, place, symptoms_of
-from data.pipeline.curated import Plant, load
+from data.pipeline.checks import SEASONS, UNKNOWN, Knowledge, Routes, in_text, place, symptoms_of
+from data.pipeline.curated import LANGUAGES, Plant, load
 from data.pipeline.ids import NAMESPACE, species_id
 from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
 from data.pipeline.validate import Rules, check
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = ROOT / "shared/plant-db/schema.sql"
-# 2: species_image has thumbnails, sizes and sources; 3: the plant check; 4: the texts of the plant check.
+# 2: species_image has thumbnails, sizes and sources; 3: the plant check; 4: the texts of the plant check; 5: French and German.
 # Installed apps only take data with the version they know (shared/plant-db/README.md, "Schema version").
-SCHEMA_VERSION = "4"
+SCHEMA_VERSION = "5"
 DATA_VERSION = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\Z")
 CHECKS = ROOT / "data/rules/checks.toml"
 CHECK_TEXTS = ROOT / "shared/i18n"
@@ -145,15 +145,15 @@ def _insert_checks(db: sqlite3.Connection, plants: list[Plant], ids: dict[str, s
     for p in plants:
         starts = tuple((season, symptom, routes.start(p, season, symptom)) for season in SEASONS for symptom in symptoms_of(p))
         number = sets.setdefault(starts, len(sets) + 1)
-        db.execute("INSERT INTO species_check VALUES (?, ?, ?, ?, ?, ?, ?)",
-                   (ids[p.scientific_name], p.plant_group, p.leaf_cycle, place(p), in_sentence(p.names_nl[0], "nl"),
-                    in_sentence(p.names_en[0], "en"), number))
+        db.execute("INSERT INTO species_check VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (ids[p.scientific_name], p.plant_group, p.leaf_cycle, place(p),
+                    *(in_text(p, lang) for lang in LANGUAGES), number))
     db.executemany("INSERT INTO check_question VALUES (?, ?)", [
         (name, json.dumps([*q.answers, UNKNOWN])) for name, q in routes.know.questions.items()])
     db.executemany("INSERT INTO check_node VALUES (?, ?)", enumerate(routes.nodes))
     db.executemany("INSERT INTO check_route VALUES (?, ?, ?, ?)", [
         (number, *start) for starts, number in sets.items() for start in starts])
-    for lang in ("nl", "en"):
+    for lang in LANGUAGES:
         texts = json.loads((CHECK_TEXTS / f"checks.{lang}.json").read_text(encoding="utf-8"))
         db.executemany("INSERT INTO check_text VALUES (?, ?, ?)", [(lang, key, text) for key, text in texts.items()])
 
@@ -177,7 +177,8 @@ def _insert_image(db: sqlite3.Connection, sid: str, c: Chosen, inaturalist: dict
 def _names(p: Plant, labels: dict) -> list[tuple[str, str, int]]:
     """(lang, name, is_primary): curated names first; Wikidata labels as extras when new."""
     names = [("la", p.scientific_name, 1)] + [("la", n, 0) for n in p.synonyms_la]
-    for lang, curated in (("nl", p.names_nl), ("en", p.names_en)):
+    for lang in LANGUAGES:
+        curated = p.names(lang)
         names += [(lang, n, int(i == 0)) for i, n in enumerate(curated)]
         label = labels.get(lang, "").strip()
         known = {n.casefold() for n in curated} | {p.scientific_name.casefold()}

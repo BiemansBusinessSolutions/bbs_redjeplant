@@ -329,7 +329,7 @@ See [§8](#8-plant-knowledge-base).
 - **Large:** thousands of species, prioritising common houseplants and garden plants in NL/BE.
 - **Always available:** bundled with or downloaded into the app and **usable offline**.
 - **Fast:** lookups and search feel instant (<100 ms) on mid-range phones.
-- **Bilingual names:** Dutch common names, English common names, scientific names and synonyms.
+- **Names in every UI language:** Dutch, English, French and German common names, scientific names and synonyms.
 - **Versioned:** each release of the DB has a version and checksum; the app downloads new releases in the background (whole file in v1, deltas only if needed).
 
 ### 8.2 Storage and search design
@@ -411,7 +411,7 @@ sources (e.g. garden-centre websites, books).
   green; touch targets; screen-reader labels).
 - **Platform guidelines:** follow Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
   for the iOS app.
-- **Language:** Dutch first, with English as the second UI language. All strings go through i18n; nothing is hard-coded.
+- **Language:** Dutch first, then English, French and German (founder, 2026-12-23: ready for the surrounding countries). "Red je plant" stays the name in every language. All strings go through i18n; nothing is hard-coded.
 
 ---
 

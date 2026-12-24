@@ -118,7 +118,7 @@
   async function log(plantId: string, name: string, type: CareEventType): Promise<void> {
     try {
       const eventId = await userDb.call('logCare', plantId, type, localTimestamp());
-      toast.show({ text: t('plants.logged_for', { name, event: t(`care_event.${type}`).toLowerCase() }), undo: () => void undo(eventId) });
+      toast.show({ text: t('plants.logged_for', { name, event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo(eventId) });
     } catch {
       toast.show({ text: t('plants.action_failed') });
     }

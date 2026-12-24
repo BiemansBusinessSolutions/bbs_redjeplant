@@ -6,9 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from data.pipeline.checks import (KEEP_CAPITAL, LATER, MAX_QUESTIONS, RESULTS, SEASONS, SYMPTOMS, UNKNOWN, ChecksError,
-                                  Knowledge, Routes, in_sentence, is_normal, place,
-                                  symptoms_of)
-from data.pipeline.curated import load
+                                  Knowledge, Routes, in_sentence, in_text, is_normal, place, symptoms_of)
+from data.pipeline.curated import LANGUAGES, load
 
 ROOT = Path(__file__).resolve().parents[2]
 TOO_WET = {("soil", "wet"), ("soil", "moist"), ("roots", "mushy"), ("roots", "green"), ("touch", "mushy")}
@@ -37,7 +36,7 @@ class ChecksTest(unittest.TestCase):
                       for p in cls.plants for season in SEASONS for symptom in symptoms_of(p)}
         cls.nodes = [json.loads(n) for n in routes.nodes]
         cls.texts = {lang: json.loads((ROOT / f"shared/i18n/checks.{lang}.json").read_text(encoding="utf-8"))
-                     for lang in ("nl", "en")}
+                     for lang in LANGUAGES}
 
     def answers(self, question):
         return (*self.know.questions[question].answers, UNKNOWN)
@@ -169,12 +168,29 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(25, len(groups))
 
     def test_languages_have_the_same_keys(self):
-        nl, en = self.texts["nl"], self.texts["en"]
-        self.assertEqual(list(nl), list(en))
-        for key in nl:
-            self.assertTrue(nl[key].strip() and en[key].strip(), key)
-            self.assertEqual(re.findall(r"\{\w+\}", nl[key]), re.findall(r"\{\w+\}", en[key]), key)
-            self.assertEqual(nl[key].count("\n"), en[key].count("\n"), key)
+        nl = self.texts["nl"]
+        for lang, texts in self.texts.items():
+            self.assertEqual(list(nl), list(texts), lang)
+            for key, text in texts.items():
+                with self.subTest(f"{lang} {key}"):
+                    self.assertTrue(text.strip())
+                    self.assertEqual(Counter(re.findall(r"\{\w+\}", nl[key])), Counter(re.findall(r"\{\w+\}", text)))
+                    self.assertEqual(nl[key].count("\n"), text.count("\n"))
+
+    def test_french_and_german_names_bring_their_own_possessive(self):
+        for name, fr, de in [("Epipremnum aureum", "ton pothos", "deine Efeutute"),
+                             ("Tradescantia zebrina", "ta misère", "dein Zebra-Ampelkraut"),
+                             ("Agapanthus praecox", "ton agapanthe", "deine Schmucklilie")]:
+            self.assertEqual((fr, de), (in_text(self.by_name[name], "fr"), in_text(self.by_name[name], "de")))
+        for p in self.plants:
+            self.assertRegex(in_text(p, "fr"), r"^(ton|ta [^aeiouhéèêœ])", p.scientific_name)
+            self.assertRegex(in_text(p, "de"), r"^deine? [A-ZÄÖÜ]", p.scientific_name)
+        start = r"(^|[.!?:]\s|\n)$"  # the name would need a capital there
+        for lang, before in [("fr", rf"\b(ton|ta|la|le|une?|du|des)\s$|{start}"),
+                             ("de", rf"\b(deine?\w?|eine?)\s$|{start}")]:
+            for key, text in self.texts[lang].items():
+                for found in re.finditer(r"\{plant\}", text):
+                    self.assertNotRegex(text[:found.start()], before, f"{lang} {key}")
 
 
 class KnowledgeTest(unittest.TestCase):
