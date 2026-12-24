@@ -243,6 +243,8 @@ private struct OnShelf: View {
                     Text(thirst).type(.bodyMedium)
                     if let attention { Text(attention).type(.bodyMedium).foregroundStyle(Rjp.accent) }
                 }
+                // Large letters go on to a next line; without this the text is cut off.
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel([card.shownName, thirst, attention].compactMap(\.self).joined(separator: ", "))
                 .accessibilityAddTraits(.isButton)
