@@ -139,7 +139,7 @@
         <h2>{t('sync.subscription')}</h2>
         <section class="stack">
           {#key sync.token}<Subscribe token={sync.token} subscription={sub} {paid} onchange={(s) => sync.paid(s)} />{/key}
-          {#if sub.state !== 'none'}<p class="muted small">{t('sync.support', { ref: sync.garden!.billing_ref })}</p>{/if}
+          <p class="muted small">{t('sync.support', { ref: sync.garden!.billing_ref })}</p>
         </section>
       {/if}
 

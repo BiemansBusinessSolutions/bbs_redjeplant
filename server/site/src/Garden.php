@@ -108,6 +108,7 @@ final class Garden
         if (!RateLimit::first($db, 'clean-up')) {
             return;
         }
+        GoogleBilling::refreshQuiet($db);
         $old = $db->query(
             'SELECT g.id FROM garden g LEFT JOIN subscription s ON s.garden_id = g.id
              GROUP BY g.id, g.created_at

@@ -27,7 +27,7 @@ of the database, and Argon2id makes each guess cost 64 MiB and a noticeable time
 | | Library | Why |
 |---|---|---|
 | Web | [noble](https://paulmillr.com/noble/) ciphers and hashes | Audited, no WebAssembly, and about 20 kB where libsodium.js is hundreds. Every visitor's offline copy of the site would hold it |
-| Android | Bouncy Castle | Already in the app for the plant data signature. No native code to ship per processor |
+| Android | Bouncy Castle | Already in the app for the plant data signature. No native code to ship per processor. It has no XChaCha20, so the step from ChaCha20 to that (HChaCha20, one block function) is in our own code, checked by the vectors |
 | iOS | swift-sodium | As before |
 
 The vectors in `shared/conformance/sync/crypto.json` are made with libsodium itself (PHP's), so a difference shows up in CI.

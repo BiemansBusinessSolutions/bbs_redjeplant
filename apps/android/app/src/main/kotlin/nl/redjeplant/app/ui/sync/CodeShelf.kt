@@ -1,0 +1,86 @@
+package nl.redjeplant.app.ui.sync
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import nl.redjeplant.app.R
+import nl.redjeplant.app.ui.common.hyphenated
+import nl.redjeplant.app.ui.draw.Plant
+import nl.redjeplant.app.ui.theme.Rjp
+
+private const val COLUMNS = 3
+
+/** The names of a plant code, each with a plant, on shelves. [places] without a name are empty. */
+@Composable
+fun CodeShelf(names: List<String>, modifier: Modifier = Modifier, places: Int = names.size, onRemove: ((Int) -> Unit)? = null) {
+    val floor = Rjp.colours.stageFloor
+    val label = stringResource(R.string.sync_code_label)
+    SelectionContainer(modifier) {
+        Column(Modifier.clip(MaterialTheme.shapes.large).background(Rjp.colours.shelf).semantics { contentDescription = label }) {
+            for (row in (0 until places).chunked(COLUMNS)) {
+                Row(
+                    Modifier.fillMaxWidth().aspectRatio(COLUMNS * 1.02f).background(Rjp.colours.stage)
+                        .drawBehind { drawRect(floor, Offset(0f, size.height * 0.86f)) },
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    for (i in row) Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                        names.getOrNull(i)?.let { name -> key(name) { Plant(name, Modifier.fillMaxWidth(0.72f), seed = "$name$i", grow = true) } }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    for (i in row) Name(i, names.getOrNull(i), Modifier.weight(1f), onRemove)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Name(index: Int, name: String?, modifier: Modifier, onRemove: ((Int) -> Unit)?) {
+    val remove = name?.let { stringResource(R.string.sync_join_remove, it) }
+    Row(
+        modifier.heightIn(min = 48.dp)
+            .then(if (onRemove != null && remove != null) Modifier.clickable(onClickLabel = remove) { onRemove(index) } else Modifier)
+            .padding(horizontal = 6.dp, vertical = 9.dp),
+        Arrangement.Center, Alignment.CenterVertically,
+    ) {
+        DisableSelection {
+            Text("${index + 1} ", color = Rjp.colours.onShelf.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+        }
+        if (name != null) {
+            Text(
+                name, Modifier.weight(1f, fill = false), color = Rjp.colours.onShelf, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).hyphenated(),
+            )
+            if (onRemove != null) Icon(Icons.Filled.Close, contentDescription = null, Modifier.padding(start = 2.dp).size(16.dp), Rjp.colours.onShelf)
+        }
+    }
+}

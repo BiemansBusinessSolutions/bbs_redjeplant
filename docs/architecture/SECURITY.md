@@ -261,8 +261,8 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
 - **Blast radius:** the hook can only switch between releases that GitHub built from `main`. Taking over the deploy
   route needs write access to `main` (protected by branch rules and CODEOWNERS for `.github/`).
 - **Residual risk:** whoever controls `main` controls production. That is accepted, and is the same for every CI/CD setup.
-- **Cloudflare:** a WAF skip rule exempts only `POST /deploy-hook` from bot checks; the hook authenticates every
-  request itself. A new zone in this Cloudflare account must also be exempted from the Zero Trust setting
+- **Cloudflare:** WAF skip rules exempt `POST /deploy-hook`, `/v1/sync/` and `/v1/billing/` from bot checks, which programs cannot
+  solve; all three authenticate every request themselves. A new zone in this Cloudflare account must also be exempted from the Zero Trust setting
   "Block traffic to all domains in this account" (§10).
 
 ---
