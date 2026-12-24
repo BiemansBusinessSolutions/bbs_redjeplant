@@ -32,12 +32,12 @@ function ask(string $what, bool $hidden = false): string
     return $answer !== '' ? $answer : fail('Nothing entered, so nothing changed.');
 }
 
-/** The RJP_DB_ values of a .env file. @return array<string, string> */
+/** The DB_ values of a .env file. @return array<string, string> */
 function env(string $file): array
 {
     $values = [];
     foreach (is_file($file) ? file($file, FILE_IGNORE_NEW_LINES) : [] as $line) {
-        if (preg_match('/^\s*RJP_DB_([A-Z_]+)\s*=\s*(.*?)\s*$/D', $line, $m) === 1) {
+        if (preg_match('/^\s*DB_([A-Z_]+)\s*=\s*(.*?)\s*$/D', $line, $m) === 1) {
             $values[$m[1]] = preg_replace('/^(["\'])(.*)\1$/Ds', '$2', $m[2]);
         }
     }
@@ -50,7 +50,7 @@ $env = env($envFile);
 if ($env !== []) {
     foreach (['HOST', 'NAME', 'USER', 'PASSWORD'] as $key) {
         if (($env[$key] ?? '') === '') {
-            fail("RJP_DB_$key is empty in $envFile");
+            fail("DB_$key is empty in $envFile");
         }
     }
     echo "Using $envFile\n";

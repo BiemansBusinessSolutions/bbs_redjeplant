@@ -9,7 +9,7 @@ Until this is done, `/v1/sync/` answers `503 not_configured`, and the site and t
 1. **Database:** in the Infomaniak manager, make a MariaDB database for `redjeplant.nl` with a user of its own that may read and write in it.
    A second user that may make tables is optional; without it the first one has to be allowed to do that. The API makes its own tables.
 2. **Connect it:** over SSH, run `php ~/sites/redjeplant.nl/current/src/database-setup.php`. It takes these from `~/sites/.env`, or asks for them:
-   `RJP_DB_HOST`, `RJP_DB_NAME`, `RJP_DB_USER`, `RJP_DB_PASSWORD`, and optionally `RJP_DB_ADMIN_USER` and `RJP_DB_ADMIN_PASSWORD`. It tries them, makes the tables and writes
+   `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and optionally `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD`. It tries them, makes the tables and writes
    `.deploy/database.php`, the only file that the site reads. Run it again after changing a password.
 3. **Cloudflare:** run `node scripts/cloudflare-deploy-rule.mjs redjeplant.nl` with `CF_TOKEN` set (or `scripts/setup-deploy.sh`, which does it too). Apps and payment providers cannot
    solve a bot check, so `/v1/sync/` and `/v1/billing/` skip it. Both check every request themselves.
