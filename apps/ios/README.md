@@ -14,7 +14,7 @@ open RedJePlant.xcodeproj
 
 | Folder | What |
 |---|---|
-| `Packages/RJPCore` | Everything without a screen: databases, care rules, reminders, backup, signature check, sync. Runs and is tested on Linux too |
+| `Packages/RJPCore` | Everything without a screen: databases, care rules, reminders, signature check, sync. Runs and is tested on Linux too |
 | `Packages/RJPVision` | Recognising plants and cutting out photos, with ONNX Runtime |
 | `RedJePlant` | The app |
 | `RedJePlantUITests` | One round through the app, with a picture of every screen |

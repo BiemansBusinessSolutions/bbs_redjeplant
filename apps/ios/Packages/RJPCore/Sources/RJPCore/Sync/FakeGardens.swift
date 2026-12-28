@@ -20,9 +20,13 @@ public final class FakeGardens: Sendable {
         var until: String?
         var records: [String: Record] = [:]
         var photos: [String: Data] = [:]
+        /// What each device said about itself; an empty text when it was removed.
+        var devices: [String: String] = [:]
     }
     struct State {
         var gardens: [String: One] = [:]
+        /// Codes that wait for a new device.
+        var pairs: [String: String] = [:]
         var offline = false
         /// Every request, as `METHOD path`.
         var log: [String] = []
@@ -55,7 +59,7 @@ public final class FakeGardens: Sendable {
         if state.withLock({ $0.offline }) { throw Site.Unreachable() }
         try await first?()
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems ?? []
-        let (status, body) = state.withLock { handle(&$0, kind, query, request.value(forHTTPHeaderField: "Authorization")!, request.httpBody) }
+        let (status, body) = state.withLock { handle(&$0, kind, query, request.value(forHTTPHeaderField: "Authorization") ?? "", request.httpBody) }
         if state.withLock({ s in s.dropAnswerTo == kind && { s.dropAnswerTo = nil; return true }() }) { throw Site.Unreachable() }
         return Site.Answer(status: status, body: body)
     }
@@ -63,16 +67,21 @@ public final class FakeGardens: Sendable {
     private func handle(_ s: inout State, _ request: String, _ query: [URLQueryItem], _ auth: String, _ raw: Data?) -> (Int, Data) {
         func json(_ status: Int, _ body: [String: JSON]) -> (Int, Data) { (status, Data(JSON.object(body).text.utf8)) }
         func error(_ status: Int, _ code: String) -> (Int, Data) { json(status, ["error": .string(code)]) }
+        let last = String(request.split(separator: "/").last!)
+        if request.hasPrefix("GET pair/") { return json(200, ["data": s.pairs[last].map(JSON.string) ?? .null]) }
         let parts = auth.split(separator: ".").map(String.init)
+        let device = parts.count > 3 ? parts[3] : nil
         let id = parts[1]
         if request == "PUT garden", s.gardens[id] == nil { s.gardens[id] = One(secret: parts[2]) }
         guard var g = s.gardens[id], g.secret == parts[2] else { return error(401, "unknown_garden") }
+        if let device, g.devices[device] == "" { return error(401, "device_removed") }
         defer { if s.gardens[id] != nil { s.gardens[id] = g } }
         let body = raw.flatMap { try? JSON.parse($0) }
         func info() -> (Int, Data) {
             json(200, [
                 "epoch": .string(g.epoch), "billing_ref": .string(g.ref), "seq": .number(Double(g.seq)), "records": .number(Double(g.records.count)),
                 "subscription": .object(["state": .string(g.state.rawValue), "provider": g.provider.map { .string($0.rawValue) } ?? .null, "until": g.until.map(JSON.string) ?? .null, "renews": .bool(g.renews), "kept_until": .null]),
+                "devices": .array(g.devices.filter { $0.value != "" }.map { .object(["id": .string($0.key), "data": .string($0.value)]) }),
             ])
         }
         switch request {
@@ -90,6 +99,16 @@ public final class FakeGardens: Sendable {
                 s.gardens[oldId] = old
             }
             return info()
+        case "PUT device":
+            g.devices[device!] = body!["data"]!.string!
+            return json(200, [:])
+        case "PUT pair/\(last)":
+            if s.pairs[last] != nil { return error(409, "answered") }
+            s.pairs[last] = body!["data"]!.string!
+            return json(200, [:])
+        case "DELETE devices/\(last)":
+            if last == device { g.devices[last] = nil } else if g.devices[last] != nil { g.devices[last] = "" }
+            return json(200, [:])
         case "GET /v1/billing/apple": return json(200, ["ready": .bool(true)])
         case "POST /v1/billing/apple":
             (g.state, g.renews, g.provider, g.until) = (.active, true, .apple, "2030-01-24T12:00:00Z")
@@ -118,11 +137,10 @@ public final class FakeGardens: Sendable {
                 return .object(["id": .string(name), "ok": .bool(true), "version": .number(Double(version + 1))])
             })])
         }
-        let photo = String(request.split(separator: "/").last!)
-        if request.hasPrefix("PUT photos/") { g.photos[photo] = raw }
-        if request.hasPrefix("DELETE photos/") { g.photos[photo] = nil }
+        if request.hasPrefix("PUT photos/") { g.photos[last] = raw }
+        if request.hasPrefix("DELETE photos/") { g.photos[last] = nil }
         if !request.hasPrefix("GET photos/") { return json(200, [:]) }
-        return g.photos[photo].map { (200, $0) } ?? error(404, "no_photo")
+        return g.photos[last].map { (200, $0) } ?? error(404, "no_photo")
     }
 }
 #endif

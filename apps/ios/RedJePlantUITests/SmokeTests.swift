@@ -89,7 +89,7 @@ nonisolated final class SmokeTests: XCTestCase {
         shot("7 my plants")
 
         app.tabBars.buttons["Instellingen"].tap()
-        need(app.buttons["Back-up opslaan"], 10)
+        need(app.staticTexts["Over Red je plant"], 10)
         shot("8 settings")
     }
 
@@ -172,6 +172,9 @@ nonisolated final class SmokeTests: XCTestCase {
         app.buttons["have-code"].tap()
         let name = app.textFields["plant-name"]
         need(name, 10)
+        shot("9b connect this phone")
+        for _ in 0..<4 where !name.isHittable { app.swipeUp() }
+        name.tap()
         name.typeText("mons")
         shot("9b enter a code")
         app.buttons["Toch niet"].tap()
@@ -187,9 +190,11 @@ nonisolated final class SmokeTests: XCTestCase {
         pay.tap()
         need(app.buttons["show-code"], 20)
         shot("9e paid")
+        for _ in 0..<4 where !app.buttons["show-code"].isHittable { app.swipeUp() }
+        shot("9f devices")
         app.buttons["show-code"].tap()
         app.swipeUp()
-        shot("9f another device")
+        shot("9g another device")
     }
 
     /// Without it the round stops, with a picture and the names of what is on the screen.

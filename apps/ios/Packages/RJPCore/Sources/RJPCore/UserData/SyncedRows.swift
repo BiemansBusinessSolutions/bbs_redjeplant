@@ -1,28 +1,9 @@
 import Foundation
 
-/// Why a backup is refused. Nothing is written then.
-public enum BackupError: Error, Equatable {
-    case notABackup(String)
-    case tooNew(String)
-}
-
-/// How many rows a restore added, replaced and left alone.
-public struct RestoreResult: Equatable, Sendable {
-    public var inserted = 0
-    public var updated = 0
-    public var skipped = 0
-}
-
-/// The backup file (shared/user-db/EXPORT.md): its tables and a strict validator. A file is untrusted input: every value is
-/// checked before anything is written. A port of apps/web/src/lib/userdb/backup.ts; keep the two in step.
-enum Backup {
-    static let format = "redjeplant-export"
-    static let version = 1
-
+/// The rows that go between devices (shared/user-db/README.md, Rows from another device), and a strict check of them. They are
+/// untrusted: every value is checked before anything is written. A port of apps/web/src/lib/userdb/rows.ts; keep the two in step.
+enum SyncedRows {
     private static let maxText = 2000
-    /// 2 MiB in base64.
-    private static let maxJpeg = (2 * 1024 * 1024 + 2) / 3 * 4
-    private static let maxRows = 100_000
 
     /// Checks one value (never null) and returns it as it goes into the database, or nil when it is invalid.
     typealias Check = @Sendable (JSON) -> Bind?
@@ -83,12 +64,6 @@ enum Backup {
         return .blob(bits)
     }
 
-    /// The picture in base64: a JPEG starts with the bytes ff d8 ff.
-    private static func jpeg(_ v: JSON?) -> Data? {
-        guard let s = v?.string, s.utf8.count <= maxJpeg, let data = Data(base64Encoded: s), data.starts(with: [0xff, 0xd8, 0xff]) else { return nil }
-        return data
-    }
-
     private static func needed(_ name: String, _ read: @escaping Check) -> Column { Column(name: name, optional: false, read: read) }
     private static func optional(_ name: String, _ read: @escaping Check) -> Column { Column(name: name, optional: true, read: read) }
     private static let record = [needed("created_at", utc), needed("updated_at", utc), optional("deleted_at", utc), needed("hlc", hlc)]
@@ -111,7 +86,7 @@ enum Backup {
             needed("id", uuid), needed("plant_id", uuid), needed("kind", oneOf("water", "fertilise", "repot")),
             needed("interval_days", upTo(36_500)), needed("next_due_at", date),
         ] + record),
-        // Its picture comes with it as `jpeg`, and lives in a table of its own.
+        // Its picture travels by itself, and lives in a table of its own.
         ("photo", [needed("id", uuid), needed("plant_id", uuid), needed("width", upTo(2048)), needed("height", upTo(2048)), optional("cutout", cutout)] + record),
         ("observation", [
             needed("id", uuid), needed("plant_id", uuid), needed("symptoms", names(needed: true)), needed("source", oneOf("user", "photo")),
@@ -120,35 +95,7 @@ enum Backup {
         ] + record),
     ]
 
-    struct Entry {
-        let id: String
-        let plantId: String?
-        let hlc: String
-        /// In the order of the columns.
-        let values: [Bind]
-        /// Only for a photo that is not deleted.
-        let picture: Data?
-    }
-
-    /// The rows of each table, in the order of `tables`.
-    static func parse(_ json: Data, knownMigrations: Set<String>) throws -> [[Entry]] {
-        guard let doc = try? JSON.parse(json), doc.object != nil else { throw BackupError.notABackup("no JSON object") }
-        guard doc["format"]?.string == format else { throw BackupError.notABackup("format") }
-        guard doc["version"]?.int == version else { throw BackupError.notABackup("version") }
-        guard let migrations = doc["migrations"]?.strings else { throw BackupError.notABackup("migrations") }
-        if let unknown = migrations.first(where: { !knownMigrations.contains($0) }) { throw BackupError.tooNew(unknown) }
-        return try tables.map { table, columns in
-            let rows: [JSON]
-            switch doc[table] {
-            case nil, .null: rows = []
-            case .array(let all) where all.count <= maxRows: rows = all
-            default: throw BackupError.notABackup(table)
-            }
-            return try rows.enumerated().map { i, row in try entry(row, table, i, columns) }
-        }
-    }
-
-    /// One row from another device (shared/sync/SPEC.md §5), checked like a row of a backup, in the order of the columns. Nil
+    /// One row from another device (shared/sync/SPEC.md §5), checked, in the order of the columns. Nil
     /// when a value does not pass: a newer app may know what it means.
     static func values(_ row: [String: JSON], _ columns: [Column]) -> [Bind]? {
         var values: [Bind] = []
@@ -157,23 +104,5 @@ enum Backup {
             if value == .null, column.optional { values.append(.null) } else if let read = column.read(value) { values.append(read) } else { return nil }
         }
         return values
-    }
-
-    private static func entry(_ row: JSON, _ table: String, _ i: Int, _ columns: [Column]) throws -> Entry {
-        func refused(_ field: String) -> BackupError { .notABackup("\(table)[\(i)].\(field)") }
-        guard let fields = row.object else { throw refused("") }
-        let values = try columns.map { column in
-            let value = fields[column.name] ?? .null
-            if value == .null, column.optional { return Bind.null }
-            guard let read = column.read(value) else { throw refused(column.name) }
-            return read
-        }
-        guard let id = fields["id"]?.string, let hlc = fields["hlc"]?.string else { throw refused("id") }
-        var picture: Data?
-        if table == "photo", (fields["deleted_at"] ?? .null) == .null {
-            picture = jpeg(fields["jpeg"])
-            if picture == nil { throw refused("jpeg") }
-        }
-        return Entry(id: id, plantId: fields["plant_id"]?.string, hlc: hlc, values: values, picture: picture)
     }
 }

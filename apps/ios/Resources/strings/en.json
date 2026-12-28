@@ -2,8 +2,6 @@
   "camera_reason": "Take a photo of a plant to see which one it is or to show it with your plants, or scan the plant code of your other device.",
   "camera_denied": "Red je plant is not allowed to use the camera. You can change that in the settings of your iPhone.",
   "camera_settings": "Open settings",
-  "sync_backup": "A backup keeps your plants and photos in a file.",
-  "sync_scan": "Scan the code",
   "subscribe_offer": "Sync costs %1$@ a month.",
   "subscribe_apple_terms": "You pay through the App Store. The subscription renews every month until you cancel it in the settings of your Apple account.",
   "subscribe_apple_eula": "Apple's terms of use",

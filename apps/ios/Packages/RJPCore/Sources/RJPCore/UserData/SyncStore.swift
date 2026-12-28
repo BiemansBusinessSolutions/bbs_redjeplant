@@ -23,8 +23,8 @@ struct PendingRecord: Sendable {
     let picture: PictureWork?
 }
 
-/// The settings of sync. Like all settings they stay on this device and are never in a backup. The code itself is not here
-/// but in the keychain.
+/// The settings of sync. Like all settings they stay on this device. The code itself is not here but in the
+/// keychain.
 enum SyncSetting: String, CaseIterable {
     /// There only when sync is on; `1` once the user kept the code.
     case kept = "sync_kept"
@@ -32,6 +32,10 @@ enum SyncSetting: String, CaseIterable {
     case last = "sync_last"
     case epoch = "sync_epoch"
     case since = "sync_since"
+    /// The id of this device in the garden, in hex.
+    case device = "sync_device"
+    /// `1` when another device removed this one, until the user read that.
+    case removed = "sync_removed"
     /// Rows came in that `syncSettle` did not look at yet.
     case settle = "sync_settle"
 }
@@ -72,7 +76,7 @@ extension UserRepo {
     /// Rows that changed here since they were last on the server, plants first.
     func syncPending(_ limit: Int) throws -> [PendingRecord] {
         var out: [PendingRecord] = []
-        for (table, columns) in Backup.tables where out.count < limit {
+        for (table, columns) in SyncedRows.tables where out.count < limit {
             let n = columns.count
             let hasPicture = table == "photo" ? "EXISTS (SELECT 1 FROM photo_file f WHERE f.photo_id = t.id)" : "0"
             out += try db.rows(
@@ -160,7 +164,7 @@ extension UserRepo {
             return false
         }
         let json = try JSON.parse(record.json)
-        guard let table = json["table"]?.string, let columns = Backup.tables.first(where: { $0.name == table })?.columns else { return try hold() }
+        guard let table = json["table"]?.string, let columns = SyncedRows.tables.first(where: { $0.name == table })?.columns else { return try hold() }
         let id = json["row"]?["id"]?.string ?? ""
         let known = try db.rows("SELECT server_version, synced_hlc FROM sync_meta WHERE record_id = ?", [.text(id)]) { (version: $0.int(0), hlc: $0.text(1)) }.first
         if let known, known.version > record.version {
@@ -168,7 +172,7 @@ extension UserRepo {
             return false
         }
         let stored = try db.rows("SELECT hlc FROM \(table) WHERE id = ?", [.text(id)]) { $0.text(0) }.first
-        guard let row = json["row"]?.object, let values = Backup.values(row, columns), let hlc = row["hlc"]?.string else {
+        guard let row = json["row"]?.object, let values = SyncedRows.values(row, columns), let hlc = row["hlc"]?.string else {
             // The row here must not be pushed over the newer one that this app cannot read.
             if let stored { try meta(id, table, record.version, stored) }
             return try hold()

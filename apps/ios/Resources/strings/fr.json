@@ -2,8 +2,6 @@
   "camera_reason": "Prends une photo d’une plante pour savoir laquelle c’est ou pour la montrer parmi tes plantes, ou scanne le code de plantes de ton autre appareil.",
   "camera_denied": "Red je plant n’a pas accès à l’appareil photo. Tu peux changer cela dans les réglages de ton iPhone.",
   "camera_settings": "Ouvrir les réglages",
-  "sync_backup": "Une sauvegarde garde tes plantes et tes photos dans un fichier.",
-  "sync_scan": "Scanner le code",
   "subscribe_offer": "La synchronisation coûte %1$@ par mois.",
   "subscribe_apple_terms": "Tu paies par l’App Store. L’abonnement est renouvelé chaque mois jusqu’à ce que tu le résilies dans les réglages de ton compte Apple.",
   "subscribe_apple_eula": "Conditions d’utilisation d’Apple",

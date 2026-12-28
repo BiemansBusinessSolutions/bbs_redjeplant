@@ -11,15 +11,20 @@ struct SyncScreen: View {
     @State private var problem: String?
     @State private var asking: Question?
     @State private var shown = false
+    /// The key of a new device of which the QR code was scanned.
+    @State private var newDevice: Data?
+    @State private var scanning = false
 
-    enum Question: Hashable { case replace, stop, delete }
+    enum Question: Hashable { case replace, stop, delete, remove(String) }
 
     private var sync: SyncState { app.sync }
 
     var body: some View {
         Page(title: t("sync_title")) {
             VStack(alignment: .leading, spacing: 14) {
-                if joining && (sync.status == .off || sync.attention == .gone) {
+                if let newDevice {
+                    ShareCode(key: newDevice) { self.newDevice = nil }
+                } else if joining && (sync.status == .off || sync.attention == .gone) {
                     JoinCode(text: link) { close() }.id(link)
                 } else {
                     switch sync.status {
@@ -34,8 +39,12 @@ struct SyncScreen: View {
         .onChange(of: app.codeLink, initial: true) { _, new in
             // The code of a link is used once, and only after a tap in the next screen.
             guard let new else { return }
-            (link, joining, app.codeLink) = (new, true, nil)
+            app.codeLink = nil
+            newDevice = Pairing.read(new)
+            if newDevice == nil { (link, joining) = (new, true) }
         }
+        // Somebody saw why sync stopped here.
+        .onDisappear { Task { [sync = app.sync] in await sync.seen() } }
     }
 
     private func close() { (joining, link) = (false, "") }
@@ -55,6 +64,7 @@ struct SyncScreen: View {
 
     @ViewBuilder private var off: some View {
         Text(t("sync_heading")).heading(.displaySmall)
+        if sync.removed { Text(t("sync_removed")).card() }
         Text(t("sync_intro"))
         VStack(spacing: 8) {
             Button(busy ? t("sync_looking") : t("sync_start")) { act { try await sync.start() } }.buttonStyle(.mainWide).accessibilityIdentifier("make-code")
@@ -118,6 +128,7 @@ struct SyncScreen: View {
                     if subscription.state != .none { Text(t("sync_support", ref)).type(.bodySmall).foregroundStyle(Rjp.muted).textSelection(.enabled) }
                 }
             }
+            if !sync.devices.isEmpty { devices }
             if subscription?.state != Subscription.State.none { otherDevice }
             if subscription?.state == .active {
                 PageSection(t("sync_replace_heading")) {
@@ -147,6 +158,7 @@ struct SyncScreen: View {
     private var otherDevice: some View {
         PageSection(t("sync_device_heading")) {
             Text(t("sync_device_body"))
+            if CodeScanner.works { Button(t("sync_scan"), systemImage: "qrcode.viewfinder") { scanning = true }.buttonStyle(.line) }
             Button(t(shown ? "sync_hide" : "sync_show")) { shown.toggle() }.buttonStyle(.main).accessibilityIdentifier("show-code")
             if shown, let code = sync.code {
                 VStack(alignment: .leading, spacing: 14) {
@@ -157,11 +169,48 @@ struct SyncScreen: View {
                 .padding(.top, 6)
             }
         }
+        .fullScreenCover(isPresented: $scanning) {
+            CodeScanner(wanted: { Pairing.read($0) != nil }) { read in
+                scanning = false
+                newDevice = read.flatMap(Pairing.read)
+            }
+        }
     }
 
-    private func confirm(_ question: String, _ yes: String, _ block: @escaping () async throws -> Void) -> some View {
+    /// The devices that sync, and shutting one out.
+    private var devices: some View {
+        PageSection(t("sync_devices_heading")) {
+            ForEach(sync.devices) { device in
+                let name = device.name.isEmpty ? t("sync_devices_unknown") : device.name
+                let own = device == sync.devices.first
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).type(.title)
+                        if let seen = own ? t("sync_devices_this") : seen(device) { Text(seen).type(.bodySmall).foregroundStyle(Rjp.muted) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+                    if !own && asking != .remove(device.id) {
+                        Button(t("sync_devices_remove")) { ask(.remove(device.id)) }.buttonStyle(.line).disabled(busy)
+                            .accessibilityLabel(t("sync_devices_remove_name", name))
+                    }
+                }
+                .frame(minHeight: 52)
+                if asking == .remove(device.id) {
+                    confirm(t("sync_devices_confirm"), t("sync_devices_remove"), also: t("sync_devices_code")) { try await sync.remove(device.id) }
+                }
+            }
+        }
+    }
+
+    private func seen(_ device: Device) -> String? {
+        guard let day = device.seen else { return nil }
+        return day >= app.today ? t("sync_devices_today") : t("sync_devices_seen", dayText("\(day)T00:00:00"))
+    }
+
+    private func confirm(_ question: String, _ yes: String, also: String? = nil, _ block: @escaping () async throws -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(question)
+            if let also { Text(also) }
             alert
             Flow {
                 Button(busy ? t("sync_looking") : yes) { act(block) }.buttonStyle(.main)
@@ -180,26 +229,31 @@ private func syncProblem(_ error: any Error) -> String {
     case "try_tomorrow": t("sync_error_try_tomorrow")
     case "subscription_renews": t("sync_delete_renews")
     case "subscription_required": t("sync_replace_needs")
+    case "answered": t("sync_error_answered")
     default: t("sync_error_failed")
     }
 }
 
-/// The names of a plant code, each with a plant, on shelves.
+/// The names of a plant code, each with a plant, on shelves. A name stays on one line: they are copied by hand.
 private struct CodeShelf: View {
     let names: [String]
     /// Shows this many places; those without a name are empty.
     var places = PlantCode.length
+    /// The two plants with which somebody compares two screens: no numbers.
+    var pair = false
     /// With it, a tap on a plant takes it away.
     var remove: ((Int) -> Void)?
 
+    private var columns: Int { pair ? 2 : 3 }
+
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(stride(from: 0, to: places, by: 3)), id: \.self) { row in
-                HStack(alignment: .top, spacing: 0) { ForEach(row..<min(row + 3, places), id: \.self) { place($0) } }.fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(stride(from: 0, to: places, by: columns)), id: \.self) { row in
+                HStack(alignment: .top, spacing: 0) { ForEach(row..<min(row + columns, places), id: \.self) { place($0) } }.fixedSize(horizontal: false, vertical: true)
             }
         }
         .background(Rjp.shelf).clipShape(.rect(cornerRadius: Corner.large))
-        .accessibilityElement(children: .contain).accessibilityLabel(t("sync_code_label"))
+        .accessibilityElement(children: .contain).accessibilityLabel(t(pair ? "sync_pair_names" : "sync_code_label"))
     }
 
     @ViewBuilder private func place(_ i: Int) -> some View {
@@ -209,17 +263,23 @@ private struct CodeShelf: View {
                 .overlay(alignment: .bottom) { Rjp.stageFloor.containerRelative(height: 0.14) }
                 .overlay(alignment: .bottom) { if let name { Inset(share: 0.68) { Plant(species: name, seed: "\(name)\(i)", grow: true) }.id(name) } }
                 .clipped()
-            HStack(spacing: 4) {
-                Text("\(Text("\(i + 1)").fontWeight(.semibold)) \(name ?? "")").type(.labelSmall).multilineTextAlignment(.center)
-                if name != nil, remove != nil { Image(systemName: "xmark").font(.caption2.weight(.bold)) }
+            VStack(spacing: 0) {
+                if !pair {
+                    HStack(spacing: 4) {
+                        Text("\(i + 1)").type(.labelSmall).opacity(0.75)
+                        if name != nil, remove != nil { Image(systemName: "xmark").font(.caption2.weight(.bold)) }
+                    }
+                }
+                // Smaller only where it would not fit, as with large letters.
+                Text(name ?? " ").type(.bodyMedium).lineLimit(1).minimumScaleFactor(0.4)
             }
-            .foregroundStyle(Rjp.onShelf).padding(.horizontal, 4).padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(Rjp.onShelf).padding(.horizontal, 2).padding(.vertical, 7).frame(maxWidth: .infinity, minHeight: pair ? 44 : 56)
         }
         .frame(maxWidth: .infinity)
         if let name, let remove {
             Button { remove(i) } label: { shown }.buttonStyle(.press).accessibilityLabel("\(i + 1), \(t("sync_join_remove", name))")
         } else {
-            shown.accessibilityElement(children: .ignore).accessibilityLabel(name.map { "\(i + 1), \($0)" } ?? "").accessibilityHidden(name == nil)
+            shown.accessibilityElement(children: .ignore).accessibilityLabel(name.map { pair ? $0 : "\(i + 1), \($0)" } ?? "").accessibilityHidden(name == nil)
         }
     }
 }
@@ -267,6 +327,7 @@ private nonisolated struct CodeFile: Transferable {
 /// Always dark on white: not every camera reads the reverse.
 private struct QRCode: View {
     let text: String
+    var label = t("sync_qr")
 
     private var image: CGImage? {
         let filter = CIFilter.qrCodeGenerator()
@@ -279,13 +340,103 @@ private struct QRCode: View {
         if let image {
             Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit().padding(12)
                 .background(.white, in: .rect(cornerRadius: Corner.medium)).frame(maxWidth: 280)
-                .accessibilityElement().accessibilityLabel(t("sync_qr")).accessibilityAddTraits(.isImage)
+                .accessibilityElement().accessibilityLabel(label).accessibilityAddTraits(.isImage)
         }
     }
 }
 
-/// Entering a plant code: name by name with suggestions, pasted, scanned, or from a link. Connecting needs a tap of its own,
-/// because it puts the plants of two devices together.
+/// On the new device: a QR code for a device that syncs, and the wait for its answer.
+private struct PairCode: View {
+    let found: (Data) -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var phase
+    @State private var pairing = try? Pairing()
+    @State private var since = ContinuousClock.now
+    @State private var over = false
+
+    private struct Wait: Equatable { let key: Data?, active: Bool }
+
+    var body: some View {
+        Group {
+            if over {
+                Text(t("sync_pair_over"))
+                Button(t("sync_pair_again")) { (pairing, since, over) = (try? Pairing(), .now, false) }.buttonStyle(.line)
+            } else if let pairing {
+                Text(t("sync_pair_body"))
+                QRCode(text: pairing.link, label: t("sync_pair_qr"))
+                Text(t("sync_pair_same"))
+                CodeShelf(names: Pairing.names(pairing.publicKey, app.plantCode), places: 2, pair: true).frame(maxWidth: 280)
+            }
+        }
+        .task(id: Wait(key: pairing?.publicKey, active: phase == .active)) { await wait() }
+    }
+
+    /// Asks for an answer as long as the code is on the screen.
+    private func wait() async {
+        guard phase == .active, !over, let pairing else { return }
+        while !Task.isCancelled {
+            let past = ContinuousClock.now - since
+            if past > .seconds(15 * 60) { return over = true }
+            try? await Task.sleep(for: .seconds(past < .seconds(120) ? 2 : 5))
+            if Task.isCancelled { return }
+            do {
+                guard let code = try await app.sync.received(pairing) else { continue }
+                if !Task.isCancelled { found(code) }
+            } catch {
+                over = true
+            }
+            return
+        }
+    }
+}
+
+/// On a device that syncs: giving the plant code to the new device of which the QR code was scanned.
+private struct ShareCode: View {
+    let key: Data
+    let done: () -> Void
+    @Environment(AppModel.self) private var app
+    @State private var busy = false
+    @State private var sent = false
+    @State private var problem: String?
+
+    var body: some View {
+        let sync = app.sync
+        Text(t("sync_share_heading")).heading(.displaySmall)
+        if sync.status != .on || !sync.kept || sync.attention == .gone {
+            Text(t("sync_share_off"))
+            Button(t("sync_share_close"), action: done).buttonStyle(.line)
+        } else if sent {
+            Text(t("sync_share_done")).announced()
+            Button(t("sync_share_close"), action: done).buttonStyle(.main)
+        } else {
+            Text(t("sync_share_body"))
+            CodeShelf(names: Pairing.names(key, app.plantCode), places: 2, pair: true).frame(maxWidth: 280)
+            Text(t("sync_share_check"))
+            if let problem { Text(problem).type(.titleSmall).announced() }
+            Flow {
+                Button(busy ? t("sync_looking") : t("sync_share_yes")) { share() }.buttonStyle(.main)
+                Button(t("sync_cancel"), action: done).buttonStyle(.lineTall)
+            }
+            .disabled(busy)
+        }
+    }
+
+    private func share() {
+        (busy, problem) = (true, nil)
+        Task {
+            defer { busy = false }
+            do {
+                try await app.sync.answer(key)
+                sent = true
+            } catch {
+                problem = syncProblem(error)
+            }
+        }
+    }
+}
+
+/// Connecting this device: with a QR code that another device scans, or with the plant code: name by name with suggestions,
+/// pasted, scanned, or from a link. A device with plants needs a tap of its own, because the plants of both come together.
 private struct JoinCode: View {
     /// What came with a link.
     let text: String
@@ -306,8 +457,13 @@ private struct JoinCode: View {
     private var full: Bool { names.count == PlantCode.length }
 
     var body: some View {
-        Text(t("sync_join_heading")).heading(.displaySmall)
+        Text(t("sync_join_title")).heading(.displaySmall)
         if !full {
+            if text.isEmpty {
+                PairCode { received($0) }
+                if CodeScanner.works { Button(t("sync_scan"), systemImage: "qrcode.viewfinder") { scanning = true }.buttonStyle(.line) }
+                Text(t("sync_join_heading")).heading(.headlineMedium).padding(.top, 22)
+            }
             Text(t("sync_join_body"))
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("sync_join_field", "\(place + 1)")).type(.titleSmall).accessibilityHidden(true)
@@ -318,15 +474,10 @@ private struct JoinCode: View {
                         take(PlantCode.words(typed))
                         typing = !full
                     }
-                Flow {
-                    if typed.isBlank {
-                        if CodeScanner.works { Button(t("sync_scan"), systemImage: "qrcode.viewfinder") { scanning = true }.buttonStyle(.line) }
-                    } else {
-                        ForEach(app.plantCode.suggest(typed).prefix(4), id: \.self) { name in Button(name) { take([name]) }.buttonStyle(.line) }
-                    }
+                if !typed.isBlank {
+                    Flow { ForEach(app.plantCode.suggest(typed).prefix(4), id: \.self) { name in Button(name) { take([name]) }.buttonStyle(.line) } }
                 }
             }
-            .onAppear { if text.isEmpty { typing = true } }
         }
         if let problem { Text(problem).type(.titleSmall).announced() }
         if busy { Text(t("sync_looking")).announced() }
@@ -343,11 +494,9 @@ private struct JoinCode: View {
         CodeShelf(names: names, remove: busy ? nil : { remove($0) })
             .onAppear { if !text.isEmpty && names.isEmpty { take(PlantCode.words(text)) } }
             .fullScreenCover(isPresented: $scanning) {
-                CodeScanner { read in
+                CodeScanner(wanted: { (try? app.plantCode.read($0)) != nil }) { read in
                     scanning = false
-                    guard let read else { return }
-                    clear()
-                    take(PlantCode.words(read))
+                    if let code = read.flatMap({ try? app.plantCode.read($0) }) { received(code) }
                 }
             }
     }
@@ -381,7 +530,13 @@ private struct JoinCode: View {
 
     private func clear() { (names, gap, found, problem, typed) = ([], nil, nil, nil, "") }
 
-    private func look() {
+    /// From the other device. A device without plants has nothing to ask.
+    private func received(_ code: Data) {
+        (names, gap, found, typed) = (app.plantCode.names(of: code), nil, nil, "")
+        look(joining: true)
+    }
+
+    private func look(joining: Bool = false) {
         guard let code = try? app.plantCode.read(names.joined(separator: " ")) else {
             problem = t("sync_join_check")
             return
@@ -391,6 +546,10 @@ private struct JoinCode: View {
             defer { busy = false }
             do {
                 _ = try await app.sync.find(code)
+                if joining, try await app.users.read({ try $0.listPlants().isEmpty }) {
+                    try await app.sync.join(code)
+                    return done()
+                }
                 found = code
             } catch {
                 problem = (error as? SyncError)?.code == "unknown_garden" ? t("sync_join_none") : syncProblem(error)
