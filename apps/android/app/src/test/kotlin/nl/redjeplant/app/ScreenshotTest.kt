@@ -26,6 +26,8 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.ui.Labels
@@ -306,6 +308,14 @@ class ScreenshotTest(private val qualifiers: String) {
             compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f, durationMillis = 2000) }
             shot("9-plant-${i + 1}")
         }
+        compose.onNodeWithContentDescription(string(R.string.past_title)).performScrollTo().performClick()
+        waitFor(string(R.string.past_when))
+        shot("9-plant-past-care")
+        compose.onNodeWithText(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(LocalDate.now().minusDays(1))).performScrollTo().performClick()
+        waitFor(string(R.string.past_choose))
+        shot("9-plant-past-care-date")
+        compose.onNodeWithText(string(R.string.past_choose)).performClick()
+        compose.onNodeWithText(string(R.string.sync_cancel)).performClick()
         compose.onNode(hasContentDescription(string(R.string.nav_plants)) and isSelectable()).performClick()
         waitFor("Greet")
         shot("9-shelf-photo")

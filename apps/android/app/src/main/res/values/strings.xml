@@ -19,6 +19,11 @@
     <string name="plants_action_failed">Dat ging mis. Probeer het nog eens.</string>
     <string name="plants_history">Logboek</string>
     <string name="plants_history_empty">Hier komt te staan wanneer je water gaf, voedde of verpotte.</string>
+    <string name="past_title">Iets van eerder noteren</string>
+    <string name="past_what">Wat deed je?</string>
+    <string name="past_when">Wanneer?</string>
+    <string name="past_choose">Kiezen</string>
+    <string name="past_not_yet">Dat moment moet nog komen.</string>
     <string name="plants_delete_event">Verwijder %1$s van %2$s</string>
     <string name="plants_nickname">Hoe noem je hem?</string>
     <string name="plants_location">Waar staat hij?</string>
@@ -206,7 +211,6 @@
     <string name="look_decoration_stripes">Strepen</string>
     <string name="look_decoration_zigzag">Zigzag</string>
     <string name="look_decoration_colour">Kleur van de versiering</string>
-    <string name="look_face_hint">Het gezichtje kijkt sip als je plant water wil.</string>
     <string name="look_height">Hoogte van de plant</string>
     <string name="look_height_hint">Zonder de pot.</string>
     <string name="look_clear_height">Hoogte wissen</string>

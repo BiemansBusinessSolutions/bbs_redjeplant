@@ -18,6 +18,11 @@
     <string name="plants_action_failed">Quelque chose n’a pas marché. Réessaie.</string>
     <string name="plants_history">Journal</string>
     <string name="plants_history_empty">Ici, tu verras quand tu as arrosé, donné de l’engrais ou rempoté.</string>
+    <string name="past_title">Noter un soin passé</string>
+    <string name="past_what">Qu’as-tu fait ?</string>
+    <string name="past_when">Quand ?</string>
+    <string name="past_choose">Choisir</string>
+    <string name="past_not_yet">Ce moment n’est pas encore passé.</string>
     <string name="plants_delete_event">Supprimer %1$s du %2$s</string>
     <string name="plants_nickname">Comment l’appelles-tu ?</string>
     <string name="plants_location">Où est-elle ?</string>
@@ -205,7 +210,6 @@
     <string name="look_decoration_stripes">Rayures</string>
     <string name="look_decoration_zigzag">Zigzag</string>
     <string name="look_decoration_colour">Couleur du décor</string>
-    <string name="look_face_hint">Le visage a l’air triste quand ta plante veut de l’eau.</string>
     <string name="look_height">Hauteur de la plante</string>
     <string name="look_height_hint">Sans le pot.</string>
     <string name="look_clear_height">Effacer la hauteur</string>
