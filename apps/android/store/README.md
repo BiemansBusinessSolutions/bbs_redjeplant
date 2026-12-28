@@ -22,7 +22,7 @@ Two sets of answers, by [Google's definitions](https://support.google.com/google
 
 **Up to version 0.1** (build 82), checked 2026-12-23: nothing is collected or shared.
 
-**From version 0.2, the first with sync** (checked 2026-12-24). Put these in Play Console together with that release, not earlier.
+**From version 1.0.0, the first with sync** (checked 2026-12-28). Put these in Play Console together with that release, not earlier.
 
 | Question | Answer | Why |
 |---|---|---|
@@ -31,6 +31,7 @@ Two sets of answers, by [Google's definitions](https://support.google.com/google
 | Can users ask for their data to be deleted? | Yes | Settings, Sync, "Delete everything from the server"; and by email. |
 | Financial info: Purchase history | Collected, not shared, optional, for app functionality | The server keeps the purchase token and until when is paid (`server/GOOGLE_PLAY.md`). |
 | Personal info: User IDs | Collected, not shared, optional, for app functionality | A random number per garden goes along with the purchase, and Google shows it to us with the order. |
+| Device or other IDs | Collected, not shared, optional, for app functionality | With sync, every device has a random id, so that it can be removed from the list ([ADR 0025](../../../docs/adr/0025-devices-and-reversed-qr.md)). |
 | App activity: Other user-generated content | Collected, not shared, optional, for app functionality | A like or dislike of a photo in the plant guide. The server keeps it with a random number that is another one for every photo. |
 | Everything else | Not collected | See below. |
 | Privacy policy | https://redjeplant.nl/privacy.html | Also linked in the app: Settings, under About. |

@@ -338,7 +338,7 @@ private fun OtherCare(columns: Int, onLog: (String) -> Unit) {
     }
 }
 
-private val DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+private val DAY get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
 
 /** Two weeks after a check: did it help? "Still the same" goes on with a new check. */
 @Composable
@@ -358,7 +358,7 @@ private fun HowNow(state: PlantState.Loaded, check: PastCheck, actions: PlantAct
     }
 }
 
-private val WHEN = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val WHEN get() = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
 @Composable
 private fun HistoryRow(label: String, occurredAt: String, more: String?, onDelete: () -> Unit) {
