@@ -195,7 +195,7 @@ private fun ReminderToggle(kind: ReminderKind, on: Boolean, onChange: (Boolean) 
     }
 }
 
-private val DUE_DATE = DateTimeFormatter.ofPattern("d MMMM")
+private val DUE_DATE get() = DateTimeFormatter.ofPattern("d MMMM")
 
 @Composable
 private fun ReminderInterval(reminder: ReminderRow, today: LocalDate, onChange: (Int) -> Unit) {
