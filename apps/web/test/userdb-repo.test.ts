@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Database } from '@sqlite.org/sqlite-wasm';
 import type { Outcome } from '../src/lib/check/history.ts';
 import { UserRepo, type CheckRecord } from '../src/lib/userdb/repo.ts';
-import { openMemoryUserDb } from './helpers/userdb.ts';
+import { carry, openMemoryUserDb } from './helpers/userdb.ts';
 
 const v7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SPECIES = '01a27998-d2ba-76e8-a28f-e7d152df59ba';
@@ -112,14 +112,14 @@ describe('the photo of a plant', () => {
     expect(() => repo.setPhoto(id, picture(1))).toThrow();
   });
 
-  it('can be cut out, and keeps that in a backup', async () => {
+  it('can be cut out, and takes that to another device', async () => {
     const photo = repo.setPhoto(id, picture(1));
     const cutout = new Uint8Array(8192).fill(0x0f);
     repo.setCutout(id, photo, cutout);
     expect(repo.getPlant(id)!.look.shownAs).toBe('cutout');
     expect(repo.getPhoto(photo)).toEqual({ ...picture(1), cutout });
     const other = UserRepo.open(await openMemoryUserDb());
-    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    carry(repo, other);
     expect(other.getPhoto(photo)).toEqual({ ...picture(1), cutout });
 
     expect(() => repo.setCutout(id, photo, new Uint8Array(100))).toThrow();
@@ -132,22 +132,17 @@ describe('the photo of a plant', () => {
     expect(repo.getPlant(id)!.look.shownAs).toBe('cutout');
   });
 
-  it('comes back from a backup, and a newer deletion wins', async () => {
+  it('goes to another device, and so does its deletion', async () => {
     const photo = repo.setPhoto(id, picture(7));
-    const backup = JSON.parse(JSON.stringify(repo.exportData()));
     const otherDb = await openMemoryUserDb();
     const other = UserRepo.open(otherDb);
-    other.importData(backup);
+    carry(repo, other);
     expect(other.getPlant(id)).toMatchObject({ photoId: photo, look: { shownAs: 'framed' } });
     expect(other.getPhoto(photo)).toEqual(picture(7));
     repo.removePhoto(id);
-    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    carry(repo, other);
     expect(other.getPlant(id)!.photoId).toBeNull();
     expect(pictures(otherDb)).toBe(0);
-    // The old backup does not bring it back.
-    repo.importData(backup);
-    expect(repo.getPlant(id)!.photoId).toBeNull();
-    expect(pictures(db)).toBe(0);
   });
 });
 
@@ -191,11 +186,11 @@ describe('plants', () => {
     expect(repo.getPlant(id)!.look).toEqual(NO_LOOK);
   });
 
-  it('keeps the look in a backup', async () => {
+  it('takes the look to another device', async () => {
     const id = repo.addPlant({ speciesId: SPECIES });
     repo.setLook(id, LOOK);
     const other = UserRepo.open(await openMemoryUserDb());
-    other.importData(JSON.parse(JSON.stringify(repo.exportData())));
+    carry(repo, other);
     expect(other.getPlant(id)!.look).toEqual(LOOK);
   });
 

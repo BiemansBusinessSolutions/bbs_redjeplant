@@ -141,12 +141,12 @@ export function subscription(value: unknown): Subscription {
 }
 
 /** What the subscribe part of the page shows. */
-export type View = 'offer' | 'running' | 'ending' | 'late' | 'elsewhere';
+export type View = 'offer' | 'gift' | 'running' | 'ending' | 'late' | 'elsewhere';
 
 export function view(s: Subscription): View {
   if (s.state === 'none') return 'offer';
-  // A gift runs out by itself; paying is possible before that.
-  if (s.provider === 'gift' && !s.renews) return 'offer';
+  // A gift runs out by itself, and is only to pay for after that.
+  if (s.provider === 'gift') return s.state === 'active' ? 'gift' : 'offer';
   if ((s.provider === 'google' || s.provider === 'apple') && (s.state === 'active' || s.renews)) return 'elsewhere';
   if (s.state === 'active') return s.renews ? 'running' : 'ending';
   return s.renews ? 'late' : 'offer';

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { seed } from './seed.ts';
 import { FakeServer } from '../test/helpers/sync-server.ts';
 
 // Two devices with one garden, through the pages. The API is the one of the unit tests, or, with RJP_API (its address) and
@@ -8,7 +9,7 @@ const API = process.env.RJP_API;
 const fake = new FakeServer();
 
 async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: () => Promise<void>; scan: (link: string) => Promise<Page> }> {
-  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'nl-NL', viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'nl-NL', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   let auth = '';
   await context.route('**/v1/**', async (route) => {
@@ -40,10 +41,11 @@ async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: (
   return { page, pay, scan };
 }
 
+const idOf = (nickname: string) => `01a27998-0000-7000-8000-00000000000${nickname.length}`;
 const JPEG = 'data:image/jpeg;base64,';
 async function addPlant(page: Page, nickname: string): Promise<void> {
-  // A backup is the shortest way to a plant without the plant DB; this one has a photo.
-  const id = `01a27998-0000-7000-8000-00000000000${nickname.length}`;
+  // From a garden of its own, which the device leaves again. With a photo.
+  const id = idOf(nickname);
   const jpeg = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 40;
@@ -52,18 +54,11 @@ async function addPlant(page: Page, nickname: string): Promise<void> {
   });
   const at = new Date().toISOString();
   const row = { created_at: at, updated_at: at, hlc: `${Date.now()}-0000-${id}` };
-  await page.goto('/settings');
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({
-      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql', '0004_plant_photo.sql'],
-      plant: [{ ...row, id, nickname, shown_as: 'framed' }],
-      photo: [{ ...row, id: id.replace('01a2', '01a3'), plant_id: id, width: 40, height: 40, jpeg: jpeg.slice(JPEG.length) }]
-    }))
-  });
-  await page.locator('.confirm button').first().click();
-  await expect(page.getByRole('status')).toContainText('2 toegevoegd');
+  const photo = id.replace('01a2', '01a3');
+  await seed(page, {
+    plant: [{ ...row, id, nickname, shown_as: 'framed' }],
+    photo: [{ ...row, id: photo, plant_id: id, width: 40, height: 40 }]
+  }, { stay: false, photos: { [photo]: Buffer.from(jpeg.slice(JPEG.length), 'base64') } });
 }
 
 test('a new device gets the plants and the photos with the plant code', async ({ browser }) => {
@@ -97,8 +92,10 @@ test('a new device gets the plants and the photos with the plant code', async ({
   await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
   await expect(b.page.locator('.plant-photo img')).toHaveJSProperty('naturalWidth', 40);
 
-  // A plant from the second device comes to the first by itself, when it comes back to the app.
-  await addPlant(b.page, 'Bertje!');
+  // A change on the second device comes to the first by itself, when it comes back to the app.
+  await b.page.goto(`/plants/${idOf('Fikkie')}/look?tab=name`);
+  await b.page.getByLabel('Hoe noem je hem?').fill('Bertje');
+  await b.page.getByRole('button', { name: 'Opslaan' }).click();
   await b.page.goto('/');
   await expect(b.page.getByRole('link', { name: /Bertje/ })).toBeVisible();
   await expect.poll(async () => {
@@ -118,7 +115,7 @@ test('a new device gets the plants and the photos with the plant code', async ({
   await a.page.getByRole('button', { name: 'Ik heb de code bewaard' }).click();
   await b.page.goto('/');
   await expect(b.page.getByText('de plantencode werkt niet meer')).toBeVisible({ timeout: 15_000 });
-  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  await expect(b.page.getByRole('link', { name: /Bertje/ })).toBeVisible();
   await b.page.goto(`/sync#${next.replaceAll(' ', '-').toLowerCase()}`);
   await b.page.getByRole('button', { name: 'Koppel dit apparaat' }).click();
   await expect(b.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 15_000 });
@@ -129,7 +126,7 @@ test('a new device gets the plants and the photos with the plant code', async ({
   await b.page.locator('.confirm').getByRole('button', { name: 'Stop op dit apparaat' }).click();
   await expect(b.page.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
   await b.page.goto('/');
-  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  await expect(b.page.getByRole('link', { name: /Bertje/ })).toBeVisible();
 });
 
 test('a code that is not right says why', async ({ browser }) => {
@@ -195,4 +192,48 @@ test('a scanned link opens with the code filled in, whatever else is open', asyn
   await expect(scanned.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
   await again.goto('/sync');
   await expect(again.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
+});
+
+test('a new device shows a QR code, and can be removed again', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const a = await device(browser);
+  await addPlant(a.page, 'Fikkie');
+  await a.page.goto('/sync');
+  await a.page.getByRole('button', { name: 'Maak een plantencode' }).click();
+  await a.page.getByRole('button', { name: 'Ik heb de code bewaard' }).click();
+  await expect(a.page.getByRole('button', { name: /^Betaal/ })).toBeVisible();
+  await a.pay();
+  await a.page.reload();
+  await expect(a.page.getByRole('button', { name: 'Nu bijwerken' })).toBeEnabled({ timeout: 15_000 });
+
+  const b = await device(browser);
+  await b.page.getByRole('button', { name: 'Ik heb al een code' }).click();
+  const names = (page: Page) => page.getByRole('list', { name: 'Twee planten om te vergelijken' }).getByRole('listitem').allInnerTexts();
+  const photo = await b.page.getByRole('img', { name: 'QR-code om dit apparaat te koppelen' }).screenshot();
+  // The photo of another QR code, or of none, does nothing.
+  await a.page.locator('.scan input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await a.page.screenshot() });
+  await expect(a.page.getByRole('alert')).toContainText('geen QR-code');
+  await a.page.locator('.scan input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+  await expect(a.page.getByRole('heading', { name: 'Nieuw apparaat koppelen' })).toBeVisible();
+  expect(await names(a.page)).toEqual(await names(b.page));
+  await a.page.getByRole('button', { name: 'Koppel', exact: true }).click();
+  await expect(a.page.getByText('De code is verstuurd.')).toBeVisible();
+  // It has no plants yet, so it connects without another question.
+  await expect(b.page.getByText(/^Bijgewerkt:/)).toBeVisible({ timeout: 20_000 });
+  await b.page.goto('/');
+  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+
+  await a.page.getByRole('button', { name: 'Sluiten' }).click();
+  await a.page.getByRole('button', { name: 'Nu bijwerken' }).click();
+  const list = a.page.locator('section').filter({ hasText: 'Dit apparaat' }).first();
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByRole('listitem').first()).toContainText('Dit apparaat');
+  await list.getByRole('button', { name: /^Verwijder/ }).click();
+  await list.locator('.confirm').getByRole('button', { name: 'Verwijder' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await b.page.goto('/');
+  await expect(b.page.getByText('dit apparaat is op een ander apparaat verwijderd')).toBeVisible({ timeout: 15_000 });
+  await expect(b.page.getByRole('link', { name: /Fikkie/ })).toBeVisible();
+  await b.page.goto('/sync');
+  await expect(b.page.getByRole('button', { name: 'Maak een plantencode' })).toBeVisible();
 });

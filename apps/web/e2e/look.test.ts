@@ -1,23 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './seed.ts';
 
 // Choosing a pot is saved at once and is still there after a reload. Works without the plant DB.
 
 test('a chosen pot and size stay', async ({ page }) => {
-  // Without the plant DB there is no guide to add a plant from, so restore a backup with one in it.
-  await page.goto('/settings');
+  // Without the plant DB there is no guide to add a plant from.
   const record = { created_at: '2026-01-01T09:00:00.000Z', updated_at: '2026-01-01T09:00:00.000Z' };
   const id = '01a27998-0000-7000-8000-000000000001';
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    // Made before pots could be chosen: no such columns.
-    buffer: Buffer.from(JSON.stringify({
-      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql'],
-      plant: [{ id, nickname: 'Fikkie', ...record, hlc: `1767258000000-0001-${id}` }]
-    }))
+  await seed(page, {
+    plant: [{ id, nickname: 'Fikkie', ...record, hlc: `1767258000000-0001-${id}` }]
   });
-  await page.locator('.confirm button').first().click();
-  await expect(page.locator('.confirm')).toHaveCount(0);
   await page.goto(`/plants/${id}`);
 
   await page.locator(`a[href="/plants/${id}/look"]`).click();

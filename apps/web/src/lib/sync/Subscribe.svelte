@@ -124,9 +124,7 @@
     <p role="status">{t('pay.not_yet')}</p>
     <div class="actions"><button class="button" type="button" onclick={settle}>{t('pay.check_again')}</button></div>
   {:else if shown === 'offer'}
-    {#if subscription.state === 'active'}
-      <p>{t('pay.gift', { date: date(subscription.until) })}</p>
-    {:else if subscription.state === 'lapsed'}
+    {#if subscription.state === 'lapsed'}
       <p>{t('pay.lapsed', { date: date(subscription.until), kept: date(subscription.kept_until) })}</p>
     {/if}
     {#if price}
@@ -136,6 +134,8 @@
       </div>
       <p class="muted small">{t('pay.terms')}</p>
     {/if}
+  {:else if shown === 'gift'}
+    <p>{t('pay.gift', { date: date(subscription.until) })}</p>
   {:else if shown === 'elsewhere'}
     <p>{t(`pay.${subscription.provider}`)}</p>
     <p>

@@ -2,7 +2,6 @@
 // Synchronous SQL over an open, migrated database; the worker wraps it (worker.ts).
 import type { Database, SqlValue } from '@sqlite.org/sqlite-wasm';
 import type { CareEventType } from '@rjp/care-engine';
-import { EXPORT_FORMAT, EXPORT_VERSION, TABLE_ORDER, TABLES, validateExport, type ExportRow, type ExportV1 } from './backup.ts';
 import { fromBase64, toBase64 } from './base64.ts';
 import { HlcClock, uuidv7 } from './ids.ts';
 import type { Advice, Answer, Outcome, PastCheck, StoredResult } from '../check/history.ts';
@@ -89,12 +88,6 @@ export interface ReminderRow {
   intervalDays: number;
   /** Local date, `YYYY-MM-DD`. */
   nextDueAt: string;
-}
-
-export interface ImportResult {
-  inserted: number;
-  updated: number;
-  skipped: number;
 }
 
 /** The care event that resets each reminder kind. */
@@ -590,87 +583,5 @@ export class UserRepo {
 
   syncStorePicture(photoId: string, jpeg: Uint8Array): boolean {
     return this.#sync.storePicture(photoId, jpeg);
-  }
-
-  // --- Backup (format: shared/user-db/EXPORT.md) ---
-
-  #migrations(): string[] {
-    return this.#db.selectValues('SELECT name FROM rjp_migration ORDER BY name').map(String);
-  }
-
-  /** Every row of the synced tables, tombstones included. Never `setting` or the bookkeeping of sync. */
-  exportData(): ExportV1 {
-    const rows = (table: string): ExportRow[] =>
-      this.#db.selectObjects(`SELECT ${Object.keys(TABLES[table as keyof typeof TABLES]).join(', ')} FROM ${table} ORDER BY id`) as ExportRow[];
-    return {
-      format: EXPORT_FORMAT,
-      version: EXPORT_VERSION,
-      exported_at: nowUtc(this.#now()),
-      migrations: this.#migrations(),
-      plant: rows('plant'),
-      care_event: rows('care_event'),
-      reminder: rows('reminder'),
-      photo: rows('photo').flatMap((row) => {
-        const picture = this.getPhoto(String(row.id));
-        // Its picture is still to come from another device, and a backup cannot have a photo without one.
-        if (!picture && row.deleted_at === null) return [];
-        return { ...row, cutout: picture?.cutout ? toBase64(picture.cutout) : null, jpeg: picture ? toBase64(picture.jpeg) : null };
-      }),
-      observation: rows('observation')
-    };
-  }
-
-  /**
-   * Merges a backup: per id, the row with the larger `hlc` wins, so an old backup cannot bring back
-   * something deleted later. All or nothing: a file with any invalid row changes nothing.
-   */
-  importData(doc: unknown): ImportResult {
-    const data = validateExport(doc, this.#migrations());
-    const result: ImportResult = { inserted: 0, updated: 0, skipped: 0 };
-    this.#db.transaction(() => {
-      let maxHlc = '';
-      for (const table of TABLE_ORDER) {
-        const columns = Object.keys(TABLES[table]);
-        for (const row of data[table]) {
-          if (table !== 'plant') {
-            const parent = this.#db.selectValue('SELECT count(*) FROM plant WHERE id = ?', [row.plant_id ?? null]);
-            if (parent !== 1) {
-              result.skipped++;
-              continue;
-            }
-          }
-          const stored = this.#db.selectValue(`SELECT hlc FROM ${table} WHERE id = ?`, [row.id ?? null]);
-          const value = (c: string) => (c === 'cutout' && row[c] ? fromBase64(String(row[c])) : (row[c] ?? null));
-          const values = columns.map(value);
-          if (stored === undefined) {
-            this.#db.exec({ sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`, bind: values });
-            result.inserted++;
-          } else if (String(row.hlc) > String(stored)) {
-            const rest = columns.filter((c) => c !== 'id');
-            this.#db.exec({
-              sql: `UPDATE ${table} SET ${rest.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
-              bind: [...rest.map(value), row.id ?? null]
-            });
-            result.updated++;
-          } else {
-            result.skipped++;
-            continue;
-          }
-          if (table === 'photo') {
-            this.#db.exec({ sql: 'DELETE FROM photo_file WHERE photo_id = ?', bind: [row.id ?? null] });
-            if (row.jpeg) this.#db.exec({ sql: 'INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)', bind: [row.id ?? null, fromBase64(String(row.jpeg))] });
-          }
-          if (String(row.hlc) > maxHlc) maxHlc = String(row.hlc);
-        }
-      }
-      if (maxHlc) this.#clock.observe(maxHlc);
-    });
-    // Merged care events can move due dates.
-    if (result.inserted + result.updated > 0) {
-      this.#write(({ at, hlc }) => {
-        for (const r of this.listReminders()) this.#recompute(r.plantId, REMINDER_EVENT[r.kind], at, hlc);
-      });
-    }
-    return result;
   }
 }

@@ -2,7 +2,7 @@
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { argon2idAsync } from '@noble/hashes/argon2.js';
 import { blake2b } from '@noble/hashes/blake2.js';
-import { bytesToHex, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 
 const FORMAT = 1;
 const NONCE = 24;
@@ -30,7 +30,7 @@ const versionBytes = (version: number): Uint8Array => {
 const randomNonce = (): Uint8Array => crypto.getRandomValues(new Uint8Array(NONCE));
 
 export class GardenKeys {
-  /** For the Authorization header, and `take-over`. */
+  /** For the garden as such, as in `take-over`. A device adds its own id: `tokenOf`. */
   readonly token: string;
   readonly #recordKey: Uint8Array;
   readonly #nameKey: Uint8Array;
@@ -43,6 +43,9 @@ export class GardenKeys {
     this.#photoKey = subkey(root, 5, 32);
   }
 
+  /** For the Authorization header of a device. */
+  tokenOf = (device: string): string => `${this.token}.${device}`;
+
   /** What the server calls a record. */
   recordName(id: string): Uint8Array {
     return blake2b(utf8ToBytes(id), { key: this.#nameKey, dkLen: 16 });
@@ -53,14 +56,20 @@ export class GardenKeys {
   }
 
   sealRecord(name: Uint8Array, version: number, json: string, nonce = randomNonce()): Uint8Array {
-    const text = utf8ToBytes(json);
-    const padded = new Uint8Array(Math.ceil(text.length / BLOCK) * BLOCK).fill(0x20);
-    padded.set(text);
-    return seal(this.#recordKey, recordData(name, version), padded, nonce);
+    return seal(this.#recordKey, recordData(name, version), padded(json), nonce);
   }
 
   openRecord(name: Uint8Array, version: number, data: Uint8Array): string {
-    return new TextDecoder('utf-8', { fatal: true }).decode(open(this.#recordKey, recordData(name, version), data)).trimEnd();
+    return text(open(this.#recordKey, recordData(name, version), data));
+  }
+
+  /** What a device tells the others about itself. */
+  sealDevice(id: string, json: string, nonce = randomNonce()): Uint8Array {
+    return seal(this.#recordKey, deviceData(id), padded(json), nonce);
+  }
+
+  openDevice(id: string, data: Uint8Array): string {
+    return text(open(this.#recordKey, deviceData(id), data));
   }
 
   sealPhoto(name: Uint8Array, jpeg: Uint8Array, nonce = randomNonce()): Uint8Array {
@@ -73,7 +82,18 @@ export class GardenKeys {
 }
 
 const recordData = (name: Uint8Array, version: number) => concatBytes(utf8ToBytes('rjp-rec-v1'), name, versionBytes(version));
+const deviceData = (id: string) => concatBytes(utf8ToBytes('rjp-dev-v1'), hexToBytes(id));
 const photoData = (name: Uint8Array) => concatBytes(utf8ToBytes('rjp-pic-v1'), name);
+
+/** With spaces up to the next multiple of 256 bytes. */
+function padded(json: string): Uint8Array {
+  const bytes = utf8ToBytes(json);
+  const full = new Uint8Array(Math.ceil(bytes.length / BLOCK) * BLOCK).fill(0x20);
+  full.set(bytes);
+  return full;
+}
+
+const text = (bytes: Uint8Array): string => new TextDecoder('utf-8', { fatal: true }).decode(bytes).trimEnd();
 
 function seal(key: Uint8Array, data: Uint8Array, plain: Uint8Array, nonce: Uint8Array): Uint8Array {
   return concatBytes(Uint8Array.of(FORMAT), nonce, xchacha20poly1305(key, nonce, data).encrypt(plain));

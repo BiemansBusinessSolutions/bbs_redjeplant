@@ -1,4 +1,4 @@
-// Pictures in a backup file are base64 text.
+// Bytes as text, for JSON and settings.
 
 export function toBase64(bytes: Uint8Array): string {
   let binary = '';

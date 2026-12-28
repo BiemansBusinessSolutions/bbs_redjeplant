@@ -17,10 +17,14 @@ const MAX_TRIES = 5;
 const BATCH = 200;
 const BATCH_BYTES = 3_500_000;
 
-/** Returns what the server said about the garden. Without an active subscription it only pulls. */
-export async function syncRound(db: SyncDb, api: SyncApi, keys: GardenKeys): Promise<GardenInfo> {
+/**
+ * Returns what the server said about the garden. Without an active subscription it only pulls. `greet` hears of the garden before
+ * anything else happens.
+ */
+export async function syncRound(db: SyncDb, api: SyncApi, keys: GardenKeys, greet?: (garden: GardenInfo) => Promise<void>): Promise<GardenInfo> {
   for (let attempt = 1; ; attempt++) {
     const garden = await api.garden();
+    if (attempt === 1) await greet?.(garden);
     const settings = await db.call('syncSettings');
     if (settings.sync_epoch !== undefined && (settings.sync_epoch !== garden.epoch || Number(settings.sync_since) > garden.seq)) await db.call('syncStartOver', {});
     try {

@@ -75,7 +75,8 @@ describe('paying for sync', () => {
     expect(view(s({ state: 'lapsed', renews: false }))).toBe('offer');
     expect(view(s({ provider: 'google' }))).toBe('elsewhere');
     expect(view(s({ provider: 'apple', state: 'lapsed', renews: false }))).toBe('offer');
-    expect(view(s({ provider: 'gift', renews: false }))).toBe('offer');
+    expect(view(s({ provider: 'gift', renews: false }))).toBe('gift');
+    expect(view(s({ provider: 'gift', state: 'lapsed', renews: false }))).toBe('offer');
   });
 
   it('does not guess when the answer has no known state', () => {

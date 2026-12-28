@@ -1,7 +1,7 @@
 // The user DB's side of sync (shared/sync/SPEC.md §5): which rows have to be pushed, and how rows from other devices are
 // merged. Knows nothing of encryption or the network; that is src/lib/sync/engine.ts.
 import type { Database } from '@sqlite.org/sqlite-wasm';
-import { TABLE_ORDER, TABLES, validateRow, type ExportRow, type TableName } from './backup.ts';
+import { TABLE_ORDER, TABLES, validateRow, type SyncedRow, type TableName } from './rows.ts';
 import { fromBase64, toBase64 } from './base64.ts';
 import type { HlcClock } from './ids.ts';
 
@@ -32,11 +32,12 @@ export interface PushedRecord {
 }
 
 /**
- * The settings of sync. Like all settings they stay on this device and are never in a backup.
+ * The settings of sync. Like all settings they stay on this device.
  * `sync_code` and `sync_root` are in base64, `sync_kept` says that the user kept the code, `sync_old` is the token of the garden this
- * one takes over from, and `sync_last` the moment of the last round that ended well.
+ * one takes over from, and `sync_last` the moment of the last round that ended well. `sync_device` is the id of this device in hex, and
+ * `sync_removed` says that another device removed this one.
  */
-export const SYNC_SETTINGS = ['sync_code', 'sync_root', 'sync_kept', 'sync_old', 'sync_last', 'sync_epoch', 'sync_since', 'sync_settle'] as const;
+export const SYNC_SETTINGS = ['sync_code', 'sync_root', 'sync_kept', 'sync_old', 'sync_last', 'sync_epoch', 'sync_since', 'sync_settle', 'sync_device', 'sync_removed'] as const;
 export type SyncSettings = Partial<Record<(typeof SYNC_SETTINGS)[number], string>>;
 
 /** What the repository does for the store. */
@@ -209,7 +210,7 @@ export class SyncStore {
     return newer ? 'changed' : 'same';
   }
 
-  #replace(table: TableName, row: ExportRow): void {
+  #replace(table: TableName, row: SyncedRow): void {
     const columns = Object.keys(TABLES[table]);
     this.#db.exec({
       sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})
