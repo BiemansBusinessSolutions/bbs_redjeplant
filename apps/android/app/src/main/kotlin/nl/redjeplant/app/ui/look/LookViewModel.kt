@@ -21,6 +21,7 @@ import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.ui.draw.OwnPhotos
 import nl.redjeplant.app.ui.draw.PlantDrawings
+import nl.redjeplant.core.care.Reminders
 import nl.redjeplant.core.draw.Recipes
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
@@ -28,8 +29,11 @@ import nl.redjeplant.core.plantdb.SpeciesHit
 import nl.redjeplant.core.userdb.Picture
 import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.PlantRow
+import nl.redjeplant.core.userdb.ReminderRow
 
 sealed interface LookState {
+    class Before(val plant: PlantRow, val species: Species?, val reminders: List<ReminderRow>)
+
     data object Loading : LookState
     data object NotFound : LookState
     data object Error : LookState
@@ -54,6 +58,11 @@ sealed interface LookState {
         /** To find another drawing by the name of its plant. */
         val query: String = "",
         val hits: List<SpeciesHit> = emptyList(),
+        /** To find the species that this plant is after all. */
+        val speciesQuery: String = "",
+        val speciesHits: List<SpeciesHit> = emptyList(),
+        /** The plant when this screen opened, to go back to its species. */
+        val was: Before? = null,
         /** The last change could not be saved. */
         val failed: Boolean = false,
         /** The name and the place were saved. */
@@ -79,9 +88,11 @@ class LookViewModel(
         viewModelScope.launch {
             _state.value = runCatching {
                 val plant = userDb.read { it.getPlant(plantId) } ?: return@runCatching LookState.NotFound
-                val species = plant.speciesId?.let { id -> runCatching { plantDb.use { it.species(id, lang) } }.getOrNull() }
-                LookState.Loaded(plant, species, plant.look, drawings.recipes(), plant.photoId, plant.photoId?.let { id -> userDb.read { it.getPhoto(id) } })
+                val species = species(plant.speciesId)
+                val was = LookState.Before(plant, species, userDb.read { it.listReminders(plantId) })
+                LookState.Loaded(plant, species, plant.look, drawings.recipes(), plant.photoId, plant.photoId?.let { id -> userDb.read { it.getPhoto(id) } }, was = was)
             }.getOrElse { LookState.Error }
+            launch { _state.filterIsInstance<LookState.Loaded>().map { it.speciesQuery.trim() }.distinctUntilChanged().collectLatest(::searchSpecies) }
             _state.filterIsInstance<LookState.Loaded>().map { it.query.trim() }.distinctUntilChanged().collectLatest(::search)
         }
     }
@@ -96,6 +107,44 @@ class LookViewModel(
             }
         }.getOrDefault(emptyList())
         loaded { it.copy(hits = hits.take(SHOWN)) }
+    }
+
+    private suspend fun species(id: String?): Species? = id?.let { runCatching { plantDb.use { db -> db.species(it, lang) } }.getOrNull() }
+
+    /** Another species is a rare correction, so its list waits for a name. */
+    private suspend fun searchSpecies(query: String) {
+        if (query.isNotEmpty()) delay(120)
+        val hits = if (query.isEmpty()) emptyList() else runCatching { plantDb.use { it.search(query, lang, emptySet()) } }.getOrDefault(emptyList())
+        loaded { it.copy(speciesHits = hits.take(SHOWN)) }
+    }
+
+    fun onSpeciesQuery(query: String) = loaded { it.copy(speciesQuery = query) }
+
+    private val speciesChanges = Mutex()
+
+    /** Another species for this plant, or the one it had when this screen opened. Everything that was logged stays. */
+    fun setSpecies(speciesId: String?) {
+        viewModelScope.launch {
+            speciesChanges.withLock {
+                val species = species(speciesId)
+                val s = state.value as? LookState.Loaded ?: return@withLock
+                val was = s.was ?: return@withLock
+                if (speciesId == s.plant.speciesId) return@withLock
+                val back = speciesId == was.plant.speciesId
+                val drawing = if (back) was.plant.look.drawing else null
+                loaded { it.copy(plant = it.plant.copy(speciesId = speciesId), species = species, look = it.look.copy(drawing = drawing)) }
+                val saved = runCatching {
+                    userDb.write {
+                        if (back) {
+                            it.setSpecies(plantId, speciesId, drawing, was.reminders.associate { r -> r.kind to r.intervalDays }, was.plant.rhythmSince)
+                        } else {
+                            it.setSpecies(plantId, speciesId, drawing, Reminders.afterSpecies(was.plant, was.species?.care, was.reminders, species?.care, s.look))
+                        }
+                    }
+                }.isSuccess
+                loaded { it.copy(failed = !saved) }
+            }
+        }
     }
 
     private fun loaded(change: (LookState.Loaded) -> LookState.Loaded) = _state.update { if (it is LookState.Loaded) change(it) else it }

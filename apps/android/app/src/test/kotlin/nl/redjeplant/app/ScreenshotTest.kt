@@ -302,6 +302,16 @@ class ScreenshotTest(private val qualifiers: String) {
         shot("8-look-4-drawing", wait = 14)
         compose.onNodeWithContentDescription(string(R.string.look_tab_name)).performClick()
         shot("8-look-5-name")
+        val species = hasSetTextAction() and hasContentDescription(string(R.string.look_species))
+        compose.onNode(species).performScrollTo().performTextInput("hedera")
+        shot("8-look-5-species", wait = 14)
+        // Another species and back again, as someone does who pressed the wrong one.
+        compose.onNodeWithText(mapOf(Lang.nl to "Klimop", Lang.en to "Common ivy", Lang.fr to "Lierre", Lang.de to "Efeu").getValue(Labels.lang())).performScrollTo().performClick()
+        val undo = string(R.string.look_species_undo, "").trim()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(undo, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        shot("8-look-5-species-chosen")
+        compose.onNode(hasContentDescription(undo, substring = true) and hasContentDescription(string(R.string.look_back)).not()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription(undo, substring = true) and hasContentDescription(string(R.string.look_back)).not()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithContentDescription(string(R.string.look_back)).performClick()
         waitForButton(string(R.string.plants_log_other))
         repeat(4) { i ->

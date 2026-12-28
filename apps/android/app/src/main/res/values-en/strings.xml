@@ -175,7 +175,7 @@
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Size and place</string>
     <string name="look_tab_drawing">Drawing</string>
-    <string name="look_tab_name">Name and spot</string>
+    <string name="look_tab_name">Name, spot and species</string>
     <string name="look_colour">Colour</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Blue</string>
@@ -210,6 +210,10 @@
     <string name="look_drawing">Does another drawing look more like it?</string>
     <string name="look_drawing_search">Search for a plant</string>
     <string name="look_drawing_reset">Back to the first drawing</string>
+    <string name="look_species">Is it a different plant after all?</string>
+    <string name="look_species_now">Chosen now: %1$s</string>
+    <string name="look_species_keep">Pick the right one. Everything you have logged stays.</string>
+    <string name="look_species_undo">Back to %1$s</string>
     <string name="thirst_feel_in_days">Feel the soil again in %1$s days</string>
     <string name="thirst_feel_tomorrow">Feel the soil again tomorrow</string>
     <string name="water_still_wet">The soil is still wet</string>

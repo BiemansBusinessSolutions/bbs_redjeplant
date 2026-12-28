@@ -90,6 +90,17 @@ export interface ReminderRow {
   nextDueAt: string;
 }
 
+/** Another species for a plant, with what goes along with it. */
+export interface SpeciesChange {
+  speciesId: string | null;
+  /** The drawing the user chose; null is that of the species. */
+  drawing: string | null;
+  /** Undefined is now: earlier waterings followed the rhythm of the wrong species. */
+  rhythmSince?: string | null;
+  /** The days of the live reminders (plants/species-change.ts). */
+  intervals: Partial<Record<ReminderKind, number>>;
+}
+
 /** The care event that resets each reminder kind. */
 export const REMINDER_EVENT: Record<ReminderKind, CareEventType> = { water: 'watered', fertilise: 'fertilised', repot: 'repotted' };
 const KIND_OF_EVENT = new Map<string, ReminderKind>([...Object.entries(REMINDER_EVENT).map(([k, t]) => [t, k as ReminderKind] as const), ['soil_wet', 'water']]);
@@ -205,6 +216,24 @@ export class UserRepo {
         sql: `UPDATE plant SET ${[...sets, 'updated_at = ?', 'hlc = ?'].join(', ')} WHERE id = ? AND deleted_at IS NULL`,
         bind: [...bind, at, hlc, id]
       });
+    });
+  }
+
+  /** The plant is of another species after all. Its care log, checks, photo, pot, name and place stay. */
+  setSpecies(id: string, { speciesId, drawing, rhythmSince, intervals }: SpeciesChange): void {
+    Object.values(intervals).forEach(checkInterval);
+    this.#write(({ at, hlc }) => {
+      this.#db.exec({
+        sql: 'UPDATE plant SET species_id = ?, drawing = ?, rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL',
+        bind: [speciesId, drawing, rhythmSince === undefined ? at : rhythmSince, at, hlc, id]
+      });
+      for (const [kind, days] of Object.entries(intervals)) {
+        this.#db.exec({
+          sql: `UPDATE reminder SET interval_days = ?1, next_due_at = ?2, updated_at = ?3, hlc = ?4
+                WHERE plant_id = ?5 AND kind = ?6 AND interval_days <> ?1 AND deleted_at IS NULL`,
+          bind: [days, this.#dueDate(id, kind as ReminderKind, days), at, hlc, id, kind]
+        });
+      }
     });
   }
 

@@ -32,6 +32,11 @@ final class LookModel {
     /// To find another drawing by the name of its plant.
     var query = ""
     private(set) var hits: [SpeciesHit] = []
+    /// To find the species that this plant is after all.
+    var speciesQuery = ""
+    private(set) var speciesHits: [SpeciesHit] = []
+    /// The plant when this screen opened, to go back to its species.
+    private(set) var was: (plant: PlantRow, species: Species?, reminders: [ReminderRow])?
 
     @ObservationIgnored private let id: String
     @ObservationIgnored private let app: AppModel
@@ -47,15 +52,16 @@ final class LookModel {
     func load() async {
         do {
             let (id, lang) = (id, app.lang)
-            let (plant, picture) = try await app.users.read { repo in
+            let (plant, picture, reminders) = try await app.users.read { repo in
                 let plant = try repo.plant(id: id)
-                return (plant, try plant?.photoId.flatMap(repo.photo))
+                return (plant, try plant?.photoId.flatMap(repo.photo), try repo.listReminders(id))
             }
             guard let plant else {
                 state = .notFound
                 return
             }
             species = try? await app.plants.use { db in try plant.speciesId.flatMap { try db.species($0, lang) } }
+            was = (plant, species, reminders)
             recipes = await app.drawings.readRecipes()
             (self.plant, look, photoId, self.picture) = (plant, plant.look, plant.photoId, picture)
             state = .loaded
@@ -76,6 +82,36 @@ final class LookModel {
             }.map(\.element).prefix(30))
         }
         if !Task.isCancelled { hits = found ?? [] }
+    }
+
+    /// Another species is a rare correction, so its list waits for a name.
+    func searchSpecies() async {
+        let (query, lang) = (speciesQuery.trimmed, app.lang)
+        guard !query.isEmpty else {
+            speciesHits = []
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
+        let found = try? await app.plants.use { db in Array(try db.search(query, lang).prefix(30)) }
+        if !Task.isCancelled { speciesHits = found ?? [] }
+    }
+
+    /// Another species for this plant, or the one it had when this screen opened. Everything that was logged stays.
+    func setSpecies(_ speciesId: String?) {
+        run { [self] in
+            guard let was, speciesId != plant?.speciesId else { return }
+            let lang = app.lang
+            let new = try await app.plants.use { db in try speciesId.flatMap { try db.species($0, lang) } }
+            let back = speciesId == was.plant.speciesId
+            let drawing = back ? was.plant.look.drawing : nil
+            let intervals = back
+                ? Dictionary(uniqueKeysWithValues: was.reminders.map { ($0.kind, $0.intervalDays) })
+                : Reminders.afterSpecies(was.plant, was: was.species?.care, was.reminders, now: new?.care, look: look)
+            let since: String?? = back ? .some(was.plant.rhythmSince) : .none
+            (plant?.speciesId, species, look.drawing) = (speciesId, new, drawing)
+            try await app.users.write { [id] in try $0.setSpecies(id, speciesId, drawing: drawing, intervals: intervals, rhythmSince: since) }
+        }
     }
 
     /// Shows a change at once; `save` is false while a slider is still moving.
@@ -247,7 +283,9 @@ private struct LookPage: View {
                         case .size: SizeTab(model: model)
                         case .photo: PhotoTab(model: model, plant: plant)
                         case .drawing: DrawingTab(model: model)
-                        case .name: NameTab(model: model, plant: plant)
+                        case .name:
+                            NameTab(model: model, plant: plant)
+                            SpeciesChoice(model: model, plant: plant)
                         }
                     }
                     .column().padding(.top, 16).padding(.bottom, 40)
@@ -478,6 +516,29 @@ private struct NameTab: View {
     }
 }
 
+/// The wrong plant was chosen: another one, for the same care log.
+private struct SpeciesChoice: View {
+    @Bindable var model: LookModel
+    let plant: PlantRow
+
+    var body: some View {
+        Text(t("look_species")).heading(.titleLarge).padding(.top, 44)
+        Text(t("look_species_now", model.species?.primaryName ?? t("plants_unknown_species"))).padding(.top, 6).announced()
+        Text(t("look_species_keep")).foregroundStyle(Rjp.muted).padding(.top, 4).padding(.bottom, 10)
+        // In one row, so that the plants below stay where they are when the button comes.
+        HStack(spacing: 10) {
+            TextField("", text: $model.speciesQuery, prompt: Text(t("look_drawing_search")).foregroundStyle(Rjp.muted))
+                .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
+                .fieldLook().accessibilityLabel(t("look_species")).accessibilityIdentifier("species-search")
+                .task(id: model.speciesQuery) { await model.searchSpecies() }
+            if let was = model.was, was.plant.speciesId != plant.speciesId {
+                IconButton("undo", t("look_species_undo", was.species?.primaryName ?? t("plants_unknown_species"))) { model.setSpecies(was.plant.speciesId) }
+            }
+        }
+        Results(query: model.speciesQuery, hits: model.speciesHits, chosen: model.species?.scientificName) { model.setSpecies($0.id) }
+    }
+}
+
 private struct DrawingTab: View {
     @Bindable var model: LookModel
 
@@ -488,12 +549,23 @@ private struct DrawingTab: View {
             .fieldLook().accessibilityLabel(t("look_drawing"))
             .task(id: model.query) { await model.search() }
         if model.look.drawing != nil { IconButton("reset", t("look_drawing_reset")) { model.change { $0.drawing = nil } }.padding(.top, 10) }
-        if model.hits.isEmpty && !model.query.isBlank { Text(t("search_none", model.query.trimmed)).foregroundStyle(Rjp.muted).padding(.top, 16) }
-        let chosen = model.look.drawing ?? model.species?.scientificName
+        Results(query: model.query, hits: model.hits, chosen: model.look.drawing ?? model.species?.scientificName) { hit in model.change { $0.drawing = hit.scientificName } }
+    }
+}
+
+/// Plants to choose from, with the chosen one marked.
+private struct Results: View {
+    let query: String
+    let hits: [SpeciesHit]
+    let chosen: String?
+    let choose: (SpeciesHit) -> Void
+
+    var body: some View {
+        if hits.isEmpty && !query.isBlank { Text(t("search_none", query.trimmed)).foregroundStyle(Rjp.muted).padding(.top, 16) }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 8) {
-            ForEach(model.hits) { hit in
+            ForEach(hits) { hit in
                 let on = hit.scientificName == chosen
-                Button { model.change { $0.drawing = hit.scientificName } } label: {
+                Button { choose(hit) } label: {
                     VStack(spacing: 8) {
                         Plant(species: hit.scientificName)
                         Text(hit.primaryName.hyphenated).type(.bodyMedium).multilineTextAlignment(.center)

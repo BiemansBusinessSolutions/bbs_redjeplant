@@ -171,6 +171,31 @@ class UserRepo private constructor(
         )
     }
 
+    /**
+     * The plant is of another species after all. Its care log, checks, photo, pot, name and place stay. Earlier waterings followed
+     * the rhythm of the wrong species, so [rhythmSince] is now, unless the user goes back.
+     *
+     * @param intervals the days of the live reminders, from Reminders.afterSpecies.
+     */
+    fun setSpecies(
+        id: String, speciesId: String?, drawing: String?, intervals: Map<ReminderKind, Int>, rhythmSince: String? = LocalTime.utc(time.instant()),
+    ) {
+        for (days in intervals.values) require(days in 1..MAX_INTERVAL_DAYS) { "invalid interval $days" }
+        write { (at, hlc) ->
+            exec(
+                "UPDATE plant SET species_id = ?, drawing = ?, rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL",
+                speciesId, drawing, rhythmSince, at, hlc, id,
+            )
+            for ((kind, days) in intervals) {
+                exec(
+                    """UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ?
+                       WHERE plant_id = ? AND kind = ? AND interval_days <> ? AND deleted_at IS NULL""",
+                    days, dueDate(id, kind, days).toString(), at, hlc, id, kind.name, days,
+                )
+            }
+        }
+    }
+
     /** Sets a rhythm of the user's own (null: what the app suggests); a live water reminder follows with [days]. */
     fun setRhythm(id: String, own: Int?, days: Int) {
         require(days in 1..MAX_INTERVAL_DAYS) { "invalid interval $days" }

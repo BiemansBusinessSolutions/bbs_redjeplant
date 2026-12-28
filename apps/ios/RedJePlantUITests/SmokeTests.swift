@@ -83,6 +83,17 @@ nonisolated final class SmokeTests: XCTestCase {
         shot("5d drawing")
         app.buttons["tab-name"].tap()
         shot("5e name")
+        // Another species and back again, as someone does who pressed the wrong one.
+        let species = app.textFields["species-search"]
+        for _ in 0..<3 where !species.isHittable { app.swipeUp() }
+        species.tap()
+        species.typeText("hedera")
+        need(app.buttons["Klimop"].firstMatch, 10)
+        app.buttons["Klimop"].firstMatch.tap()
+        need(app.staticTexts["Nu gekozen: Klimop"], 10)
+        shot("5f another species")
+        app.buttons["Terug naar Gatenplant"].tap()
+        need(app.staticTexts["Nu gekozen: Gatenplant"], 10)
         back()
 
         need(app.buttons["check"], 10)

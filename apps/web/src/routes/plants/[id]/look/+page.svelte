@@ -15,11 +15,12 @@
   import Framed from '#lib/photo/Framed.svelte';
   import { shrink } from '#lib/photo/shrink.ts';
   import MyPlant from '#lib/plants/MyPlant.svelte';
+  import { intervalsAfter } from '#lib/plants/species-change.ts';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import ActionIcon from '#lib/ui/ActionIcon.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
-  import type { Picture, PlantLook, PlantRow } from '#lib/userdb/repo.ts';
+  import type { Picture, PlantLook, PlantRow, ReminderRow } from '#lib/userdb/repo.ts';
 
   const TABS = ['pot', 'size', 'photo', 'drawing', 'name'] as const;
   const WIDTHS = [9, 12, 15, 17, 21, 25, 30];
@@ -32,10 +33,13 @@
 
   let plant = $state.raw<PlantRow | null | undefined>(undefined);
   let look = $state.raw<PlantLook | null>(null);
+  /** The plant when this screen opened, to go back to its species. */
+  let was = $state.raw<{ plant: PlantRow; reminders: ReminderRow[] } | undefined>(undefined);
   let failed = $state(false);
   let loadFailed = $state(false);
   let tab = $state<(typeof TABS)[number]>(TABS.find((key) => key === page.url.searchParams.get('tab')) ?? 'pot');
   let query = $state('');
+  let speciesQuery = $state('');
   let photoId = $state<string | null>(null);
   /** The photo that was just deleted, until another one comes in its place. */
   let removed = $state.raw<Picture | undefined>(undefined);
@@ -54,9 +58,10 @@
 
   $effect(() => {
     if (userDb.status !== 'ready' || plant !== undefined) return;
-    userDb.call('getPlant', id).then(
-      (row) => {
+    Promise.all([userDb.call('getPlant', id), userDb.call('listReminders', id)]).then(
+      ([row, reminders]) => {
         plant = row ?? null;
+        was = row && { plant: row, reminders };
         look = row?.look ?? null;
         photoId = row?.photoId ?? null;
         nickname = row?.nickname ?? '';
@@ -74,14 +79,19 @@
     if (plant) void plantDb.load().catch(() => {});
   });
 
-  const species = $derived(plant?.speciesId && plantDb.db ? getSpecies(plantDb.db, plant.speciesId, i18n.language) : undefined);
+  const speciesOf = (speciesId: string | null | undefined) => (speciesId && plantDb.db ? getSpecies(plantDb.db, speciesId, i18n.language) : undefined);
+  const species = $derived(speciesOf(plant?.speciesId));
   const name = $derived(plant?.nickname ?? species?.primaryName ?? t('plants.unknown_species'));
   const drawn = $derived(lookOptions(id, look));
   const colour = $derived(Object.entries(POT_COLOURS).find(([, hex]) => hex === drawn.pot)?.[0]);
-  const found = $derived(
-    !plantDb.db || tab !== 'drawing' ? []
-    : (query.trim() ? searchSpecies(plantDb.db, query, i18n.language) : frontRowFirst(browseSpecies(plantDb.db, [], i18n.language))).slice(0, SHOWN)
-  );
+  const speciesName = $derived(species?.primaryName ?? t('plants.unknown_species'));
+  const found = $derived.by(() => {
+    if (!plantDb.db) return [];
+    // Another species is a rare correction, so its list waits for a name.
+    if (tab === 'name') return speciesQuery.trim() ? searchSpecies(plantDb.db, speciesQuery, i18n.language).slice(0, SHOWN) : [];
+    if (tab !== 'drawing') return [];
+    return (query.trim() ? searchSpecies(plantDb.db, query, i18n.language) : frontRowFirst(browseSpecies(plantDb.db, [], i18n.language))).slice(0, SHOWN);
+  });
 
   /** Shows a change at once; `save` is false while a slider is still moving. */
   function change(patch: Partial<PlantLook>, save = true): void {
@@ -89,6 +99,21 @@
     look = { ...look, ...patch };
     if (!save) return;
     userDb.call('setLook', id, look).then(() => (failed = false), () => (failed = true));
+  }
+
+  /** Another species for this plant, or the one it had when this screen opened. Everything that was logged stays. */
+  function setSpecies(speciesId: string | null): void {
+    if (!plant || !look || !was || speciesId === plant.speciesId) return;
+    const back = speciesId === was.plant.speciesId;
+    const drawing = back ? was.plant.look.drawing : null;
+    const before = { ...was, care: speciesOf(was.plant.speciesId)?.care };
+    const intervals = back
+      ? Object.fromEntries(was.reminders.map((r) => [r.kind, r.intervalDays]))
+      : intervalsAfter(before, speciesOf(speciesId)?.care, look);
+    plant = { ...plant, speciesId };
+    look = { ...look, drawing };
+    userDb.call('setSpecies', id, { speciesId, drawing, intervals, ...(back ? { rhythmSince: was.plant.rhythmSince } : {}) })
+      .then(() => (failed = false), () => (failed = true));
   }
 
   // Typed, so saved with a button.
@@ -210,6 +235,21 @@
 </script>
 
 <svelte:head><title>{t('look.title')} · {t('app.name')}</title></svelte:head>
+
+{#snippet results(typed: string, chosen: string | undefined, choose: (hit: (typeof found)[number]) => void)}
+  {#if plantDb.error && !plantDb.db}
+    <p role="alert">{t('search.error')}</p>
+  {:else if plantDb.db && typed.trim() && found.length === 0}
+    <p class="muted" role="status">{t('search.none', { query: typed })}</p>
+  {:else}
+    <ul class="drawings">
+      {#each found as hit, i (hit.id)}
+        <li><button type="button" aria-pressed={chosen === hit.scientificName} onclick={() => choose(hit)}>
+          <Plant species={hit.scientificName} lazy={i > 8} /><span>{hit.primaryName}</span></button></li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
 
 {#if !plant || !look}
   <IconButton class="back" look="quiet" href="/plants/{id}" icon="back" label={t('look.back')} />
@@ -351,24 +391,26 @@
               <span role="status">{namesSaved ? t('plants.saved') : ''}</span>
             </div>
           </form>
+          <div class="field species">
+            <label for="species">{t('look.species')}</label>
+            <p role="status">{t('look.species_now', { name: speciesName })}</p>
+            <p class="muted">{t('look.species_keep')}</p>
+            <!-- In one row, so that the plants below stay where they are when the button comes. -->
+            <div class="find">
+              <input id="species" class="text" type="search" bind:value={speciesQuery} placeholder={t('look.drawing_search')} autocomplete="off" spellcheck="false" />
+              {#if was && plant.speciesId !== was.plant.speciesId}
+                <IconButton icon="undo" label={t('look.species_undo', { name: speciesOf(was.plant.speciesId)?.primaryName ?? t('plants.unknown_species') })} onclick={() => setSpecies(was!.plant.speciesId)} />
+              {/if}
+            </div>
+          </div>
+          {@render results(speciesQuery, species?.scientificName, (hit) => setSpecies(hit.id))}
         {:else}
           <div class="field">
             <label for="drawing">{t('look.drawing')}</label>
             <input id="drawing" class="text" type="search" bind:value={query} placeholder={t('look.drawing_search')} autocomplete="off" spellcheck="false" />
             {#if look.drawing}<IconButton class="clear" icon="reset" label={t('look.drawing_reset')} onclick={() => change({ drawing: null })} />{/if}
           </div>
-          {#if plantDb.error && !plantDb.db}
-            <p role="alert">{t('search.error')}</p>
-          {:else if plantDb.db && found.length === 0}
-            <p class="muted" role="status">{t('search.none', { query })}</p>
-          {:else}
-            <ul class="drawings">
-              {#each found as hit, i (hit.id)}
-                <li><button type="button" aria-pressed={(look.drawing ?? species?.scientificName) === hit.scientificName} onclick={() => change({ drawing: hit.scientificName })}>
-                  <Plant species={hit.scientificName} lazy={i > 8} /><span>{hit.primaryName}</span></button></li>
-              {/each}
-            </ul>
-          {/if}
+          {@render results(query, look.drawing ?? species?.scientificName, (hit) => change({ drawing: hit.scientificName }))}
         {/if}
       </div>
     </div>
@@ -425,6 +467,9 @@
   [type='range'] { width: 100%; height: var(--tap); margin: 0; accent-color: var(--primary); cursor: pointer; }
   .text { width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 2px solid var(--control); border-radius: var(--rjp-radius-sm); background: var(--surface); color: var(--text); font: inherit; }
   .field > :global(.clear) { justify-self: start; margin-top: 8px; }
+  .species { margin-top: 44px; }
+  .find { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .find .text { flex: 1; min-width: 0; margin: 0; }
   .names { display: grid; gap: 20px; margin-top: 28px; }
   .names label { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
   .names > div { display: flex; align-items: center; gap: 14px; }

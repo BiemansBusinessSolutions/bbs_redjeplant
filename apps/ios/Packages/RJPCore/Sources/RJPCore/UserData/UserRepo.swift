@@ -133,6 +133,29 @@ public final class UserRepo {
         }
     }
 
+    /// The plant is of another species after all. Its care log, checks, photo, pot, name and place stay. Earlier waterings followed the
+    /// rhythm of the wrong species, so `rhythmSince` is now, unless the user goes back: then it is what it was, which can be nil.
+    /// `intervals` are the days of the live reminders, from `Reminders.afterSpecies`.
+    public func setSpecies(_ id: String, _ speciesId: String?, drawing: String?, intervals: [ReminderKind: Int], rhythmSince: String?? = .none) throws {
+        for days in intervals.values { try require((1...Self.maxIntervalDays).contains(days), "invalid interval \(days)") }
+        try write { s in
+            let since = rhythmSince.map { Bind($0) } ?? s.at
+            try db.run(
+                "UPDATE plant SET species_id = ?, drawing = ?, rhythm_since = ?, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NULL",
+                [Bind(speciesId), Bind(drawing), since, s.at, s.hlc, .text(id)],
+            )
+            for (kind, days) in intervals {
+                try db.run(
+                    """
+                    UPDATE reminder SET interval_days = ?, next_due_at = ?, updated_at = ?, hlc = ?
+                     WHERE plant_id = ? AND kind = ? AND interval_days <> ? AND deleted_at IS NULL
+                    """,
+                    [.int(days), .text(try dueDate(id, kind, days).description), s.at, s.hlc, .text(id), .text(kind.rawValue), .int(days)],
+                )
+            }
+        }
+    }
+
     /// Sets a rhythm of the user's own (nil: what the app suggests); a live water reminder follows with `days`.
     public func setRhythm(_ id: String, own: Int?, days: Int) throws {
         try require((1...Self.maxIntervalDays).contains(days), "invalid interval \(days)")

@@ -176,7 +176,7 @@
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Maat en plek</string>
     <string name="look_tab_drawing">Tekening</string>
-    <string name="look_tab_name">Naam en plek</string>
+    <string name="look_tab_name">Naam, plek en soort</string>
     <string name="look_colour">Kleur</string>
     <string name="look_colour_orange">Oranje</string>
     <string name="look_colour_blue">Blauw</string>
@@ -211,6 +211,10 @@
     <string name="look_drawing">Lijkt een andere tekening beter?</string>
     <string name="look_drawing_search">Zoek een plant</string>
     <string name="look_drawing_reset">Terug naar de eerste tekening</string>
+    <string name="look_species">Is het toch een andere plant?</string>
+    <string name="look_species_now">Nu gekozen: %1$s</string>
+    <string name="look_species_keep">Kies de goede. Alles wat je hebt bijgehouden, blijft staan.</string>
+    <string name="look_species_undo">Terug naar %1$s</string>
     <string name="thirst_feel_in_days">Voel over %1$s dagen nog eens</string>
     <string name="thirst_feel_tomorrow">Voel morgen nog eens</string>
     <string name="water_still_wet">De grond is nog nat</string>

@@ -265,6 +265,31 @@ class UserRepoTest {
     }
 
     @Test
+    fun keepsEverythingThatWasLoggedWhenThePlantIsOfAnotherSpecies() {
+        val other = species.dropLast(1) + if (species.last() == 'a') 'b' else 'a'
+        val p = repo.addPlant(species, "Fikkie", "Keuken")
+        repo.setLook(p, PlantLook(potColour = "blue", drawing = "Hedera helix"))
+        repo.logCare(p, "watered", "2025-02-01T09:00:00+01:00")
+        repo.logCare(p, "watered", "2026-01-30T09:00:00+01:00")
+        repo.setReminder(p, ReminderKind.water, 7)
+        repo.setReminder(p, ReminderKind.repot, 365)
+        val (before, log) = repo.getPlant(p)!! to repo.listCareEvents(p)
+        fun reminders() = repo.listReminders(p).associate { it.kind to (it.intervalDays to it.nextDueAt.toString()) }
+        val reminders = reminders()
+
+        repo.setSpecies(p, other, null, mapOf(ReminderKind.water to 4, ReminderKind.repot to 365))
+        val after = repo.getPlant(p)!!
+        assertNotNull(after.rhythmSince)
+        assertEquals(before.copy(speciesId = other, look = before.look.copy(drawing = null), rhythmSince = after.rhythmSince), after)
+        assertEquals(log, repo.listCareEvents(p))
+        assertEquals(reminders + (ReminderKind.water to (4 to "2026-02-03")), reminders())
+
+        repo.setSpecies(p, species, "Hedera helix", mapOf(ReminderKind.water to 7, ReminderKind.repot to 365), before.rhythmSince)
+        assertEquals(before, repo.getPlant(p))
+        assertEquals(reminders, reminders())
+    }
+
+    @Test
     fun reminderFollowsTheCareLogAndUndoMovesItBack() {
         val p = repo.addPlant(species)
         repo.setReminder(p, ReminderKind.water, 7)
