@@ -78,6 +78,15 @@ class PlantFlowTest {
         waitFor(string(R.string.plants_watered_today))
         waitGone(string(R.string.plants_history_empty))
 
+        // Something of yesterday, added afterwards.
+        val repotted = string(R.string.care_event_repotted)
+        compose.pressIcon(string(R.string.past_title))
+        compose.onNodeWithText(repotted).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithText(string(R.string.plants_save)).performClick()
+        waitFor(string(R.string.plants_logged, repotted))
+        waitFor(repotted)
+        waitFor(string(R.string.plants_watered_today))
+
         // Turn on the watering reminder and see its interval, then turn it off.
         val reminder = string(R.string.reminders_kind_water)
         compose.onNodeWithText(reminder).performScrollTo().performClick()
