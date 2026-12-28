@@ -265,6 +265,8 @@
     <string name="identify_own">Donner un nom toi-même</string>
     <string name="identify_error">Impossible de lire cette photo. Essaies-en une autre.</string>
     <string name="identify_no_camera">Aucune app d’appareil photo n’a été trouvée.</string>
+    <string name="camera_off">Red je plant n’a pas accès à l’appareil photo. Tu peux changer cela dans les réglages de ton téléphone.</string>
+    <string name="camera_off_settings">Ouvrir les réglages</string>
     <string name="identify_credits">De qui sont ces photos ?</string>
     <string name="photo_alt">Photo : %1$s</string>
     <string name="photo_enlarge">Agrandir la photo</string>
@@ -352,7 +354,9 @@
     <string name="sync_share_off">Cet appareil n’est pas synchronisé. Scanne le code QR avec un appareil qui l’est.</string>
     <string name="sync_share_close">Fermer</string>
     <string name="sync_scan">Scanner un code QR</string>
-    <string name="sync_scan_none">La photo ne contient pas de code QR utilisable ici. Réessaie de plus près.</string>
+    <string name="sync_scan_aim">Dirige l’appareil photo vers le code QR.</string>
+    <string name="sync_scan_other">Ce code QR ne fonctionne pas ici.</string>
+    <string name="sync_scan_failed">L’appareil photo ne fonctionne pas pour le moment.</string>
     <string name="sync_looking">Un instant…</string>
     <string name="sync_updated">Mis à jour : %1$s</string>
     <string name="sync_never">Pas encore mis à jour</string>

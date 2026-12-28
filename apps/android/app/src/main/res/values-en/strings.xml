@@ -265,6 +265,8 @@
     <string name="identify_own">Name it yourself</string>
     <string name="identify_error">This photo could not be read. Try another one.</string>
     <string name="identify_no_camera">No camera app was found.</string>
+    <string name="camera_off">Red je plant is not allowed to use the camera. You can change that in the settings of your phone.</string>
+    <string name="camera_off_settings">Open settings</string>
     <string name="identify_credits">Who took these photos?</string>
     <string name="photo_alt">Photo of %1$s</string>
     <string name="photo_enlarge">Enlarge photo</string>
@@ -352,7 +354,9 @@
     <string name="sync_share_off">This device doesn\'t sync. Scan the QR code with a device that does.</string>
     <string name="sync_share_close">Close</string>
     <string name="sync_scan">Scan a QR code</string>
-    <string name="sync_scan_none">The photo has no QR code that works here. Try again from closer by.</string>
+    <string name="sync_scan_aim">Point the camera at the QR code.</string>
+    <string name="sync_scan_other">This QR code doesn\'t work here.</string>
+    <string name="sync_scan_failed">The camera isn\'t working right now.</string>
     <string name="sync_looking">Looking…</string>
     <string name="sync_updated">Updated: %1$s</string>
     <string name="sync_never">Not updated yet</string>
