@@ -38,10 +38,10 @@ class SearchSmokeTest {
         compose.onNode(hasContentDescription(string(R.string.species_toxic_to_pets_toxic), substring = true)).assertExists()
 
         compose.pressIcon(string(R.string.gallery_open))
-        val like = hasContentDescription(string(R.string.gallery_like))
-        compose.waitUntil(10_000) { compose.onAllNodes(like).fetchSemanticsNodes().isNotEmpty() }
-        // Not a like: that would go to the real server.
-        compose.onAllNodes(opens(string(R.string.photo_enlarge))).onFirst().performClick()
+        val photo = opens(string(R.string.photo_enlarge))
+        // Not the thumbs: a plant with one photo has none, and a like would go to the real server.
+        compose.waitUntil(10_000) { compose.onAllNodes(photo).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(photo).onFirst().performClick()
         compose.onNodeWithContentDescription(string(R.string.photo_close)).performClick()
     }
 }
