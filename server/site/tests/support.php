@@ -75,6 +75,13 @@ function garden(string $until = '+30 days', bool $renews = true): array
     return ['token' => $token, 'epoch' => $body['epoch'], 'ref' => $body['billing_ref'], 'id' => (string) hex2bin(explode('.', $token)[1])];
 }
 
+/** The same garden from another device. @return array{token: string, epoch: string, ref: string, id: string, device: string} */
+function device(array $g): array
+{
+    $device = bin2hex(random_bytes(16));
+    return ['token' => "$g[token].$device", 'device' => $device] + $g;
+}
+
 function push(array $g, array $records): array
 {
     return call('POST', '/v1/sync/records', $g['token'], ['epoch' => $g['epoch'], 'records' => $records]);
