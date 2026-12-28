@@ -12,6 +12,7 @@
       body { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; font: 1rem/1.6 system-ui, sans-serif; }
       h1 { font-size: 1.75rem; line-height: 1.2; }
       h2 { font-size: 1.15rem; margin: 2rem 0 0.25rem; }
+      h3 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
       p { margin: 0.5rem 0; }
       section + section { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid; }
       nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
@@ -48,13 +49,31 @@
       <p>Vind je een foto in de plantengids mooi of juist niet, dan bewaart onze server die keuze met een willekeurig nummer dat voor elke foto anders is. Zo bepalen we de volgorde van de foto's. Tegen misbruik tellen we per dag hoeveel van die keuzes er vanaf een adres komen. Daarvoor bewaren we een versleutelde afgeleide van je IP-adres, hooguit tot de eerste keer dat er een dag later iemand kiest.</p>
 
       <h2>Synchroniseren</h2>
-      <p>Als je synchroniseren aanzet, staan je planten, foto's, logboek en herinneringen ook op onze server. Ze worden op je apparaat versleuteld met je plantencode. Die code krijgt de server niet, dus wij kunnen je planten niet lezen. De server ziet wel hoeveel er staat, hoe groot het is, wanneer het verandert en hoeveel apparaten er synchroniseren. Dat is nodig om het abonnement uit te voeren.</p>
+      <h3>Wat er op de server staat</h3>
+      <p>Als je synchroniseren aanzet, staan deze gegevens ook op onze server:</p>
+      <ul>
+        <li>je planten, met bijnaam, plek, pot en je eigen foto</li>
+        <li>je logboek, je herinneringen en wat je bij Red mij hebt ingevuld</li>
+        <li>de naam van elk apparaat dat synchroniseert, en de dag waarop het dat voor het laatst deed</li>
+      </ul>
+      <p>Ze worden op je apparaat versleuteld met je plantencode. De server kan die code niet lezen, dus wij kunnen je planten niet lezen. De server ziet wel hoeveel er staat, hoe groot het is, wanneer het verandert en hoeveel apparaten er synchroniseren. Dat is nodig om het abonnement uit te voeren.</p>
+      <p>Verbind je een nieuw apparaat met een QR-code, dan staat je plantencode tien minuten klaar op de server, versleuteld voor dat apparaat.</p>
       <p>Tegen misbruik tellen we hoeveel plantencodes er per dag vanaf een adres worden gemaakt. Daarvoor bewaren we een versleutelde afgeleide van je IP-adres, hooguit tot de eerste keer dat er een dag later iemand synchroniseert.</p>
-      <p>Bij Synchroniseren in de instellingen verwijder je alles van de server. Stopt je abonnement, dan verwijderen we het na 90 dagen.</p>
+
+      <h3>Verwijderen</h3>
+      <p>Verwijder je een plant in de app, dan gaat je eigen foto bij de volgende synchronisatie van de server. De andere gegevens van die plant blijven er versleuteld staan, gemarkeerd als verwijderd, zodat ook je andere apparaten de plant weghalen. Ze verdwijnen als je alles van de server verwijdert.</p>
+      <p>Dat doe je in de instellingen, bij Synchroniseren, met “Verwijder alles van de server”. Het kan op elk apparaat dat synchroniseert. Wordt je abonnement nog verlengd, dan zeg je dat eerst op. De server verwijdert meteen je planten, foto's, logboek, herinneringen, ingevulde vragen en apparaten, en ook het nummer en de einddatum van je abonnement. Je plantencode werkt daarna niet meer. Op je apparaten blijven je planten staan.</p>
+      <p>Infomaniak maakt elke dag een reservekopie van de server en bewaart die zeven dagen. Zo lang staan je versleutelde gegevens daar nog in.</p>
+
+      <h3>Als je abonnement stopt</h3>
+      <p>Je versleutelde gegevens blijven dan nog 90 dagen op de server staan. In die tijd kun je weer een abonnement nemen en verdergaan, of alles zelf verwijderen. Bij Synchroniseren zie je tot welke dag ze blijven staan.</p>
+      <p>De 90 dagen beginnen op de dag waarop het synchroniseren stopt. Zeg je op, dan is dat aan het einde van de periode waarvoor je hebt betaald. Herroep je binnen 14 dagen, dan is dat meteen.</p>
+      <p>Daarna verwijdert de server alles bij de eerstvolgende opruiming. Die is er één keer per dag, op dagen dat er iemand synchroniseert. Maak je een plantencode zonder een abonnement te nemen, dan gebeurt dat 30 dagen nadat je de code hebt gemaakt.</p>
 
       <h2>Betalen voor synchroniseren</h2>
       <p>Op de website betaal je via Stripe in Ierland. Stripe verwerkt je e-mailadres, je betaalgegevens en, als je betaalwijze daarom vraagt, je naam. Wij zien daarvan je e-mailadres, je naam, je betalingen en een deel van je betaalgegevens, zoals de laatste cijfers van je kaart. Dat is nodig om het abonnement uit te voeren. Stripe kan gegevens in de Verenigde Staten verwerken. Daarvoor geldt het EU-VS-gegevensbeschermingskader.</p>
       <p>Een willekeurig nummer koppelt je betaling aan je synchronisatie. Stripe krijgt je plantencode niet. Onze server bewaart dat nummer, het nummer van je abonnement en de datum tot wanneer is betaald. De gegevens van betalingen bewaren we zeven jaar, omdat de Belastingdienst dat vraagt.</p>
+      <p>Het nummer van de laatste betaalpagina die je opende, blijft met het willekeurige nummer minstens 30 dagen op onze server staan. Het gaat weg als er daarna weer iemand een betaalpagina opent. Dat geldt ook als je alles van de server verwijdert.</p>
       <p>In de Android-app betaal je via Google Play. Google verwerkt je betaling met de gegevens van je Google-account. Google krijgt van ons een willekeurig nummer en niet je plantencode. Onze server bewaart dat nummer, het nummer van je aankoop en de datum tot wanneer is betaald. In Google Play zien wij je bestellingen.</p>
 
       <h2>Contact en meldingen</h2>
@@ -86,13 +105,31 @@
       <p>If you like or dislike a photo in the plant guide, our server keeps that choice with a random number that is different for every photo. It decides the order of the photos. To stop abuse, we count how many of these choices come from one address per day. For this we keep a keyed hash of your IP address, until the first time somebody makes such a choice on a later day.</p>
 
       <h2>Sync</h2>
-      <p>If you turn on sync, your plants, photos, care log and reminders are also stored on our server. They are encrypted on your device with your plant code. The server does not get that code, so we can't read your plants. The server does see how much is stored, its size, when it changes and how many devices sync. This is needed to carry out the subscription.</p>
+      <h3>What is on the server</h3>
+      <p>If you turn on sync, this data is also stored on our server:</p>
+      <ul>
+        <li>your plants, with nickname, location, pot and your own photo</li>
+        <li>your care log, your reminders and what you filled in under Save me</li>
+        <li>the name of each device that syncs, and the day it last did</li>
+      </ul>
+      <p>It is encrypted on your device with your plant code. The server can't read that code, so we can't read your plants. The server does see how much is stored, its size, when it changes and how many devices sync. This is needed to carry out the subscription.</p>
+      <p>If you connect a new device with a QR code, your plant code waits on the server for ten minutes, encrypted for that device.</p>
       <p>To stop abuse, we count how many plant codes are made from one address per day. For this we keep a keyed hash of your IP address, until the first time somebody syncs on a later day.</p>
-      <p>Under Sync in the settings you can delete everything from the server. If your subscription ends, we delete it after 90 days.</p>
+
+      <h3>Deleting</h3>
+      <p>If you delete a plant in the app, your own photo is removed from the server at the next sync. The other data of that plant stays there, encrypted and marked as deleted, so that your other devices remove the plant too. It goes when you delete everything from the server.</p>
+      <p>You do that in the settings, under Sync, with “Delete everything from the server”. It works on every device that syncs. If your subscription is still set to renew, cancel it first. The server immediately deletes your plants, photos, care log, reminders, answers and devices, and also the number and end date of your subscription. Your plant code no longer works after that. Your plants stay on your devices.</p>
+      <p>Infomaniak makes a backup of the server every day and keeps it for seven days. Your encrypted data stays in there for that long.</p>
+
+      <h3>When your subscription ends</h3>
+      <p>Your encrypted data then stays on the server for another 90 days. During that time you can subscribe again and carry on, or delete everything yourself. Under Sync you can see until which day it stays.</p>
+      <p>The 90 days start on the day syncing stops. If you cancel, that is at the end of the period you paid for. If you withdraw within 14 days, it is right away.</p>
+      <p>After that, the server deletes everything at the next clean-up. This runs once a day, on days when somebody syncs. If you make a plant code without taking a subscription, this happens 30 days after you made the code.</p>
 
       <h2>Paying for sync</h2>
       <p>On the website you pay through Stripe in Ireland. Stripe processes your email address, your payment details and, if your payment method needs it, your name. Of these, we see your email address, your name, your payments and part of your payment details, such as the last digits of your card. This is needed to carry out the subscription. Stripe may process data in the United States. The EU-US Data Privacy Framework covers this.</p>
       <p>A random number connects your payment to your sync. Stripe does not get your plant code. Our server keeps that number, the number of your subscription and the date until which it is paid. We keep payment records for seven years, because Dutch tax law requires it.</p>
+      <p>The number of the last payment page you opened stays on our server with the random number for at least 30 days. It is removed when somebody opens a payment page after that. This also applies if you delete everything from the server.</p>
       <p>In the Android app you pay through Google Play. Google processes your payment with the details of your Google account. Google gets a random number from us and not your plant code. Our server keeps that number, the number of your purchase and the date until which it is paid. In Google Play we see your orders.</p>
 
       <h2>Contact and reports</h2>
@@ -124,13 +161,31 @@
       <p>Si tu indiques qu'une photo du guide des plantes te plaît ou non, notre serveur conserve ce choix avec un numéro aléatoire, différent pour chaque photo. Il détermine l'ordre des photos. Contre les abus, nous comptons combien de ces choix viennent d'une même adresse par jour. Nous conservons pour cela une empreinte chiffrée de ton adresse IP, au plus jusqu'au premier choix de quelqu'un un jour suivant.</p>
 
       <h2>Synchronisation</h2>
-      <p>Si tu actives la synchronisation, tes plantes, tes photos, ton journal et tes rappels se trouvent aussi sur notre serveur. Ils sont chiffrés sur ton appareil avec ton code de plantes. Le serveur ne reçoit pas ce code, nous ne pouvons donc pas lire tes plantes. Le serveur voit en revanche combien d'éléments sont enregistrés, leur taille, le moment où ils changent et combien d'appareils se synchronisent. C'est nécessaire pour exécuter l'abonnement.</p>
+      <h3>Ce qui se trouve sur le serveur</h3>
+      <p>Si tu actives la synchronisation, ces données se trouvent aussi sur notre serveur :</p>
+      <ul>
+        <li>tes plantes, avec leur surnom, leur emplacement, leur pot et ta propre photo</li>
+        <li>ton journal, tes rappels et ce que tu as indiqué sous Sauve-moi</li>
+        <li>le nom de chaque appareil qui se synchronise, et le jour où il l'a fait pour la dernière fois</li>
+      </ul>
+      <p>Elles sont chiffrées sur ton appareil avec ton code de plantes. Le serveur ne peut pas lire ce code, nous ne pouvons donc pas lire tes plantes. Le serveur voit en revanche combien d'éléments sont enregistrés, leur taille, le moment où ils changent et combien d'appareils se synchronisent. C'est nécessaire pour exécuter l'abonnement.</p>
+      <p>Si tu connectes un nouvel appareil avec un code QR, ton code de plantes reste disponible dix minutes sur le serveur, chiffré pour cet appareil.</p>
       <p>Contre les abus, nous comptons combien de codes de plantes sont créés par jour depuis une même adresse. Nous conservons pour cela une empreinte chiffrée de ton adresse IP, au plus jusqu'à la première synchronisation de quelqu'un un jour suivant.</p>
-      <p>Sous Synchronisation, dans les réglages, tu peux tout supprimer du serveur. Si ton abonnement prend fin, nous supprimons ces données après 90 jours.</p>
+
+      <h3>Supprimer</h3>
+      <p>Si tu supprimes une plante dans l'application, ta propre photo est supprimée du serveur à la synchronisation suivante. Les autres données de cette plante y restent, chiffrées et marquées comme supprimées, pour que tes autres appareils retirent aussi la plante. Elles disparaissent quand tu supprimes tout du serveur.</p>
+      <p>Pour cela, va dans les réglages, sous Synchronisation, et choisis « Tout supprimer du serveur ». C'est possible sur chaque appareil qui se synchronise. Si ton abonnement doit encore être renouvelé, résilie-le d'abord. Le serveur supprime aussitôt tes plantes, tes photos, ton journal, tes rappels, tes réponses et tes appareils, ainsi que le numéro et la date de fin de ton abonnement. Ton code de plantes ne marche alors plus. Tes plantes restent sur tes appareils.</p>
+      <p>Infomaniak fait chaque jour une sauvegarde du serveur et la conserve sept jours. Tes données chiffrées y restent pendant ce temps.</p>
+
+      <h3>Quand ton abonnement prend fin</h3>
+      <p>Tes données chiffrées restent alors encore 90 jours sur le serveur. Pendant ce temps, tu peux reprendre un abonnement et continuer, ou tout supprimer toi-même. Sous Synchronisation, tu vois jusqu'à quel jour elles restent.</p>
+      <p>Les 90 jours commencent le jour où la synchronisation s'arrête. Si tu résilies, c'est à la fin de la période que tu as payée. Si tu te rétractes dans les 14 jours, c'est immédiat.</p>
+      <p>Ensuite, le serveur supprime tout au nettoyage suivant. Celui-ci a lieu une fois par jour, les jours où quelqu'un se synchronise. Si tu crées un code de plantes sans prendre d'abonnement, cela se fait 30 jours après la création du code.</p>
 
       <h2>Payer la synchronisation</h2>
       <p>Sur le site, tu paies via Stripe, en Irlande. Stripe traite ton adresse e-mail, tes données de paiement et, si ton moyen de paiement l'exige, ton nom. Nous en voyons ton adresse e-mail, ton nom, tes paiements et une partie de tes données de paiement, comme les derniers chiffres de ta carte. C'est nécessaire pour exécuter l'abonnement. Stripe peut traiter des données aux États-Unis. Le cadre de protection des données UE-États-Unis s'y applique.</p>
       <p>Un numéro aléatoire relie ton paiement à ta synchronisation. Stripe ne reçoit pas ton code de plantes. Notre serveur conserve ce numéro, le numéro de ton abonnement et la date jusqu'à laquelle il est payé. Nous conservons les données de paiement pendant sept ans, car le fisc néerlandais l'exige.</p>
+      <p>Le numéro de la dernière page de paiement que tu as ouverte reste sur notre serveur avec le numéro aléatoire pendant au moins 30 jours. Il est supprimé quand quelqu'un ouvre ensuite une page de paiement. C'est aussi le cas si tu supprimes tout du serveur.</p>
       <p>Dans l'application Android, tu paies via Google Play. Google traite ton paiement avec les données de ton compte Google. Google reçoit de nous un numéro aléatoire et non ton code de plantes. Notre serveur conserve ce numéro, le numéro de ton achat et la date jusqu'à laquelle il est payé. Dans Google Play, nous voyons tes commandes.</p>
 
       <h2>Contact et signalements</h2>
@@ -162,13 +217,31 @@
       <p>Wenn du angibst, dass dir ein Foto im Pflanzenlexikon gefällt oder nicht gefällt, speichert unser Server diese Wahl mit einer zufälligen Nummer, die für jedes Foto anders ist. Sie bestimmt die Reihenfolge der Fotos. Gegen Missbrauch zählen wir, wie viele dieser Angaben pro Tag von einer Adresse kommen. Dafür speichern wir einen verschlüsselten Hashwert deiner IP-Adresse, höchstens bis an einem späteren Tag zum ersten Mal jemand ein Foto bewertet.</p>
 
       <h2>Synchronisierung</h2>
-      <p>Wenn du die Synchronisierung einschaltest, liegen deine Pflanzen, Fotos, dein Pflegeprotokoll und deine Erinnerungen auch auf unserem Server. Sie werden auf deinem Gerät mit deinem Pflanzencode verschlüsselt. Den Code erhält der Server nicht, deshalb können wir deine Pflanzen nicht lesen. Der Server sieht aber, wie viel gespeichert ist, wie groß es ist, wann es sich ändert und wie viele Geräte synchronisieren. Das ist nötig, um das Abo zu erfüllen.</p>
+      <h3>Was auf dem Server liegt</h3>
+      <p>Wenn du die Synchronisierung einschaltest, liegen diese Daten auch auf unserem Server:</p>
+      <ul>
+        <li>deine Pflanzen, mit Spitzname, Standort, Topf und deinem eigenen Foto</li>
+        <li>dein Pflegeprotokoll, deine Erinnerungen und was du bei Rette mich angegeben hast</li>
+        <li>der Name jedes Geräts, das synchronisiert, und der Tag, an dem es das zuletzt getan hat</li>
+      </ul>
+      <p>Sie werden auf deinem Gerät mit deinem Pflanzencode verschlüsselt. Der Server kann den Code nicht lesen, deshalb können wir deine Pflanzen nicht lesen. Der Server sieht aber, wie viel gespeichert ist, wie groß es ist, wann es sich ändert und wie viele Geräte synchronisieren. Das ist nötig, um das Abo zu erfüllen.</p>
+      <p>Verbindest du ein neues Gerät mit einem QR-Code, liegt dein Pflanzencode zehn Minuten auf dem Server bereit, verschlüsselt für dieses Gerät.</p>
       <p>Gegen Missbrauch zählen wir, wie viele Pflanzencodes pro Tag von einer Adresse aus erstellt werden. Dafür speichern wir einen verschlüsselten Hashwert deiner IP-Adresse, höchstens bis an einem späteren Tag zum ersten Mal jemand synchronisiert.</p>
-      <p>Unter Synchronisierung in den Einstellungen löschst du alles vom Server. Endet dein Abo, löschen wir es nach 90 Tagen.</p>
+
+      <h3>Löschen</h3>
+      <p>Löschst du eine Pflanze in der App, wird dein eigenes Foto bei der nächsten Synchronisierung vom Server gelöscht. Die anderen Daten dieser Pflanze bleiben dort verschlüsselt und als gelöscht markiert, damit auch deine anderen Geräte die Pflanze entfernen. Sie verschwinden, wenn du alles vom Server löschst.</p>
+      <p>Das machst du in den Einstellungen unter Synchronisierung mit „Alles vom Server löschen“. Es geht auf jedem Gerät, das synchronisiert. Verlängert sich dein Abo noch, kündige es zuerst. Der Server löscht sofort deine Pflanzen, Fotos, dein Pflegeprotokoll, deine Erinnerungen, Antworten und Geräte, und auch die Nummer und das Enddatum deines Abos. Dein Pflanzencode funktioniert danach nicht mehr. Auf deinen Geräten bleiben deine Pflanzen.</p>
+      <p>Infomaniak macht jeden Tag eine Sicherungskopie des Servers und bewahrt sie sieben Tage auf. So lange sind deine verschlüsselten Daten dort noch enthalten.</p>
+
+      <h3>Wenn dein Abo endet</h3>
+      <p>Deine verschlüsselten Daten bleiben dann noch 90 Tage auf dem Server. In dieser Zeit kannst du wieder ein Abo abschließen und weitermachen oder alles selbst löschen. Unter Synchronisierung siehst du, bis zu welchem Tag sie bleiben.</p>
+      <p>Die 90 Tage beginnen an dem Tag, an dem die Synchronisierung endet. Kündigst du, ist das am Ende des bezahlten Zeitraums. Widerrufst du innerhalb von 14 Tagen, ist das sofort.</p>
+      <p>Danach löscht der Server alles bei der nächsten Bereinigung. Sie läuft einmal am Tag, an Tagen, an denen jemand synchronisiert. Erstellst du einen Pflanzencode, ohne ein Abo abzuschließen, geschieht das 30 Tage nach dem Erstellen des Codes.</p>
 
       <h2>Bezahlen für die Synchronisierung</h2>
       <p>Auf der Website zahlst du über Stripe in Irland. Stripe verarbeitet deine E-Mail-Adresse, deine Zahlungsdaten und, wenn deine Zahlungsart es verlangt, deinen Namen. Wir sehen davon deine E-Mail-Adresse, deinen Namen, deine Zahlungen und einen Teil deiner Zahlungsdaten, zum Beispiel die letzten Ziffern deiner Karte. Das ist nötig, um das Abo zu erfüllen. Stripe kann Daten in den Vereinigten Staaten verarbeiten. Dafür gilt der Datenschutzrahmen EU-USA.</p>
       <p>Eine zufällige Nummer verbindet deine Zahlung mit deiner Synchronisierung. Stripe erhält deinen Pflanzencode nicht. Unser Server speichert diese Nummer, die Nummer deines Abos und das Datum, bis zu dem bezahlt ist. Die Zahlungsdaten bewahren wir sieben Jahre auf, weil das niederländische Finanzamt es verlangt.</p>
+      <p>Die Nummer der letzten Bezahlseite, die du geöffnet hast, bleibt mit der zufälligen Nummer mindestens 30 Tage auf unserem Server. Sie wird gelöscht, wenn danach jemand eine Bezahlseite öffnet. Das gilt auch, wenn du alles vom Server löschst.</p>
       <p>In der Android-App zahlst du über Google Play. Google verarbeitet deine Zahlung mit den Daten deines Google-Kontos. Google erhält von uns eine zufällige Nummer und nicht deinen Pflanzencode. Unser Server speichert diese Nummer, die Nummer deines Kaufs und das Datum, bis zu dem bezahlt ist. In Google Play sehen wir deine Bestellungen.</p>
 
       <h2>Kontakt und Meldungen</h2>
