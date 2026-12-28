@@ -218,7 +218,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
   - No third-party scripts; no analytics SDKs.
   - Cross-origin isolation (COOP/COEP) is used **only if** SQLite WASM or ONNX needs threads.
   - Further headers: HSTS (with preload), `X-Content-Type-Options`, `Referrer-Policy: no-referrer`,
-    `Permissions-Policy` (camera only on the identify page), COOP/COEP where OPFS/WASM threads need them.
+    `Permissions-Policy` (camera only for our own pages, to scan a QR code), COOP/COEP where OPFS/WASM threads need them.
   - Dependencies pinned with a lockfile; `npm audit` in CI.
 - **iOS:**
   - App Transport Security on, no exceptions; no third-party SDKs.
