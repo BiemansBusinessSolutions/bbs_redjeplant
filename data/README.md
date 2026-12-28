@@ -6,6 +6,7 @@ Builds the read-only plant database (`plant.db`) that both apps ship and downloa
 |---|---|
 | `curated/plants.tsv` | One row per plant: names and care profile (CC BY-NC-SA 4.0). |
 | `curated/ids.toml` | Pins a plant's id to a Wikidata or GBIF key (ambiguous or hybrid names). |
+| `curated/descriptions.tsv` | The descriptions: one row per plant and language, one column per section (CC BY-NC-SA 4.0). |
 | `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). A toxicity rule is per genus, or per species where one differs. |
 | `rules/checks.toml` | What is usual for which plant when something is wrong: causes, symptoms, questions, and rules with their source. `pipeline/checks.py` turns it into the question routes of the plant check. |
 | `curated/images.tsv` | The reference photo per plant (iNaturalist photo id, detail size, `auto` or `reviewed`). |
@@ -39,6 +40,14 @@ People must find a plant under the name they know, so a row carries every name i
   does not call a bare maple in January ill.
 
 Wikidata's Dutch and English labels are added as extra names when they are new.
+
+## Descriptions
+`descriptions.tsv` has the texts of the plant page: `about`, `looks`, `origin`, `wild` and `name`, in every language of the apps.
+- Write them yourself in plain, short sentences; never copy from a book or a site. Check facts against a source such as Kew's
+  Plants of the World Online, and leave out what you cannot confirm or what is only told ("a legend says" is fine when it is one).
+- A change goes into all four languages. French uses "tu" and « », German "du" and „“.
+- Nothing about toxicity: that is on the info card. Also nothing that sounds like an invitation to eat a plant that the card warns about.
+- Keep the order of `plants.tsv`. `validate` checks this, and that no plant or language is missing.
 
 ## Commands
 ```sh

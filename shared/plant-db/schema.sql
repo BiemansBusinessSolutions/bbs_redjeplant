@@ -22,6 +22,15 @@ CREATE TABLE species_name (
     PRIMARY KEY (species_id, lang, name)
 ) STRICT;
 
+-- What the plant is like, in plain text; the apps show the sections in the order of this list.
+CREATE TABLE species_text (
+    species_id TEXT NOT NULL REFERENCES species (id),
+    lang       TEXT NOT NULL CHECK (lang IN ('nl', 'en', 'fr', 'de')),
+    section    TEXT NOT NULL CHECK (section IN ('about', 'looks', 'origin', 'wild', 'name')),
+    text       TEXT NOT NULL CHECK (text <> ''),
+    PRIMARY KEY (species_id, lang, section)
+) STRICT;
+
 CREATE TABLE care_profile (
     species_id            TEXT PRIMARY KEY REFERENCES species (id),
     water_need            TEXT NOT NULL CHECK (water_need IN ('low', 'medium', 'high')),
