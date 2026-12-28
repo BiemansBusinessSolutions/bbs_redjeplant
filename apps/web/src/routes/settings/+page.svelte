@@ -39,6 +39,9 @@
 <h2>{t('settings.about')}</h2>
 <section class="stack">
   <p>{t('settings.about.body')}</p>
+  <p>{t('settings.about.why')}</p>
+  {#if syncOffered || sync.status === 'on'}<p>{t('settings.about.sync')}</p>{/if}
+  <p>{t('settings.about.code')}</p>
   <p class="small">{t('legal.licence')}</p>
   <p class="small links"><a href="/privacy.html" data-sveltekit-reload>{t('legal.privacy')}</a><a href={SOURCE_URL}>{t('legal.source')}</a></p>
 </section>
