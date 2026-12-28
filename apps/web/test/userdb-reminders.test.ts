@@ -43,6 +43,17 @@ describe('reminders', () => {
     expect(repo.listReminders(plant)[0]!.nextDueAt).toBe('2026-02-06');
   });
 
+  it('counts care that is logged afterwards by its own date', () => {
+    const plant = repo.addPlant({ speciesId: SPECIES });
+    repo.setReminder(plant, 'water', 7);
+    repo.logCare(plant, 'watered', '2026-01-28T08:00:00+01:00');
+    expect(repo.listReminders(plant)[0]!.nextDueAt).toBe('2026-02-04');
+    // Older than the last one: that still decides.
+    repo.logCare(plant, 'watered', '2026-01-20T08:00:00+01:00');
+    expect(repo.listReminders(plant)[0]!.nextDueAt).toBe('2026-02-04');
+    expect(repo.listCareEvents(plant).map((e) => e.occurredAt.slice(0, 10))).toEqual(['2026-01-28', '2026-01-20']);
+  });
+
   it('changing the interval keeps one reminder per kind', () => {
     const plant = repo.addPlant({ speciesId: SPECIES });
     repo.logCare(plant, 'watered', '2026-01-30T08:00:00+01:00');

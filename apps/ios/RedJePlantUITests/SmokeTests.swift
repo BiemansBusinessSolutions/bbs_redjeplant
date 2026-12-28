@@ -49,6 +49,14 @@ nonisolated final class SmokeTests: XCTestCase {
             app.swipeUp()
             shot("\(part) plant, lower")
         }
+        // Care of yesterday, added to the care log.
+        for _ in 0..<4 where !app.buttons["past"].isHittable { app.swipeDown() }
+        app.buttons["past"].tap()
+        need(app.buttons["save-past"], 10)
+        app.buttons["Verpot"].firstMatch.tap()
+        shot("4e earlier care")
+        app.buttons["save-past"].tap()
+        need(app.staticTexts["Genoteerd: Verpot"], 10)
         for _ in 0..<4 { app.swipeDown() }
 
         app.buttons["look"].tap()

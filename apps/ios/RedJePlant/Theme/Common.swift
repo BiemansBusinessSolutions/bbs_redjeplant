@@ -131,15 +131,22 @@ struct Stage<Content: View>: View {
 }
 
 /// A part of a page under its own heading.
-struct PageSection<Content: View>: View {
+struct PageSection<Content: View, Action: View>: View {
     let title: String
-    @ViewBuilder let content: Content
+    let content: Content
+    /// Next to the heading.
+    let action: Action
 
-    init(_ title: String, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
+    init(_ title: String, @ViewBuilder content: () -> Content, @ViewBuilder action: () -> Action = { EmptyView() }) {
+        (self.title, self.content, self.action) = (title, content(), action())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).heading(.headline).padding(.bottom, 4)
+            HStack {
+                Text(title).heading(.headline).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
+                action
+            }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)

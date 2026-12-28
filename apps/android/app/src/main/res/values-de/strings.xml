@@ -18,6 +18,11 @@
     <string name="plants_action_failed">Das hat nicht geklappt. Versuch es noch einmal.</string>
     <string name="plants_history">Protokoll</string>
     <string name="plants_history_empty">Hier siehst du, wann du gegossen, gedüngt oder umgetopft hast.</string>
+    <string name="past_title">Etwas von früher eintragen</string>
+    <string name="past_what">Was hast du gemacht?</string>
+    <string name="past_when">Wann?</string>
+    <string name="past_choose">Auswählen</string>
+    <string name="past_not_yet">Dieser Zeitpunkt liegt noch in der Zukunft.</string>
     <string name="plants_delete_event">%1$s vom %2$s löschen</string>
     <string name="plants_nickname">Wie nennst du sie?</string>
     <string name="plants_location">Wo steht sie?</string>
@@ -192,7 +197,6 @@
     <string name="look_decoration_stripes">Streifen</string>
     <string name="look_decoration_zigzag">Zickzack</string>
     <string name="look_decoration_colour">Farbe der Verzierung</string>
-    <string name="look_face_hint">Das Gesicht guckt traurig, wenn deine Pflanze Wasser möchte.</string>
     <string name="look_height">Höhe der Pflanze</string>
     <string name="look_height_hint">Ohne den Topf.</string>
     <string name="look_clear_height">Höhe löschen</string>
