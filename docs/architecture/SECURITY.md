@@ -159,7 +159,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | Lost device | Remove it from the list: its app deletes the code when it next connects |
 | A code somebody saw, or could have | A new code: everything is encrypted again, the subscription moves along, the old garden is deleted (SPEC §7) |
 | Lost code *and* no device left | Data is **unrecoverable**. The app says this when it shows the code |
-| Deleting | The server deletes everything immediately; backups expire within 30 days |
+| Deleting | The server deletes everything immediately; Infomaniak's daily backups expire after 7 days. A single deleted plant stays as an encrypted tombstone |
 | Subscription ends | Storing stops; device data untouched; the ciphertext can be read for 90 days, then it is deleted |
 
 ### 5.6 Keys on the device
