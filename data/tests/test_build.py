@@ -109,6 +109,18 @@ class BuildTest(unittest.TestCase):
             texts = json.loads((CHECK_TEXTS / f"checks.{lang}.json").read_text(encoding="utf-8"))
             self.assertEqual(texts, dict(db.execute("SELECT key, text FROM check_text WHERE lang = ?", (lang,))))
 
+    def test_descriptions_and_their_provenance(self):
+        from data.tests.test_descriptions import describe, everything
+        out = Path(tempfile.mkdtemp())
+        build(plants(), WD, GB, out, "2026.12.15", descriptions=everything())
+        db = sqlite3.connect(out / "plant.db")
+        self.assertEqual(4 * 5, db.execute("SELECT count(*) FROM species_text").fetchone()[0])
+        self.assertEqual([("Een klimmer.",)], db.execute("SELECT text FROM species_text WHERE lang = 'nl' AND section = 'about'").fetchall())
+        self.assertEqual([("redjeplant-descriptions", "CC-BY-NC-SA-4.0", "2026-12-15")], db.execute(
+            "SELECT source, licence, retrieved_on FROM provenance WHERE field = 'description'").fetchall())
+        with self.assertRaises(BuildError):
+            build(plants(), WD, GB, out, "2026.12.15", descriptions=[describe(name="Ficus nowhere")])
+
     def test_ambiguous_wikidata_fails_without_override(self):
         wd = dict(WD, **{"Monstera deliciosa": {"ambiguous": ["Q1", "Q161077"], "retrieved_on": "2026-12-15"}})
         with self.assertRaises(BuildError):

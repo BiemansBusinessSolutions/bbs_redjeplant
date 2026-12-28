@@ -18,6 +18,9 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
   they are served under `/data/plant-images/` and their SHA-384s are in `images.json`, which the signed manifest pins.
   The other rows (`is_primary = 0`) are the gallery of the plant, best first: iNaturalist's own files under `/data/gallery/`,
   with a long side of at most 1024 px (`url_path`) and 500 px (`thumb_path`).
+- **Descriptions:** `species_text` holds a few sentences about each plant in every language of the apps, in five sections:
+  `about` (in general), `looks`, `origin` (where it comes from), `wild` (where it grows in nature) and `name` (what its name
+  means). Plain text. The table came during schema v5, so an app must do without it: older v5 releases do not have it.
 - **Provenance:** every imported fact has a `provenance` row (source, licence, retrieval date).
 
 ## Schema version
@@ -26,7 +29,7 @@ Installed Android apps fetch new releases by themselves, and take only the schem
 ([ADR 0021](../../docs/adr/0021-plant-data-updates-on-android.md)). So raise `SCHEMA_VERSION` in `data/pipeline/build.py`
 for every change that an installed app could not read: a table or column, but also a new value for a care field, a symptom or a
 kind of result. Raise `PlantDbUpdates.SCHEMA` in the Android app with it. New plants, facts, questions, causes and texts need no
-new version. A plant keeps its id, and after a new scientific name the former one stays as a synonym;
+new version, and neither does a new table that installed apps never look at (`species_text`). A plant keeps its id, and after a new scientific name the former one stays as a synonym;
 `data/pipeline/compatible.py` checks this at each release.
 
 ## Care profile fields (v1)
