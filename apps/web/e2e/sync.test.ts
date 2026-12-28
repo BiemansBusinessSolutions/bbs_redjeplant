@@ -27,6 +27,8 @@ async function device(browser: Browser, hash = ''): Promise<{ page: Page; pay: (
     await route.fulfill({ status: answer.status, headers: { 'Content-Type': answer.headers.get('content-type') ?? '' }, body: Buffer.from(await answer.arrayBuffer()) });
   });
   await page.goto(`/sync${hash}`);
+  // SvelteKit writes the address of the first page back while it starts, so a link that opens before that gets lost.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // Like a scan while the site is open: another tab of the same browser.
   const scan = async (link: string) => {
     const tab = await context.newPage();
