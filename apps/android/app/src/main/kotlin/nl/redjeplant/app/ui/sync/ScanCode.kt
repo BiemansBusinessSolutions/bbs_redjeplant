@@ -50,7 +50,9 @@ import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.common.LineButton
 import nl.redjeplant.app.ui.common.withCamera
@@ -113,19 +115,23 @@ private fun Camera(onFailed: () -> Unit, onText: (String) -> Unit) {
             image.use(::readQr)?.let { found -> context.mainExecutor.execute { text(found) } }
         }
         var provider: ProcessCameraProvider? = null
-        try {
-            provider = ProcessCameraProvider.awaitInstance(context)
-            val back = CameraSelector.DEFAULT_BACK_CAMERA
-            provider.bindToLifecycle(owner, if (provider.hasCamera(back)) back else CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
-            awaitCancellation()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // No camera, or another app holds on to it.
-            failed()
-        } finally {
-            provider?.unbind(preview, analysis)
-            worker.shutdown()
+        // CameraX wants the main thread, also to stop.
+        withContext(Dispatchers.Main) {
+            try {
+                provider = ProcessCameraProvider.awaitInstance(context)
+                val back = CameraSelector.DEFAULT_BACK_CAMERA
+                provider.bindToLifecycle(owner, if (provider.hasCamera(back)) back else CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
+                awaitCancellation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No camera, or another app holds on to it.
+                failed()
+            } finally {
+                provider?.unbind(preview, analysis)
+                analysis.clearAnalyzer()
+                worker.shutdown()
+            }
         }
     }
     // Embedded: a surface of its own would not follow the corners of the box, or stay inside the window.
