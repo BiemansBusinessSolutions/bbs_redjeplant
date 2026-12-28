@@ -37,10 +37,10 @@
 <style>
   .box { position: relative; }
   button { font: inherit; color: var(--text); cursor: pointer; }
-  .flag { display: grid; place-items: center; width: 52px; height: var(--tap); margin-right: -11px; padding: 0; border: 0; border-radius: var(--rjp-radius-md); background: none; }
+  .flag { display: grid; place-items: center; width: 52px; height: var(--tap); margin-right: -8px; padding: 0; border: 0; border-radius: var(--rjp-radius-md); background: none; }
   .flag:is(:hover, [aria-expanded='true']) { background: color-mix(in srgb, var(--text) 12%, transparent); }
   ul {
-    position: absolute; top: calc(100% + 6px); right: -11px; min-width: 190px; margin: 0; padding: 6px; list-style: none;
+    position: absolute; top: calc(100% + 6px); right: -8px; min-width: 190px; margin: 0; padding: 6px; list-style: none;
     border-radius: var(--rjp-radius-md); background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgb(0 0 0 / 0.2);
   }
   li button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--rjp-radius-sm); background: none; font-weight: 600; text-align: left; }
