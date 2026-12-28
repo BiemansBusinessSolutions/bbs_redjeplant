@@ -28,9 +28,14 @@ class FakeSyncServer : SyncHttp {
         var until: String? = null
         val records = mutableMapOf<String, Stored>()
         val photos = mutableMapOf<String, ByteArray>()
+        /** What each device said about itself; null when it was removed. */
+        val devices = linkedMapOf<String, String?>()
     }
 
+    /** By the token of the garden, without a device. */
     val gardens = mutableMapOf<String, Garden>()
+    /** Codes that wait for a new device. */
+    val pairs = mutableMapOf<String, String>()
     val log = mutableListOf<String>()
     var offline = false
     /** Whether purchases can be checked; null: the server has no sync. */
@@ -59,14 +64,32 @@ class FakeSyncServer : SyncHttp {
     private fun info(g: Garden) = buildJsonObject {
         put("epoch", g.epoch); put("billing_ref", g.ref); put("seq", g.seq)
         putJsonObject("subscription") { put("state", g.state); put("provider", g.provider); put("until", g.until); put("renews", g.renews); put("kept_until", JsonNull) }
+        putJsonArray("devices") { for ((id, data) in g.devices) if (data != null) addJsonObject { put("id", id); put("data", data) } }
     }
 
-    private fun handle(request: String, query: String, token: String, raw: ByteArray?): Pair<Int, Any> {
+    private fun handle(request: String, query: String, auth: String, raw: ByteArray?): Pair<Int, Any> {
         if (request == "GET /v1/billing/google") return selling?.let { 200 to buildJsonObject { put("available", it) } } ?: error(503, "not_configured")
+        if (request.startsWith("GET pair/")) return 200 to buildJsonObject { put("data", pairs[request.removePrefix("GET pair/")]) }
+        val token = auth.split('.').take(3).joinToString(".")
+        val device = auth.split('.').getOrNull(3)
         if (request == "PUT garden") gardens.getOrPut(token) { Garden(UUID.randomUUID().toString()) }
         val g = gardens[token] ?: return error(401, "unknown_garden")
+        if (device != null && device in g.devices && g.devices[device] == null) return error(401, "device_removed")
         fun body() = Json.parseToJsonElement(raw!!.decodeToString()).jsonObject
+        fun data() = body().getValue("data").jsonPrimitive.content
+        if (request.startsWith("PUT pair/")) {
+            return if (pairs.putIfAbsent(request.removePrefix("PUT pair/"), data()) == null) 200 to "{}" else error(409, "answered")
+        }
+        if (request.startsWith("DELETE devices/")) {
+            val id = request.removePrefix("DELETE devices/")
+            if (id == device) g.devices.remove(id) else if (id in g.devices) g.devices[id] = null
+            return 200 to "{}"
+        }
         when (request) {
+            "PUT device" -> {
+                g.devices[device!!] = data()
+                return 200 to "{}"
+            }
             "PUT garden", "GET garden" -> return 200 to info(g)
             "DELETE garden" -> {
                 if (g.renews) return error(409, "subscription_renews")

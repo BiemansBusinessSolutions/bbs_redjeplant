@@ -1,5 +1,6 @@
 package nl.redjeplant.core
 
+import androidx.sqlite.SQLITE_DATA_BLOB
 import nl.redjeplant.core.sync.GardenInfo
 import nl.redjeplant.core.sync.GardenKeys
 import nl.redjeplant.core.sync.Subscription
@@ -7,6 +8,7 @@ import nl.redjeplant.core.sync.SyncApi
 import nl.redjeplant.core.sync.SyncDb
 import nl.redjeplant.core.sync.SyncEngine
 import nl.redjeplant.core.sync.SyncException
+import nl.redjeplant.core.sync.toHex
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.Picture
 import nl.redjeplant.core.userdb.ReminderKind
@@ -45,8 +47,18 @@ class SyncEngineTest {
         override fun <T> use(block: (UserRepo) -> T): T = block(repo)
         override fun changed() { changes++ }
         fun sync(): GardenInfo = SyncEngine(this, api, keys).round()
-        /** All that is synced, as text, without the moment of the export. */
-        fun content() = StringBuilder().also(repo::exportBackup).lines().drop(1).joinToString("\n")
+        /** All rows that sync, with their pictures, as text. */
+        fun content() = listOf("plant", "care_event", "reminder", "photo", "photo_file", "observation").joinToString("\n") { table ->
+            db.prepare("SELECT * FROM $table ORDER BY 1").use {
+                val rows = mutableListOf(table)
+                while (it.step()) {
+                    rows += (0 until it.getColumnCount()).joinToString("|") { i ->
+                        if (it.isNull(i)) "-" else if (it.getColumnType(i) == SQLITE_DATA_BLOB) it.getBlob(i).toHex() else it.getText(i)
+                    }
+                }
+                rows.joinToString("\n")
+            }
+        }
         fun count(sql: String) = db.prepare(sql).use { it.step(); it.getLong(0) }
     }
 
@@ -123,7 +135,7 @@ class SyncEngineTest {
     }
 
     @Test
-    fun `a photo without its picture stays out of sight and out of a backup`() {
+    fun `a photo without its picture stays out of sight`() {
         val a = Device().also(::start)
         val b = Device()
         val plant = a.repo.addPlant(null, "Fien")
@@ -133,7 +145,6 @@ class SyncEngineTest {
         garden.photos.clear()
         b.sync()
         assertNull(b.repo.getPlant(plant)!!.photoId)
-        assertTrue(b.content().contains("\"photo\":[]"))
         garden.photos += pictures
         b.sync()
         assertFalse(b.repo.getPlant(plant)!!.photoId == null)

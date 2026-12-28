@@ -36,9 +36,8 @@ Like the iOS app, it shares specifications and data with the other apps through 
 - **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.
 - **No cloud backup:** Android Auto Backup and device transfer are off for all app data (charter: local-first).
-  Users move their data with a backup or with encrypted sync.
-- **Backup:** Settings saves and restores the file of [EXPORT.md](../../shared/user-db/EXPORT.md), the same as the web app.
-  `shared/conformance/backup/` has a file both must accept and changes both must refuse.
+  Users move their data with encrypted sync. The rows that come in are checked first; `shared/conformance/sync/rows.json` has
+  rows that every app must accept and rows that every app must refuse.
 - **Network:** the app fetches two things from redjeplant.nl: newer plant data (above), and `/v1/legal` when Settings opens,
   to show who makes it (charter §3.5). The last copy of that is kept for offline use.
 - **Licences:** Settings lists the software in the app; the texts are in `assets/licences/`. A new dependency under

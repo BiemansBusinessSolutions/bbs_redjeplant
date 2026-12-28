@@ -1,40 +1,19 @@
 package nl.redjeplant.core.userdb
 
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.decodeFromStream
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
-import java.io.InputStream
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.Base64
 
-/** Why a backup is refused. Nothing is written then. */
-class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : Exception(message, cause) {
-    enum class Reason { NOT_A_BACKUP, TOO_NEW }
-}
-
-/** How many rows a restore added, replaced and left alone. */
-data class RestoreResult(val inserted: Int, val updated: Int, val skipped: Int)
-
 /**
- * The backup file (shared/user-db/EXPORT.md): its tables and a strict validator. A file is untrusted input: every
- * value is checked before anything is written. A port of apps/web/src/lib/userdb/backup.ts; keep the two in step.
+ * The rows that go between devices (shared/user-db/README.md, Rows from another device), and a strict check of them. They are
+ * untrusted: every value is checked before anything is written. A port of apps/web/src/lib/userdb/rows.ts; keep the two in step.
  */
-internal object Backup {
-    const val FORMAT = "redjeplant-export"
-    const val VERSION = 1
-
+internal object Rows {
     private const val MAX_TEXT = 2000
-    /** 2 MiB in base64. */
-    private const val MAX_JPEG = (2 * 1024 * 1024 + 2) / 3 * 4
-    private const val MAX_ROWS = 100_000
     private const val MAX_INTERVAL = 36_500L
 
     private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -44,7 +23,6 @@ internal object Backup {
     private val HLC = Regex("[0-9]{13}-[0-9a-f]{4}-${UUID.pattern}")
 
     private val CUTOUT = Regex("[A-Za-z0-9+/]{10923}=")
-    private val JPEG = Regex("/9j/[A-Za-z0-9+/]*+={0,2}")
 
     /** Checks one value (never null) and returns it as it goes into the database, or null when it is invalid. */
     fun interface Check {
@@ -78,9 +56,6 @@ internal object Backup {
     private const val NAME = "\"[a-z0-9_]{1,40}\""
     private fun listOfNames(item: String, needed: Boolean) = string(Regex("\\[($item(,$item){0,19})${if (needed) "" else "?"}\\]")::matches)
 
-    /** Base64 of a JPEG: it starts with the bytes ff d8 ff. */
-    private val jpeg = string { it.length <= MAX_JPEG && it.length % 4 == 0 && JPEG.matches(it) }
-
     /** Base64 of 8192 bytes (shared/cutout/README.md). */
     private val cutout = Check { v -> v.content.takeIf { v.isString && CUTOUT.matches(it) }?.let(Base64.getDecoder()::decode) }
 
@@ -108,7 +83,7 @@ internal object Backup {
             needed("id", uuid), needed("plant_id", uuid), needed("kind", oneOf("water", "fertilise", "repot")),
             needed("interval_days", intUpTo(MAX_INTERVAL)), needed("next_due_at", date),
         ) + record,
-        // Its picture comes with it as `jpeg`, and lives in a table of its own.
+        // Its picture travels by itself, and lives in a table of its own.
         "photo" to listOf(needed("id", uuid), needed("plant_id", uuid), needed("width", intUpTo(2048)), needed("height", intUpTo(2048)), optional("cutout", cutout)) + record,
         "observation" to listOf(
             needed("id", uuid), needed("plant_id", uuid), needed("symptoms", listOfNames(NAME, true)), needed("source", oneOf("user", "photo")),
@@ -117,16 +92,10 @@ internal object Backup {
         ) + record,
     )
 
-    /**
-     * Rows per table, with their values in the order of the columns; [pictures] holds the base64 text of each photo that is
-     * not deleted.
-     */
-    class Content(val rows: Map<String, List<List<Any?>>>, val pictures: Map<String, String>)
-
     /** A row from another device, in the order of the columns, and what a newer app added to it. */
     class Row(val values: List<Any?>, val extra: JsonObject)
 
-    /** Checks one row from another device like a row of a backup (shared/sync/SPEC.md §5). Null when a value does not pass: a newer app may know what it means. */
+    /** Checks one row from another device (shared/sync/SPEC.md §5). Null when a value does not pass: a newer app may know what it means. */
     fun row(table: String, row: JsonObject): Row? {
         val columns = TABLES.getValue(table)
         val values = columns.map { column ->
@@ -137,48 +106,4 @@ internal object Backup {
         }
         return Row(values, JsonObject(row - columns.map { it.name }.toSet()))
     }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun parse(json: InputStream, knownMigrations: Collection<String>): Content {
-        // Text that is nested absurdly deep ends in a StackOverflowError, which is just as invalid.
-        val doc = runCatching { Json.decodeFromStream<JsonElement>(json) }
-            .getOrElse { if (it is OutOfMemoryError) throw it else refuse("no JSON", it) } as? JsonObject ?: refuse("no object")
-        val format = doc["format"] as? JsonPrimitive
-        if (format?.isString != true || format.content != FORMAT) refuse("format")
-        val version = doc["version"] as? JsonPrimitive
-        if (version == null || version.isString || version.intOrNull != VERSION) refuse("version")
-        for (name in doc["migrations"] as? JsonArray ?: refuse("migrations")) {
-            if (name !is JsonPrimitive || !name.isString) refuse("migrations")
-            if (name.content !in knownMigrations) {
-                throw BackupException(BackupException.Reason.TOO_NEW, "made by a newer version of the app (${name.content})")
-            }
-        }
-        val rows = TABLES.mapValues { (table, columns) ->
-            list(doc, table).mapIndexed { i, row ->
-                if (row !is JsonObject) refuse("$table[$i]")
-                columns.map { column ->
-                    val value = row[column.name]
-                    when {
-                        value == null || value is JsonNull -> if (column.optional) null else refuse("$table[$i].${column.name}")
-                        else -> (value as? JsonPrimitive)?.let(column::read) ?: refuse("$table[$i].${column.name}")
-                    }
-                }
-            }
-        }
-        val deletedAt = TABLES.getValue("photo").indexOfFirst { it.name == "deleted_at" }
-        val pictures = list(doc, "photo").zip(rows.getValue("photo")).filter { (_, row) -> row[deletedAt] == null }.associate { (photo, row) ->
-            val picture = ((photo as JsonObject)["jpeg"] as? JsonPrimitive)?.let { jpeg(it) } ?: refuse("photo.jpeg")
-            row[0] as String to picture as String
-        }
-        return Content(rows, pictures)
-    }
-
-    private fun list(doc: JsonObject, table: String): List<JsonElement> = when (val rows = doc[table]) {
-        null, is JsonNull -> emptyList()
-        is JsonArray -> if (rows.size <= MAX_ROWS) rows else refuse(table)
-        else -> refuse(table)
-    }
-
-    private fun refuse(what: String, cause: Throwable? = null): Nothing =
-        throw BackupException(BackupException.Reason.NOT_A_BACKUP, "not a valid backup: $what", cause)
 }

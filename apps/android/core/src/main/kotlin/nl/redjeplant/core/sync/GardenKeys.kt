@@ -20,27 +20,33 @@ fun String.hexToBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.to
  * [root] comes from [deriveRoot].
  */
 class GardenKeys(root: ByteArray) {
-    /** For the Authorization header, and `take-over`. */
+    /** For the garden as such, as in `take-over`. A device adds its own id: [tokenOf]. */
     val token = "rjp1.${subkey(root, 1, 16).toHex()}.${subkey(root, 2, 32).toHex()}"
     private val recordKey = subkey(root, 3, 32)
     private val nameKey = subkey(root, 4, 32)
     private val photoKey = subkey(root, 5, 32)
+
+    /** For the Authorization header of a device. */
+    fun tokenOf(device: String) = "$token.$device"
 
     /** What the server calls a record. */
     fun recordName(id: String): ByteArray = blake2b(Blake2bDigest(nameKey, 16, null, null), id.toByteArray())
 
     fun photoName(id: String): ByteArray = recordName("photo:$id")
 
-    fun sealRecord(name: ByteArray, version: Int, json: String, nonce: ByteArray = newNonce()): ByteArray {
-        val text = json.toByteArray()
-        val padded = text.copyOf((text.size + BLOCK - 1) / BLOCK * BLOCK)
-        padded.fill(' '.code.toByte(), text.size)
-        return seal(recordKey, recordData(name, version), padded, nonce)
-    }
+    fun sealRecord(name: ByteArray, version: Int, json: String, nonce: ByteArray = newNonce()): ByteArray =
+        seal(recordKey, recordData(name, version), padded(json), nonce)
 
     /** @throws GeneralSecurityException when it is not what this garden stored under this name and version. */
     fun openRecord(name: ByteArray, version: Int, data: ByteArray): String =
         open(recordKey, recordData(name, version), data).decodeToString(throwOnInvalidSequence = true).trimEnd()
+
+    /** What a device tells the others about itself. */
+    fun sealDevice(id: String, json: String, nonce: ByteArray = newNonce()): ByteArray = seal(recordKey, deviceData(id), padded(json), nonce)
+
+    /** @throws GeneralSecurityException like [openRecord]. */
+    fun openDevice(id: String, data: ByteArray): String =
+        open(recordKey, deviceData(id), data).decodeToString(throwOnInvalidSequence = true).trimEnd()
 
     fun sealPhoto(name: ByteArray, jpeg: ByteArray, nonce: ByteArray = newNonce()): ByteArray = seal(photoKey, photoData(name), jpeg, nonce)
 
@@ -67,13 +73,20 @@ class GardenKeys(root: ByteArray) {
         private fun subkey(root: ByteArray, id: Int, length: Int): ByteArray =
             blake2b(Blake2bDigest(root, length, byteArrayOf(id.toByte()).copyOf(16), "rjp_sync".toByteArray().copyOf(16)), ByteArray(0))
 
-        private fun blake2b(digest: Blake2bDigest, data: ByteArray): ByteArray {
+        internal fun blake2b(digest: Blake2bDigest, data: ByteArray): ByteArray {
             digest.update(data, 0, data.size)
             return ByteArray(digest.digestSize).also { digest.doFinal(it, 0) }
         }
 
-        private fun newNonce() = ByteArray(NONCE).also(SecureRandom()::nextBytes)
+        /** With spaces up to the next multiple of 256 bytes. */
+        private fun padded(json: String): ByteArray {
+            val text = json.toByteArray()
+            return text.copyOf((text.size + BLOCK - 1) / BLOCK * BLOCK).also { it.fill(' '.code.toByte(), text.size) }
+        }
+
+        internal fun newNonce() = ByteArray(NONCE).also(SecureRandom()::nextBytes)
         private fun recordData(name: ByteArray, version: Int) = "rjp-rec-v1".toByteArray() + name + ByteBuffer.allocate(4).putInt(version).array()
+        private fun deviceData(id: String) = "rjp-dev-v1".toByteArray() + id.hexToBytes()
         private fun photoData(name: ByteArray) = "rjp-pic-v1".toByteArray() + name
 
         private fun seal(key: ByteArray, data: ByteArray, plain: ByteArray, nonce: ByteArray): ByteArray =
@@ -88,7 +101,7 @@ class GardenKeys(root: ByteArray) {
          * XChaCha20-Poly1305 (draft-irtf-cfrg-xchacha-03 §2.3): ChaCha20-Poly1305 under a key made with HChaCha20 from the
          * first 16 bytes of the nonce. Bouncy Castle has only the plain one.
          */
-        private fun xChaCha20Poly1305(encrypt: Boolean, key: ByteArray, nonce: ByteArray, data: ByteArray, input: ByteArray, from: Int): ByteArray {
+        internal fun xChaCha20Poly1305(encrypt: Boolean, key: ByteArray, nonce: ByteArray, data: ByteArray, input: ByteArray, from: Int): ByteArray {
             val cipher = ChaCha20Poly1305()
             cipher.init(encrypt, AEADParameters(KeyParameter(hChaCha20(key, nonce)), TAG * 8, ByteArray(4) + nonce.copyOfRange(16, NONCE), data))
             val out = ByteArray(cipher.getOutputSize(input.size - from))

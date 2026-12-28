@@ -37,7 +37,7 @@ class SyncStore internal constructor(
     /** Brings the reminders that follow from an event up to date. */
     private val recomputeReminders: (at: String, hlc: String) -> Unit,
 ) {
-    /** The settings of sync. Like all settings they stay on this device and are never in a backup. */
+    /** The settings of sync. Like all settings they stay on this device. */
     fun settings(): Map<String, String> =
         db.query("SELECT key, value FROM setting WHERE key LIKE 'sync!_%' ESCAPE '!'") { it.getText(0) to it.getText(1) }.toMap()
 
@@ -64,7 +64,7 @@ class SyncStore internal constructor(
     /** Rows that changed here since they were last on the server, plants first. */
     fun pending(limit: Int): List<PendingRecord> {
         val out = mutableListOf<PendingRecord>()
-        for ((table, all) in Backup.TABLES) {
+        for ((table, all) in Rows.TABLES) {
             if (out.size >= limit) break
             val columns = all.map { it.name }
             val picture = if (table == "photo") "EXISTS (SELECT 1 FROM photo_file f WHERE f.photo_id = t.id)" else "0"
@@ -103,7 +103,7 @@ class SyncStore internal constructor(
     /** The server has these now. A row that changed in the meantime has another `hlc`, and is pushed again. */
     fun pushed(records: List<PushedRecord>) = db.transaction {
         for (r in records) {
-            val table = Backup.TABLES.keys.find { db.query("SELECT 1 FROM $it WHERE id = ?", r.id) {}.isNotEmpty() } ?: continue
+            val table = Rows.TABLES.keys.find { db.query("SELECT 1 FROM $it WHERE id = ?", r.id) {}.isNotEmpty() } ?: continue
             meta(r.id, table, r.version, r.hlc, null)
         }
     }
@@ -167,7 +167,7 @@ class SyncStore internal constructor(
             return Merged.HELD
         }
         val content = Json.parseToJsonElement(record.json) as? JsonObject ?: return hold()
-        val table = (content["table"] as? JsonPrimitive)?.contentOrNull?.takeIf { it in Backup.TABLES } ?: return hold()
+        val table = (content["table"] as? JsonPrimitive)?.contentOrNull?.takeIf { it in Rows.TABLES } ?: return hold()
         val row = content["row"] as? JsonObject ?: return hold()
         val id = (row["id"] as? JsonPrimitive)?.contentOrNull ?: return hold()
         val (known, synced) = db.query("SELECT server_version, synced_hlc FROM sync_meta WHERE record_id = ?", id) { it.getLong(0) to it.getText(1) }
@@ -177,13 +177,13 @@ class SyncStore internal constructor(
             return Merged.SAME
         }
         val stored = db.query("SELECT hlc FROM $table WHERE id = ?", id) { it.getText(0) }.firstOrNull()
-        val valid = Backup.row(table, row)
+        val valid = Rows.row(table, row)
         if (valid == null) {
             // The row here must not be pushed over the newer one that this app cannot read.
             if (stored != null) meta(id, table, record.version, stored, null)
             return hold()
         }
-        val columns = Backup.TABLES.getValue(table).map { it.name }
+        val columns = Rows.TABLES.getValue(table).map { it.name }
         fun value(name: String) = valid.values[columns.indexOf(name)]
         if (table != "plant" && db.query("SELECT 1 FROM plant WHERE id = ?", value("plant_id")) {}.isEmpty()) return hold()
         db.exec("DELETE FROM sync_held WHERE name = ?", record.name)

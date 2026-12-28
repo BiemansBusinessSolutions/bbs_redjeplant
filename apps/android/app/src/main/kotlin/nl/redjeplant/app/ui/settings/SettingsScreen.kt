@@ -1,21 +1,15 @@
 package nl.redjeplant.app.ui.settings
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.content.res.AssetManager
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,11 +19,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -43,9 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -60,40 +50,23 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nl.redjeplant.app.R
-import nl.redjeplant.app.reminders.ReminderNotifications
 import nl.redjeplant.app.sync.SyncStatus
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.LineButton
-import nl.redjeplant.app.ui.common.MainButton
 import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.sync.noticeOf
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.legal.LegalDetails
-import java.time.LocalDate
 
-private const val JSON = "application/json"
 /** The postal address stands there, and not in the app. */
 private const val COMPANY = "https://redjeplant.nl/settings"
 private const val PRIVACY = "https://redjeplant.nl/privacy.html"
 
-/** Backup, language and who makes the app. [again] is a press on the tab that is already open: back to the top. */
+/** Sync, language and who makes the app. [again] is a press on the tab that is already open: back to the top. */
 @Composable
 fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>, onSync: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON)) { uri -> uri?.let(model::save) }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::pick) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-
-    // Restored reminders are of no use without notifications; ask as if they had just been switched on.
-    LaunchedEffect(state.outcome) {
-        if ((state.outcome as? BackupOutcome.Restored)?.reminders == true && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !ReminderNotifications.enabled(context)
-        ) {
-            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
     LifecycleResumeEffect(model) {
         model.look()
         onPauseOrDispose {}
@@ -101,27 +74,13 @@ fun SettingsScreen(model: SettingsViewModel, again: Flow<Unit>, onSync: () -> Un
     val scroll = rememberScrollState()
     LaunchedEffect(again) { again.collectLatest { scroll.animateScrollTo(0) } }
     CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-        SettingsContent(
-            state,
-            onSave = { create.launch("redjeplant-backup-${LocalDate.now()}.json") },
-            // Many file apps do not know the type of a .json file, so any file can be picked; the content is checked.
-            onPick = { open.launch(arrayOf("*/*")) },
-            onRestore = model::restore,
-            onCancel = model::cancelRestore,
-            onSync = onSync,
-            scroll = scroll,
-        )
+        SettingsContent(state, onSync, scroll)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsContent(
     state: SettingsState,
-    onSave: () -> Unit,
-    onPick: () -> Unit,
-    onRestore: () -> Unit,
-    onCancel: () -> Unit,
     onSync: () -> Unit,
     scroll: ScrollState = rememberScrollState(),
 ) {
@@ -132,41 +91,14 @@ fun SettingsContent(
         Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(top = 24.dp, bottom = 40.dp)) {
             Text(stringResource(R.string.settings_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
             val syncs = state.sync.status == SyncStatus.ON
-            if (syncs || state.syncOffered) Section(stringResource(R.string.sync_title)) {
+            if (syncs || state.syncOffered || state.sync.attention != null) Section(stringResource(R.string.sync_title)) {
                 Text(stringResource(state.sync.attention?.let(::noticeOf) ?: if (syncs) R.string.sync_heading else R.string.sync_settings_off))
                 LineButton(stringResource(if (syncs) R.string.sync_settings_manage else R.string.sync_settings_open), onSync, Modifier.padding(top = 8.dp))
-            }
-            Section(stringResource(R.string.backup_title)) {
-                Text(stringResource(if (syncs) R.string.backup_body_sync else R.string.backup_body))
-                FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
-                    MainButton(stringResource(R.string.backup_save), onSave, enabled = !state.busy)
-                    LineButton(stringResource(R.string.backup_restore), onPick, Modifier.heightIn(min = 60.dp))
-                }
-                state.outcome?.let { Text(outcomeText(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium) }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Section(stringResource(R.string.settings_language)) { Language() }
             Section(stringResource(R.string.settings_about)) { About(state.legal, state.plantData) }
         }
     }
-    state.pending?.let { pending ->
-        AlertDialog(
-            onDismissRequest = onCancel,
-            text = { Text(stringResource(R.string.backup_confirm, pending.name)) },
-            confirmButton = { TextButton(onRestore) { Text(stringResource(R.string.backup_confirm_yes)) } },
-            dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.plants_cancel)) } },
-        )
-    }
-}
-
-@Composable
-private fun outcomeText(outcome: BackupOutcome): String = when (outcome) {
-    BackupOutcome.Saved -> stringResource(R.string.backup_saved)
-    is BackupOutcome.Restored -> with(outcome.result) {
-        stringResource(R.string.backup_restored, inserted.toString(), updated.toString(), skipped.toString())
-    }
-    BackupOutcome.NotABackup -> stringResource(R.string.backup_not_a_backup)
-    BackupOutcome.TooNew -> stringResource(R.string.backup_too_new)
-    BackupOutcome.Failed -> stringResource(R.string.plants_action_failed)
 }
 
 /** Android keeps the language per app, from Android 13 on; before that the app follows the phone. */
