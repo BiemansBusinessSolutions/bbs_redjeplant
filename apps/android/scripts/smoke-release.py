@@ -103,9 +103,8 @@ def main() -> None:
     adb("shell", "input", "text", "monstera%sdeliciosa")
     tap("Monstera deliciosa", scroll=True)
     find(STRINGS["species_toxic_to_pets_toxic"])
-    # Its photos, which come from the site.
     tap(STRINGS["gallery_open"], scroll=True)
-    find(STRINGS["gallery_like"], seconds=60)
+    find(STRINGS["photo_alt"].split("%")[0], seconds=60)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap(STRINGS["plants_add"], scroll=True)
     # The plant reacts to its care, and its page then says so.
