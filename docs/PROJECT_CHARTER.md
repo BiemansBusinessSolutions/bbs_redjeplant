@@ -309,7 +309,8 @@ Stored locally (and synced, for who wants that):
   plus free-text notes and photos.
 - Recommendations and reminders are based on this log (e.g. "Monstera: water in ~2 days").
 - Local notifications for reminders (native on iOS; [Web Push / Notifications](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API) on the web where supported).
-- **Export/import** (JSON) is always available for free, so users own their data and can make backups.
+- There is no export or import: moving plants to another device, and getting them back after a loss, is what sync does
+  (Bas, 2026-12-28; before that a JSON backup was free).
 
 ### 7.5 Plant database and search (R12)
 See [§8](#8-plant-knowledge-base).
@@ -319,6 +320,7 @@ See [§8](#8-plant-knowledge-base).
 - **With paid sync:** the same plants on all devices and browsers, opened with a **plant code** of twelve plant names. No account and no e-mail address (decided 2026-12-23, [ADR 0022](adr/0022-sync-with-a-plant-code.md)).
   - Data is **end-to-end encrypted** on the client with [libsodium](https://doc.libsodium.org/)
     before upload (details: [SECURITY.md](architecture/SECURITY.md) §5). The server stores only ciphertext, following the same principle as mijnenquete.nl's encrypted surveys.
+  - Every device with the code is in a list, and can be removed from it on another one ([ADR 0024](adr/0024-devices-and-reversed-qr.md)).
   - Clearly warn users: losing the plant code and all devices means losing the synced data; we cannot restore it.
   - Sync is a simple, conflict-tolerant model: per-record last-writer-wins by hybrid logical clock ([ARCHITECTURE.md](architecture/ARCHITECTURE.md) §9).
 
@@ -385,11 +387,11 @@ sources (e.g. garden-centre websites, books).
 
 | Tier | Price | Includes |
 |------|-------|----------|
-| **Free** | €0, forever | Identification, care advice, full plant DB, symptom checker, local plant storage, reminders, export/import |
+| **Free** | €0, forever | Identification, care advice, full plant DB, symptom checker, local plant storage, reminders |
 | **Sync** | About €2 per month, and no yearly price or discounts (decided 2026-12-23): it covers the costs | End-to-end encrypted sync across devices and browsers, encrypted cloud backup |
 
 - No ads, no selling data, no tracking SDKs.
-- Free features are never moved behind the paywall later.
+- Free features are never moved behind the paywall later. The one exception is the backup, which made way for sync (Bas, 2026-12-28).
 - Payment: [Stripe](https://docs.stripe.com/billing) (iDEAL, cards; decided 2026-12-16, the owner already has a Stripe account) on the web; Apple In-App Purchase in the iOS app (§4.1); Google Play Billing in the Play Store app (§4.2).
 - Explain the reason in-app, in plain Dutch (see §1).
 
@@ -429,7 +431,7 @@ sources (e.g. garden-centre websites, books).
   - Safari can evict script-writable storage of websites that are not used for 7 days
     ([WebKit tracking prevention](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/));
     installed home-screen web apps are exempt. Therefore encourage **installing the PWA** or the iOS app,
-    and offer **export/backup** prominently.
+    and offer **sync** when the browser may clear the plants.
 - **Security headers** (CSP, HSTS, etc.) via Apache config or Cloudflare; see the
   [OWASP Secure Headers Project](https://owasp.org/www-project-secure-headers/).
 
