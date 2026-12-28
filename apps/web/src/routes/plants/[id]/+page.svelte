@@ -472,6 +472,8 @@
     .drawing { width: min(440px, 42svh); margin-bottom: 20px; }
     .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
+  .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }
+  .heading h2 { margin: 0; }
   .fill { display: flex; align-items: center; gap: 16px; }
   .fill p { margin: 0; }
 
