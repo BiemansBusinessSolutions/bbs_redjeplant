@@ -2,20 +2,12 @@ package nl.redjeplant.core
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nl.redjeplant.core.check.Advised
 import nl.redjeplant.core.check.Answer
 import nl.redjeplant.core.check.Outcome
 import nl.redjeplant.core.check.PastCheck
-import nl.redjeplant.core.userdb.BackupException
 import nl.redjeplant.core.userdb.HlcClock
 import nl.redjeplant.core.userdb.LocalTime
 import nl.redjeplant.core.userdb.Migration
@@ -23,7 +15,6 @@ import nl.redjeplant.core.userdb.Migrator
 import nl.redjeplant.core.userdb.Picture
 import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.ReminderKind
-import nl.redjeplant.core.userdb.RestoreResult
 import nl.redjeplant.core.userdb.UserRepo
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -74,7 +65,7 @@ class UserRepoTest {
     }
 
     @Test
-    fun keepsTheChosenLookAlsoInABackup() {
+    fun keepsTheChosenLook() {
         val look = PlantLook("green", "belly", "heart", "yellow", 12, 45, "Ficus lyrata", "shade")
         val id = repo.addPlant(species)
         assertEquals(PlantLook(), repo.getPlant(id)!!.look)
@@ -82,14 +73,6 @@ class UserRepoTest {
         assertEquals(look, repo.listPlants().single().look)
         assertThrows(Exception::class.java) { repo.setLook(id, look.copy(heightCm = 0)) }
         assertThrows(Exception::class.java) { repo.setLook(id, look.copy(potColour = "#fff\"/>")) }
-
-        val otherFile = File.createTempFile("other", ".db").also { it.delete() }
-        openDb(otherFile.path).use { conn ->
-            val other = UserRepo.open(conn, now)
-            other.restore(repo.backup())
-            assertEquals(look, other.getPlant(id)!!.look)
-        }
-        otherFile.delete()
     }
 
     private fun picture(fill: Int, size: Int = 40_000) =
@@ -121,7 +104,7 @@ class UserRepoTest {
     }
 
     @Test
-    fun aPhotoCanBeCutOutAndKeepsThatInABackup() {
+    fun aPhotoCanBeCutOut() {
         val p = repo.addPlant(null)
         val photo = repo.setPhoto(p, picture(1))
         assertNull(repo.getPhoto(photo)!!.cutout)
@@ -129,9 +112,6 @@ class UserRepoTest {
         repo.setCutout(p, photo, cutout)
         assertEquals(PlantLook.CUTOUT, repo.getPlant(p)!!.look.shownAs)
         assertArrayEquals(cutout, repo.getPhoto(photo)!!.cutout)
-        val other = freshRepo()
-        other.restore(repo.backup())
-        assertArrayEquals(cutout, other.getPhoto(photo)!!.cutout)
 
         assertThrows(Exception::class.java) { repo.setCutout(p, photo, ByteArray(100)) }
         // Undoing a deletion stores the picture again, cut out as it was.
@@ -141,23 +121,6 @@ class UserRepoTest {
         assertNull(repo.getPlant(p)!!.look.shownAs)
         assertArrayEquals(cutout, repo.getPhoto(repo.setPhoto(p, kept))!!.cutout)
         assertEquals(PlantLook.CUTOUT, repo.getPlant(p)!!.look.shownAs)
-    }
-
-    @Test
-    fun aPhotoComesBackFromABackupAndANewerDeletionWins() {
-        val p = repo.addPlant(null)
-        val photo = repo.setPhoto(p, picture(7))
-        val old = repo.backup()
-        val other = freshRepo()
-        other.restore(old)
-        assertEquals(photo, other.getPlant(p)!!.photoId)
-        assertArrayEquals(picture(7).jpeg, other.getPhoto(photo)!!.jpeg)
-        repo.removePhoto(p)
-        other.restore(repo.backup())
-        assertNull(other.getPlant(p)!!.photoId)
-        assertNull(other.getPhoto(photo))
-        repo.restore(old)
-        assertNull(repo.getPhoto(photo))
     }
 
     @Test
@@ -345,103 +308,6 @@ class UserRepoTest {
         assertEquals("2026-07-01T23:30:00+02:00", LocalTime.local(Instant.parse("2026-07-01T21:30:00Z"), zone))
         assertEquals("2026-12-15T10:33:00.000Z", LocalTime.utc(Instant.parse("2026-12-15T10:33:00Z")))
         assertEquals(LocalDate.parse("2026-01-30"), LocalTime.dateOf("2026-01-30T00:30:00+01:00"))
-    }
-
-    // --- Backup ---
-
-    private fun UserRepo.backup() = StringBuilder().also(::exportBackup).toString()
-
-    private fun UserRepo.restore(json: String) = importBackup(json.byteInputStream())
-
-    private fun freshRepo(clock: Clock = now): UserRepo = UserRepo.open(openDb(":memory:"), clock)
-
-    @Test
-    fun backupRoundTripsIntoAFreshDatabase() {
-        val plant = repo.addPlant(species, "Fikkie")
-        repo.logCare(plant, "watered", "2026-01-30T00:30:00+01:00", "Aan \"tafel\"")
-        repo.setReminder(plant, ReminderKind.water, 7)
-        repo.deletePlant(repo.addPlant(null))
-        val file = repo.backup()
-
-        val other = freshRepo()
-        assertEquals(RestoreResult(4, 0, 0), other.restore(file))
-        assertEquals(repo.listPlants(), other.listPlants())
-        assertEquals(repo.listCareEvents(plant), other.listCareEvents(plant))
-        assertEquals(repo.listReminders(), other.listReminders())
-        assertEquals(RestoreResult(0, 0, 4), other.restore(file))
-    }
-
-    @Test
-    fun backupNeverHoldsTheDeviceIdOrSyncState() {
-        repo.addPlant(species)
-        val file = repo.backup()
-        assertTrue("setting" !in file && "sync_meta" !in file && "device_id" !in file)
-    }
-
-    @Test
-    fun theLaterChangeWins() {
-        val plant = repo.addPlant(species)
-        val old = repo.backup()
-        val other = freshRepo()
-        other.restore(old)
-        other.deletePlant(plant)
-        val newer = other.backup()
-
-        assertEquals(1, repo.restore(newer).updated)
-        assertTrue(repo.listPlants().isEmpty())
-        assertEquals(0, repo.restore(old).updated)
-        assertTrue(repo.listPlants().isEmpty())
-    }
-
-    @Test
-    fun restoredCareEventsMoveTheReminder() {
-        val plant = repo.addPlant(species)
-        val other = freshRepo()
-        other.restore(repo.backup())
-        other.logCare(plant, "watered", "2026-01-31T09:00:00+01:00")
-        repo.setReminder(plant, ReminderKind.water, 7)
-        repo.restore(other.backup())
-        assertEquals(LocalDate.parse("2026-02-07"), repo.listReminders().single().nextDueAt)
-    }
-
-    @Test
-    fun changesAfterARestoreSortAfterTheFile() {
-        // A backup from a device whose clock ran far ahead.
-        val ahead = freshRepo(Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), zone))
-        val plant = ahead.addPlant(species)
-        repo.restore(ahead.backup())
-        repo.updatePlant(plant, "Later", null)
-        ahead.restore(repo.backup())
-        assertEquals("Later", ahead.getPlant(plant)!!.nickname)
-    }
-
-    @Test
-    fun sharedBackupVectors() {
-        val vectors = Shared.json("conformance/backup/backup.json").jsonObject
-        val valid = vectors.getValue("valid")
-        val counts = vectors.getValue("restored").jsonObject.mapValues { it.value.jsonPrimitive.int }
-        assertEquals(RestoreResult(counts["inserted"]!!, counts["updated"]!!, counts["skipped"]!!), freshRepo().restore(valid.toString()))
-
-        fun change(at: JsonElement, path: List<JsonPrimitive>, value: JsonElement): JsonElement {
-            val key = path.firstOrNull() ?: return value
-            return when (at) {
-                is JsonObject -> JsonObject(at + (key.content to change(at[key.content] ?: JsonNull, path.drop(1), value)))
-                is JsonArray -> JsonArray(at.mapIndexed { i, e -> if (i == key.int) change(e, path.drop(1), value) else e })
-                else -> error("bad path")
-            }
-        }
-        val invalid = vectors.getValue("invalid").jsonArray.map { it.jsonObject }
-        assertTrue(invalid.size > 20)
-        for (case in invalid) {
-            val name = case.getValue("name").jsonPrimitive.content
-            val doc = change(valid, case.getValue("path").jsonArray.map { it.jsonPrimitive }, case.getValue("value"))
-            val refused = assertThrows(name, BackupException::class.java) { repo.restore(doc.toString()) }
-            assertEquals(name, case.getValue("error").jsonPrimitive.content, refused.reason.name.lowercase())
-        }
-        for (junk in listOf("", "null", "not json at all", "[]", "[".repeat(200_000))) {
-            assertThrows(BackupException::class.java) { repo.restore(junk) }
-        }
-        assertTrue(repo.listPlants().isEmpty())
     }
 
     @Test

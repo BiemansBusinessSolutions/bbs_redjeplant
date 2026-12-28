@@ -28,6 +28,13 @@
                     "data": "AWVOLIfXggy+sbW1UPQxZlSVgrWzU+AOJ90GSokb69bflpMwSGhaLolQ/S9y4oeyx+dm9c8BMtHu0smCjaWYLvcs2L+XaSuDFdWkm3+kePUIA7mOM1150ylcnvrSz4VPZaHYvSMlaVgsiebqPc3pYZkMaOfHqC7cikn0vn48uC1Ph7dW2qtQyWwFjkZtDxqXyPXXm1b7sgGsV9MlQbh3Quq1l6GnW0O8dgJHCs57VVSwh0U4mRvL9HesyjZYOHxaWjRMKZwNttoLviGvfAEINfGv57vYvLihwZOJ4XrlY1GerVF1UqEwKyhRemB4ipPp4atzQDhnhZecTu5DSPWHJ5qbFturmQ4/2TtLKWKdot8SdsQwfqipI/ru8ZYGby+ggADUDhVnUs5s"
                 }
             ],
+            "device": {
+                "id": "263a4dbe41488fb87214b0032339dbb9",
+                "json": "{\"name\":\"Télefoon 🌿\",\"app\":\"android\",\"seen\":\"2026-12-29\"}",
+                "nonce": "3a6c6b339da4e61d3419b531bcf92e2e8493eeb8e046c8ca",
+                "token": "rjp1.009ac95ca9dd54908f5a0fa52a7778a7.cbfeadb011ef04feaeaab72ce2c5b85f2d4c5dc7143c0ca73b60818015520e47.263a4dbe41488fb87214b0032339dbb9",
+                "data": "ATpsazOdpOYdNBm1Mbz5Li6Ek+644EbIymXk704g6K4rBAL6G8Lcm5BVfcJfiz0+oDQXqmADph/Mh6TuuLLysOdehrodA+y648rcb1JV+x/iOu3TVbB5FwYd4BgInvQCktPujkyJEkhALqnZfdBjxYFt3tsEAjzzKUuOzniVVpNkk+mTx8F07i2vaYMD4mQIZPFdR1ToegDHuUiQwEMgAaJ5E9adW0gEDWpWs9ja7Iyl6YANDL7+l5WXyRTNTCKX4XtYcKKCH4LcPSqvlqD48AzpAENfqU+gAqrta0wbRndGfRwCf65fukOUoCzvGmvolwHODU4GETyBW2qZ8rG3y9lnczwDLKnriJRd6NIpEB+pyF+KVO25KDbonBVcthgkoHBz7/elC5t0"
+            },
             "photo": {
                 "id": "019b0000-0000-7000-8000-0000000000aa",
                 "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
@@ -47,6 +54,13 @@
             "name_key": "1cb3268c6333b502b1cc8df745a31c69e9a7919ef60fbb4e37df9da8af35426c",
             "photo_key": "99868a30c301bdde10d0fe989714c08be93fe27200fd245fc918963e34c5fa35",
             "records": [],
+            "device": {
+                "id": "263a4dbe41488fb87214b0032339dbb9",
+                "json": "{\"name\":\"Télefoon 🌿\",\"app\":\"android\",\"seen\":\"2026-12-29\"}",
+                "nonce": "3a6c6b339da4e61d3419b531bcf92e2e8493eeb8e046c8ca",
+                "token": "rjp1.3caece755c741eb27320020d3ed44b28.2642b8925e72f6ee97446674e8afa0d42357c41802518b3753163354da6eddcf.263a4dbe41488fb87214b0032339dbb9",
+                "data": "ATpsazOdpOYdNBm1Mbz5Li6Ek+644EbIyqn91PhKYwE4A4l8KLIj34R8w+y/WOTD9l4NLxOsykFzy/ffjQ4nRQppwtiVESO2Pz/YMxalsraWND8u47xzCNtw7znYm2EUoKbS5yZfpoz1Bw/IhcC+I7PfdKbQgFObES3bW7/Ee1CRCT5kR1eak6aDh9b3K/576H7v0bA6s5gCEcTv/nVMQI2875Pk3zTKUnQlTTYFze1EEKlx/BH2lkicxLYVEqSeMCYx4CQmqKUt+eJfgu+aqhNzKMldV6MUfdcUcgX6SW9fTFrkxti9Xh4Qrc/jsONMjlJWikLxxIZFBmJv+SK0sUtyoilWSLgNBrlR23+vbFWUnnewhPu6HF3jizT7W0t28risWV6d4xO6"
+            },
             "photo": {
                 "id": "019b0000-0000-7000-8000-0000000000aa",
                 "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
@@ -66,6 +80,13 @@
             "name_key": "05fafffb4da063d35e41eaa7b2843595daed19e264f0c742f6c3747c9db98c8d",
             "photo_key": "98b2348b260f86bf304ab946c057e588e2bb7d0d97c8e53c2a82849e0fbf8308",
             "records": [],
+            "device": {
+                "id": "263a4dbe41488fb87214b0032339dbb9",
+                "json": "{\"name\":\"Télefoon 🌿\",\"app\":\"android\",\"seen\":\"2026-12-29\"}",
+                "nonce": "3a6c6b339da4e61d3419b531bcf92e2e8493eeb8e046c8ca",
+                "token": "rjp1.c738d94fc3c0edab24f7e6b2c3b52839.fe110b5bffffca0a10871d576cacad7f6f06d5fb5aa2a9729d7788c08a3ec416.263a4dbe41488fb87214b0032339dbb9",
+                "data": "ATpsazOdpOYdNBm1Mbz5Li6Ek+644EbIyiSNzskestIdS6oK6OW5C7PV083DlCulEGEHuzcbrLb+ArgA8/ZUOkygltlLsif4TQJInAxPeWU1TiSEDHlbgJPfKRgZQ8O0zZkjypASawVKFAC/th+PV5f1dbQpuziqEswK8wKfw7y+bFSbVCW5LeOlQedpN/a/64puhkyTLS07Zj8XIPpH2rwIrFkVGr1TZT1m61ikask9YFZKdtWOF32kd0WnuG3pbEjKlWfab2mqWUXxv5nHQjNNzesJe3w2Vjlux4pWlkKecNFC4uwMWQnxX0/m1R1ZluuZiGt2Ola/MxuO4ysmxMpPPIYqMwZ1rqW8DD/iSIRSl97E3mWcNNNr4rMo35OB3QbXSbQYVq56"
+            },
             "photo": {
                 "id": "019b0000-0000-7000-8000-0000000000ab",
                 "jpeg": "/9j/LOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jcs6idNC+3DnsSra6nlnsiJ4+1vtWoc8IimTZs4M3jclyzqJ00L7cOexKtrqeWeyInj7W+1ahzwiKZNmzgzeNyXLOonTQvtw57Eq2up5Z7IiePtb7VqHPCIpk2bODN43Jc=",
@@ -112,5 +133,35 @@
                 "why": "check"
             }
         ]
-    }
+    },
+    "pairing": [
+        {
+            "private_key": "58eb5d403b2518fa365c20e116546ed4e7ac2aeb6b96aa8fab33b3c04e62bfd4",
+            "public_key": "9ed57da36c28ca0f95f37ebe05fa4ff83cde6fa70ca44bb64d8016729e56ed16",
+            "link": "https://redjeplant.nl/sync#pair.ntV9o2woyg-V836-BfpP-Dzeb6cMpEu2TYAWcp5W7RY",
+            "pair_id": "8d4ba95f1be8b3d50ec3c718ba165f3a",
+            "names": [
+                "Lunaria",
+                "Sanicula"
+            ],
+            "sender_private_key": "dfb8f1c07cd79f14b083b968e9610e614b93c53a7e97ec76e3fab5790c085c37",
+            "nonce": "d0a1a76d4c22de689e563c2edde4448266bf5c03b4fc8b19",
+            "entropy": "6bcb87fd13e43be10beb58f26bf2",
+            "data": "AZ5nMqfcS1PI+R3+9HVNETFpv9x0f+o77BW0gw2kYh0d0KGnbUwi3mieVjwu3eREgma/XAO0/IsZn0GPecWDfPO4H3LrGhUjEWlDcCGYj73UvPFnwRMC"
+        },
+        {
+            "private_key": "5ac2d4b6011e8064e9425a88a6fc0b7b6d84187a789620d5319ee2ecbe8c23fd",
+            "public_key": "e1381008e78a081d510574e64b621addb3514c7af708c141cff883f875ced806",
+            "link": "https://redjeplant.nl/sync#pair.4TgQCOeKCB1RBXTmS2Ia3bNRTHr3CMFBz_iD-HXO2AY",
+            "pair_id": "09c00a4443639ee2e435423e53b35f9d",
+            "names": [
+                "Drimia",
+                "Stachys"
+            ],
+            "sender_private_key": "665f0b2e88dc621278f0fb5841f2af77d2c718917b76529f431dd832c7f12b36",
+            "nonce": "0cafadb848a008def2f468b1377b74002cacb0399a81b5c5",
+            "entropy": "0000000000000000000000000000",
+            "data": "AcrDL4H25MjTeQqu1IVo5BcCN2O9ifQpVvy1vlI3rBc8DK+tuEigCN7y9GixN3t0ACyssDmagbXFc95cT6jQ/h+rEiGISgqwsTjhKLbFhzetqRztdHG8"
+        }
+    ]
 }

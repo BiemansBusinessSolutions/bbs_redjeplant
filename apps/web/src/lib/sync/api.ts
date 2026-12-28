@@ -19,6 +19,7 @@ export interface GardenInfo {
   photo_bytes: number;
   photo_bytes_max: number;
   subscription: Subscription;
+  devices: { id: string; data: string }[];
 }
 
 export interface PullPage {
@@ -44,11 +45,12 @@ export class SyncError extends Error {
 }
 
 export class SyncApi {
-  readonly #token: string;
+  readonly #token: string | undefined;
   readonly #fetch: typeof fetch;
   readonly #base: string;
 
-  constructor(token: string, doFetch: typeof fetch = (...args) => fetch(...args), base = '') {
+  /** Without a token only `pairing` works. */
+  constructor(token: string | undefined, doFetch: typeof fetch = (...args) => fetch(...args), base = '') {
     this.#token = token;
     this.#fetch = doFetch;
     this.#base = base;
@@ -59,7 +61,7 @@ export class SyncApi {
     try {
       response = await this.#fetch(`${this.#base}/v1/${path}`, {
         method,
-        headers: { Authorization: `Bearer ${this.#token}`, ...(type ? { 'Content-Type': type } : {}) },
+        headers: { ...(this.#token ? { Authorization: `Bearer ${this.#token}` } : {}), ...(type ? { 'Content-Type': type } : {}) },
         ...(body === undefined ? {} : { body }),
         cache: 'no-store',
         credentials: 'omit',
@@ -90,6 +92,10 @@ export class SyncApi {
   takeOver = (from: string): Promise<GardenInfo> => this.json('POST', 'sync/garden/take-over', { from });
   pull = (epoch: string, since: number): Promise<PullPage> => this.json('GET', `sync/records?epoch=${encodeURIComponent(epoch)}&since=${since}`);
   push = (epoch: string, records: { id: string; base: number; data: string }[]): Promise<PushResult> => this.json('POST', 'sync/records', { epoch, records });
+  describeDevice = (data: string): Promise<unknown> => this.json('PUT', 'sync/device', { data });
+  removeDevice = (id: string): Promise<unknown> => this.json('DELETE', `sync/devices/${id}`);
+  pairing = (id: string): Promise<{ data: string | null }> => this.json('GET', `sync/pair/${id}`);
+  answerPairing = (id: string, data: string): Promise<unknown> => this.json('PUT', `sync/pair/${id}`, { data });
 
   async storePhoto(name: string, data: Uint8Array): Promise<void> {
     await this.#send('PUT', `sync/photos/${name}`, data as Uint8Array<ArrayBuffer>, 'application/octet-stream');

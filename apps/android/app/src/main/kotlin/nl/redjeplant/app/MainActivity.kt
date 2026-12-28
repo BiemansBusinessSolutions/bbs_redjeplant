@@ -72,7 +72,7 @@ import nl.redjeplant.app.ui.theme.RedJePlantTheme
 import nl.redjeplant.app.ui.theme.Rjp
 
 class MainActivity : ComponentActivity() {
-    /** The plant code in the link that opened the app, until the sync screen has it. */
+    /** The plant code, or the key of a new device, in the link that opened the app, until the sync screen has it. */
     private val link = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RedJePlantApp
         // A new start has no use for a photo that was left behind when Android closed the app.
         if (savedInstanceState == null) {
-            listOf(app.photo, app.ownPhoto).forEach { it.delete() }
+            listOf(app.photo, app.ownPhoto, app.codePhoto).forEach { it.delete() }
             openLink(intent)
         }
         setContent {
@@ -209,17 +209,17 @@ private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
             }
             composable(Routes.SETTINGS) {
                 val model: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(app.userDb, app.contentResolver, app.legal, app.plantDb, app.sync, onReminders = { ReminderWorker.start(app) }) }
+                    initializer { SettingsViewModel(app.legal, app.plantDb, app.sync) }
                 })
                 SettingsScreen(model, again.of(Routes.SETTINGS), onSync = { nav.navigate(Routes.SYNC) })
             }
             composable(Routes.SYNC) {
-                val model: SyncViewModel = viewModel(factory = viewModelFactory { initializer { SyncViewModel(app.sync, app.plantCode) } })
+                val model: SyncViewModel = viewModel(factory = viewModelFactory { initializer { SyncViewModel(app.sync, app.plantCode, app.userDb) } })
                 LaunchedEffect(linked) {
                     linked?.let(model::openLink)
                     link.value = null
                 }
-                SyncScreen(model, onBack = { nav.popBackStack() }) {
+                SyncScreen(model, app.codePhoto, onBack = { nav.popBackStack() }) {
                     val pay: SubscribeViewModel = viewModel(factory = viewModelFactory { initializer { SubscribeViewModel(PlayShop(app), app.purchases, onPaid = app.sync::refresh) } })
                     SubscribeBlock(pay)
                 }

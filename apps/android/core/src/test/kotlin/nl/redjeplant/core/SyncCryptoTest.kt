@@ -1,12 +1,17 @@
 package nl.redjeplant.core
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.redjeplant.core.sync.Device
+import nl.redjeplant.core.sync.GardenInfo
 import nl.redjeplant.core.sync.GardenKeys
+import nl.redjeplant.core.sync.Pairing
 import nl.redjeplant.core.sync.PlantCode
+import nl.redjeplant.core.sync.Subscription
 import nl.redjeplant.core.sync.hexToBytes
 import nl.redjeplant.core.sync.toHex
 import org.junit.Assert.assertArrayEquals
@@ -16,6 +21,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.GeneralSecurityException
+import java.time.LocalDate
 import java.util.Base64
 
 /** The plant code and the encryption against vectors made with libsodium. Mirrors apps/web/test/sync-crypto.test.ts. */
@@ -100,5 +106,65 @@ class SyncCryptoTest {
             assertThrows(GeneralSecurityException::class.java) { keys.openRecord(name, version, changed) }
         }
         assertThrows(GeneralSecurityException::class.java) { keys.openRecord(name, version, ByteArray(3)) }
+    }
+
+    @Test
+    fun `what a device says about itself is encrypted like libsodium does`() {
+        for (v in vectors) {
+            val keys = GardenKeys(v.text("root").hexToBytes())
+            val d = v.getValue("device").jsonObject
+            val id = d.text("id")
+            assertEquals(d.text("token"), keys.tokenOf(id))
+            assertArrayEquals(d.text("data").base64(), keys.sealDevice(id, d.text("json"), d.text("nonce").hexToBytes()))
+            assertEquals(d.text("json"), keys.openDevice(id, d.text("data").base64()))
+            val device = Device.read(id, d.text("json"))
+            assertEquals(Json.parseToJsonElement(d.text("json")), Json.parseToJsonElement(device.json()))
+            assertThrows(GeneralSecurityException::class.java) { keys.openDevice(Device.newId(), d.text("data").base64()) }
+        }
+    }
+
+    @Test
+    fun `devices are listed with this one first, and strange ones keep their place`() {
+        val keys = GardenKeys(vectors[0].text("root").hexToBytes())
+        val own = Device("00".repeat(16), "Here", "android", LocalDate.parse("2026-02-01"))
+        val (a, b, c) = listOf("11", "22", "33").map { it.repeat(16) }
+        val garden = GardenInfo(
+            "", "", 0, Subscription(Subscription.State.ACTIVE, null, null, false, null),
+            mapOf(
+                own.id to ByteArray(1), a to ByteArray(3), b to keys.sealDevice(b, """{"name":5,"app":"toaster","seen":"soon"}"""),
+                c to keys.sealDevice(c, Device(c, "\uD83C\uDF3F".repeat(70), "ios", own.seen).json()),
+            ),
+        )
+        assertEquals(
+            listOf(own, Device(c, "\uD83C\uDF3F".repeat(60), "ios", own.seen), Device(a, "", null, null), Device(b, "", null, null)),
+            Device.all(garden, keys, own),
+        )
+    }
+
+    @Test
+    fun `a new device gets the code through its QR code like the vectors`() {
+        for (v in shared.getValue("pairing").jsonArray.map { it.jsonObject }) {
+            val pairing = Pairing(v.text("private_key").hexToBytes())
+            assertEquals(v.text("public_key"), pairing.publicKey.toHex())
+            assertEquals(v.text("link"), pairing.link)
+            assertArrayEquals(pairing.publicKey, Pairing.read(" ${v.text("link")}\n"))
+            assertEquals(v.text("pair_id"), Pairing.id(pairing.publicKey).toHex())
+            assertEquals(v.getValue("names").jsonArray.map { it.jsonPrimitive.content }, Pairing.names(pairing.publicKey, code))
+            val data = v.text("data").base64()
+            val entropy = v.text("entropy").hexToBytes()
+            val sealed = Pairing.seal(pairing.publicKey, entropy, v.text("sender_private_key").hexToBytes(), v.text("nonce").hexToBytes())
+            assertArrayEquals(data, sealed)
+            assertArrayEquals(entropy, pairing.open(data))
+            assertThrows(GeneralSecurityException::class.java) { Pairing().open(data) }
+            for (at in listOf(0, 1, 40, data.size - 1)) {
+                val changed = data.clone().also { it[at] = (it[at].toInt() xor 1).toByte() }
+                assertThrows(GeneralSecurityException::class.java) { pairing.open(changed) }
+            }
+            assertThrows(GeneralSecurityException::class.java) { pairing.open(data + 0) }
+        }
+        assertThrows(GeneralSecurityException::class.java) { Pairing.seal(ByteArray(32), ByteArray(14)) }
+        assertNull(Pairing.read(code.link(ByteArray(14))))
+        assertNull(Pairing.read(Pairing.LINK + "AAAA"))
+        assertNull(Pairing.read(Pairing.LINK + "?"))
     }
 }

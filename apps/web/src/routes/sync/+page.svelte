@@ -1,6 +1,6 @@
 <script lang="ts">
   // Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md).
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { afterNavigate, replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import { renderSVG } from 'uqr';
@@ -9,8 +9,12 @@
   import { codeLink, codeWords, readCode } from '#lib/sync/code.ts';
   import { sync } from '#lib/sync/index.svelte.ts';
   import JoinCode from '#lib/sync/JoinCode.svelte';
+  import Devices from '#lib/sync/Devices.svelte';
   import KeepCode from '#lib/sync/KeepCode.svelte';
+  import { readPairLink } from '#lib/sync/pair.ts';
   import { money, Pay, PayError, type Price } from '#lib/sync/pay.ts';
+  import ScanCode from '#lib/sync/ScanCode.svelte';
+  import ShareCode from '#lib/sync/ShareCode.svelte';
   import Subscribe from '#lib/sync/Subscribe.svelte';
   import { errorText } from '#lib/sync/texts.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
@@ -20,6 +24,8 @@
 
   let joining = $state(false);
   let link = $state('');
+  /** The key of a new device whose QR code was scanned. */
+  let newDevice = $state.raw<Uint8Array>();
   let paid = $state(false);
   let price = $state.raw<Price>();
   let forSale = $state(true);
@@ -28,16 +34,28 @@
   let busy = $state(false);
   let problem = $state<string>();
 
-  // The code of a link must not stay in the address bar or the history.
-  afterNavigate(() => {
-    if (page.url.searchParams.get('paid') === '1') paid = true;
+  function scanned(text: string): boolean {
+    newDevice = readPairLink(text);
+    return newDevice !== undefined;
+  }
+
+  // What a link brings must not stay in the address bar or the history.
+  function openLink(): void {
     const hash = decodeURIComponent(location.hash.slice(1));
-    if (codeWords(hash).length > 1) {
+    if (!scanned(hash) && codeWords(hash).length > 1) {
       link = hash;
       joining = true;
     }
     if (location.hash || location.search) replaceState('/sync', {});
+  }
+
+  afterNavigate(() => {
+    if (page.url.searchParams.get('paid') === '1') paid = true;
+    openLink();
   });
+
+  // Somebody saw why sync stopped here.
+  onDestroy(() => void sync.seen());
 
   onMount(() => {
     new Pay().price().then((p) => (price = p), (e: unknown) => (forSale = !(e instanceof PayError && e.code === 'not_configured')));
@@ -77,6 +95,8 @@
   }
 </script>
 
+<!-- A link that is opened while this page is there. -->
+<svelte:window onhashchange={openLink} />
 <svelte:head><title>{t('sync.title')} · {t('app.name')}</title></svelte:head>
 
 {#snippet confirm(what: 'replace' | 'stop' | 'delete', yes: string, fn: () => Promise<void>)}
@@ -96,11 +116,14 @@
   {#if userDb.status !== 'ready' || sync.status === 'loading'}
     <h1>{t('sync.heading')}</h1>
     <UserDbNotice />
+  {:else if newDevice}
+    <ShareCode of={newDevice} ondone={() => (newDevice = undefined)} />
   {:else if joining && (sync.status === 'off' || sync.attention === 'gone')}
     {#key link}<JoinCode text={link} ondone={() => { joining = false; link = ''; }} oncancel={() => { joining = false; link = ''; }} />{/key}
   {:else if sync.status === 'off'}
     <h1>{t('sync.heading')}</h1>
     <div class="stack">
+      {#if sync.removed}<p class="card">{t('sync.removed')}</p>{/if}
       <p class="lead">{t('sync.intro')}</p>
       {#if price}<p>{t('sync.price', { price: money(price, i18n.language) })} <a href="/costs">{t('sync.costs')}</a></p>{/if}
       {#if !forSale}<p>{t('pay.error.not_configured')}</p>{/if}
@@ -150,10 +173,16 @@
         </section>
       {/if}
 
+      {#if sync.devices.length}
+        <h2>{t('sync.devices_heading')}</h2>
+        <section><Devices /></section>
+      {/if}
+
       {#if sub?.state !== 'none'}
       <h2>{t('sync.device_heading')}</h2>
       <section class="stack">
         <p>{t('sync.device_body')}</p>
+        <ScanCode onfound={scanned} />
         <div class="actions"><button class="button" type="button" aria-expanded={shown} onclick={() => (shown = !shown)}>{t(shown ? 'sync.hide' : 'sync.show')}</button></div>
         {#if shown && sync.entropy}
           <div class="qr" role="img" aria-label={t('sync.qr')}>{@html qr}</div>

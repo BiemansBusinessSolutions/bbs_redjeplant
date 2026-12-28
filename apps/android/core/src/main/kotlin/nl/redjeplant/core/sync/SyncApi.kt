@@ -2,6 +2,7 @@ package nl.redjeplant.core.sync
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,6 +25,7 @@ class HttpAnswer(val status: Int, val body: ByteArray)
 
 /** Sends a request to a path of the site, such as `/v1/sync/garden`. */
 fun interface SyncHttp {
+    /** [token] is empty for a request that is not of a garden. */
     @Throws(IOException::class)
     fun send(method: String, path: String, token: String, body: ByteArray?, type: String?): HttpAnswer
 }
@@ -33,6 +35,8 @@ class SyncException(val code: String, cause: Throwable? = null) : Exception(code
     companion object {
         const val OFFLINE = "offline"
         const val UNKNOWN_GARDEN = "unknown_garden"
+        const val DEVICE_REMOVED = "device_removed"
+        const val ANSWERED = "answered"
         const val SUBSCRIPTION_REQUIRED = "subscription_required"
         const val SUBSCRIPTION_RENEWS = "subscription_renews"
         const val START_OVER = "start_over"
@@ -47,9 +51,16 @@ data class Subscription(val state: State, val provider: String?, val until: Stri
     enum class State { ACTIVE, LAPSED, NONE }
 }
 
-data class GardenInfo(val epoch: String, val billingRef: String, val seq: Long, val subscription: Subscription)
+data class GardenInfo(
+    val epoch: String,
+    val billingRef: String,
+    val seq: Long,
+    val subscription: Subscription,
+    /** What the devices said about themselves, encrypted, by their id. */
+    val devices: Map<String, ByteArray> = emptyMap(),
+)
 
-/** The requests of sync (shared/sync/SPEC.md §4), as one garden. Blocking: not for the main thread. */
+/** The requests of sync (shared/sync/SPEC.md §4), as one garden. Without a token only [pairing] works. Blocking: not for the main thread. */
 class SyncApi(private val token: String, private val http: SyncHttp) {
     class Record(val name: String, val version: Int, val data: ByteArray)
     class Page(val next: Long, val more: Boolean, val records: List<Record>)
@@ -93,19 +104,30 @@ class SyncApi(private val token: String, private val http: SyncHttp) {
         return GardenInfo(
             o.getValue("epoch").jsonPrimitive.content, o.getValue("billing_ref").jsonPrimitive.content, o.getValue("seq").jsonPrimitive.long,
             Subscription(state, s.text("provider"), s.text("until"), s["renews"]?.jsonPrimitive?.boolean == true, s.text("kept_until")),
+            o["devices"]?.jsonArray.orEmpty().map { it.jsonObject }.associate { it.getValue("id").jsonPrimitive.content to bytes(it.getValue("data")) },
         )
     }
+
+    private fun bytes(data: JsonElement): ByteArray = Base64.getDecoder().decode(data.jsonPrimitive.content)
+    private fun data(bytes: ByteArray) = JsonObject(mapOf("data" to JsonPrimitive(Base64.getEncoder().encodeToString(bytes))))
 
     fun garden(): GardenInfo = json("GET", "garden", read = ::info)
     fun create(): GardenInfo = json("PUT", "garden", read = ::info)
     fun delete() { send("DELETE", "garden") }
     fun takeOver(from: String): GardenInfo = json("POST", "garden/take-over", JsonObject(mapOf("from" to JsonPrimitive(from))), ::info)
 
+    fun describeDevice(about: ByteArray) = json("PUT", "device", data(about)) {}
+    fun removeDevice(id: String) { send("DELETE", "devices/$id") }
+
+    /** What waits for a new device under [id], or null. */
+    fun pairing(id: String): ByteArray? = json("GET", "pair/$id") { o -> o.getValue("data").takeIf { it !is JsonNull }?.let(::bytes) }
+    fun answerPairing(id: String, sealed: ByteArray) = json("PUT", "pair/$id", data(sealed)) {}
+
     fun pull(epoch: String, since: Long): Page = json("GET", "records?epoch=${URLEncoder.encode(epoch, "UTF-8")}&since=$since") { o ->
         Page(
             o.getValue("next").jsonPrimitive.long, o.getValue("more").jsonPrimitive.boolean,
             o.getValue("records").jsonArray.map { it.jsonObject }.map {
-                Record(it.getValue("id").jsonPrimitive.content, it.getValue("version").jsonPrimitive.int, Base64.getDecoder().decode(it.getValue("data").jsonPrimitive.content))
+                Record(it.getValue("id").jsonPrimitive.content, it.getValue("version").jsonPrimitive.int, bytes(it.getValue("data")))
             },
         )
     }

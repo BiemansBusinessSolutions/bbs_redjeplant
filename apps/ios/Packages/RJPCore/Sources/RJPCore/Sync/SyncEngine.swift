@@ -11,10 +11,12 @@ struct SyncEngine: Sendable {
     let api: SyncApi
     let keys: GardenKeys
 
-    /// Returns what the server said about the garden. Without an active subscription it only pulls.
-    func round() async throws -> Garden {
-        for _ in 0..<Self.maxTries {
+    /// Returns what the server said about the garden. Without an active subscription it only pulls. `greet` hears of
+    /// the garden before anything else happens.
+    func round(_ greet: @Sendable (Garden) async throws -> Void = { _ in }) async throws -> Garden {
+        for attempt in 0..<Self.maxTries {
             let garden = try await api.garden()
+            if attempt == 0 { try await greet(garden) }
             let settings = try await users.read { try $0.syncSettings() }
             if let epoch = settings[.epoch], epoch != garden.epoch || Int(settings[.since] ?? "") ?? 0 > garden.seq { try await users.merge { try $0.syncStartOver() } }
             do {

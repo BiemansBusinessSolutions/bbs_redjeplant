@@ -36,7 +36,7 @@ text. Most come from [Lucide](https://lucide.dev) (ISC licence); `water`, `dry` 
   rests on it (site) or a finger is held on it (Android; on the iPhone with large letters).
 - An icon that is not clear by itself may have no words when pressing it does no harm: people try it once and know it.
   Where there is room, the lifebuoy and "easy" get their word.
-- Words stay on what is hard to undo or costs money (paying, cancelling, deleting, replacing a code, restoring a backup),
+- Words stay on what is hard to undo or costs money (paying, cancelling, deleting, replacing a code),
   and where the words are the choice ("Every 9 days", an answer in the plant check).
 - What looks like a link goes to a page to read, such as the terms or a source. Everything else looks like a button.
 - The main menu of the site has words below its icons: people have to find those three places at first sight.

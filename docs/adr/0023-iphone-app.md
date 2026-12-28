@@ -22,4 +22,4 @@ account or a Mac at hand, and after the Android app. That changed some choices o
 - The app is larger by the runtime, which Core ML would not need. Recognition runs on the processor.
 - Notifications can be behind on what happened on another device when iOS gave the app no time in the background.
 - Texts in the Android app are also texts of the iPhone app. `resources.py --check` in the build finds one that is missing.
-- The user's data is not in the iCloud backup. A backup file or sync brings it to a new phone, as on Android.
+- The user's data is not in the iCloud backup. Sync brings it to a new phone, as on Android.

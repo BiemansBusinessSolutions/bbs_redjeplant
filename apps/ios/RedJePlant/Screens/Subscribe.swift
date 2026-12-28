@@ -11,10 +11,8 @@ struct Subscribe: View {
 
     private var shop: Shop { app.shop }
 
-    /// Nobody pays yet, or what they paid for ends by itself.
-    private var offering: Bool {
-        subscription.state == .none || (subscription.provider == .gift && !subscription.renews) || (subscription.state == .lapsed && !subscription.renews)
-    }
+    /// Nobody pays yet, or what they paid for has ended.
+    private var offering: Bool { subscription.state == .none || (subscription.state == .lapsed && !subscription.renews) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -27,7 +25,6 @@ struct Subscribe: View {
     }
 
     @ViewBuilder private var offer: some View {
-        if subscription.state == .active { Text(t("pay_gift", dateText(subscription.until))) }
         if subscription.state == .lapsed { Text(t("pay_lapsed", dateText(subscription.until), dateText(subscription.keptUntil))) }
         switch shop.offer {
         case .loading: Text(t("sync_looking")).announced()
@@ -50,7 +47,8 @@ struct Subscribe: View {
 
     @ViewBuilder private var running: some View {
         if subscription.state == .lapsed { Text(t("pay_late", dateText(subscription.keptUntil))) } else {
-            Text(subscription.renews ? t("pay_running_plain") : t("pay_ending", dateText(subscription.until)))
+            // During a gift there is nothing to pay or to manage.
+            Text(subscription.renews ? t("pay_running_plain") : t(subscription.provider == .gift ? "pay_gift" : "pay_ending", dateText(subscription.until)))
         }
         switch subscription.provider {
         case .apple:

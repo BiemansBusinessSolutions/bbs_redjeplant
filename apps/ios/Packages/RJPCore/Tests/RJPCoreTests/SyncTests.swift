@@ -106,6 +106,77 @@ private let species = "01a27998-d2ba-76e8-a28f-e7d152df59ba"
     }
 }
 
+@Suite struct DeviceTests {
+    let shared: JSON
+    init() throws { shared = try Shared.json("conformance/sync/crypto.json") }
+    private func bytes(_ json: JSON, _ key: String) -> Data { GardenKeys.bytes(hex: json.text(key)!)! }
+
+    @Test func tellsAboutItselfLikeTheVectors() throws {
+        for v in shared.list("vectors") {
+            let (keys, d) = (try GardenKeys(root: bytes(v, "root")), v["device"]!)
+            let (id, json, data) = (d.text("id")!, d.text("json")!, Data(base64Encoded: d.text("data")!)!)
+            #expect(keys.token(of: id) == d.text("token"))
+            #expect(keys.sealDevice(id, json, nonce: bytes(d, "nonce")) == data)
+            #expect(try keys.openDevice(id, data) == json)
+            #expect(throws: CoreError.self) { try keys.openDevice(Device.newId(), data) }
+            let (read, wanted) = (try JSON.parse(Device(id: id, json: json).json), try JSON.parse(json))
+            #expect(read == wanted)
+        }
+    }
+
+    @Test func readsWhatItDoesNotKnowAsNothing() throws {
+        let strange = try Device(id: "aa", json: #"{"name":5,"app":"toaster","seen":"soon"}"#)
+        #expect(strange == Device(id: "aa", name: "", app: nil, seen: nil))
+        let long = try Device(id: "aa", json: "{\"name\":\"\(String(repeating: "🌿", count: 70))\"}")
+        #expect(long.name.count == 60)
+    }
+
+    @Test func sendsTheCodeLikeTheVectors() throws {
+        let plants = try PlantCode(list: String(decoding: Shared.data("sync/plants.txt"), as: UTF8.self))
+        #expect(!shared.list("pairing").isEmpty)
+        for v in shared.list("pairing") {
+            let pairing = try Pairing(secret: bytes(v, "private_key"))
+            let (key, code, data) = (pairing.publicKey, bytes(v, "entropy"), Data(base64Encoded: v.text("data")!)!)
+            #expect(key == bytes(v, "public_key"))
+            #expect(pairing.link == v.text("link"))
+            #expect(Pairing.read(" \(v.text("link")!)\n") == key)
+            #expect(Pairing.id(key) == v.text("pair_id"))
+            #expect(Pairing.names(key, plants) == v["names"]?.strings)
+            #expect(try Pairing.seal(code, for: key, secret: bytes(v, "sender_private_key"), nonce: bytes(v, "nonce")) == data)
+            #expect(try pairing.open(data) == code)
+            #expect(throws: CoreError.self) { try Pairing().open(data) }
+            #expect(throws: CoreError.self) { try pairing.open(data + [0]) }
+            for at in [0, 1, 40, data.count - 1] {
+                var changed = data
+                changed[at] ^= 1
+                #expect(throws: CoreError.self) { try pairing.open(changed) }
+            }
+        }
+        #expect(throws: CoreError.self) { try Pairing.seal(Data(count: 14), for: Data(count: 32)) }
+        for other in [plants.link(to: Data(count: 14)), Pairing.link + "AAAA", Pairing.link + "?"] { #expect(Pairing.read(other) == nil) }
+    }
+}
+
+/// Rows from other devices are checked before they are stored.
+@Suite struct SyncedRowsTests {
+    @Test func areTakenOrRefusedLikeTheVectors() throws {
+        let shared = try Shared.json("conformance/sync/rows.json")
+        let accepted = shared.list("accepted")
+        func values(_ table: String, _ row: [String: JSON]) -> [Bind]? { SyncedRows.tables.first { $0.name == table }.flatMap { SyncedRows.values(row, $0.columns) } }
+        for one in accepted { #expect(values(one.text("table")!, one["row"]!.object!) != nil, "\(one)") }
+        let repo = try memoryRepo(now: { Date() })
+        try repo.syncApply(accepted.enumerated().map { PulledRecord(name: "\($0)", version: 1, json: $1.text) }, epoch: "test", since: 1)
+        #expect(try repo.listPlants().map(\.nickname) == ["Fikkie"])
+        #expect(shared.list("refused").count > 40)
+        for one in shared.list("refused") {
+            let of = accepted[one.number("of")!]
+            var row = of["row"]!.object!
+            row[one.text("column")!] = one["value"]!
+            #expect(values(of.text("table")!, row) == nil, "\(one.text("name")!)")
+        }
+    }
+}
+
 @Suite struct MergeTests {
     @Test func mergesLikeTheVectors() throws {
         let shared = try Shared.json("conformance/sync/merge.json")
@@ -179,7 +250,7 @@ private final class Clock: Sendable {
     let now = Atomic(1_769_947_200)
 }
 
-private struct Device: Sendable {
+private struct Peer: Sendable {
     let users: UserStore
     let api: SyncApi
     let keys: GardenKeys
@@ -191,12 +262,15 @@ private struct Device: Sendable {
 
     @discardableResult func sync() async throws -> Garden { try await SyncEngine(users: users, api: api, keys: keys).round() }
 
-    /// All that is synced, as text.
+    /// All rows that sync, with their pictures, as text.
     func content() async throws -> String {
         try await users.read { repo in
-            var text = ""
-            try repo.exportBackup { text += $0 }
-            return text.replacing(/"exported_at":"[^"]*",/, with: "")
+            try ["plant", "care_event", "reminder", "photo", "photo_file", "observation"].map { table in
+                let columns = try repo.db.rows("SELECT name FROM pragma_table_info('\(table)') ORDER BY cid") { $0.text(0) }
+                return try repo.db.rows("SELECT \(columns.joined(separator: ", ")) FROM \(table) ORDER BY 1") { r in
+                    "\(table) " + columns.indices.map { r.json($0).text }.joined(separator: "|")
+                }.joined(separator: "\n")
+            }.joined(separator: "\n")
         }
     }
     func add(_ name: String? = nil) async throws -> String { try await users.write { try $0.addPlant(speciesId: species, nickname: name) } }
@@ -215,12 +289,12 @@ private func picture(_ n: Int) -> Picture { Picture(jpeg: Data([0xff, 0xd8, 0xff
 @Suite struct SyncRoundTests {
     let server = FakeGardens()
     let keys: GardenKeys
-    private let a: Device
-    private let b: Device
+    private let a: Peer
+    private let b: Peer
 
     init() async throws {
         keys = try GardenKeys(root: Data(repeating: 7, count: 32))
-        (a, b) = (try Device(server, keys), try Device(server, keys))
+        (a, b) = (try Peer(server, keys), try Peer(server, keys))
         _ = try await a.api.create()
         server.pay(keys.token)
     }
@@ -319,8 +393,8 @@ private func picture(_ n: Int) -> Picture { Picture(jpeg: Data([0xff, 0xd8, 0xff
         try await a.sync()
         server.state.withLock { $0.before = ("GET photos/", { throw Site.Unreachable() }) }
         await #expect(throws: SyncError.offline) { try await b.sync() }
-        let (shown, content) = (try await b.users.read { try $0.plant(id: plant)?.photoId }, try await b.content())
-        #expect(shown == nil && !content.contains(photo))
+        let shown = try await b.users.read { try $0.plant(id: plant)?.photoId }
+        #expect(shown == nil)
         try await b.sync()
         let later = try await b.users.read { try $0.plant(id: plant)?.photoId }
         #expect(later == photo)
@@ -352,7 +426,7 @@ private func picture(_ n: Int) -> Picture { Picture(jpeg: Data([0xff, 0xd8, 0xff
                 return s % n
             }
             // One clock is a day behind, one an hour ahead.
-            let devices = [try Device(server, keys, clock), try Device(server, keys, clock, skew: -86_400), try Device(server, keys, clock, skew: 3_600)]
+            let devices = [try Peer(server, keys, clock), try Peer(server, keys, clock, skew: -86_400), try Peer(server, keys, clock, skew: 3_600)]
             _ = try await devices[0].api.create()
             server.pay(keys.token)
             for step in 0..<60 {
@@ -424,7 +498,7 @@ private final class MemorySecrets: SyncSecrets {
             self.users = users ?? UserStore { try memoryRepo(now: { Date() }) }
             self.secrets = secrets
             // Argon2id is slow on purpose; it has its own test.
-            sync = SyncState(users: self.users, secrets: secrets, send: server.send) { Data(sha256($0)) }
+            sync = SyncState(users: self.users, secrets: secrets, name: "iPhone", send: server.send) { Data(sha256($0)) }
             await sync.load()
         }
 
@@ -532,6 +606,56 @@ private final class MemorySecrets: SyncSecrets {
         #expect(try a.sync.status == .off && a.sync.code == nil && a.secrets.read() == nil)
         let names = try await a.names()
         #expect(names == ["Fien"] && server[token]?.records.count == 1)
+    }
+
+    @Test func isRemovedByAnotherDeviceWithoutHurtingTheRest() async throws {
+        let (a, b, c) = (try await Phone(server), try await Phone(server), try await Phone(server))
+        try await a.add("Fien")
+        try await a.started(server)
+        try await b.sync.join(a.sync.code!)
+        try await c.sync.join(a.sync.code!)
+        await a.sync.sync()
+        #expect(a.sync.devices.map(\.name) == ["iPhone", "iPhone", "iPhone"])
+        let id = b.sync.devices[0].id
+        #expect(a.sync.devices.dropFirst().contains { $0.id == id })
+
+        try await a.sync.remove(id)
+        #expect(a.sync.devices.count == 2)
+        await b.sync.sync()
+        #expect(try b.sync.attention == .removed && b.sync.code == nil && b.secrets.read() == nil)
+        let names = try await b.names()
+        #expect(names == ["Fien"])
+        let again = try await Phone(server, users: b.users, secrets: b.secrets)
+        #expect(again.sync.attention == .removed)
+        await again.sync.seen()
+        let later = try await Phone(server, users: b.users, secrets: b.secrets)
+        #expect(later.sync.status == .off && later.sync.attention == nil)
+
+        try await a.add("Bert")
+        await a.sync.sync()
+        await c.sync.sync()
+        let there = try await c.names()
+        #expect(there == ["Bert", "Fien"])
+        // Stopping takes a device off the list.
+        try await c.sync.stop()
+        await a.sync.sync()
+        #expect(a.sync.devices.count == 1)
+    }
+
+    @Test func givesTheCodeToANewDeviceThatShowsItsKey() async throws {
+        let (a, b) = (try await Phone(server), try await Phone(server))
+        try await a.started(server)
+        let pairing = try Pairing()
+        let nothing = try await b.sync.received(pairing)
+        #expect(nothing == nil)
+        server.state.withLock { $0.offline = true }
+        let offline = try await b.sync.received(pairing)
+        #expect(offline == nil)
+        server.state.withLock { $0.offline = false }
+        try await a.sync.answer(Pairing.read(pairing.link)!)
+        let code = try await b.sync.received(pairing)
+        #expect(code == a.sync.code)
+        await #expect(throws: SyncError("answered")) { try await a.sync.answer(pairing.publicKey) }
     }
 
     @Test func deletesTheGardenButNotWhileASubscriptionGoesOn() async throws {

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -31,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +45,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -52,13 +56,16 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.IOException
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAccessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.R
 import nl.redjeplant.app.billing.ManageSubscription
+import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.sync.SyncAttention
 import nl.redjeplant.app.sync.SyncOffer
 import nl.redjeplant.app.sync.SyncState
@@ -72,39 +79,41 @@ import nl.redjeplant.app.ui.common.Page
 import nl.redjeplant.app.ui.common.Section
 import nl.redjeplant.app.ui.common.fieldColours
 import nl.redjeplant.app.ui.theme.Rjp
+import nl.redjeplant.core.sync.Device
 import nl.redjeplant.core.sync.PlantCode
 import nl.redjeplant.core.sync.Subscription
 import nl.redjeplant.core.sync.SyncException
 
-/** Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md). [pay] is the way to pay. */
+/** Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md). [pay] is the way to pay, and [photo] is for a QR code. */
 @Composable
-fun SyncScreen(model: SyncViewModel, onBack: () -> Unit, pay: @Composable () -> Unit) {
+fun SyncScreen(model: SyncViewModel, photo: PlantPhoto, onBack: () -> Unit, pay: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val sync by model.syncState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(model) {
         model.look()
         onPauseOrDispose {}
     }
-    BackHandler(state.join != null) { model.leave() }
-    SyncContent(state, sync, model, onBack, pay)
+    BackHandler(state.join != null || state.newDevice != null) { if (state.newDevice != null) model.closeNew() else model.leave() }
+    SyncContent(state, sync, model, photo, onBack, pay)
 }
 
 @Composable
-internal fun SyncContent(state: SyncScreenState, sync: SyncState, model: SyncViewModel, onBack: () -> Unit, pay: @Composable () -> Unit) {
+internal fun SyncContent(state: SyncScreenState, sync: SyncState, model: SyncViewModel, photo: PlantPhoto, onBack: () -> Unit, pay: @Composable () -> Unit) {
     CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
         Column(
             Modifier.fillMaxSize().background(Rjp.colours.background).verticalScroll(rememberScrollState()).statusBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = Page).fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp, bottom = 40.dp)) {
-                BackButton(stringResource(R.string.settings_title), if (state.join != null) model::leave else onBack)
+                BackButton(stringResource(R.string.settings_title), if (state.newDevice != null) model::closeNew else if (state.join != null) model::leave else onBack)
                 val sub = sync.garden?.subscription
                 when {
                     sync.status == SyncStatus.LOADING -> CircularProgressIndicator(Modifier.padding(24.dp))
-                    state.join != null && model.canJoin(sync) -> Join(state, state.join, model)
-                    sync.status == SyncStatus.OFF -> Off(state, model)
+                    state.newDevice != null -> Share(state, sync, state.newDevice, model)
+                    state.join != null && model.canJoin(sync) -> Join(state, state.join, model, photo)
+                    sync.status == SyncStatus.OFF -> Off(state, sync.removed, model)
                     !sync.kept -> NewCode(state, sub, model)
-                    else -> On(state, sync, model, pay)
+                    else -> On(state, sync, model, photo, pay)
                 }
             }
         }
@@ -133,9 +142,10 @@ private fun Problem(problem: SyncProblem?) {
 }
 
 @Composable
-private fun Off(state: SyncScreenState, model: SyncViewModel) {
+private fun Off(state: SyncScreenState, removed: Boolean, model: SyncViewModel) {
     Title(stringResource(R.string.sync_heading))
     Stack {
+        if (removed) Card { Text(stringResource(R.string.sync_removed)) }
         Text(stringResource(R.string.sync_intro))
         if (state.offer == SyncOffer.JOIN) Text(stringResource(R.string.pay_not_for_sale))
         if (state.offer == SyncOffer.NONE) {
@@ -204,10 +214,15 @@ private fun copy(context: Context, code: String) {
 }
 
 @Composable
-private fun Join(state: SyncScreenState, join: JoinState, model: SyncViewModel) {
-    Title(stringResource(R.string.sync_join_heading))
+private fun Join(state: SyncScreenState, join: JoinState, model: SyncViewModel, photo: PlantPhoto) {
+    Title(stringResource(R.string.sync_join_title))
     Stack {
         if (!join.complete) {
+            if (join.pair != null) {
+                Pair(join.pair, join.pairOver, model)
+                ScanCode(photo, model::scannedCode)
+                Text(stringResource(R.string.sync_join_heading), Modifier.padding(top = 22.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            }
             Text(stringResource(R.string.sync_join_body))
             OutlinedTextField(
                 join.typed, model::type, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium, colors = fieldColours(),
@@ -236,8 +251,81 @@ private fun Join(state: SyncScreenState, join: JoinState, model: SyncViewModel) 
     }
 }
 
+/** On the new phone: a QR code for a device that syncs, and the two plants that it shows after scanning. */
 @Composable
-private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pay: @Composable () -> Unit) {
+private fun ColumnScope.Pair(pair: PairCode, over: Boolean, model: SyncViewModel) {
+    LifecycleResumeEffect(pair) {
+        model.watchPair()
+        onPauseOrDispose { model.hidePair() }
+    }
+    if (over) {
+        Text(stringResource(R.string.sync_pair_over))
+        LineButton(stringResource(R.string.sync_pair_again), model::pairAgain)
+        return
+    }
+    Text(stringResource(R.string.sync_pair_body))
+    QrCode(pair.link, stringResource(R.string.sync_pair_qr))
+    Text(stringResource(R.string.sync_pair_same))
+    TwoPlants(pair.names)
+}
+
+@Composable
+private fun TwoPlants(names: List<String>) =
+    CodeShelf(names, Modifier.widthIn(max = 280.dp), label = stringResource(R.string.sync_pair_names), pair = true)
+
+/** On a phone that syncs: giving the plant code to the new device of which the QR code was scanned. */
+@Composable
+private fun Share(state: SyncScreenState, sync: SyncState, new: NewDevice, model: SyncViewModel) {
+    Title(stringResource(R.string.sync_share_heading))
+    Stack {
+        if (sync.status != SyncStatus.ON || !sync.kept || sync.attention == SyncAttention.GONE) {
+            Text(stringResource(R.string.sync_share_off))
+            LineButton(stringResource(R.string.sync_share_close), model::closeNew)
+        } else if (new.done) {
+            Text(stringResource(R.string.sync_share_done), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            MainButton(stringResource(R.string.sync_share_close), model::closeNew)
+        } else {
+            Text(stringResource(R.string.sync_share_body))
+            TwoPlants(new.names)
+            Text(stringResource(R.string.sync_share_check))
+            Problem(state.problem)
+            Buttons {
+                MainButton(stringResource(if (state.busy) R.string.sync_looking else R.string.sync_share_yes), model::answer, enabled = !state.busy)
+                if (!state.busy) LineButton(stringResource(R.string.sync_cancel), model::closeNew)
+            }
+        }
+    }
+}
+
+/** The devices that sync, and shutting one out. */
+@Composable
+private fun Devices(state: SyncScreenState, devices: List<Device>, model: SyncViewModel) = Stack {
+    val today = LocalDate.now()
+    devices.forEachIndexed { i, device -> key(device.id) {
+        val name = device.name.ifEmpty { stringResource(R.string.sync_devices_unknown) }
+        val asking = state.asking == SyncQuestion.REMOVE && state.removing == device.id
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                val seen = when {
+                    i == 0 -> stringResource(R.string.sync_devices_this)
+                    device.seen == null -> null
+                    device.seen!! >= today -> stringResource(R.string.sync_devices_today)
+                    else -> stringResource(R.string.sync_devices_seen, format(device.seen!!, "d MMMM yyyy"))
+                }
+                if (seen != null) Text(seen, color = Rjp.colours.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            val remove = stringResource(R.string.sync_devices_remove_name, name)
+            if (i > 0 && !asking) {
+                LineButton(stringResource(R.string.sync_devices_remove), { model.ask(SyncQuestion.REMOVE, device.id) }, Modifier.semantics { contentDescription = remove })
+            }
+        }
+        if (asking) Confirm(state, R.string.sync_devices_confirm, R.string.sync_devices_remove, model, also = R.string.sync_devices_code)
+    } }
+}
+
+@Composable
+private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, photo: PlantPhoto, pay: @Composable () -> Unit) {
     val sub = sync.garden?.subscription
     val gone = sync.attention == SyncAttention.GONE
     Title(stringResource(R.string.sync_heading))
@@ -259,8 +347,11 @@ private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pa
     }
     if (!gone && sub != null) {
         Section(stringResource(R.string.sync_subscription)) { Paying(sub, sync.garden.billingRef, pay) }
+        if (sync.devices.isNotEmpty()) Section(stringResource(R.string.sync_devices_heading)) { Devices(state, sync.devices, model) }
         if (sub.state != Subscription.State.NONE) Section(stringResource(R.string.sync_device_heading)) {
             Text(stringResource(R.string.sync_device_body))
+            ScanCode(photo, model::scannedNew)
+            if (state.asking == null) Problem(state.problem)
             LineButton(stringResource(if (state.shown) R.string.sync_hide else R.string.sync_show), model::show, Modifier.padding(top = 6.dp))
             if (state.shown) Stack(Modifier.padding(top = 8.dp)) {
                 state.link?.let { QrCode(it, stringResource(R.string.sync_qr)) }
@@ -296,8 +387,9 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) = Column(
 )
 
 @Composable
-private fun Confirm(state: SyncScreenState, @StringRes text: Int, @StringRes yes: Int, model: SyncViewModel) = Card {
+private fun Confirm(state: SyncScreenState, @StringRes text: Int, @StringRes yes: Int, model: SyncViewModel, @StringRes also: Int? = null) = Card {
     Text(stringResource(text))
+    also?.let { Text(stringResource(it)) }
     Problem(state.problem)
     Buttons {
         MainButton(stringResource(if (state.busy) R.string.sync_looking else yes), model::confirm, enabled = !state.busy)
@@ -315,10 +407,7 @@ private fun Paying(sub: Subscription, ref: String, pay: @Composable () -> Unit) 
             Text(stringResource(R.string.pay_lapsed, until, dateText(sub.keptUntil)))
             pay()
         }
-        sub.provider == "gift" -> {
-            Text(stringResource(R.string.pay_gift, until))
-            pay()
-        }
+        sub.provider == "gift" -> Text(stringResource(R.string.pay_gift, until))
         else -> {
             Text(if (sub.renews) stringResource(R.string.pay_running_plain) else stringResource(R.string.pay_ending, until))
             when (sub.provider) {
@@ -349,11 +438,12 @@ private fun dateText(iso: String?): String =
     iso?.let { runCatching { Instant.parse(it) }.getOrNull() }?.let { format(it, "d MMMM yyyy") }.orEmpty()
 
 @Composable
-private fun format(moment: Instant, pattern: String): String =
+private fun format(moment: TemporalAccessor, pattern: String): String =
     DateTimeFormatter.ofPattern(pattern, LocalConfiguration.current.locales[0]).withZone(ZoneId.systemDefault()).format(moment)
 
 @StringRes
 fun noticeOf(attention: SyncAttention): Int = when (attention) {
+    SyncAttention.REMOVED -> R.string.sync_notice_removed
     SyncAttention.GONE -> R.string.sync_notice_gone
     SyncAttention.LAPSED -> R.string.sync_notice_lapsed
     SyncAttention.FULL -> R.string.sync_notice_full

@@ -1,10 +1,12 @@
 // The sync API in memory, with the rules of server/site/src (shared/sync/SPEC.md §4), as a `fetch`.
 import type { SubscriptionState } from '../../src/lib/sync/api.ts';
 
-interface Garden { secret: string; epoch: string; ref: string; seq: number; state: SubscriptionState; renews: boolean; records: Map<string, { seq: number; version: number; data: string }>; photos: Map<string, Uint8Array> }
+interface Garden { secret: string; epoch: string; ref: string; seq: number; state: SubscriptionState; renews: boolean; records: Map<string, { seq: number; version: number; data: string }>; photos: Map<string, Uint8Array>; devices: Map<string, string | null> }
 
 export class FakeServer {
   readonly gardens = new Map<string, Garden>();
+  /** Codes that wait for a new device. */
+  readonly pairs = new Map<string, string>();
   offline = false;
   /** Every request, as `METHOD path`. */
   readonly log: string[] = [];
@@ -35,20 +37,32 @@ export class FakeServer {
   #info(g: Garden) {
     return {
       epoch: g.epoch, billing_ref: g.ref, seq: g.seq, records: g.records.size, photo_bytes: 0, photo_bytes_max: 1,
-      subscription: { state: g.state, provider: null, until: null, renews: g.renews, kept_until: null }
+      subscription: { state: g.state, provider: null, until: null, renews: g.renews, kept_until: null },
+      devices: [...g.devices].flatMap(([id, data]) => (data === null ? [] : [{ id, data }]))
     };
   }
 
   async #handle(request: string, url: URL, auth: string, raw: unknown): Promise<[number, unknown]> {
-    const [, id, secret] = auth.split('.') as [string, string, string];
+    const pair = /^(GET|PUT) pair\/([0-9a-f]{32})$/.exec(request);
+    if (pair?.[1] === 'GET') return [200, { data: this.pairs.get(pair[2]!) ?? null }];
+    const [, id, secret, device] = auth.split('.') as [string, string, string, string?];
     let g = this.gardens.get(id);
     if (request === 'PUT garden' && !g) {
-      g = { secret, epoch: crypto.randomUUID(), ref: crypto.randomUUID(), seq: 0, state: 'none', renews: false, records: new Map(), photos: new Map() };
+      g = { secret, epoch: crypto.randomUUID(), ref: crypto.randomUUID(), seq: 0, state: 'none', renews: false, records: new Map(), photos: new Map(), devices: new Map() };
       this.gardens.set(id, g);
     }
     if (!g || g.secret !== secret) return [401, { error: 'unknown_garden' }];
+    if (device && g.devices.get(device) === null) return [401, { error: 'device_removed' }];
     const body = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : {};
     if (request === 'PUT garden' || request === 'GET garden') return [200, this.#info(g)];
+    if (pair) return this.pairs.has(pair[2]!) ? [409, { error: 'answered' }] : (this.pairs.set(pair[2]!, body.data as string), [200, {}]);
+    if (request === 'PUT device') return (g.devices.set(device!, body.data as string), [200, {}]);
+    if (request.startsWith('DELETE devices/')) {
+      const other = request.slice('DELETE devices/'.length);
+      if (other === device) g.devices.delete(other);
+      else if (g.devices.has(other)) g.devices.set(other, null);
+      return [200, {}];
+    }
     if (request === 'DELETE garden') return g.renews ? [409, { error: 'subscription_renews' }] : (this.gardens.delete(id), [200, {}]);
     if (request === 'POST garden/take-over') {
       const old = this.of(body.from as string) as Garden | undefined;

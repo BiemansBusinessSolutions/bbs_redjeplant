@@ -114,7 +114,7 @@ public struct Row {
     public func textOrNil(_ i: Int) -> String? { isNull(i) ? nil : text(i) }
     public func intOrNil(_ i: Int) -> Int? { isNull(i) ? nil : int(i) }
 
-    /// The value as it goes into a backup; pictures and cut-outs as base64.
+    /// The value as it goes to other devices; pictures and cut-outs as base64.
     func json(_ i: Int) -> JSON {
         switch sqlite3_column_type(statement, Int32(i)) {
         case SQLITE_NULL: .null

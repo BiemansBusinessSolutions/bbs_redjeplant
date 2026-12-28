@@ -1,7 +1,7 @@
 import Foundation
 
-/// The user's own data, made by the shared migrations (shared/user-db/). It stays on this device, unless the user makes a
-/// backup or turns on sync.
+/// The user's own data, made by the shared migrations (shared/user-db/). It stays on this device, unless the user turns
+/// on sync.
 public actor UserStore {
     /// Who changed something: the user, or another device through sync.
     public enum Change: Sendable { case here, synced }

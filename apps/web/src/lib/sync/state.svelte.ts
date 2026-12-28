@@ -2,8 +2,11 @@
 // The crypto and the list of names are loaded only when they are needed; most people do not use sync.
 import { fromBase64, toBase64 } from '../userdb/base64.ts';
 import type { SyncSettings } from '../userdb/sync-store.ts';
+import { localDate } from '../userdb/time.ts';
 import { SyncApi, SyncError, type GardenInfo, type Subscription } from './api.ts';
+import { deviceName, inOrder, readDevice, type Device } from './device.ts';
 import type { SyncDb } from './engine.ts';
+import type { GardenKeys } from './crypto.ts';
 
 export type SyncStatus = 'loading' | 'off' | 'on';
 
@@ -12,6 +15,10 @@ const AFTER_CHANGE = 4_000;
 const EVERY = 15 * 60_000;
 /** After an error, and then ever longer. */
 const RETRY = 30_000;
+/** Stopping does not wait longer than this for the server. */
+const GOODBYE = 4_000;
+
+const newDevice = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 const code = (e: unknown): string => (e instanceof SyncError ? e.code : 'unexpected');
 
@@ -24,6 +31,12 @@ export class SyncState {
   /** What the server last said. */
   garden = $state.raw<GardenInfo | undefined>(undefined);
   token = $state<string | undefined>(undefined);
+  /** The id of this device in the garden, in hex. */
+  device = $state<string | undefined>(undefined);
+  /** All devices of the garden, this one first; empty until the server told. */
+  devices = $state.raw<Device[]>([]);
+  /** Another device removed this one. */
+  removed = $state(false);
   running = $state(false);
   /** Why the last round failed: a code of the server, `offline` or `unexpected`. */
   problem = $state<string | undefined>(undefined);
@@ -31,6 +44,7 @@ export class SyncState {
 
   readonly #db: SyncDb;
   readonly #fetch: typeof fetch | undefined;
+  readonly #name: string;
   #root: Uint8Array | undefined;
   #old: string | undefined;
   #round: Promise<void> | undefined;
@@ -38,15 +52,17 @@ export class SyncState {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #failures = 0;
 
-  constructor(db: SyncDb, doFetch?: typeof fetch) {
+  constructor(db: SyncDb, doFetch?: typeof fetch, name = typeof navigator === 'undefined' ? 'Browser' : deviceName(navigator.userAgent, navigator.maxTouchPoints)) {
     this.#db = db;
+    this.#name = name;
     this.#fetch = doFetch;
   }
 
   #api = (token: string): SyncApi => new SyncApi(token, this.#fetch);
 
   /** What the user has to do something about; an error of the network solves itself. */
-  get attention(): 'gone' | 'lapsed' | 'full' | undefined {
+  get attention(): 'removed' | 'gone' | 'lapsed' | 'full' | undefined {
+    if (this.status === 'off' && this.removed) return 'removed';
     if (this.status !== 'on') return undefined;
     if (this.problem === 'unknown_garden') return 'gone';
     if (this.problem === 'full') return 'full';
@@ -67,21 +83,29 @@ export class SyncState {
   async refresh(): Promise<void> {
     const s = await this.#db.call('syncSettings');
     const sameCode = s.sync_code === (this.entropy && toBase64(this.entropy));
-    if (this.status !== 'loading' && sameCode && (s.sync_kept === '1') === this.kept && s.sync_old === this.#old) return;
-    if (!sameCode) this.garden = this.problem = undefined;
+    if (this.status !== 'loading' && sameCode && (s.sync_kept === '1') === this.kept && s.sync_old === this.#old && s.sync_device === this.device && (s.sync_removed === '1') === this.removed) return;
+    if (!sameCode) {
+      this.garden = this.problem = undefined;
+      this.devices = [];
+    }
     await this.#use(s);
   }
 
   async #use(s: SyncSettings): Promise<void> {
+    this.removed = s.sync_removed === '1';
     if (!s.sync_code || !s.sync_root) {
-      this.entropy = this.garden = this.token = this.problem = this.last = this.#root = this.#old = undefined;
+      this.entropy = this.garden = this.token = this.device = this.problem = this.last = this.#root = this.#old = undefined;
+      this.devices = [];
       this.kept = false;
       this.status = 'off';
       return;
     }
     const { GardenKeys } = await import('./crypto.ts');
+    // Sync that started before devices had an id.
+    this.device = s.sync_device ?? newDevice();
+    if (!s.sync_device) await this.#db.call('setSyncSettings', { sync_device: this.device });
     this.#root = fromBase64(s.sync_root);
-    this.token = new GardenKeys(this.#root).token;
+    this.token = new GardenKeys(this.#root).tokenOf(this.device);
     this.entropy = fromBase64(s.sync_code);
     this.kept = s.sync_kept === '1';
     this.#old = s.sync_old;
@@ -89,10 +113,11 @@ export class SyncState {
     this.status = 'on';
   }
 
-  async #open(entropy: Uint8Array): Promise<{ settings: SyncSettings; api: SyncApi }> {
+  async #open(entropy: Uint8Array): Promise<{ settings: SyncSettings; api: SyncApi; keys: GardenKeys }> {
     const { deriveRoot, GardenKeys } = await import('./crypto.ts');
     const root = await deriveRoot(entropy);
-    return { settings: { sync_code: toBase64(entropy), sync_root: toBase64(root) }, api: this.#api(new GardenKeys(root).token) };
+    const keys = new GardenKeys(root);
+    return { settings: { sync_code: toBase64(entropy), sync_root: toBase64(root) }, api: this.#api(keys.token), keys };
   }
 
   /** Ends the round that runs, and keeps others from starting, while the garden changes. */
@@ -118,7 +143,7 @@ export class SyncState {
       const { newEntropy } = await import('./code.ts');
       const { settings, api } = await this.#open(newEntropy());
       const garden = await api.create();
-      await this.#switch(settings);
+      await this.#switch({ ...settings, sync_device: newDevice() });
       this.garden = garden;
     });
   }
@@ -133,7 +158,7 @@ export class SyncState {
     await this.#alone(async () => {
       const { settings, api } = await this.#open(entropy);
       const garden = await api.garden();
-      await this.#switch({ ...settings, sync_kept: '1' });
+      await this.#switch({ ...settings, sync_kept: '1', sync_device: newDevice() });
       this.garden = garden;
     });
     await this.sync();
@@ -151,18 +176,47 @@ export class SyncState {
     if (this.problem) throw new SyncError(this.problem);
     if (this.garden?.subscription.state !== 'active') throw new SyncError('subscription_required');
     await this.#alone(async () => {
-      const { newEntropy } = await import('./code.ts');
+      const [{ newEntropy }, { GardenKeys }] = await Promise.all([import('./code.ts'), import('./crypto.ts')]);
       const { settings, api } = await this.#open(newEntropy());
       await api.create();
       // From here the new code is safe on this device; every round first finishes the move.
-      await this.#switch({ ...settings, sync_old: this.token });
+      await this.#switch({ ...settings, sync_old: new GardenKeys(this.#root!).token, sync_device: this.device! });
     });
     await this.sync();
   }
 
   /** Only this device stops; its plants stay, and so does the garden. */
   stop(): Promise<void> {
-    return this.#alone(() => this.#switch({}));
+    return this.#alone(async () => {
+      if (this.token && this.device) {
+        const goodbye = this.#api(this.token).removeDevice(this.device).catch(() => {});
+        await Promise.race([goodbye, new Promise((resolve) => setTimeout(resolve, GOODBYE))]);
+      }
+      await this.#switch({});
+    });
+  }
+
+  /** Shuts out another device: it forgets the code as soon as it asks the server something. */
+  async remove(id: string): Promise<void> {
+    if (!this.token) return;
+    await this.#api(this.token).removeDevice(id);
+    this.devices = this.devices.filter((d) => d.id !== id);
+  }
+
+  /** Gives the code to a new device that showed its public key in a QR code. */
+  async answer(key: Uint8Array): Promise<void> {
+    if (!this.token || !this.entropy) return;
+    const [{ pairId, sealCode }, { bytesToHex }] = await Promise.all([import('./pair.ts'), import('@noble/hashes/utils.js')]);
+    await this.#api(this.token).answerPairing(bytesToHex(pairId(key)), toBase64(sealCode(key, this.entropy)));
+    // By then it is in the list.
+    this.soon(10_000);
+  }
+
+  /** The user read that this device was removed. */
+  async seen(): Promise<void> {
+    if (!this.removed) return;
+    this.removed = false;
+    await this.#db.call('setSyncSettings', { sync_removed: undefined });
   }
 
   /** Deletes what is on the server, and stops. The plants stay on every device. */
@@ -186,9 +240,10 @@ export class SyncState {
   }
 
   async #switch(settings: SyncSettings): Promise<void> {
-    const none = { sync_code: undefined, sync_root: undefined, sync_kept: undefined, sync_old: undefined, sync_last: undefined };
+    const none = { sync_code: undefined, sync_root: undefined, sync_kept: undefined, sync_old: undefined, sync_last: undefined, sync_device: undefined, sync_removed: undefined };
     await this.#db.call('syncStartOver', { ...none, ...settings });
     this.problem = this.garden = undefined;
+    this.devices = [];
     await this.#use(settings);
   }
 
@@ -230,6 +285,7 @@ export class SyncState {
       await this.#db.call('setSyncSettings', { sync_last: this.last.toISOString() });
     } catch (e) {
       this.#again = false;
+      if (code(e) === 'device_removed') return this.#switch({ sync_removed: '1' });
       this.problem = code(e);
       if (this.problem === 'unexpected') console.error('sync', e);
       if (this.attention !== 'gone') this.soon(RETRY * 2 ** Math.min(this.#failures++, 5));
@@ -241,11 +297,36 @@ export class SyncState {
     const api = this.#api(this.token!);
     // The garden that this one takes over from may be gone already, when the last answer got lost.
     if (this.#old && !(await this.#ignoreGone(api.takeOver(this.#old)))) await this.#forgetOld();
-    this.garden = await syncRound(this.#db, api, new GardenKeys(this.#root!));
+    const keys = new GardenKeys(this.#root!);
+    this.garden = await syncRound(this.#db, api, keys, (garden) => this.#greet(api, keys, garden));
     if (this.#old && this.garden.subscription.state === 'active') {
       await this.#ignoreGone(this.#api(this.#old).delete());
       await this.#forgetOld();
     }
+  }
+
+  /** Reads who else is there, and tells the others about this device when that changed or was another day. */
+  async #greet(api: SyncApi, keys: GardenKeys, garden: GardenInfo): Promise<void> {
+    const own = this.device!;
+    const devices = (garden.devices ?? []).map(({ id, data }): Device => {
+      try {
+        return readDevice(id, keys.openDevice(id, fromBase64(data)));
+      } catch {
+        return { id, name: '', app: null, seen: null };
+      }
+    });
+    const now: Device = { id: own, name: this.#name, app: 'web', seen: localDate() };
+    const said = devices.find((d) => d.id === own);
+    if (said?.name !== now.name || said.seen !== now.seen) {
+      const { id: _, ...about } = now;
+      try {
+        await api.describeDevice(toBase64(keys.sealDevice(own, JSON.stringify(about))));
+      } catch (e) {
+        // The plants matter more than the list.
+        if (code(e) === 'device_removed') throw e;
+      }
+    }
+    this.devices = inOrder([now, ...devices.filter((d) => d.id !== own)], own);
   }
 
   async #forgetOld(): Promise<void> {

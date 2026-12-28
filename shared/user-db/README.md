@@ -36,7 +36,7 @@ that does not know a name draws what it would without one. `drawing` is a scient
 the drawing data.
 
 ## Photos
-A plant has at most one photo of its own that is not deleted. If a restore brings a second one, the one with the largest `hlc` counts.
+A plant has at most one photo of its own that is not deleted. If [sync](../sync/SPEC.md) brings a second one, the one with the largest `hlc` counts.
 - The app makes a picture smaller before it stores it: at most 1024 pixels on the long side, as a JPEG, without the metadata
   of the camera (which can hold the place where it was taken).
 - `photo_file` holds the picture. It is written with its `photo` row, and removed when the photo or its plant is deleted.
@@ -44,7 +44,6 @@ A plant has at most one photo of its own that is not deleted. If a restore bring
 - `plant.shown_as` is what the user wants to see in My plants: `NULL` for the drawing, `framed` for the photo in a frame, `cutout`
   for the plant without its background. A new photo sets `framed`; a new cut-out sets `cutout`; deleting the photo sets `NULL`. An app
   that finds `cutout` without a `photo.cutout` shows the photo in a frame.
-- Pictures are part of a [backup](EXPORT.md).
 
 ## Reminders
 A plant has at most one live reminder per `kind`. Each kind is reset by one care event type:
@@ -109,5 +108,12 @@ observation without a `result` is not a check. The [shared vectors](../conforman
 
 This changes advice only by leaving out what did not help. It never says that the advice was right.
 
-## Backups
-Export and import use one JSON format, the same on every platform: [EXPORT.md](EXPORT.md).
+## Rows from another device
+[Sync](../sync/SPEC.md) passes rows on with the table's own column names and value formats. They are untrusted input, so an app checks every column before it stores
+a row. `shared/conformance/sync/rows.json` holds rows that every app must accept, and changes that every app must refuse.
+- `setting`, `sync_meta` and `sync_held` never leave the device: a copied `device_id` would make two devices share HLC identities.
+- `photo.blob_key` and `observation.photo_id` do not go along: no app uses them.
+- Lowercase UUIDs, enums, timestamp shapes, dates and times that exist (`acquired_on`, `next_due_at`, `rhythm_since`, `occurred_at`, with an offset of at most 18 hours), the `hlc` shape, and text of at most 2000 characters.
+- `photo.cutout`, when there is one, is standard base64 of exactly 8192 bytes. The sides of a photo are at most 2048 pixels. Its picture is a JPEG of at most 2 MiB, and travels by itself.
+- The lists in an observation (`symptoms`, `answers`, `causes`) are JSON text without spaces, with at most 20 names of 1 to 40 characters `a-z0-9_`, and at least one symptom.
+- A missing optional column counts as `null`.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { dueReminders, suggestInterval } from '../src/lib/pwa/reminders.ts';
-import { exportFileName } from '../src/lib/userdb/backup.ts';
 import type { CareProfile } from '../src/lib/plantdb/query.ts';
 
 const profile = { water_need: 'medium', fertilize_weeks: 4, repot_interval_months: 24 } as CareProfile;
@@ -21,11 +20,5 @@ describe('dueReminders', () => {
   it('includes today and overdue ones', () => {
     const rs = [{ nextDueAt: '2026-12-15' }, { nextDueAt: '2026-12-16' }, { nextDueAt: '2026-12-17' }];
     expect(dueReminders(rs, '2026-12-16')).toEqual(rs.slice(0, 2));
-  });
-});
-
-describe('exportFileName', () => {
-  it('names the backup by date', () => {
-    expect(exportFileName('2026-12-16')).toBe('redjeplant-backup-2026-12-16.json');
   });
 });

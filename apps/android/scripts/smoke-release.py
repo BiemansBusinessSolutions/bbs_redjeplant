@@ -114,7 +114,7 @@ def main() -> None:
     find("Swiss cheese plant", seconds=60)
 
     tap(STRINGS["nav_settings"])
-    find(STRINGS["backup_save"])
+    find(STRINGS["settings_about"])
     find(STRINGS["legal_details"], scroll=True)
 
     # The library that runs the model is native code that calls back into Java, which R8 could break.

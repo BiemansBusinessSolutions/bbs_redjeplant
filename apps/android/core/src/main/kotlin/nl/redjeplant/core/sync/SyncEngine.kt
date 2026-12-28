@@ -19,10 +19,11 @@ interface SyncDb {
  * A port of apps/web/src/lib/sync/engine.ts; keep the two in step. Blocking: not for the main thread.
  */
 class SyncEngine(private val db: SyncDb, private val api: SyncApi, private val keys: GardenKeys) {
-    /** Returns what the server said about the garden. Without an active subscription it only pulls. */
-    fun round(): GardenInfo {
-        repeat(MAX_TRIES) {
+    /** Returns what the server said about the garden. Without an active subscription it only pulls. [greet] hears of the garden before anything else happens. */
+    fun round(greet: (GardenInfo) -> Unit = {}): GardenInfo {
+        repeat(MAX_TRIES) { attempt ->
             val garden = api.garden()
+            if (attempt == 0) greet(garden)
             val settings = db.use { it.sync.settings() }
             val epoch = settings[SyncStore.EPOCH]
             if (epoch != null && (epoch != garden.epoch || since(settings) > garden.seq)) db.use { it.sync.startOver() }

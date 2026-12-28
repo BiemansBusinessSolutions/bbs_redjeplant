@@ -12,7 +12,19 @@ final class Sync
             Garden::cleanUp($db);
             return Garden::describe($db, Garden::create($db));
         }
+        $pair = preg_match('~^/v1/sync/pair/([0-9a-f]{32})$~D', $path, $m) === 1 ? (string) hex2bin($m[1]) : null;
+        if ($pair !== null && $method === 'GET') {
+            return ['data' => Pairing::get($db, $pair)]; // The new device has no garden yet.
+        }
         $garden = Garden::authenticate($db);
+        if ($pair !== null && $method === 'PUT') {
+            Pairing::put($db, $garden, $pair, Api::json(1024)['data'] ?? null);
+            return ['stored' => true];
+        }
+        if ($method === 'DELETE' && preg_match('~^/v1/sync/devices/([0-9a-f]{32})$~D', $path, $m) === 1) {
+            Devices::remove($db, $garden, (string) hex2bin($m[1]));
+            return ['devices' => Devices::of($db, $garden['id'])];
+        }
         if (preg_match('~^/v1/sync/photos/([0-9a-f]{32})$~D', $path, $m) === 1) {
             return self::photo($db, $garden, $method, (string) hex2bin($m[1]));
         }
@@ -24,6 +36,9 @@ final class Sync
                 GoogleBilling::refresh($db, $garden['id'], now: true); // It may just have been cancelled in the Play Store.
                 Garden::delete($db, $garden);
                 return ['deleted' => true];
+            case 'PUT /v1/sync/device':
+                Devices::put($db, $garden, Api::json(4096)['data'] ?? null);
+                return ['devices' => Devices::of($db, $garden['id'])];
             case 'POST /v1/sync/garden/take-over':
                 Garden::takeOver($db, $garden, (string) (Api::json(1024)['from'] ?? ''));
                 return Garden::describe($db, Garden::authenticate($db));

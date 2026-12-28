@@ -1,6 +1,6 @@
 import Foundation
 
-/// Any JSON value, for files whose shape is checked by hand (rules, recipes, backups).
+/// Any JSON value, for files whose shape is checked by hand (rules, recipes, rows of sync).
 public enum JSON: Codable, Equatable, Sendable {
     case null
     case bool(Bool)

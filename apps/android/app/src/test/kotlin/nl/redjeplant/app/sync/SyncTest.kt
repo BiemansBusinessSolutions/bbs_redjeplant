@@ -2,16 +2,20 @@ package nl.redjeplant.app.sync
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.RectF
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -19,26 +23,26 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
 import java.io.File
 import java.nio.file.Files
 import java.util.Base64
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import nl.redjeplant.app.R
 import nl.redjeplant.app.billing.SubscribeContent
 import nl.redjeplant.app.billing.SubscribeState
 import nl.redjeplant.app.billing.SubscribeStep
+import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
 import nl.redjeplant.app.ui.draw.PlantDrawings
 import nl.redjeplant.app.ui.sync.SyncScreen
 import nl.redjeplant.app.ui.sync.SyncViewModel
 import nl.redjeplant.app.ui.sync.qrBitmap
+import nl.redjeplant.app.ui.sync.readQr
 import nl.redjeplant.app.ui.theme.RedJePlantTheme
 import nl.redjeplant.core.FakeSyncServer
+import nl.redjeplant.core.sync.Pairing
 import nl.redjeplant.core.sync.PlantCode
 import nl.redjeplant.core.sync.SyncException
 import org.junit.Assert.assertArrayEquals
@@ -53,6 +57,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /** Sync on two phones, with a played server. The rounds themselves are tested in core. */
 @RunWith(RobolectricTestRunner::class)
@@ -84,7 +89,7 @@ class SyncTest {
             override fun getNoBackupFilesDir() = folder
         })
         var reminders = 0
-        val sync by lazy { SyncManager(userDb, server, secrets, onReminders = { reminders++ }) }
+        val sync by lazy { SyncManager(userDb, server, secrets, onReminders = { reminders++ }, name = "Phone") }
         val state get() = sync.state.value
         fun add(name: String) = runBlocking { userDb.write { it.addPlant(null, name) } }
         fun plants() = runBlocking { userDb.read { repo -> repo.listPlants().map { it.nickname }.toSet() } }
@@ -180,6 +185,70 @@ class SyncTest {
     }
 
     @Test
+    fun `a device that another one removes forgets the code, and the rest goes on`() {
+        val one = paidPhone()
+        one.add("Piet")
+        one.round()
+        val two = Phone().loaded()
+        val three = Phone().loaded()
+        runBlocking { two.sync.join(one.state.entropy!!); three.sync.join(one.state.entropy!!) }
+        one.round()
+        assertEquals(listOf("Phone", "Phone", "Phone"), one.state.devices.map { it.name })
+        val id = two.state.devices[0].id
+        assertTrue(one.state.devices.drop(1).any { it.id == id })
+        assertThrows(java.io.IOException::class.java) { runBlocking { Phone().loaded().sync.remove(id) } }
+
+        runBlocking { one.sync.remove(id) }
+        assertFalse(one.state.devices.any { it.id == id })
+        two.round()
+        assertEquals(SyncStatus.OFF, two.state.status)
+        assertEquals(SyncAttention.REMOVED, two.state.attention)
+        assertEquals(setOf("Piet"), two.plants())
+        val stored = runBlocking { two.userDb.read { it.sync.settings() } }
+        assertEquals(setOf("sync_removed"), stored.keys.filter { it.startsWith("sync_") }.toSet())
+        assertEquals(SyncAttention.REMOVED, Phone(two.folder).loaded().state.attention)
+        two.sync.seen()
+        waitFor { two.state.attention == null }
+
+        one.add("Truus")
+        one.round()
+        three.round()
+        assertEquals(setOf("Piet", "Truus"), three.plants())
+        // A new code is a new garden, with the same id for this phone; stopping takes it off the list.
+        val own = one.state.devices[0].id
+        runBlocking { one.sync.replace() }
+        assertEquals(listOf(own), one.state.devices.map { it.id })
+        runBlocking { one.sync.stop() }
+        assertTrue(server.gardens.values.single().devices.isEmpty())
+        assertNull(one.state.attention)
+    }
+
+    @Test
+    fun `sync from before there was a list of devices gets an id`() {
+        val phone = paidPhone()
+        runBlocking { phone.userDb.read { it.sync.set("sync_device" to null) } }
+        val again = Phone(phone.folder).loaded()
+        again.round()
+        assertEquals(2, again.state.devices.size)
+        assertEquals(again.state.devices[0].id, Phone(phone.folder).loaded().apply { round() }.state.devices[0].id)
+    }
+
+    @Test
+    fun `a new phone gets the code from its QR code`() {
+        val one = paidPhone()
+        val pairing = Pairing()
+        val two = Phone().loaded()
+        assertNull(runBlocking { two.sync.received(pairing) })
+        server.offline = true
+        assertNull(runBlocking { two.sync.received(pairing) })
+        server.offline = false
+        runBlocking { one.sync.answer(Pairing.read(pairing.link)!!) }
+        assertArrayEquals(one.state.entropy, runBlocking { two.sync.received(pairing) })
+        val again = assertThrows(SyncException::class.java) { runBlocking { one.sync.answer(pairing.publicKey) } }
+        assertEquals(SyncException.ANSWERED, again.code)
+    }
+
+    @Test
     fun `what the user has to know`() {
         val phone = paidPhone()
         server.offline = true
@@ -213,17 +282,25 @@ class SyncTest {
     @Test
     fun `a camera can read the QR code`() {
         val link = code.link(PlantCode.newEntropy())
-        val small = qrBitmap(link)
-        val side = small.width * 4
-        val pixels = IntArray(side * side) { small.getPixel(it % side / 4, it / side / 4) }
-        val read = QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(side, side, pixels))))
-        assertEquals(link, read.text)
+        for (text in listOf(link, Pairing().link)) {
+            val small = qrBitmap(text)
+            // As on a photo: somewhere on it, turned, and of a few million pixels.
+            val photo = Bitmap.createBitmap(2400, 3200, Bitmap.Config.ARGB_8888)
+            Canvas(photo).apply {
+                drawColor(0xFF806050.toInt())
+                translate(700f, 1300f)
+                rotate(12f)
+                drawBitmap(small, null, RectF(0f, 0f, 1100f, 1100f), null)
+            }
+            assertEquals(text, readQr(photo))
+        }
+        assertNull(readQr(Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888)))
     }
 
     // --- The screen ---
 
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
-    private fun press(id: Int) = compose.onNodeWithText(text(id)).performScrollTo().performClick()
+    private fun press(id: Int) = compose.onNode(hasText(text(id)) and hasClickAction()).performScrollTo().performClick()
     private fun waitForText(id: Int, vararg args: Any) =
         compose.waitUntil("the text '${text(id, *args)}'", PATIENCE) { compose.onAllNodes(hasText(text(id, *args))).fetchSemanticsNodes().isNotEmpty() }
 
@@ -238,13 +315,13 @@ class SyncTest {
         val one = Phone().loaded()
         val two = Phone().loaded()
         one.add("Piet")
-        val first = SyncViewModel(one.sync, code)
-        val second = SyncViewModel(two.sync, code)
+        val first = SyncViewModel(one.sync, code, one.userDb)
+        val second = SyncViewModel(two.sync, code, two.userDb)
         var model by mutableStateOf(first)
         compose.setContent {
             RedJePlantTheme {
                 CompositionLocalProvider(LocalPlantDrawings provides drawings) {
-                    SyncScreen(model, onBack = {}) { SubscribeContent(SubscribeState(SubscribeStep.OFFER, "€ 2,00"), {}, {}, {}) }
+                    SyncScreen(model, PlantPhoto(context, "photo/code"), onBack = {}) { SubscribeContent(SubscribeState(SubscribeStep.OFFER, "€ 2,00"), {}, {}, {}) }
                 }
             }
         }
@@ -261,6 +338,46 @@ class SyncTest {
         press(R.string.sync_show)
         shot("4-on")
 
+        // A third phone, which shows its QR code to the first.
+        val three = Phone().loaded()
+        val third = SyncViewModel(three.sync, code, three.userDb)
+        model = third
+        press(R.string.sync_have_code)
+        waitForText(R.string.sync_pair_same)
+        shot("a-pair")
+        model = first
+        first.scannedNew("https://example.org/")
+        waitForText(R.string.sync_scan_none)
+        first.scannedNew(third.state.value.join!!.pair!!.link)
+        waitForText(R.string.sync_share_body)
+        assertEquals(third.state.value.join!!.pair!!.names, first.state.value.newDevice!!.names)
+        shot("b-share")
+        press(R.string.sync_share_yes)
+        waitForText(R.string.sync_share_done)
+        press(R.string.sync_share_close)
+        // Without plants it has nothing to ask.
+        model = third
+        waitFor {
+            // The clock of the main thread stands still here, and it asks again after two seconds.
+            ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+            three.plants() == setOf("Piet") && three.state.devices.size == 2
+        }
+        waitForText(R.string.sync_devices_this)
+        val remove = text(R.string.sync_devices_remove_name, "Phone")
+        compose.onNodeWithContentDescription(remove).performScrollTo().performClick()
+        waitForText(R.string.sync_devices_confirm)
+        shot("c-devices")
+        press(R.string.sync_cancel)
+        one.round()
+        model = first
+        compose.onNodeWithContentDescription(remove).performScrollTo().performClick()
+        press(R.string.sync_devices_remove)
+        waitFor { one.state.devices.size == 1 }
+        three.round()
+        model = third
+        waitForText(R.string.sync_removed)
+        shot("d-removed")
+
         model = second
         press(R.string.sync_have_code)
         val names = first.state.value.names
@@ -274,14 +391,15 @@ class SyncTest {
         waitForText(R.string.sync_join_unknown, "Tafelpoot")
         second.type("")
         field.performTextInput(names.drop(1).joinToString(" "))
-        waitForText(R.string.sync_join_yes)
+        waitForText(R.string.sync_join_confirm)
         shot("6-joining")
         press(R.string.sync_join_yes)
         waitForText(R.string.sync_device_heading)
         waitFor { two.plants() == setOf("Piet") }
 
         press(R.string.sync_delete)
-        press(R.string.sync_delete_yes)
+        // The devices have a button with the same word, higher up.
+        compose.onAllNodes(hasText(text(R.string.sync_delete_yes)) and hasClickAction()).onLast().performScrollTo().performClick()
         waitForText(R.string.sync_delete_renews)
         shot("7-delete")
         press(R.string.sync_cancel)
@@ -298,7 +416,7 @@ class SyncTest {
         waitFor { first.state.value.problem != null }
         press(R.string.sync_join_clear)
         first.openLink(second.state.value.link!!)
-        waitForText(R.string.sync_join_yes)
+        waitForText(R.string.sync_join_confirm)
         press(R.string.sync_join_yes)
         waitFor { compose.onAllNodes(hasContentDescription(text(R.string.sync_now))).fetchSemanticsNodes().isNotEmpty() }
         assertNull(one.state.attention)

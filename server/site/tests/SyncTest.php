@@ -222,6 +222,81 @@ test('take-over: a new code gets the subscription, under the name the payment pr
     assertSame('active', call('GET', '/v1/sync/garden', $token)[1]['subscription']['state']);
 });
 
+test('devices: each says who it is, and one can shut out another, but not the garden', function () {
+    $g = garden();
+    [$a, $b] = [device($g), device($g)];
+    [$nameA, $nameB] = [cipher(), cipher()];
+    assertSame([], call('GET', '/v1/sync/garden', $a['token'])[1]['devices']);
+    call('PUT', '/v1/sync/device', $a['token'], ['data' => $nameA]);
+    [$status, $body] = call('PUT', '/v1/sync/device', $b['token'], ['data' => $nameB]);
+    assertSame([200, ['devices' => [['id' => $a['device'], 'data' => $nameA], ['id' => $b['device'], 'data' => $nameB]]]], [$status, $body]);
+    $again = cipher();
+    call('PUT', '/v1/sync/device', $a['token'], ['data' => $again]);
+    assertSame([$again, $nameB], array_column(call('GET', '/v1/sync/garden', $g['token'])[1]['devices'], 'data'));
+
+    [$status, $body] = call('DELETE', "/v1/sync/devices/$b[device]", $a['token']);
+    assertSame([200, [$a['device']]], [$status, array_column($body['devices'], 'id')]);
+    foreach ([['GET', 'garden'], ['PUT', 'garden'], ['PUT', 'device'], ['GET', "records?since=0&epoch=$g[epoch]"], ['GET', 'photos/' . REC_A], ['DELETE', 'garden'], ['DELETE', "devices/$a[device]"]] as [$method, $path]) {
+        assertSame([401, ['error' => 'device_removed']], call($method, "/v1/sync/$path", $b['token'], $method === 'PUT' ? ['data' => $nameB] : null), "$method $path");
+    }
+    assertSame([401, ['error' => 'device_removed']], push($b, [['id' => REC_A, 'base' => 0, 'data' => cipher()]]));
+    assertSame(200, push($a, [['id' => REC_A, 'base' => 0, 'data' => cipher()]])[0]);
+    // Connected again, it is another device.
+    assertSame(200, call('GET', '/v1/sync/garden', device($g)['token'])[0]);
+    // A wrong secret does not learn that a device was removed.
+    assertSame('unknown_garden', call('GET', '/v1/sync/garden', 'rjp1.' . bin2hex($g['id']) . '.' . str_repeat('0', 64) . ".$b[device]")[1]['error']);
+});
+
+test('devices: one that stops leaves the list, and is not shut out', function () {
+    $a = device(garden());
+    call('PUT', '/v1/sync/device', $a['token'], ['data' => cipher()]);
+    assertSame([200, ['devices' => []]], call('DELETE', "/v1/sync/devices/$a[device]", $a['token']));
+    assertSame(200, call('GET', '/v1/sync/garden', $a['token'])[0]);
+});
+
+test('devices: belong to one garden, and bad input is refused', function () {
+    [$g, $h] = [garden(), garden()];
+    $a = device($g);
+    call('PUT', '/v1/sync/device', $a['token'], ['data' => cipher()]);
+    assertSame(200, call('DELETE', "/v1/sync/devices/$a[device]", $h['token'])[0]);
+    assertSame(1, count(call('GET', '/v1/sync/garden', $a['token'])[1]['devices']));
+    foreach ([null, '', '***', 5, cipher(1025)] as $data) {
+        assertSame(400, call('PUT', '/v1/sync/device', $a['token'], ['data' => $data])[0]);
+    }
+    assertSame(400, call('PUT', '/v1/sync/device', $g['token'], ['data' => cipher()])[0]);
+    assertSame(401, call('GET', '/v1/sync/garden', "$g[token].abc")[0]);
+});
+
+test('devices: the list has an end', function () {
+    $g = garden();
+    $first = device($g);
+    call('PUT', '/v1/sync/device', $first['token'], ['data' => cipher()]);
+    for ($i = 0; $i < 50; $i++) {
+        call('PUT', '/v1/sync/device', device($g)['token'], ['data' => cipher()]);
+    }
+    $ids = array_column(call('GET', '/v1/sync/garden', $first['token'])[1]['devices'], 'id');
+    assertSame([50, false], [count($ids), in_array($first['device'], $ids, true)]);
+});
+
+test('pairing: a sealed code waits ten minutes for the new device', function () {
+    $g = garden();
+    $id = bin2hex(random_bytes(16));
+    [$first, $second] = [cipher(87), cipher(87)];
+    assertSame([200, ['data' => null]], call('GET', "/v1/sync/pair/$id"));
+    assertSame(401, call('PUT', "/v1/sync/pair/$id", null, ['data' => $first])[0]);
+    assertSame(200, call('PUT', "/v1/sync/pair/$id", $g['token'], ['data' => $first])[0]);
+    assertSame([200, ['data' => $first]], call('GET', "/v1/sync/pair/$id"));
+    // Again after an answer that got lost, but not over the one of somebody else.
+    assertSame(200, call('PUT', "/v1/sync/pair/$id", $g['token'], ['data' => $second])[0]);
+    assertSame([409, ['error' => 'answered']], call('PUT', "/v1/sync/pair/$id", garden()['token'], ['data' => $first]));
+    assertSame($second, call('GET', "/v1/sync/pair/$id")[1]['data']);
+    db()->exec('UPDATE sync_pair SET expires_at = expires_at - INTERVAL 10 MINUTE');
+    assertSame(null, call('GET', "/v1/sync/pair/$id")[1]['data']);
+    foreach ([null, '***', cipher(257)] as $data) {
+        assertSame(400, call('PUT', "/v1/sync/pair/$id", $g['token'], ['data' => $data])[0]);
+    }
+});
+
 test('clean-up: once a day, only what is past its time', function () {
     db()->exec('DELETE FROM garden');
     [$paid, $lapsed, $gone] = [garden(), garden('-89 days', false), garden('-91 days', false)];

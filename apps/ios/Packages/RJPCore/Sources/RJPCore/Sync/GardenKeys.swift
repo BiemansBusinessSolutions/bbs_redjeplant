@@ -3,7 +3,7 @@ import Foundation
 
 /// The keys of a garden, and what is encrypted with them (shared/sync/SPEC.md §2 and §3).
 public struct GardenKeys: Sendable {
-    /// For the Authorization header, and `take-over`.
+    /// For the garden as such, as in `take-over`. A device adds its own id: `token(of:)`.
     public let token: String
     private let recordKey: [UInt8]
     private let nameKey: [UInt8]
@@ -39,7 +39,10 @@ public struct GardenKeys: Sendable {
         (recordKey, nameKey, photoKey) = (sub(3, 32), sub(4, 32), sub(5, 32))
     }
 
-    private static func start() throws { try require(sodium_init() >= 0, "libsodium does not start") }
+    static func start() throws { try require(sodium_init() >= 0, "libsodium does not start") }
+
+    /// For the Authorization header of a device.
+    public func token(of device: String) -> String { "\(token).\(device)" }
 
     /// What the server calls a record.
     public func recordName(_ id: String) -> Data {
@@ -52,13 +55,25 @@ public struct GardenKeys: Sendable {
     public func photoName(_ id: String) -> Data { recordName("photo:\(id)") }
 
     public func sealRecord(_ name: Data, version: Int, _ json: String, nonce: Data? = nil) -> Data {
-        var text = Array(json.utf8)
-        text += [UInt8](repeating: 0x20, count: (Self.block - text.count % Self.block) % Self.block)
-        return Self.seal(recordKey, Self.recordData(name, version), text, nonce)
+        Self.seal(recordKey, Self.recordData(name, version), Self.padded(json), nonce)
     }
 
     public func openRecord(_ name: Data, version: Int, _ sealed: Data) throws -> String {
-        guard var text = String(validating: try Self.open(recordKey, Self.recordData(name, version), sealed), as: UTF8.self) else { throw CoreError("not text") }
+        try Self.text(Self.open(recordKey, Self.recordData(name, version), sealed))
+    }
+
+    /// What a device tells the others about itself.
+    func sealDevice(_ id: String, _ json: String, nonce: Data? = nil) -> Data { Self.seal(recordKey, Self.deviceData(id), Self.padded(json), nonce) }
+    func openDevice(_ id: String, _ sealed: Data) throws -> String { try Self.text(Self.open(recordKey, Self.deviceData(id), sealed)) }
+
+    /// With spaces up to the next multiple of 256 bytes.
+    private static func padded(_ json: String) -> [UInt8] {
+        let text = Array(json.utf8)
+        return text + [UInt8](repeating: 0x20, count: (block - text.count % block) % block)
+    }
+
+    private static func text(_ plain: [UInt8]) throws -> String {
+        guard var text = String(validating: plain, as: UTF8.self) else { throw CoreError("not text") }
         while text.last == " " { text.removeLast() }
         return text
     }
@@ -69,9 +84,10 @@ public struct GardenKeys: Sendable {
     private static func recordData(_ name: Data, _ version: Int) -> [UInt8] {
         Array("rjp-rec-v1".utf8) + name + (0..<4).reversed().map { UInt8(truncatingIfNeeded: version >> ($0 * 8)) }
     }
+    private static func deviceData(_ id: String) -> [UInt8] { Array("rjp-dev-v1".utf8) + (bytes(hex: id) ?? Data()) }
     private static func photoData(_ name: Data) -> [UInt8] { Array("rjp-pic-v1".utf8) + name }
 
-    private static func seal(_ key: [UInt8], _ data: [UInt8], _ plain: [UInt8], _ given: Data?) -> Data {
+    static func seal(_ key: [UInt8], _ data: [UInt8], _ plain: [UInt8], _ given: Data?) -> Data {
         var nonce = given.map(Array.init) ?? [UInt8](repeating: 0, count: nonce)
         if given == nil { randombytes_buf(&nonce, nonce.count) }
         var sealed = [UInt8](repeating: 0, count: plain.count + tag)
@@ -79,7 +95,7 @@ public struct GardenKeys: Sendable {
         return Data([format] + nonce + sealed)
     }
 
-    private static func open(_ key: [UInt8], _ data: [UInt8], _ sealed: Data) throws -> [UInt8] {
+    static func open(_ key: [UInt8], _ data: [UInt8], _ sealed: Data) throws -> [UInt8] {
         let bytes = Array(sealed)
         guard bytes.count >= 1 + nonce + tag, bytes[0] == format else { throw CoreError("unknown format") }
         let (nonce, body) = (Array(bytes[1..<(1 + nonce)]), Array(bytes[(1 + nonce)...]))

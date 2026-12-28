@@ -6,20 +6,21 @@ declare(strict_types=1);
 
 final class Garden
 {
-    private const TOKEN = '/^Bearer rjp1\.([0-9a-f]{32})\.([0-9a-f]{64})$/D';
+    private const TOKEN = '/^Bearer rjp1\.([0-9a-f]{32})\.([0-9a-f]{64})(?:\.([0-9a-f]{32}))?$/D';
     /** New gardens a day from one address. */
     private const MAX_NEW = 20;
 
     /**
      * The garden of this request, from its Authorization header.
-     * @return array{id: string, billing_ref: string, epoch: string, seq: int, record_count: int, photo_bytes: int}
-     *   id: 16 bytes. billing_ref: a UUID as text, the only name payment providers may get.
-     * @throws ApiError 401 when there is no such garden or the secret is wrong; the answer does not say which.
+     * @return array{id: string, billing_ref: string, epoch: string, seq: int, record_count: int, photo_bytes: int, device: ?string}
+     *   id: 16 bytes. device: the 16 bytes of the device that asks, or null for an older app. billing_ref: a UUID as text, the only name payment providers may get.
+     * @throws ApiError 401 when there is no such garden or the secret is wrong; the answer does not say which. Also for a
+     *   device that was removed, with an answer of its own.
      */
     public static function authenticate(PDO $db, ?string $header = null): array
     {
-        [$id, $secret] = self::token($header);
-        $garden = self::find($db, $id, $secret);
+        [$id, $secret, $device] = self::token($header);
+        $garden = self::find($db, $id, $secret, $device);
         if ($garden === null) {
             throw new ApiError(401, 'unknown_garden');
         }
@@ -29,8 +30,8 @@ final class Garden
     /** Makes the garden of this request, or finds it when it is there already. Same result as authenticate(). */
     public static function create(PDO $db, ?string $header = null, ?string $address = null): array
     {
-        [$id, $secret] = self::token($header);
-        $garden = self::find($db, $id, $secret);
+        [$id, $secret, $device] = self::token($header);
+        $garden = self::find($db, $id, $secret, $device);
         if ($garden !== null) {
             return $garden;
         }
@@ -38,7 +39,7 @@ final class Garden
         // IGNORE: another request of the same device can be just ahead. With another secret, find() refuses it.
         $db->prepare('INSERT IGNORE INTO garden (id, auth_hash, billing_ref, epoch, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')
             ->execute([$id, hash('sha256', $secret, true), Database::newUuid(), Database::newUuid()]);
-        return self::find($db, $id, $secret) ?? throw new ApiError(401, 'unknown_garden');
+        return self::find($db, $id, $secret, $device) ?? throw new ApiError(401, 'unknown_garden');
     }
 
     /** What a device may know about its garden. @return array<string, mixed> */
@@ -52,6 +53,7 @@ final class Garden
             'photo_bytes' => $garden['photo_bytes'],
             'photo_bytes_max' => Photos::MAX_TOTAL,
             'subscription' => Subscriptions::forGarden($db, $garden['id']),
+            'devices' => Devices::of($db, $garden['id']),
         ];
     }
 
@@ -109,6 +111,7 @@ final class Garden
             return;
         }
         GoogleBilling::refreshQuiet($db);
+        Pairing::cleanUp($db);
         $old = $db->query(
             'SELECT g.id FROM garden g LEFT JOIN subscription s ON s.garden_id = g.id
              GROUP BY g.id, g.created_at
@@ -123,23 +126,26 @@ final class Garden
         }
     }
 
-    /** @return array{0: string, 1: string} the id and the secret, as bytes */
+    /** @return array{0: string, 1: string, 2: ?string} the id, the secret and the device, as bytes */
     private static function token(?string $header): array
     {
         $header ??= (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
         if (preg_match(self::TOKEN, $header, $m) !== 1) {
             throw new ApiError(401, 'unknown_garden');
         }
-        return [(string) hex2bin($m[1]), (string) hex2bin($m[2])];
+        return [(string) hex2bin($m[1]), (string) hex2bin($m[2]), isset($m[3]) ? (string) hex2bin($m[3]) : null];
     }
 
-    private static function find(PDO $db, string $id, string $secret): ?array
+    private static function find(PDO $db, string $id, string $secret, ?string $device): ?array
     {
         $query = $db->prepare('SELECT * FROM garden WHERE id = ?');
         $query->execute([$id]);
         $row = $query->fetch();
         if ($row === false || !hash_equals($row['auth_hash'], hash('sha256', $secret, true))) {
             return null;
+        }
+        if ($device !== null && Devices::isRemoved($db, $id, $device)) {
+            throw new ApiError(401, 'device_removed');
         }
         return [
             'id' => $row['id'],
@@ -148,6 +154,7 @@ final class Garden
             'seq' => (int) $row['seq'],
             'record_count' => (int) $row['record_count'],
             'photo_bytes' => (int) $row['photo_bytes'],
+            'device' => $device,
         ];
     }
 }

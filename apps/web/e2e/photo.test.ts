@@ -1,17 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { seed } from './seed.ts';
 
-// A photo of a plant of your own: chosen, shown on the shelf, saved in a backup and put back. Works without the plant DB.
+// A photo of a plant of your own: chosen, shown on the shelf, and brought to another device. Works without the plant DB.
 
 const id = '01a27998-0000-7000-8000-000000000001';
-
-async function restore(page: Page, buffer: Buffer): Promise<void> {
-  await page.goto('/settings');
-  await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });
-  await page.locator('.confirm button').first().click();
-  await expect(page.locator('.confirm')).toHaveCount(0);
-}
 
 /** A picture as a camera makes them: larger than what is stored. */
 async function photo(page: Page): Promise<Buffer> {
@@ -25,13 +19,11 @@ async function photo(page: Page): Promise<Buffer> {
   return Buffer.from(url.split(',')[1]!, 'base64');
 }
 
-test('a photo of your own plant is on the shelf and in the backup', async ({ page, browser }) => {
-  await page.goto('/settings');
+test('a photo of your own plant is on the shelf and on another device', async ({ page }) => {
   const record = { created_at: '2026-01-01T09:00:00.000Z', updated_at: '2026-01-01T09:00:00.000Z' };
-  await restore(page, Buffer.from(JSON.stringify({
-    format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql'],
+  const synced = await seed(page, {
     plant: [{ id, nickname: 'Fikkie', ...record, hlc: `1767258000000-0001-${id}` }]
-  })));
+  });
 
   await page.goto(`/plants/${id}/look?tab=photo`);
   await page.locator('.photo input').last().setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('no picture') });
@@ -55,15 +47,9 @@ test('a photo of your own plant is on the shelf and in the backup', async ({ pag
   await page.goto('/');
   await expect(page.locator('.plants .plant-photo img')).toBeVisible();
 
-  await page.goto('/settings');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.actions button').first().click()]);
-  const chunks: Buffer[] = [];
-  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
-
-  const other = await (await browser.newContext({ baseURL: new URL(page.url()).origin })).newPage();
-  await restore(other, Buffer.concat(chunks));
-  await other.goto(`/plants/${id}`);
-  await expect(other.locator('.plantstage .plant-photo img')).toBeVisible();
+  // The photo and its picture go to the server, for the other devices.
+  await expect.poll(() => synced('photo').filter((row) => row.deleted_at === null).length, { timeout: 15_000 }).toBe(1);
+  expect(synced('plant')[0]).toMatchObject({ shown_as: 'framed' });
 });
 
 const shared = (path: string) => fileURLToPath(new URL(`../../../shared/conformance/${path}`, import.meta.url));
@@ -71,10 +57,9 @@ const shared = (path: string) => fileURLToPath(new URL(`../../../shared/conforma
 test('a plant is cut out of its photo like the reference, and a tap changes it', async ({ page }) => {
   test.setTimeout(120_000);
   const record = { created_at: '2026-01-01T09:00:00.000Z', updated_at: '2026-01-01T09:00:00.000Z' };
-  await restore(page, Buffer.from(JSON.stringify({
-    format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql'],
+  const synced = await seed(page, {
     plant: [{ id, nickname: 'Greet', ...record, hlc: `1767258000000-0001-${id}` }]
-  })));
+  });
   await page.goto(`/plants/${id}/look?tab=photo`);
   await page.locator('.photo input').last().setInputFiles(shared('identification/spathiphyllum.jpg'));
   await expect(page.locator('.plantstage .plant-photo img')).toBeVisible();
@@ -84,13 +69,14 @@ test('a plant is cut out of its photo like the reference, and a tap changes it',
   await model;
   await expect(page.locator('.plantstage .plant-photo canvas')).toBeVisible({ timeout: 90_000 });
 
-  const cutout = async () => {
-    await page.goto('/settings');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.actions button').first().click()]);
-    const chunks: Buffer[] = [];
-    for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
-    const { photo } = JSON.parse(Buffer.concat(chunks).toString()) as { photo: { cutout: string }[] };
-    return Buffer.from(photo[0]!.cutout, 'base64');
+  // It is in the garden a few seconds after a change.
+  const cutout = async (than?: Buffer) => {
+    let bits = Buffer.alloc(0);
+    await expect.poll(() => {
+      bits = Buffer.from(String(synced('photo').find((row) => row.deleted_at === null)?.cutout ?? ''), 'base64');
+      return bits.length > 0 && !(than && bits.equals(than));
+    }, { timeout: 20_000 }).toBe(true);
+    return bits;
   };
   const pixels = (bits: Iterable<number>) => [...bits].reduce((n, byte) => n + byte.toString(2).replaceAll('0', '').length, 0);
 
@@ -103,7 +89,7 @@ test('a plant is cut out of its photo like the reference, and a tap changes it',
   await page.goto(`/plants/${id}/look?tab=photo`);
   await page.locator('#panel button[aria-busy]').click();
   await expect(page.locator('#panel .clear')).toHaveCount(2, { timeout: 90_000 });
-  const smaller = pixels(await cutout());
+  const smaller = pixels(await cutout(found));
   expect(smaller).toBeLessThan(pixels(found));
   expect(smaller).toBeGreaterThan(0);
 });

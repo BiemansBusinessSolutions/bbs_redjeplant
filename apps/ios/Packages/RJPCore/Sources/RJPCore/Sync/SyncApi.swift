@@ -37,10 +37,15 @@ public struct Garden: Hashable, Sendable {
     public let billingRef: String
     public let records: Int
     public var subscription: Subscription
+    /// What the devices said about themselves, encrypted, by their id.
+    let devices: [String: Data]
 
     init(_ json: JSON) throws(SyncError) {
         guard let epoch = json["epoch"]?.string, let seq = json["seq"]?.int, let ref = json["billing_ref"]?.string, let subscription = Subscription(json: json["subscription"]) else { throw .offline }
         (self.epoch, self.seq, billingRef, records, self.subscription) = (epoch, seq, ref, json["records"]?.int ?? 0, subscription)
+        devices = (json["devices"]?.array ?? []).reduce(into: [:]) { all, one in
+            if let id = one["id"]?.string { all[id] = one["data"]?.string.flatMap { Data(base64Encoded: $0) } }
+        }
     }
 }
 
@@ -55,6 +60,7 @@ public struct SyncError: Error, Hashable, Sendable {
 public struct SyncApi: Sendable {
     struct Sealed: Sendable { let name: String, version: Int, data: Data }
 
+    /// Empty for a new device that waits for the code: only `pairing` works then.
     private let token: String
     private let send: Site.Send
 
@@ -64,7 +70,7 @@ public struct SyncApi: Sendable {
         guard let url = URL(string: "\(Site.url)/v1/\(path)") else { throw .offline }
         var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = method
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpBody = body
             request.setValue(type, forHTTPHeaderField: "Content-Type")
@@ -87,6 +93,13 @@ public struct SyncApi: Sendable {
     func create() async throws(SyncError) -> Garden { try Garden(await json("PUT", "sync/garden")) }
     func delete() async throws(SyncError) { _ = try await json("DELETE", "sync/garden") }
     func takeOver(from old: String) async throws(SyncError) { _ = try await json("POST", "sync/garden/take-over", .object(["from": .string(old)])) }
+
+    func describeDevice(_ about: Data) async throws(SyncError) { _ = try await json("PUT", "sync/device", .object(["data": .string(about.base64EncodedString())])) }
+    func removeDevice(_ id: String) async throws(SyncError) { _ = try await json("DELETE", "sync/devices/\(id)") }
+
+    /// What waits for a new device under this name, or nil.
+    func pairing(_ id: String) async throws(SyncError) -> Data? { try await json("GET", "sync/pair/\(id)")["data"]?.string.flatMap { Data(base64Encoded: $0) } }
+    func answerPairing(_ id: String, _ sealed: Data) async throws(SyncError) { _ = try await json("PUT", "sync/pair/\(id)", .object(["data": .string(sealed.base64EncodedString())])) }
 
     func pull(epoch: String, since: Int) async throws(SyncError) -> (records: [Sealed], next: Int, more: Bool) {
         let page = try await json("GET", "sync/records?epoch=\(epoch.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")&since=\(since)", maxBytes: 32 * 1024 * 1024)

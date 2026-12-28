@@ -1,14 +1,17 @@
 <script lang="ts">
-  // Entering a plant code: name by name with suggestions, pasted, or from a link. Connecting needs a tap of its own,
-  // because it puts the plants of two devices together.
+  // Connecting this device: with a QR code that another device scans, or by entering the plant code: name by name with
+  // suggestions, pasted, or from a link. A device with plants needs a tap of its own, because the plants of both come together.
   import { tick } from 'svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import CodeShelf from './CodeShelf.svelte';
   import LostCode from './LostCode.svelte';
+  import PairCode from './PairCode.svelte';
+  import ScanCode from './ScanCode.svelte';
   import { SyncError } from './api.ts';
-  import { CODE_LENGTH, codeWords, findPlant, readCode, suggestPlants } from './code.ts';
+  import { CODE_LENGTH, codeWords, codeNames, findPlant, readCode, suggestPlants } from './code.ts';
   import { sync } from './index.svelte.ts';
   import { errorText } from './texts.ts';
+  import { userDb } from '#lib/userdb/index.svelte.ts';
 
   interface Props {
     /** What came with a link. */
@@ -78,6 +81,21 @@
     input?.focus();
   }
 
+  /** From the other device. */
+  async function received(entropy: Uint8Array): Promise<void> {
+    names = codeNames(entropy);
+    gap = problem = undefined;
+    typed = '';
+    await look();
+    if (found && (await userDb.call('listPlants')).length === 0) await join();
+  }
+
+  function scanned(text: string): boolean {
+    const code = readCode(text);
+    if (code.ok) void received(code.entropy);
+    return code.ok;
+  }
+
   async function look(): Promise<void> {
     const code = readCode(names.join(' '));
     if (!code.ok) {
@@ -119,8 +137,13 @@
   }
 </script>
 
-<h1>{t('sync.join_heading')}</h1>
+<h1>{t('sync.join_title')}</h1>
 <div class="stack">
+  {#if !text && names.length < CODE_LENGTH}
+    <PairCode onfound={received} />
+    <ScanCode onfound={scanned} />
+    <h2>{t('sync.join_heading')}</h2>
+  {/if}
   {#if names.length < CODE_LENGTH}
     <p>{t('sync.join_body')}</p>
     <form onsubmit={submit}>
@@ -151,6 +174,7 @@
 <style>
   .stack { display: grid; gap: 14px; }
   .stack p { margin: 0; }
+  h2 { margin: 26px 0 0; }
   .problem:empty { display: none; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--rjp-spacing-sm); }
   form { display: grid; gap: 8px; }

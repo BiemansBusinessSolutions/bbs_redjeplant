@@ -44,7 +44,6 @@ Two sets of answers, by [Google's definitions](https://support.google.com/google
   sees the IP address, as with any request; it is not used to find a location or to follow anyone, so it is not declared.
 - A photo to identify a plant is compared on the phone, and deleted when the user leaves the result. It comes from the
   camera app or Android's photo picker, without a permission. ONNX Runtime 1.23 sends nothing (ADR 0018).
-- A backup is a file the user saves where they choose, with Android's own file picker.
 - Android's own backup is off (`allowBackup`, `data_extraction_rules.xml`).
 
 Permissions in the release: `INTERNET` (the requests above), `POST_NOTIFICATIONS` (reminders, asked when the first one goes

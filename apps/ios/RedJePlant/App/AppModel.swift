@@ -40,7 +40,7 @@ final class AppModel {
     /// The photo to identify. It is only in memory.
     @ObservationIgnored var photo: Data?
 
-    /// A link with a plant code that was just opened.
+    /// A link with a plant code, or with the key of a new device, that was just opened.
     var codeLink: String?
 
     @ObservationIgnored private var connected = true
@@ -70,7 +70,7 @@ final class AppModel {
         // The round through the app never makes gardens on the real server.
         if ProcessInfo.processInfo.arguments.contains("-fakeSync") { syncSend = FakeGardens().send }
         #endif
-        sync = SyncState(users: users, secrets: Keychain(), send: syncSend)
+        sync = SyncState(users: users, secrets: Keychain(), name: UIDevice.current.localizedModel, send: syncSend)
         shop = Shop(sync: sync)
         reminders = ReminderPlanner(users: users, plants: plants, lang: lang)
         changes.listen { [weak self] in self?.changed($0) }
@@ -138,7 +138,7 @@ final class AppModel {
         left()
     }
 
-    /// A link to the site: only the one with a plant code means something here.
+    /// A link to the site: only the one for sync means something here.
     func opened(_ url: URL) {
         guard url.host() == "redjeplant.nl", url.path() == "/sync", url.fragment() != nil else { return }
         codeLink = url.absoluteString

@@ -11,7 +11,7 @@ public enum CodeProblem: Error, Hashable {
 public struct PlantCode: Sendable {
     public static let length = 12
     static let bytes = 14
-    private static let link = "https://redjeplant.nl/sync#"
+    static let link = "https://redjeplant.nl/sync#"
 
     /// The 1024 names, in alphabetical order.
     public let names: [String]

@@ -1,6 +1,8 @@
 package nl.redjeplant.app
 
 import android.app.Application
+import android.os.Build
+import android.provider.Settings
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -40,6 +42,8 @@ class RedJePlantApp : Application() {
     /** The photo to identify, and the one that becomes the photo of a plant in My plants. */
     val photo: PlantPhoto by lazy { PlantPhoto(this, "photo") }
     val ownPhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/own") }
+    /** A QR code of a device that wants to sync. */
+    val codePhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/code") }
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val galleryPhotos: GalleryPhotos by lazy { GalleryPhotos(this) }
     val photoVotes: PhotoVotes by lazy { PhotoVotes(getSharedPreferences("photo_votes", MODE_PRIVATE), Site::send) }
@@ -50,7 +54,11 @@ class RedJePlantApp : Application() {
     val checkTexts: CheckTextStore by lazy { CheckTextStore(this, plantDb) }
 
     val plantCode: PlantCode by lazy { PlantCode(assets.open("sync/plants.txt").use { it.readBytes().decodeToString() }) }
-    val sync: SyncManager by lazy { SyncManager(userDb, Site::send, KeystoreSecrets, onReminders = { ReminderWorker.start(this) }) }
+    val sync: SyncManager by lazy {
+        // The name that the user gave the phone, or the maker did.
+        val name = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+        SyncManager(userDb, Site::send, KeystoreSecrets, onReminders = { ReminderWorker.start(this) }, name)
+    }
     val purchases: PurchaseClaims by lazy { PurchaseClaims(sync, getSharedPreferences("purchases", MODE_PRIVATE)) }
 
     /** The app comes to the front: get what other devices did. */

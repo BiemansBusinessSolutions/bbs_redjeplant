@@ -68,22 +68,14 @@ struct UserRepoTests {
         repo = try Self.repo(db)
     }
 
-    private func fresh(at now: String = "2026-02-01T11:00:00Z") throws -> UserRepo { try Self.repo(openDb(), at: now) }
-    private func plant(_ id: String, in other: UserRepo? = nil) throws -> PlantRow { try #require(try (other ?? repo).plant(id: id)) }
+    private func plant(_ id: String) throws -> PlantRow { try #require(try repo.plant(id: id)) }
     private func due(_ plant: String) throws -> [String] { try repo.listReminders(plant).map(\.nextDueAt.description) }
-
-    private func backup(_ repo: UserRepo) throws -> String {
-        var text = ""
-        try repo.exportBackup { text += $0 }
-        return text
-    }
-    @discardableResult private func restore(_ json: String, into repo: UserRepo) throws -> RestoreResult { try repo.importBackup(Data(json.utf8)) }
 
     private func picture(_ fill: UInt8, size: Int = 40_000) -> Picture {
         Picture(jpeg: Data([0xff, 0xd8, 0xff] + Array(repeating: fill, count: size - 3)), width: 768, height: 1024)
     }
 
-    @Test func keepsTheChosenLookAlsoInABackup() throws {
+    @Test func keepsTheChosenLook() throws {
         let look = PlantLook(potColour: "green", potShape: "belly", potDecoration: "star", potDecorationColour: "pink", potDiameterCm: 12, heightCm: 45, drawing: "Ficus lyrata", light: "shade")
         let id = try repo.addPlant(speciesId: species)
         #expect(try plant(id).look == PlantLook())
@@ -95,9 +87,6 @@ struct UserRepoTests {
         wrong = look
         wrong.potColour = "#fff\"/>"
         #expect(throws: DatabaseError.self) { try repo.setLook(id, wrong) }
-        let other = try fresh()
-        try restore(backup(repo), into: other)
-        #expect(try plant(id, in: other).look == look)
     }
 
     @Test func aPhotoReplacesTheOneBeforeItAndGoesWithItsPlant() throws {
@@ -124,16 +113,13 @@ struct UserRepoTests {
         #expect(throws: CoreError.self) { try repo.setPhoto(p, picture(1)) }
     }
 
-    @Test func aPhotoCanBeCutOutAndKeepsThatInABackup() throws {
+    @Test func aPhotoCanBeCutOut() throws {
         let p = try repo.addPlant(speciesId: nil)
         let photo = try repo.setPhoto(p, picture(1))
         let cutout = Data(repeating: 0x0f, count: 8192)
         try repo.setCutout(p, photoId: photo, cutout)
         #expect(try plant(p).look.shownAs == PlantLook.cutout)
         #expect(try repo.photo(photo)?.cutout == cutout)
-        let other = try fresh()
-        try restore(backup(repo), into: other)
-        #expect(try other.photo(photo)?.cutout == cutout)
 
         #expect(throws: DatabaseError.self) { try repo.setCutout(p, photoId: photo, Data(count: 100)) }
         // Undoing a deletion stores the picture again, cut out as it was.
@@ -143,22 +129,6 @@ struct UserRepoTests {
         #expect(try plant(p).look.shownAs == nil)
         #expect(try repo.photo(repo.setPhoto(p, kept))?.cutout == cutout)
         #expect(try plant(p).look.shownAs == PlantLook.cutout)
-    }
-
-    @Test func aPhotoComesBackFromABackupAndANewerDeletionWins() throws {
-        let p = try repo.addPlant(speciesId: nil)
-        let photo = try repo.setPhoto(p, picture(7))
-        let old = try backup(repo)
-        let other = try fresh()
-        try restore(old, into: other)
-        #expect(try plant(p, in: other).photoId == photo)
-        #expect(try other.photo(photo) == picture(7))
-        try repo.removePhoto(p)
-        try restore(backup(repo), into: other)
-        #expect(try plant(p, in: other).photoId == nil)
-        #expect(try other.photo(photo) == nil)
-        try restore(old, into: repo)
-        #expect(try repo.photo(photo) == nil)
     }
 
     @Test func addsListsAndRenamesPlants() throws {
@@ -288,89 +258,6 @@ struct UserRepoTests {
         for days in [0, 3651] { #expect(throws: CoreError.self) { try repo.setReminder(p, .repot, intervalDays: days) } }
     }
 
-    // MARK: Backup
-
-    @Test func backupRoundTripsIntoAFreshDatabase() throws {
-        let p = try repo.addPlant(speciesId: species, nickname: "Fikkie")
-        try repo.logCare(p, "watered", at: "2026-01-30T00:30:00+01:00", note: "Aan \"tafel\"")
-        try repo.setReminder(p, .water, intervalDays: 7)
-        try repo.deletePlant(repo.addPlant(speciesId: nil))
-        let file = try backup(repo)
-        #expect(!file.contains("setting") && !file.contains("sync_m") && !file.contains("device_id"))
-        let other = try fresh()
-        #expect(try restore(file, into: other) == RestoreResult(inserted: 4))
-        #expect(try other.listPlants() == repo.listPlants())
-        #expect(try other.listCareEvents(p) == repo.listCareEvents(p))
-        #expect(try other.listReminders() == repo.listReminders())
-        #expect(try restore(file, into: other) == RestoreResult(skipped: 4))
-    }
-
-    @Test func theLaterChangeWins() throws {
-        let p = try repo.addPlant(speciesId: species)
-        let old = try backup(repo)
-        let other = try fresh()
-        try restore(old, into: other)
-        try other.deletePlant(p)
-        #expect(try restore(backup(other), into: repo).updated == 1)
-        #expect(try restore(old, into: repo).updated == 0)
-        #expect(try repo.listPlants().isEmpty)
-    }
-
-    @Test func restoredCareEventsMoveTheReminder() throws {
-        let p = try repo.addPlant(speciesId: species)
-        let other = try fresh()
-        try restore(backup(repo), into: other)
-        try other.logCare(p, "watered", at: "2026-01-31T09:00:00+01:00")
-        try repo.setReminder(p, .water, intervalDays: 7)
-        try restore(backup(other), into: repo)
-        #expect(try due(p) == ["2026-02-07"])
-    }
-
-    @Test func changesAfterARestoreSortAfterTheFile() throws {
-        // A backup from a device whose clock ran far ahead.
-        let ahead = try fresh(at: "2030-01-01T00:00:00Z")
-        let p = try ahead.addPlant(speciesId: species)
-        try restore(backup(ahead), into: repo)
-        try repo.updatePlant(p, nickname: "Later", location: nil)
-        try restore(backup(repo), into: ahead)
-        #expect(try plant(p, in: ahead).nickname == "Later")
-    }
-
-    @Test func sharedBackupVectors() throws {
-        let vectors = try Shared.json("conformance/backup/backup.json")
-        let valid = try vectors.need("valid") { $0 }
-        let counts = try vectors.need("restored") { $0 }
-        #expect(try restore(valid.text, into: fresh())
-            == RestoreResult(inserted: counts.need("inserted", \.int), updated: counts.need("updated", \.int), skipped: counts.need("skipped", \.int)))
-
-        func change(_ at: JSON, _ path: ArraySlice<JSON>, _ value: JSON) throws -> JSON {
-            guard let key = path.first else { return value }
-            if var object = at.object, let name = key.string {
-                object[name] = try change(object[name] ?? .null, path.dropFirst(), value)
-                return .object(object)
-            }
-            var array = try #require(at.array)
-            let i = try #require(key.int)
-            array[i] = try change(array[i], path.dropFirst(), value)
-            return .array(array)
-        }
-        #expect(vectors.list("invalid").count > 20)
-        for v in vectors.list("invalid") {
-            let name = v.text("name") ?? ""
-            let doc = try change(valid, v.list("path")[...], v["value"] ?? .null)
-            let error = #expect(throws: BackupError.self, "\(name)") { try restore(doc.text, into: repo) }
-            switch error {
-            case .notABackup: #expect(v.text("error") == "not_a_backup", "\(name)")
-            case .tooNew: #expect(v.text("error") == "too_new", "\(name)")
-            case nil: break
-            }
-        }
-        for junk in ["", "null", "not json at all", "[]", String(repeating: "[", count: 200_000)] {
-            #expect(throws: BackupError.self) { try restore(junk, into: repo) }
-        }
-        #expect(try repo.listPlants().isEmpty)
-    }
-
     // MARK: Plant checks
 
     @Test func keepsChecksNewestFirst() throws {
@@ -384,10 +271,6 @@ struct UserRepoTests {
         #expect(try repo.listChecks(id).map(\.id) == [second, first])
         #expect(try repo.listChecks(id).last == PastCheck(id: first, symptom: "yellow_leaves", answers: answers, advised: wet, occurredAt: at, outcome: nil, plantId: id))
         #expect(try repo.listChecks().count == 3)
-        // The check comes back from a backup as it was.
-        let copy = try fresh()
-        try restore(backup(repo), into: copy)
-        #expect(try copy.listChecks() == repo.listChecks())
     }
 
     @Test func aCheckOnTheSameDayReplacesTheLastOneUntilItsOutcomeIsKnown() throws {

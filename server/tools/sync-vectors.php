@@ -23,6 +23,9 @@ function vector(array $plants, string $entropy, array $rows, string $photoId, st
             'data' => base64_encode("\x01" . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, 'rjp-rec-v1' . $name . pack('N', $version), $nonce, $key(3))),
         ];
     }
+    $device = substr(hash('sha256', 'device', true), 0, 16);
+    $about = '{"name":"Télefoon 🌿","app":"android","seen":"2026-12-29"}';
+    $deviceNonce = substr(hash('sha256', 'device nonce', true), 0, 24);
     $name = sodium_crypto_generichash("photo:$photoId", $key(4), 16);
     $nonce = substr(hash('sha256', 'photo nonce', true), 0, 24);
     return [
@@ -36,10 +39,32 @@ function vector(array $plants, string $entropy, array $rows, string $photoId, st
         'name_key' => bin2hex($key(4)),
         'photo_key' => bin2hex($key(5)),
         'records' => $records,
+        'device' => [
+            'id' => bin2hex($device), 'json' => $about, 'nonce' => bin2hex($deviceNonce),
+            'token' => 'rjp1.' . bin2hex($key(1, 16)) . '.' . bin2hex($key(2)) . '.' . bin2hex($device),
+            'data' => base64_encode("\x01" . $deviceNonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(str_pad($about, 256, ' '), 'rjp-dev-v1' . $device, $deviceNonce, $key(3))),
+        ],
         'photo' => [
             'id' => $photoId, 'jpeg' => base64_encode($jpeg), 'nonce' => bin2hex($nonce), 'name' => bin2hex($name),
             'data' => base64_encode("\x01" . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($jpeg, 'rjp-pic-v1' . $name, $nonce, $key(5))),
         ],
+    ];
+}
+
+/** Connecting with a QR code of the new device: $new and $old are the private keys of the device that shows it and of the one that scans. */
+function pairing(array $plants, string $new, string $old, string $nonce, string $entropy): array
+{
+    $public = sodium_crypto_scalarmult_base($new);
+    $once = sodium_crypto_scalarmult_base($old);
+    $id = sodium_crypto_generichash('rjp-pair-v1' . $public, '', 16);
+    $key = sodium_crypto_generichash('rjp-pair-v1' . $once . $public, sodium_crypto_scalarmult($old, $public), 32);
+    $bits = sprintf('%08b%08b%08b', ...array_map('ord', str_split(substr(hash('sha256', $public, true), 0, 3))));
+    return [
+        'private_key' => bin2hex($new), 'public_key' => bin2hex($public),
+        'link' => 'https://redjeplant.nl/sync#pair.' . sodium_bin2base64($public, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING),
+        'pair_id' => bin2hex($id), 'names' => [$plants[bindec(substr($bits, 0, 10))], $plants[bindec(substr($bits, 10, 10))]],
+        'sender_private_key' => bin2hex($old), 'nonce' => bin2hex($nonce), 'entropy' => bin2hex($entropy),
+        'data' => base64_encode("\x01" . $once . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($entropy, 'rjp-pair-v1' . $id, $nonce, $key)),
     ];
 }
 
@@ -77,4 +102,9 @@ $reading = [
         ['text' => implode(' ', $swapped), 'why' => 'check'],
     ],
 ];
-echo json_encode(['vectors' => $vectors, 'reading' => $reading], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
+$seed = static fn (string $text): string => hash('sha256', $text, true);
+$pairings = [
+    pairing($plants, $seed('new device'), $seed('old device'), substr($seed('pair nonce'), 0, 24), $fixed('garden one')),
+    pairing($plants, $seed('new device 2'), $seed('old device 2'), substr($seed('pair nonce 2'), 0, 24), str_repeat("\0", 14)),
+];
+echo json_encode(['vectors' => $vectors, 'reading' => $reading, 'pairing' => $pairings], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";

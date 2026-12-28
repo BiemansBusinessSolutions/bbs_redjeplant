@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 final class Photos
 {
-    /** A photo is at most 2 MiB (shared/user-db/EXPORT.md); encryption adds 41 bytes. */
+    /** A photo is at most 2 MiB (shared/user-db/README.md); encryption adds 41 bytes. */
     public const MAX_SIZE = 2 * 1024 * 1024 + 41;
     /** All photos of one garden: 1 GiB is about 5000. */
     public const MAX_TOTAL = 1024 * 1024 * 1024;

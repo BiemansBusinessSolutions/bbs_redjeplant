@@ -2,23 +2,15 @@ package nl.redjeplant.core.userdb
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
-import androidx.sqlite.SQLITE_DATA_BLOB
-import androidx.sqlite.SQLITE_DATA_INTEGER
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.check.Advised
 import nl.redjeplant.core.check.Answer
 import nl.redjeplant.core.check.Outcome
 import nl.redjeplant.core.check.PastCheck
 import nl.redjeplant.core.ids.Uuids
-import java.io.InputStream
 import java.time.Clock
 import java.time.LocalDate
-import java.util.Base64
 
 /** What someone chose for how their plant looks, its size and its place; null is "not filled in". */
 data class PlantLook(
@@ -354,91 +346,6 @@ class UserRepo private constructor(
         ) { "no care event $id on a live plant" }
         exec("UPDATE care_event SET deleted_at = NULL, updated_at = ?, hlc = ? WHERE id = ? AND deleted_at IS NOT NULL", at, hlc, id)
         recomputeForEvent(id, at, hlc)
-    }
-
-    // --- Backup (shared/user-db/EXPORT.md) ---
-
-    private fun migrations(): List<String> = query("SELECT name FROM rjp_migrations ORDER BY name") { it.getText(0) }
-
-    /** Writes everything the user entered, deleted rows included, as a backup file. Row by row: photos make it large. */
-    fun exportBackup(out: Appendable) {
-        out.append("""{"format":"${Backup.FORMAT}","version":${Backup.VERSION},"exported_at":"${LocalTime.utc(time.instant())}","migrations":""")
-        out.append(migrations().joinToString(",", "[", "]") { JsonPrimitive(it).toString() })
-        for ((table, columns) in Backup.TABLES) {
-            out.append(",\n\"$table\":[")
-            // A photo whose picture is still to come from another device stays out: a backup cannot have one without.
-            val where = if (table == "photo") "WHERE deleted_at IS NOT NULL OR id IN (SELECT photo_id FROM photo_file)" else ""
-            db.prepare("SELECT ${columns.joinToString { it.name }} FROM $table $where ORDER BY id").use { st ->
-                var first = true
-                while (st.step()) {
-                    out.append(if (first) "\n" else ",\n")
-                    first = false
-                    val row = buildJsonObject {
-                        columns.forEachIndexed { i, column ->
-                            when {
-                                st.isNull(i) -> put(column.name, JsonNull)
-                                st.getColumnType(i) == SQLITE_DATA_INTEGER -> put(column.name, st.getLong(i))
-                                st.getColumnType(i) == SQLITE_DATA_BLOB -> put(column.name, Base64.getEncoder().encodeToString(st.getBlob(i)))
-                                else -> put(column.name, st.getText(i))
-                            }
-                        }
-                        if (table == "photo") put("jpeg", getPhoto(st.getText(0))?.let { Base64.getEncoder().encodeToString(it.jpeg) })
-                    }
-                    out.append(row.toString())
-                }
-            }
-            out.append("]")
-        }
-        out.append("}\n")
-    }
-
-    /**
-     * Merges a backup file: per id, the row with the larger `hlc` wins, so an old backup cannot bring back something
-     * deleted later. All or nothing: a file with one invalid value changes nothing.
-     * @throws BackupException when the file is refused.
-     */
-    fun importBackup(json: InputStream): RestoreResult {
-        val content = Backup.parse(json, migrations())
-        var inserted = 0
-        var updated = 0
-        var skipped = 0
-        db.transaction {
-            var newest = ""
-            for ((table, rows) in content.rows) {
-                val columns = Backup.TABLES.getValue(table).map { it.name }
-                val hlcAt = columns.indexOf("hlc")
-                val plantAt = columns.indexOf("plant_id")
-                val insert = "INSERT INTO $table (${columns.joinToString()}) VALUES (${columns.joinToString { "?" }})"
-                val update = "UPDATE $table SET ${columns.drop(1).joinToString { "$it = ?" }} WHERE id = ?"
-                for (row in rows) {
-                    val hlc = row[hlcAt] as String
-                    if (plantAt >= 0 && count("SELECT count(*) FROM plant WHERE id = ?", row[plantAt]) == 0L) {
-                        skipped++
-                        continue
-                    }
-                    val stored = query("SELECT hlc FROM $table WHERE id = ?", row[0]) { it.getText(0) }.firstOrNull()
-                    when {
-                        stored == null -> { exec(insert, *row.toTypedArray()); inserted++ }
-                        hlc > stored -> { exec(update, *row.drop(1).toTypedArray(), row[0]); updated++ }
-                        else -> { skipped++; continue }
-                    }
-                    if (table == "photo") {
-                        exec("DELETE FROM photo_file WHERE photo_id = ?", row[0])
-                        content.pictures[row[0]]?.let { exec("INSERT INTO photo_file (photo_id, jpeg) VALUES (?, ?)", row[0], Base64.getDecoder().decode(it)) }
-                    }
-                    if (hlc > newest) newest = hlc
-                }
-            }
-            if (inserted + updated > 0) {
-                // The next local change must sort after everything in the file.
-                clock.observe(newest)
-                val at = LocalTime.utc(time.instant())
-                val hlc = clock.tick()
-                // Merged care events can move due dates.
-                for (r in listReminders()) recompute(r.plantId, r.kind.eventType, at, hlc)
-            }
-        }
-        return RestoreResult(inserted, updated, skipped)
     }
 
     // --- Reminders (next_due_at rule: shared/user-db/README.md) ---

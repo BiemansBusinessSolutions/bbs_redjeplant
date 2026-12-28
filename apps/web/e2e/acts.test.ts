@@ -1,22 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './seed.ts';
 
 // What the drawing shows after a tap, and legs that swing with the page. Works without the plant DB.
 
 const ids = Array.from({ length: 12 }, (_, i) => `01a27998-0000-7000-8000-0000000000${String(i + 10)}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/settings');
   const record = { created_at: '2026-01-01T09:00:00.000Z', updated_at: '2026-01-01T09:00:00.000Z' };
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({
-      format: 'redjeplant-export', version: 1, migrations: ['0001_init.sql'],
-      plant: ids.map((id, i) => ({ id, nickname: `Fikkie ${i}`, ...record, hlc: `1767258000000-0001-${id}` }))
-    }))
+  await seed(page, {
+    plant: ids.map((id, i) => ({ id, nickname: `Fikkie ${i}`, ...record, hlc: `1767258000000-0001-${id}` }))
   });
-  await page.locator('.confirm button').first().click();
-  await expect(page.locator('.confirm')).toHaveCount(0);
 });
 
 test('watering shows on the plant, once', async ({ page }) => {

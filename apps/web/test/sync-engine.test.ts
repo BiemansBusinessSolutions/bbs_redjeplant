@@ -6,7 +6,7 @@ import { GardenKeys } from '../src/lib/sync/crypto.ts';
 import { syncRound, type SyncDb } from '../src/lib/sync/engine.ts';
 import { UserRepo } from '../src/lib/userdb/repo.ts';
 import { FakeServer } from './helpers/sync-server.ts';
-import { openMemoryUserDb } from './helpers/userdb.ts';
+import { content, openMemoryUserDb } from './helpers/userdb.ts';
 
 const SPECIES = '01a27998-d2ba-76e8-a28f-e7d152df59ba';
 const keys = new GardenKeys(new Uint8Array(32).fill(7));
@@ -28,10 +28,7 @@ class Device implements SyncDb {
     structuredClone((this.repo[method] as (...a: unknown[]) => unknown).apply(this.repo, structuredClone(args))) as never;
   sync = () => syncRound(this, this.api, keys);
   /** All that is synced, as text. */
-  content = () => {
-    const { exported_at: _, ...rest } = this.repo.exportData();
-    return JSON.stringify(rest, null, 1);
-  };
+  content = () => content(this.db);
   value = (sql: string) => this.db.selectValue(sql);
 }
 
@@ -172,7 +169,7 @@ describe('a round of sync', () => {
     expect(a.repo.getPlant(plant)).toMatchObject({ photoId: null, look: { shownAs: null } });
   });
 
-  it('leaves a photo without its picture out of sight and out of a backup, until it arrives', async () => {
+  it('leaves a photo without its picture out of sight, until it arrives', async () => {
     const plant = a.repo.addPlant({ speciesId: SPECIES });
     const photo = a.repo.setPhoto(plant, { jpeg: jpeg(1), width: 1, height: 1 });
     await a.sync();
@@ -181,7 +178,6 @@ describe('a round of sync', () => {
     };
     await expect(b.sync()).rejects.toMatchObject({ code: 'offline' });
     expect(b.repo.getPlant(plant)!.photoId).toBeNull();
-    expect(b.repo.exportData().photo).toEqual([]);
     server.before = undefined;
     await b.sync();
     expect(b.repo.getPlant(plant)!.photoId).toBe(photo);
