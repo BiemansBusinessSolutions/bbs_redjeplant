@@ -373,8 +373,8 @@ sources (e.g. garden-centre websites, books).
   - an **independent automated check** compares every profile with rules that encode well-established knowledge. For
     example: calcium-oxalate genera are toxic to pets; cacti need little water; ferns need humidity. A conflict fails CI;
   - **toxicity is conservative:** `none` only when it is well established; otherwise `mild`, `toxic` or `unknown`;
-  - the apps say the data comes from public sources, show the confidence, and offer "report a mistake"
-    (the "plant data correction" issue template).
+  - the apps list the sources and offer "report a mistake" (the "plant data correction" issue template). They do not show
+    the confidence level (decided by the owner, 2026-12-28).
 - Released DB versions are published as static files; clients check a small manifest
   (version + hash) and download the new bundle in the background.
 - Users and contributors can suggest corrections (issue template "plant data correction").
