@@ -1,6 +1,5 @@
 package nl.redjeplant.app.ui.look
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,6 +57,7 @@ import kotlin.math.roundToInt
 import nl.redjeplant.app.R
 import nl.redjeplant.app.ui.Labels
 import nl.redjeplant.app.ui.common.BackButton
+import nl.redjeplant.app.ui.common.Chip
 import nl.redjeplant.app.ui.common.Gutter
 import nl.redjeplant.app.ui.common.IconAction
 import nl.redjeplant.app.ui.common.IconLook
@@ -205,7 +204,6 @@ private fun PotTab(state: LookState.Loaded, onChange: ((PlantLook) -> PlantLook)
         // Not the colour of the pot itself: it would not show.
         for ((name, colour) in recipes.potColours) if (colour != pot.colour) Swatch(name, colour, now == colour) { onChange { it.copy(potDecorationColour = name) } }
     }
-    Text(stringResource(R.string.look_face_hint), Modifier.padding(top = 24.dp), color = Rjp.colours.muted)
 }
 
 @Composable
@@ -262,17 +260,6 @@ private fun SizeTab(look: PlantLook, onChange: (Boolean, (PlantLook) -> PlantLoo
             Chip(stringResource(Labels.of("look.light", light ?: "unknown")), look.light == light) { onChange(true) { it.copy(light = light) } }
         }
     }
-}
-
-@Composable
-private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
-    Surface(
-        Modifier.selectable(on, role = Role.RadioButton, onClick = onClick),
-        shape = MaterialTheme.shapes.medium,
-        color = if (on) Rjp.colours.text else Color.Transparent,
-        contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
-        border = BorderStroke(2.dp, Rjp.colours.text),
-    ) { Text(label, Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable

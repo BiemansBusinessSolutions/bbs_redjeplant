@@ -15,6 +15,7 @@
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
+  import PastCare from '#lib/plants/PastCare.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import ActionIcon, { type ActionIconName } from '#lib/ui/ActionIcon.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
@@ -134,6 +135,13 @@
         done = undefined;
         throw error;
       }
+    });
+
+  /** Something of an earlier moment. The drawing stays still: that shows what happens now. */
+  const logPast = (type: CareEventType, at: Date) =>
+    attempt(async () => {
+      const eventId = await userDb.call('logCare', id, type, localTimestamp(at));
+      toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
     });
 
   const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
@@ -388,7 +396,7 @@
     </div>
     <div>
       <section aria-labelledby="history">
-        <h2 id="history">{t('plants.history')}</h2>
+        <div class="heading"><h2 id="history">{t('plants.history')}</h2><PastCare types={['watered', ...OTHER.map((o) => o.type)]} onlog={logPast} /></div>
         {#if past.length === 0}
           <p class="muted">{t('plants.history_empty')}</p>
         {:else}
