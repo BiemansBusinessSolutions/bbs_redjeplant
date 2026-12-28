@@ -39,7 +39,7 @@ All of this is libsodium, or gives the same bytes ([ADR 0022](../../docs/adr/002
 as its personalisation (likewise). The salt of Argon2id is fixed because the code alone must be enough. That is safe
 here: the code is not a password somebody made up, but 112 random bits.
 
-A device keeps the 14 bytes and `root`, in the best place its platform has for a secret, and never in a backup.
+A device keeps the 14 bytes and `root`, in the best place its platform has for a secret, and never where a backup of the device takes it along.
 
 ## 3. What is encrypted
 
@@ -49,24 +49,28 @@ A device keeps the 14 bytes and `root`, in the best place its platform has for a
 - **Associated data** of a record: `rjp-rec-v1`, its 16-byte name, and its version as 4 bytes, big-endian. Of a photo: `rjp-pic-v1` and its name. A record
   can therefore not be put in the place of another one, or of an older version of itself.
 - **A record** (with `record_key`) is JSON in UTF-8: `{"table":"plant","row":{…}}`, followed by spaces up to the next multiple of 256 bytes, so that its size says little.
-  `table` is `plant`, `care_event`, `reminder`, `photo` or `observation`. `row` has the columns and values of a [backup](../user-db/EXPORT.md), deleted rows
-  included. For a photo that is without `jpeg`.
+  `table` is `plant`, `care_event`, `reminder`, `photo` or `observation`. `row` has the columns and values of the [user DB](../user-db/README.md#rows-from-another-device), deleted rows
+  included.
 - **A photo** (with `photo_key`) is the JPEG as it is.
 
 ## 4. Requests
 
-`https://redjeplant.nl/v1/sync/…`, JSON, with `Authorization: Bearer rjp1.<garden_id>.<secret>` (lower-case hex). The server stores only the SHA-256 of
-the secret. Binary data in JSON is standard base64 with padding. An error is `{"error": "<code>"}`.
+`https://redjeplant.nl/v1/sync/…`, JSON, with `Authorization: Bearer rjp1.<garden_id>.<secret>.<device_id>` (lower-case hex). The server stores only the SHA-256 of
+the secret. Apps from before the list of devices (§9) leave out the last part, and stay welcome. Binary data in JSON is standard base64 with padding. An error is `{"error": "<code>"}`.
 
 | Request | Does |
 |---------|------|
 | `PUT garden` | Makes the garden, or finds it. Do this when somebody starts, before they pay |
-| `GET garden` | `{epoch, billing_ref, seq, records, photo_bytes, photo_bytes_max, subscription}` |
+| `GET garden` | `{epoch, billing_ref, seq, records, photo_bytes, photo_bytes_max, subscription, devices: [{id, data}]}` |
 | `DELETE garden` | Deletes everything. `409 subscription_renews`: stop the subscription first |
 | `POST garden/take-over` | `{"from": "<rjp1 token of the old garden>"}`: gives this garden the subscription of the old one (§7) |
 | `GET records?epoch=…&since=<seq>` | `{epoch, next, more, records: [{id, version, data}]}`: what changed after `since`; go on from `next` while `more` |
 | `POST records` | `{epoch, records: [{id, base, data}]}`, at most 200 and 4 MiB of data; gives `{epoch, results: [{id, ok, version}]}` |
 | `PUT` / `GET` / `DELETE photos/<name>` | One encrypted photo, as `application/octet-stream` |
+| `PUT device` | `{data}`: what this device tells the others about itself (§9) |
+| `DELETE devices/<id>` | Shuts out another device; the own id only leaves the list (§9) |
+| `PUT pair/<pair_id>` | `{data}`: the sealed code for a new device (§10). `409 answered`: somebody was first |
+| `GET pair/<pair_id>` | `{data}`, `null` as long as there is no answer. Without `Authorization` |
 
 `base` is the version this device last saw, 0 for a new record. The record is encrypted as version `base + 1`. When the server has another version, `ok` is `false`
 and nothing changed; pull, merge, and try again.
@@ -74,6 +78,7 @@ and nothing changed; pull, merge, and try again.
 | Error | Means |
 |-------|-------|
 | `401 unknown_garden` | No garden with this code (any more) |
+| `401 device_removed` | Somebody removed this device (§9) |
 | `402 subscription_required` | Storing needs an active subscription. Reading and deleting do not |
 | `409 start_over` | The server has another history than this device knows: forget all versions, pull from 0, and push what is newer here |
 | `413 full` | 1 GiB of photos or 200,000 records |
@@ -92,12 +97,12 @@ code has to know about sync.
 One round, never two at the same time:
 1. **Pull** from `sync_since` until there is no `more`. Every page is applied and `sync_since` moved in one transaction.
 2. **Push** the rows that have to be. For a photo that is not deleted, first store its picture, and after the push of a deleted photo delete its picture. When a record was not `ok`, start again at 1, at most five times.
-3. **Get the pictures** that rows came without. A photo without its picture is not shown yet, and is not in a backup.
+3. **Get the pictures** that rows came without. A photo without its picture is not shown yet.
 
 A round runs when the app opens or comes back, a few seconds after a change, when the connection returns, and before reminders are shown. After an error of the network or the server: later again, without
 bothering the user.
 
-**Applying a record.** Decrypt it, and check the row like a row of a backup. What cannot be decrypted is an error in the round. A version lower than the one known is skipped.
+**Applying a record.** Decrypt it, and check the row ([the rules](../user-db/README.md#rows-from-another-device)). What cannot be decrypted is an error in the round. A version lower than the one known is skipped.
 - Not known here: insert it. Known: the larger `hlc` wins and replaces the whole row; the smaller loses. Either way, remember the version, and as
   `synced_hlc` the `hlc` that is *on the server*. If the row here won, it is then pushed by itself.
 - **The answer to a push got lost.** The pull then brings the row that is here, with the same `hlc`. For a deleted photo, leave `synced_hlc` empty: it is pushed once
@@ -127,15 +132,48 @@ The first contact between a garden and a payment. The payment code of Stripe, Go
 
 ## 7. A new code
 
-For when a device got lost, or somebody else saw the code. A code cannot be taken back from a device, so the garden moves:
+For when somebody else saw the code, or could have: removing a device (§9) does not take back what a person knows. The garden moves:
 1. Do a full round with the old code.
 2. Make a new code, let the user keep it, `PUT garden`, and `garden/take-over` with the token of the old one.
 3. Remember the old token as `sync_old`, forget all `sync_meta`, `sync_epoch` and `sync_since`, and push everything with the new code.
 4. When all of that is stored: `DELETE garden` with the old token, and forget it.
 
-The other devices then get `401`, keep their plants, and ask for the new code.
+The other devices then get `401 unknown_garden`, keep their plants, and ask for the new code.
 
 ## 8. Stopping
 
-Stopping on a device removes the code, `root`, `sync_meta`, `sync_held` and the sync settings from it, and leaves its plants. The garden stays for the other devices. Deleting the
+Stopping on a device takes it off the list (§9) if there is a connection, removes the code, `root`, `sync_meta`, `sync_held` and the sync settings from it, and leaves its plants. The garden stays for the other devices. Deleting the
 garden is a separate choice.
+
+## 9. Devices
+
+So that somebody can see what syncs, and shut out a phone that is gone. Why: [ADR 0024](../../docs/adr/0024-devices-and-reversed-qr.md).
+
+- **`device_id`** is 16 random bytes, made when a device starts or connects, or finds that it has none yet. It is kept in the setting `sync_device`, stays the same
+  with a new code (§7), and is thrown away when the device stops or is removed.
+- **What the others see** is `data`: format 1 (§3) with `record_key` and as associated data `rjp-dev-v1` and the 16-byte `device_id`. Inside is JSON, followed by spaces up to
+  256 bytes: `{"name":"Pixel 8","app":"android","seen":"2026-12-29"}`. `name` has at most 60 characters, `app` is `web`, `android` or `ios`,
+  and `seen` is the local date. The server learns no names.
+- **Writing it:** after `GET garden`, when this device is not in `devices`, or `seen` or `name` there is not right any more. So at most about once a day.
+- **Showing it:** this device first, then the one that was seen last. What cannot be decrypted is shown as a device without a name, so that it can be removed.
+- **Removing one** makes the server answer `401 device_removed` to its id from then on. That app deletes the code, the keys and the bookkeeping of sync, keeps its plants, and
+  says what happened. It can connect again with the code, under a new id.
+
+This holds back the app on that device, not a person. Who read the code there, or takes it out of the app before the app hears of it, can connect with it. The apps say so where a device is
+removed, and point to a new code (§7).
+
+## 10. Connecting with a QR code of the new device
+
+The new device shows a QR code and one that syncs scans it. The code of the garden then goes the other way, through the server, sealed for the new device.
+
+1. The new device makes an X25519 key pair (`crypto_box_keypair`) and shows `https://redjeplant.nl/sync#pair.<public key>`, in base64url without padding: 43 characters.
+   The key pair stays in memory only.
+2. `pair_id` is 16 bytes of BLAKE2b (`crypto_generichash`) over `rjp-pair-v1` and the public key. The new device asks `GET pair/<pair_id>` every few seconds while the QR code is in view, for at most a quarter of an hour.
+3. The device that scans or opens this shows what is about to happen, and **waits for a tap**. Both devices show the same two plant names: the first 20 bits of the SHA-256 of the
+   public key, 10 for each name of `plants.txt`. They tell the user that the right screen was scanned, and not a link from somebody else.
+4. It makes a key pair for this once, and stores `0x01 ‖ epk ‖ nonce ‖ box` (87 bytes) with `PUT pair/<pair_id>`. `epk` is its 32-byte public key, `nonce` 24 random bytes. `box` is XChaCha20-Poly1305 of the
+   14 random bytes of the plant code, with as associated data `rjp-pair-v1` and `pair_id`. The key is 32 bytes of BLAKE2b with as key the shared secret (`crypto_scalarmult`), over
+   `rjp-pair-v1 ‖ epk ‖ public key`. A shared secret of only zeros is refused.
+5. The new device opens it, and connects as if the code had been typed. If it has plants already, it asks first.
+
+An answer waits for 10 minutes, and a garden has one at a time. The server never sees the public key of the new device, only `pair_id`.

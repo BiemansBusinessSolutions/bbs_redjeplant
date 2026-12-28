@@ -1,6 +1,6 @@
 # The sync server
 
-What it does: [`shared/sync/SPEC.md`](../shared/sync/SPEC.md). Why: [ADR 0022](../docs/adr/0022-sync-with-a-plant-code.md). Paying: [STRIPE.md](STRIPE.md) and [GOOGLE_PLAY.md](GOOGLE_PLAY.md).
+What it does: [`shared/sync/SPEC.md`](../shared/sync/SPEC.md). Why: [ADR 0022](../docs/adr/0022-sync-with-a-plant-code.md) and [ADR 0024](../docs/adr/0024-devices-and-reversed-qr.md). Paying: [STRIPE.md](STRIPE.md) and [GOOGLE_PLAY.md](GOOGLE_PLAY.md).
 
 ## Setting it up
 

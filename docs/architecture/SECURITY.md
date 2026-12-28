@@ -81,6 +81,7 @@ path**, and uses PQ public-key algorithms only where public-key crypto is unavoi
 | Synced data at rest | XChaCha20-Poly1305, 256-bit keys | ✅ resistant | Symmetric only, no key exchange needed |
 | Plant code → key | Argon2id ([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106)) | ✅ resistant | Grover gives no meaningful speed-up against memory-hard KDFs |
 | Key derivation | BLAKE2b (libsodium `crypto_kdf`) | ✅ resistant | |
+| Plant code to a new device by QR code | X25519, XChaCha20-Poly1305 | ✅ against the server | The public key is only in the QR code; the sealed code exists for 10 minutes ([ADR 0024](../adr/0024-devices-and-reversed-qr.md)) |
 | Browser → Cloudflare | TLS 1.3 hybrid **X25519MLKEM768** | ✅ hybrid PQ | Enabled by Cloudflare for clients that support it ([Cloudflare PQ docs](https://developers.cloudflare.com/ssl/post-quantum-cryptography/)) |
 | iOS app → Cloudflare | TLS 1.3 hybrid X25519MLKEM768 | ✅ hybrid PQ | iOS 26 networking offers it by default; verified in Phase 0 (see §10) |
 | Cloudflare → Infomaniak | TLS 1.3 | ⚠️ depends on the origin | PQ only if Infomaniak's TLS stack supports ML-KEM (e.g. OpenSSL ≥ 3.5); verify in Phase 0. Content is E2E-encrypted, so the impact is limited to metadata and billing |
@@ -100,7 +101,9 @@ as twelve plant names. The device derives from it an id and a 256-bit secret for
 
 - **The server stores `SHA-256(secret)`.** Every request carries the id and the secret in the `Authorization` header. There are no cookies, so no CSRF.
 - An unknown garden and a wrong secret give the same answer.
-- **Who has the code has everything.** Access of one device cannot be taken back; after a loss, the garden moves to a new code ([SPEC §7](../../shared/sync/SPEC.md)).
+- **Who has the code has everything.** After somebody else saw it, the garden moves to a new code ([SPEC §7](../../shared/sync/SPEC.md)).
+- **A device can be removed** ([SPEC §9](../../shared/sync/SPEC.md)): the server refuses its id, and its app deletes the code. This stops an app, not somebody who took the code out of it.
+- **Handing the code to a new device** ([SPEC §10](../../shared/sync/SPEC.md)) needs a tap on the device that has it, and shows what the other one gets.
 - **Abuse:** at most 20 new gardens a day from one address, counted with a keyed hash that is removed the day after. Nothing can be stored without a subscription.
 
 ---
@@ -152,8 +155,9 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | Event | Action |
 |-------|--------|
 | First device | Make the code and show it; the user keeps it |
-| New device | Scan the QR code of another device, or type the code |
-| Lost device, or a code somebody saw | A new code: everything is encrypted again, the subscription moves along, the old garden is deleted (SPEC §7) |
+| New device | Scan the QR code of another device, let another device scan its QR code, or type the code |
+| Lost device | Remove it from the list: its app deletes the code when it next connects |
+| A code somebody saw, or could have | A new code: everything is encrypted again, the subscription moves along, the old garden is deleted (SPEC §7) |
 | Lost code *and* no device left | Data is **unrecoverable**. The app says this when it shows the code |
 | Deleting | The server deletes everything immediately; backups expire within 30 days |
 | Subscription ends | Storing stops; device data untouched; the ciphertext can be read for 90 days, then it is deleted |
@@ -177,6 +181,8 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `sync_record` | keyed hash of the record id, seq, version, ciphertext | Ciphertext |
 | `sync_photo` + files in `.deploy/photos/` | keyed hash of the photo id, size, ciphertext | Ciphertext |
 | `subscription` | provider (`stripe`/`apple`/`google`/`gift`), external id, access until, renews | Yes: the provider knows who it is |
+| `sync_device` | random id, ciphertext (name, last seen), or that it was removed | Pseudonymous |
+| `sync_pair` | hash of a public key, sealed plant code, at most 10 minutes | Ciphertext |
 | `rate_limit` | keyed hash of an address, one day | Pseudonymous, one day |
 
 ### 6.2 Controls
@@ -273,7 +279,7 @@ Design: [deploy pipeline](../superpowers/specs/2026-12-15-deploy-pipeline-design
   ([ADR 0017](../adr/0017-on-device-identification-only.md)).
 - **With sync:** ciphertext, the state of the subscription, and what a request always brings (§6.1). No name or e-mail address.
   This is listed in the privacy statement, along with Stripe, Apple, Google, Cloudflare and Infomaniak as processors/recipients.
-- **Rights:** export (client-side, decrypted) and deletion (immediate) are self-service.
+- **Rights:** the user sees everything in the app, and deletes it there (immediate). We cannot read it, so we cannot hand it over either.
 - **App Store privacy label:** "Data Not Collected" without sync.
 
 ---

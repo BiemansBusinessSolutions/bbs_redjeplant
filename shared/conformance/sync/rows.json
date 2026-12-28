@@ -1,0 +1,472 @@
+{
+  "about": "Rows from another device (shared/user-db/README.md). Every app accepts `accepted`. `refused` changes one column of the accepted row number `of` (from 0) into something that makes every app refuse the row.",
+  "accepted": [
+    {
+      "table": "plant",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000001",
+        "species_id": "01a27998-d2ba-76e8-a28f-e7d152df59bb",
+        "nickname": "Fikkie",
+        "location": "Keuken",
+        "light_at_location": "bright_indirect",
+        "acquired_on": "2024-02-29",
+        "pot_colour": "lilac",
+        "pot_shape": "belly",
+        "pot_decoration": "heart",
+        "pot_decoration_colour": "yellow",
+        "pot_diameter_cm": 15,
+        "height_cm": 45,
+        "drawing": "Ficus lyrata",
+        "water_interval_days": 9,
+        "rhythm_since": "2026-01-02T09:00:00.000Z",
+        "shown_as": "framed",
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0001-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "plant",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000002",
+        "species_id": null,
+        "nickname": null,
+        "location": null,
+        "light_at_location": null,
+        "acquired_on": null,
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": "2026-01-02T09:00:00.000Z",
+        "hlc": "1767258000000-0002-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "care_event",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000003",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "type": "watered",
+        "occurred_at": "2026-01-30T00:30:00+01:00",
+        "note": null,
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0003-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "care_event",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000004",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "type": "note",
+        "occurred_at": "2026-01-30T08:00:00.5Z",
+        "note": "Nieuw blad",
+        "created_at": "2026-01-30T08:00:00Z",
+        "updated_at": "2026-01-30T08:00:00Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0004-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "care_event",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000005",
+        "plant_id": "01a27998-0000-7000-8000-000000000063",
+        "type": "watered",
+        "occurred_at": "2026-01-30T08:00:00+01:00",
+        "note": null,
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0005-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "care_event",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000007",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "type": "soil_wet",
+        "occurred_at": "2026-01-29T18:00:00+01:00",
+        "note": null,
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0007-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "reminder",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000006",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "kind": "water",
+        "interval_days": 7,
+        "next_due_at": "2026-01-08",
+        "created_at": "2026-01-01T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0006-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "photo",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000007",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "width": 6,
+        "height": 8,
+        "created_at": "2026-01-03T09:00:00.000Z",
+        "updated_at": "2026-01-03T09:00:00.000Z",
+        "deleted_at": "2026-01-03T09:00:00.000Z",
+        "hlc": "1767258000000-0007-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "photo",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000008",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "width": 6,
+        "height": 8,
+        "cutout": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "created_at": "2026-01-03T09:00:00.000Z",
+        "updated_at": "2026-01-03T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0008-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "observation",
+      "row": {
+        "id": "01a27998-0000-7000-8000-000000000009",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "symptoms": "[\"yellow_leaves\"]",
+        "source": "user",
+        "occurred_at": "2026-01-10T20:15:00+01:00",
+        "answers": "[[\"soil\",\"wet\"],[\"pest\",\"none\"]]",
+        "result": "one",
+        "causes": "[\"too_wet\"]",
+        "outcome": "same",
+        "created_at": "2026-01-10T19:15:00.000Z",
+        "updated_at": "2026-01-25T09:00:00.000Z",
+        "deleted_at": null,
+        "hlc": "1767258000000-0009-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    },
+    {
+      "table": "observation",
+      "row": {
+        "id": "01a27998-0000-7000-8000-00000000000a",
+        "plant_id": "01a27998-0000-7000-8000-000000000001",
+        "symptoms": "[\"drooping\"]",
+        "source": "user",
+        "occurred_at": "2026-01-11T20:15:00+01:00",
+        "created_at": "2026-01-11T19:15:00.000Z",
+        "updated_at": "2026-01-11T19:15:00.000Z",
+        "deleted_at": "2026-01-11T19:15:00.000Z",
+        "hlc": "1767258000000-000a-01a27998-d2ba-76e8-a28f-e7d152df59ba"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "an uppercase id",
+      "of": 0,
+      "column": "id",
+      "value": "01A27998-ABCD-7000-8000-000000000001"
+    },
+    {
+      "name": "an id with SQL",
+      "of": 0,
+      "column": "id",
+      "value": "' OR 1=1 --"
+    },
+    {
+      "name": "no id",
+      "of": 0,
+      "column": "id",
+      "value": null
+    },
+    {
+      "name": "no hlc",
+      "of": 0,
+      "column": "hlc",
+      "value": null
+    },
+    {
+      "name": "a broken hlc",
+      "of": 0,
+      "column": "hlc",
+      "value": "x"
+    },
+    {
+      "name": "no created_at",
+      "of": 0,
+      "column": "created_at",
+      "value": null
+    },
+    {
+      "name": "a created_at that is not in UTC",
+      "of": 0,
+      "column": "created_at",
+      "value": "2026-01-01T09:00:00+01:00"
+    },
+    {
+      "name": "a name that is a number",
+      "of": 0,
+      "column": "nickname",
+      "value": 5
+    },
+    {
+      "name": "a name of 2001 characters",
+      "of": 0,
+      "column": "nickname",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "an unknown light level",
+      "of": 0,
+      "column": "light_at_location",
+      "value": "moonlight"
+    },
+    {
+      "name": "a date that does not exist",
+      "of": 0,
+      "column": "acquired_on",
+      "value": "2026-02-30"
+    },
+    {
+      "name": "an unknown care event",
+      "of": 2,
+      "column": "type",
+      "value": "danced"
+    },
+    {
+      "name": "a care event without an offset",
+      "of": 2,
+      "column": "occurred_at",
+      "value": "2026-01-30T00:30:00"
+    },
+    {
+      "name": "a care event in month 19",
+      "of": 2,
+      "column": "occurred_at",
+      "value": "2026-19-30T00:30:00+01:00"
+    },
+    {
+      "name": "a care event at 29 o'clock",
+      "of": 2,
+      "column": "occurred_at",
+      "value": "2026-01-30T29:30:00+01:00"
+    },
+    {
+      "name": "an offset of 19 hours",
+      "of": 2,
+      "column": "occurred_at",
+      "value": "2026-01-30T00:30:00+19:00"
+    },
+    {
+      "name": "an unknown reminder",
+      "of": 6,
+      "column": "kind",
+      "value": "sing"
+    },
+    {
+      "name": "an interval of 0 days",
+      "of": 6,
+      "column": "interval_days",
+      "value": 0
+    },
+    {
+      "name": "an interval that is text",
+      "of": 6,
+      "column": "interval_days",
+      "value": "7"
+    },
+    {
+      "name": "an interval of half a day",
+      "of": 6,
+      "column": "interval_days",
+      "value": 0.5
+    },
+    {
+      "name": "a due date in month 13",
+      "of": 6,
+      "column": "next_due_at",
+      "value": "2026-13-01"
+    },
+    {
+      "name": "a pot colour with markup",
+      "of": 0,
+      "column": "pot_colour",
+      "value": "red\"/><script>"
+    },
+    {
+      "name": "a pot shape that is a number",
+      "of": 0,
+      "column": "pot_shape",
+      "value": 2
+    },
+    {
+      "name": "an empty decoration",
+      "of": 0,
+      "column": "pot_decoration",
+      "value": ""
+    },
+    {
+      "name": "a pot of 0 cm",
+      "of": 0,
+      "column": "pot_diameter_cm",
+      "value": 0
+    },
+    {
+      "name": "a height that is text",
+      "of": 0,
+      "column": "height_cm",
+      "value": "45"
+    },
+    {
+      "name": "a height of 1001 cm",
+      "of": 0,
+      "column": "height_cm",
+      "value": 1001
+    },
+    {
+      "name": "a drawing that is a number",
+      "of": 0,
+      "column": "drawing",
+      "value": 7
+    },
+    {
+      "name": "a rhythm of 0 days",
+      "of": 0,
+      "column": "water_interval_days",
+      "value": 0
+    },
+    {
+      "name": "a rhythm of more than ten years",
+      "of": 0,
+      "column": "water_interval_days",
+      "value": 3651
+    },
+    {
+      "name": "a rhythm chosen in month 19",
+      "of": 0,
+      "column": "rhythm_since",
+      "value": "2026-19-02T09:00:00.000Z"
+    },
+    {
+      "name": "a rhythm chosen at a local time",
+      "of": 0,
+      "column": "rhythm_since",
+      "value": "2026-01-02T09:00:00+01:00"
+    },
+    {
+      "name": "a view that is not a name",
+      "of": 0,
+      "column": "shown_as",
+      "value": "In a frame"
+    },
+    {
+      "name": "a photo with a side of 2049 pixels",
+      "of": 8,
+      "column": "width",
+      "value": 2049
+    },
+    {
+      "name": "a photo without a height",
+      "of": 8,
+      "column": "height",
+      "value": null
+    },
+    {
+      "name": "a cut-out that is not base64",
+      "of": 8,
+      "column": "cutout",
+      "value": "<svg>"
+    },
+    {
+      "name": "a cut-out of another size",
+      "of": 8,
+      "column": "cutout",
+      "value": "AAAA"
+    },
+    {
+      "name": "a cut-out that is a number",
+      "of": 8,
+      "column": "cutout",
+      "value": 1
+    },
+    {
+      "name": "a check without a symptom",
+      "of": 9,
+      "column": "symptoms",
+      "value": "[]"
+    },
+    {
+      "name": "symptoms that are a list, not text",
+      "of": 9,
+      "column": "symptoms",
+      "value": [
+        "yellow_leaves"
+      ]
+    },
+    {
+      "name": "a symptom that is not a name",
+      "of": 9,
+      "column": "symptoms",
+      "value": "[\"<b>\"]"
+    },
+    {
+      "name": "an unknown source",
+      "of": 9,
+      "column": "source",
+      "value": "someone"
+    },
+    {
+      "name": "a check on 30 February",
+      "of": 9,
+      "column": "occurred_at",
+      "value": "2026-02-30T20:15:00+01:00"
+    },
+    {
+      "name": "answers that are not JSON",
+      "of": 9,
+      "column": "answers",
+      "value": "[[\"soil\",\"wet\""
+    },
+    {
+      "name": "an answer without its question",
+      "of": 9,
+      "column": "answers",
+      "value": "[[\"wet\"]]"
+    },
+    {
+      "name": "a result that is not a name",
+      "of": 9,
+      "column": "result",
+      "value": "Too wet"
+    },
+    {
+      "name": "causes that are not a list",
+      "of": 9,
+      "column": "causes",
+      "value": "{\"0\":\"too_wet\"}"
+    },
+    {
+      "name": "a cause that is a number",
+      "of": 9,
+      "column": "causes",
+      "value": "[7]"
+    },
+    {
+      "name": "an outcome that no app writes",
+      "of": 9,
+      "column": "outcome",
+      "value": "worse"
+    }
+  ]
+}
