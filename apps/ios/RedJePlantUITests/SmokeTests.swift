@@ -34,6 +34,15 @@ nonisolated final class SmokeTests: XCTestCase {
         shot("3b species, lower")
         app.swipeDown()
 
+        app.buttons["photos"].tap()
+        need(app.buttons["photo"].firstMatch, 10)
+        shot("3c photos")
+        app.buttons["photo"].firstMatch.tap()
+        need(app.buttons["close"], 5)
+        app.buttons["close"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        need(app.buttons["add"], 10)
         app.buttons["add"].tap()
         need(app.buttons["water"], 10)
         app.buttons["water"].tap()

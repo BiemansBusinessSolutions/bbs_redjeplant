@@ -9,6 +9,7 @@
   import { DRAWN_SYMPTOMS, type DrawnSymptom } from '#lib/draw/symptoms.ts';
   import { CHECK_MESSAGES } from '#lib/check/messages.ts';
   import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import { backTo } from '#lib/ui/back.svelte.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
@@ -143,7 +144,7 @@
   {#if taken.length}
     <IconButton class="back" look="quiet" icon="back" label={t('check.previous')} onclick={() => history.back()} />
   {:else}
-    <IconButton class="back" look="quiet" href={home} icon="back" label={name || t('species.back')} />
+    <IconButton class="back" look="quiet" icon="back" {...backTo(home, name || t('species.back'))} />
   {/if}
 
   {#if plantDb.error && !db}

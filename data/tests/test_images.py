@@ -1,10 +1,11 @@
 import io
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from data.pipeline import images
-from data.pipeline.images import Chosen, ImageError
+from data.pipeline.images import Chosen, GalleryPhoto, ImageError
 from data.tests.test_curated import plant
 
 HEADER = "\t".join(images.HEADER) + "\n"
@@ -71,6 +72,38 @@ class CheckTest(unittest.TestCase):
                                              [plant()], CACHE)))
         self.assertEqual(1, len(images.check([Chosen("Ficus nonexistens", "inaturalist", 11, 1024, 768, "auto")],
                                              [plant()], CACHE)))
+
+
+class GalleryTest(unittest.TestCase):
+    PHOTO = GalleryPhoto("Monstera deliciosa", 11, "jpg", 1024, 768)
+
+    def errors(self, *gallery, chosen=()):
+        return images.check_gallery(list(gallery), list(chosen), [plant()], CACHE)
+
+    def test_round_trip_keeps_the_order_of_a_plant(self):
+        path = Path(tempfile.mkdtemp()) / "gallery.tsv"
+        photos = [replace(self.PHOTO, photo_id=12), self.PHOTO, replace(self.PHOTO, scientific_name="Aloe vera", extension="jpeg")]
+        images.write_gallery(photos, path)
+        self.assertEqual([photos[2], photos[0], photos[1]], images.load_gallery(path))
+
+    def test_rejects_bad_rows(self):
+        path = Path(tempfile.mkdtemp()) / "gallery.tsv"
+        for row in ("Aloe vera\t11\tpng\t1024\t768", "Aloe vera\tx\tjpg\t1024\t768", "Aloe vera\t11\tjpg\t2048\t768",
+                    "Aloe vera\t11\tjpg\t1024"):
+            path.write_text("\t".join(images.GALLERY_HEADER) + "\n" + row + "\n", encoding="utf-8")
+            with self.subTest(row=row), self.assertRaises(ImageError):
+                images.load_gallery(path)
+
+    def test_same_rules_as_the_reference_photos(self):
+        self.assertEqual([], self.errors(self.PHOTO))
+        self.assertIn("licence", self.errors(replace(self.PHOTO, photo_id=12))[0])
+        self.assertIn("not in inaturalist.json", self.errors(replace(self.PHOTO, photo_id=99))[0])
+        self.assertIn("not a curated plant", self.errors(replace(self.PHOTO, scientific_name="Ficus nonexistens"))[0])
+
+    def test_a_photo_is_used_once(self):
+        self.assertIn("already used", self.errors(self.PHOTO, self.PHOTO)[0])
+        reference = Chosen("Monstera deliciosa", "inaturalist", 11, 1024, 768, "auto")
+        self.assertIn("already used", self.errors(self.PHOTO, chosen=[reference])[0])
 
 
 class ParseTest(unittest.TestCase):

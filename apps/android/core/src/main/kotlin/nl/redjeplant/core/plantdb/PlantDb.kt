@@ -29,7 +29,9 @@ data class SpeciesHit(
     val thumb: String? = null,
 )
 
+/** An open-licensed photo, shown with its attribution. */
 data class SpeciesImage(
+    val id: String,
     val url: String,
     val thumb: String,
     val width: Int,
@@ -37,7 +39,33 @@ data class SpeciesImage(
     val licence: String,
     val attribution: String,
     val sourceUrl: String,
-)
+) {
+    /** The photographer's name from an iNaturalist attribution, or null when it names nobody (CC0). As photoAuthor() in apps/web. */
+    val author: String?
+        get() {
+            val text = attribution.trim()
+            return NAMED.find(text)?.groupValues?.get(1)?.trim() ?: text.takeUnless { it.isEmpty() || NOBODY.containsMatchIn(it) }
+        }
+
+    /** The way Creative Commons writes it: CC BY-SA 4.0. */
+    val licenceName: String get() = licence.replace(Regex("^CC-"), "CC ").replace(Regex("-(\\d)"), " $1")
+
+    val licenceUrl: String?
+        get() = when (licence) {
+            "CC0-1.0" -> "https://creativecommons.org/publicdomain/zero/1.0/"
+            "CC-BY-4.0" -> "https://creativecommons.org/licenses/by/4.0/"
+            "CC-BY-SA-4.0" -> "https://creativecommons.org/licenses/by-sa/4.0/"
+            else -> null
+        }
+
+    private companion object {
+        val NAMED = Regex("^(?:\\(c\\)|©)\\s*(.+?),\\s*(?:some|all|no) rights reserved\\b", RegexOption.IGNORE_CASE)
+        val NOBODY = Regex("^no rights reserved\\b", RegexOption.IGNORE_CASE)
+    }
+}
+
+/** A part of the description of a plant, in the order of the page. */
+enum class AboutSection(internal val key: String) { About("about"), Looks("looks"), Origin("origin"), Wild("wild"), Name("name") }
 
 /** A care profile; enum values as in shared/plant-db/schema.sql. */
 data class CareProfile(
@@ -67,7 +95,10 @@ data class Species(
     /** Names per language code (nl, en, la), primary first. */
     val names: Map<String, List<String>>,
     val care: CareProfile?,
-    val image: SpeciesImage?,
+    /** The reference photo first, then the others in the order of the data. */
+    val images: List<SpeciesImage>,
+    /** The description, without the sections that this plant does not have. */
+    val about: Map<AboutSection, String>,
     val sources: List<Source>,
 )
 
@@ -179,7 +210,7 @@ class PlantDb(internal val db: SQLiteConnection) {
             st.bindText(1, id)
             while (st.step()) sources += Source(st.textOrNull(0), st.getText(1), st.getText(2), st.getText(3), st.textOrNull(4))
         }
-        return Species(head[0]!!, head[1]!!, head[2], head[3]!!, names, care, primaryImage(id), sources)
+        return Species(head[0]!!, head[1]!!, head[2], head[3]!!, names, care, images(id), about(id, lang), sources)
     }
 
     /**
@@ -195,25 +226,36 @@ class PlantDb(internal val db: SQLiteConnection) {
             st.bindText(1, lang.name)
             st.bindText(2, name)
             if (st.step()) SpeciesHit(st.getText(0), st.getText(1), st.getText(2), name) else null
-        }?.let { it to primaryImage(it.id) }
+        }?.let { it to images(it.id).firstOrNull() }
     }
 
-    private fun primaryImage(id: String): SpeciesImage? {
-        if (!hasPhotos) return null
+    private fun images(id: String): List<SpeciesImage> {
+        if (!hasPhotos) return emptyList()
         return db.prepare(
-            """SELECT url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
-                WHERE species_id = ?1 ORDER BY is_primary DESC, id LIMIT 1""",
+            """SELECT id, url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
+                WHERE species_id = ?1 ORDER BY is_primary DESC, rowid""",
         ).use { st ->
             st.bindText(1, id)
-            if (!st.step()) {
-                null
-            } else {
-                SpeciesImage(
-                    st.getText(0), st.getText(1), st.getLong(2).toInt(), st.getLong(3).toInt(),
-                    st.getText(4), st.getText(5), st.getText(6),
-                )
+            buildList {
+                while (st.step()) {
+                    this += SpeciesImage(
+                        st.getText(0), st.getText(1), st.getText(2), st.getLong(3).toInt(), st.getLong(4).toInt(),
+                        st.getText(5), st.getText(6), st.getText(7),
+                    )
+                }
             }
         }
+    }
+
+    /** Empty in a database from before there were descriptions. */
+    private fun about(id: String, lang: Lang): Map<AboutSection, String> {
+        if (!db.prepare("SELECT 1 FROM pragma_table_info('species_text')").use { it.step() }) return emptyMap()
+        val texts = db.prepare("SELECT section, text FROM species_text WHERE species_id = ?1 AND lang = ?2").use { st ->
+            st.bindText(1, id)
+            st.bindText(2, lang.name)
+            buildMap { while (st.step()) put(st.getText(0), st.getText(1)) }
+        }
+        return AboutSection.entries.mapNotNull { section -> texts[section.key]?.let { section to it } }.toMap()
     }
 
     private fun primaryThumbs(ids: List<String>): Map<String, String> {

@@ -177,6 +177,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `sync_record` | keyed hash of the record id, seq, version, ciphertext | Ciphertext |
 | `sync_photo` + files in `.deploy/photos/` | keyed hash of the photo id, size, ciphertext | Ciphertext |
 | `subscription` | provider (`stripe`/`apple`/`google`/`gift`), external id, access until, renews | Yes: the provider knows who it is |
+| `photo_vote` | photo of the plant guide, a random number that is another one for every photo, like or dislike | No: votes of one person cannot be put together |
 | `rate_limit` | keyed hash of an address, one day | Pseudonymous, one day |
 
 ### 6.2 Controls
