@@ -462,7 +462,7 @@ private struct JoinCode: View {
             if text.isEmpty {
                 PairCode { received($0) }
                 if CodeScanner.works { Button(t("sync_scan"), systemImage: "qrcode.viewfinder") { scanning = true }.buttonStyle(.line) }
-                Text(t("sync_join_heading")).heading(.headlineMedium).padding(.top, 22)
+                Text(t("sync_join_heading")).heading(.titleLarge).padding(.top, 22)
             }
             Text(t("sync_join_body"))
             VStack(alignment: .leading, spacing: 8) {

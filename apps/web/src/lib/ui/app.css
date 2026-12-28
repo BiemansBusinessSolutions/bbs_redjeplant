@@ -21,7 +21,10 @@
   --line: color-mix(in srgb, var(--text) 18%, transparent);
   /* Borders of controls: at least 3:1 on the page background (WCAG 1.4.11). */
   --control: color-mix(in srgb, var(--text) 62%, var(--bg));
-  --main-top: 12px;
+  --main-top: 24px;
+  /* The bar at the top, and what the menu takes at the bottom. */
+  --header: 60px;
+  --menu: calc(66px + env(safe-area-inset-bottom));
   --tap: 44px;
   --gutter: clamp(18px, 4vw, 44px);
   --page: 1200px;
@@ -48,7 +51,9 @@
     --on-shelf: var(--rjp-color-dark-on-shelf);
   }
 }
-@media (min-width: 760px) { :root { --main-top: 24px; } }
+@media (min-width: 760px) { :root { --main-top: 30px; --header: 72px; --menu: calc(92px + env(safe-area-inset-bottom)); } }
+/* What gets the focus must not end up behind the header or the menu. */
+html { scroll-padding: calc(var(--header) + 16px) 0 calc(var(--menu) + 12px); }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { min-height: 100dvh; overflow-x: clip; -webkit-text-size-adjust: 100%; }
@@ -103,6 +108,8 @@ a { color: var(--primary); text-underline-offset: 0.18em; }
   background: linear-gradient(to top, var(--stage-floor) var(--floor-h), var(--stage) 0);
 }
 .plantstage h1 { margin: 0; font-size: clamp(3rem, 1.4rem + 7.4vw, 8rem); letter-spacing: -0.05em; line-height: 0.94; hyphens: auto; }
+/* The mascot hangs over the edge of the header here. */
+@media (min-width: 760px) { .plantstage { padding-top: 16px; } }
 /* A long name must not push the plant itself off the screen. */
 .plantstage h1.long { font-size: clamp(2.2rem, 1.4rem + 4vw, 5rem); }
 .plantstage .latin { margin: 8px 0 0; font-size: 1.12rem; }

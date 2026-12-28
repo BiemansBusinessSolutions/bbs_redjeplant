@@ -96,14 +96,15 @@ use a different name. (Add a short `TRADEMARKS.md` once the logo exists.)
 The company's legal registration details (Chamber of Commerce number, VAT ID, address) are linked to
 the owner's **private home address**. They must be available for legal purposes, but should not be
 easy to stumble upon.
-- **Show them only** in the **web app footer** and on the **About screens** (web app settings, mobile app).
+- **Show them only** on the **About screens of the mobile apps**. The website does not show them: its settings page ends with one
+  line that names the company and links to <https://biemansbusiness.solutions/>, which has them (decided 2026-12-28).
 - **The address** is the owner's home address, so neither the website nor the apps show it, and `/v1/legal` does not
-  serve it (decided 2026-12-24). It is on the company's own site, <https://biemansbusiness.solutions/>. The company name in
-  the About section of the web app's settings page (`https://redjeplant.nl/settings`) links there, and the mobile
+  serve it (decided 2026-12-24). It is on the company's own site, <https://biemansbusiness.solutions/>. The company name at
+  the bottom of the web app's settings page (`https://redjeplant.nl/settings`) links there, and the mobile
   app links to that page. Installed apps rely on that URL, so keep it working.
 - **Never** put them in the repository, README, docs, issues, PRs, commit messages, package metadata,
   code comments or test fixtures. Elsewhere, use the company **name** only, and use it sparingly.
-- Because the footer and About screens are built from this public repo, the values are **injected at
+- Because the About screens are built from this public repo, the values are **injected at
   deploy/build time** from configuration that is not committed (e.g. an untracked PHP config file on
   the Infomaniak server, or a build secret for the app). The repo contains placeholders only (D11).
 - **Heads-up for the App Store:** under the EU Digital Services Act, Apple shows a trader's contact details
@@ -308,7 +309,8 @@ Stored locally (and synced, for who wants that):
 - Quick-log events with **one tap**: watered, fertilised, repotted, moved, pruned, treated for pests,
   plus free-text notes and photos.
 - Recommendations and reminders are based on this log (e.g. "Monstera: water in ~2 days").
-- Local notifications for reminders (native on iOS; [Web Push / Notifications](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API) on the web where supported).
+- Local notifications for reminders in the mobile apps. The website has none: a browser only shows them while the site is open (decided 2026-12-28).
+  There, what is due stands on *My plants*.
 - There is no export or import: moving plants to another device, and getting them back after a loss, is what sync does
   (Bas, 2026-12-28; before that a JSON backup was free).
 

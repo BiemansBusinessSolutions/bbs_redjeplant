@@ -19,7 +19,7 @@
 
 <style>
   .toast {
-    position: fixed; z-index: 11; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 480px);
+    position: fixed; z-index: 11; left: 50%; bottom: calc(var(--menu) + 12px); transform: translateX(-50%); width: min(92vw, 480px);
     display: flex; align-items: center; justify-content: space-between; gap: var(--rjp-spacing-md); min-height: 56px;
     padding: var(--rjp-spacing-xs) var(--rjp-spacing-md); border-radius: var(--rjp-radius-sm); background: var(--text); color: var(--bg);
     /* Keeps the edge visible over the dark ground of a shade plant. */
@@ -27,5 +27,4 @@
   }
   button { display: grid; place-items: center; flex: none; width: 48px; height: 48px; margin-right: -8px; border: 0; background: transparent; color: inherit; cursor: pointer; }
   button:focus-visible { outline-color: currentColor; }
-  @media (min-width: 760px) { .toast { bottom: var(--rjp-spacing-lg); } }
 </style>

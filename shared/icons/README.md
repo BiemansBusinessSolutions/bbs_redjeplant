@@ -39,4 +39,5 @@ text. Most come from [Lucide](https://lucide.dev) (ISC licence); `water`, `dry` 
 - Words stay on what is hard to undo or costs money (paying, cancelling, deleting, replacing a code),
   and where the words are the choice ("Every 9 days", an answer in the plant check).
 - What looks like a link goes to a page to read, such as the terms or a source. Everything else looks like a button.
+- The main menu of the site has words below its icons: people have to find those three places at first sight.
 - What was done shows after pressing: a message with undo, or the names of the filters that are on.

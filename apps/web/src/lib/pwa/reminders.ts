@@ -17,9 +17,3 @@ export function suggestInterval(kind: ReminderKind, profile: CareProfile | undef
 export function dueReminders<R extends Pick<ReminderRow, 'nextDueAt'>>(reminders: readonly R[], today: string): R[] {
   return reminders.filter((r) => r.nextDueAt <= today);
 }
-
-/** Ids from `due` that have not been notified yet on `today`, given what was stored. */
-export function toNotify(due: readonly Pick<ReminderRow, 'id'>[], today: string, stored: { date: string; ids: string[] } | null): string[] {
-  const seen = new Set(stored?.date === today ? stored.ids : []);
-  return due.map((r) => r.id).filter((id) => !seen.has(id));
-}

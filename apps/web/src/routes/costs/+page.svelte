@@ -111,19 +111,19 @@
   }
   .routes button[aria-pressed='true'] { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
   /* The steps, as a pipe that fills up. */
-  nav { position: absolute; inset: auto var(--gutter) calc(66px + env(safe-area-inset-bottom)); display: flex; }
+  nav { position: absolute; inset: auto var(--gutter) var(--menu); display: flex; }
   nav button { flex: 1; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
   nav button::before { content: ''; height: 8px; background: var(--control); opacity: 0.35; }
   nav button.past::before { background: var(--text); opacity: 1; }
   nav button:first-child::before { border-radius: 4px 0 0 4px; }
   nav button:last-child::before { border-radius: 0 4px 4px 0; }
-  @media (min-width: 760px) { .story { --words: 250px; } nav { bottom: 16px; } }
+  @media (min-width: 760px) { .story { --words: calc(234px + var(--menu)); } }
   @media (min-width: 900px) {
     .texts { inset: 0 auto 0 max(var(--gutter), calc(50% - var(--page) / 2)); width: min(36%, 430px); }
     .texts::before { display: none; }
     .texts section { inset: 50% 0 auto; translate: 0 -50%; }
     p { font-size: 1.25rem; }
-    nav { inset: auto auto 28px max(var(--gutter), calc(50% - var(--page) / 2)); width: min(36%, 430px); }
+    nav { inset: auto auto var(--menu) max(var(--gutter), calc(50% - var(--page) / 2)); width: min(36%, 430px); }
   }
 
   .still { display: grid; gap: 40px; max-width: 760px; }
