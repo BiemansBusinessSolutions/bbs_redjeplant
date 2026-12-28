@@ -162,7 +162,7 @@ photos from garden-centre or other commercial sites.
 **Done when:** the web app works offline end-to-end; it is deployed to redjeplant.nl; Lighthouse PWA/performance budgets are met; CSP is enforced without violations.
 
 **Status (2026-12-16):** all six slices are built. Plans: [slices 1–2](superpowers/plans/2026-12-16-web-mvp-shell-and-encyclopedia.md), [slice 3](superpowers/plans/2026-12-16-web-my-plants-and-care-log.md), [slices 4–6](superpowers/plans/2026-12-16-web-advice-reminders-legal.md).
-- Built: care advice; reminders with a daily local notification while the app runs; JSON backup and restore; an offline app shell (service worker); the install hint; `GET /v1/legal` with the footer and About.
+- Built: care advice; reminders with a daily local notification while the app runs; JSON backup and restore (removed again once there was sync, [ADR 0024](adr/0024-devices-and-reversed-qr.md)); an offline app shell (service worker); the install hint; `GET /v1/legal` with the footer and About.
 - Still open:
   - A Lighthouse run against the live site to check the budgets.
 
@@ -188,7 +188,7 @@ Slices, each its own pull request:
    README, scheduled with WorkManager and shown as notifications (Android 13+ permission prompt).
 4. **Reference photos:** thumbnails bundled or fetched and verified against `images.json`; detail image with
    attribution.
-5. **Backup and About:** JSON export/import ([EXPORT.md](../shared/user-db/EXPORT.md)), About screen with `/v1/legal`.
+5. **Backup and About:** JSON export/import (removed again once there was sync), About screen with `/v1/legal`.
 6. **Plant DB updates:** the app fetches newer signed releases from the site ([ADR 0021](adr/0021-plant-data-updates-on-android.md)).
    Built 2026-12-23.
 7. **Store readiness:** store listing (nl/en), Data safety form ("no data collected" without an account),
@@ -221,7 +221,7 @@ fee is paid: signing, TestFlight on a real iPhone, and the server side of Apple'
 - An Xcode project (SwiftUI, Swift 6, iOS 26+) with packages RJPCore and RJPVision.
 - SQLite running the same migrations; the bundled plant DB with SHA-384 + ML-DSA-65 verification.
 - An in-house JsonLogic evaluator that passes the official JsonLogic tests (for the subset used) and all care-engine vectors.
-- The same screens as the web app; local notifications; export/import; About screen using `/v1/legal`.
+- The same screens as the web app; local notifications; About screen using `/v1/legal`.
 - A `ci-ios` workflow on macOS runners.
 
 **Done when:** feature parity with the web MVP; all conformance vectors pass in Swift; it runs on a physical iPhone via TestFlight.
