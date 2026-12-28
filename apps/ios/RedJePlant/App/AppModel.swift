@@ -15,6 +15,8 @@ final class AppModel {
     @ObservationIgnored let ownPhotos: OwnPhotos
     @ObservationIgnored let swings = Swings()
     @ObservationIgnored let legal: LegalStore
+    @ObservationIgnored let photoVotes: PhotoVotes
+    @ObservationIgnored let guidePhotos: GuidePhotos
     @ObservationIgnored let site: Site
     @ObservationIgnored let sync: SyncState
     @ObservationIgnored let shop: Shop
@@ -57,6 +59,8 @@ final class AppModel {
         drawings = PlantDrawings()
         ownPhotos = OwnPhotos(users)
         legal = LegalStore(file: storage.appending(path: "legal.json"), send: send)
+        photoVotes = PhotoVotes(file: storage.appending(path: "photo-votes.json"), send: send)
+        guidePhotos = GuidePhotos(folder: .cachesDirectory.appending(path: "guide-photos"), send: send)
         rules = Bundled.files("care-rules").flatMap { (try? CareEngine.parseRules(Data(contentsOf: $0))) ?? [] }
         precondition(!rules.isEmpty, "no care rules in the app")
         guard let codes = try? PlantCode(list: String(decoding: Bundled.data("sync/plants.txt"), as: UTF8.self)) else { fatalError("plants.txt is broken") }

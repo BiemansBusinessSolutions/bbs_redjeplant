@@ -348,7 +348,7 @@
             <ul class="tips">
               {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
             </ul>
-            <p class="muted small">{t('advice.general_note')} {t(`confidence.${species.care.confidence}`)}.</p>
+            <p class="muted small">{t('advice.general_note')}</p>
           </div>
         {/if}
       </section>

@@ -5,7 +5,7 @@
   import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
 
   // The pages of one plant have their own colour, and the header takes it over.
-  const stage = $derived(/^\/(species|plants)\//.test(page.url.pathname));
+  const stage = $derived(/^\/(species|plants)\/(?!.*\/photos$)/.test(page.url.pathname));
   // These two keep a drawing in view at the top themselves, and need the height.
   const away = $derived(/^\/costs|\/look$/.test(page.url.pathname));
   let y = $state(0);

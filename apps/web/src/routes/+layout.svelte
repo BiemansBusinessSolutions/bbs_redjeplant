@@ -3,6 +3,8 @@
   import '../../../../shared/design-tokens/dist/tokens.css';
   import '#lib/ui/fonts.css';
   import '#lib/ui/app.css';
+  import { afterNavigate } from '$app/navigation';
+  import { countSteps } from '#lib/ui/back.svelte.ts';
   import Header from '#lib/ui/Header.svelte';
   import TabBar from '#lib/ui/TabBar.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
@@ -11,6 +13,8 @@
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
   let { children } = $props();
+
+  afterNavigate(countSteps);
 
   $effect(() => {
     document.documentElement.lang = i18n.language;

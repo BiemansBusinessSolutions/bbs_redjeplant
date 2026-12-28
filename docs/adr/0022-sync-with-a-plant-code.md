@@ -40,7 +40,7 @@ The vectors in `shared/conformance/sync/crypto.json` are made with libsodium its
 - **iCloud or Google Drive:** no server to pay for, but nothing between an iPhone and a browser or an Android phone.
 
 ## Consequences
-- Whoever sees the code can read and change the plants. After a lost phone, the user makes a new code, and the subscription moves along (SPEC §7). Since [ADR 0024](0024-devices-and-reversed-qr.md) a device can
+- Whoever sees the code can read and change the plants. After a lost phone, the user makes a new code, and the subscription moves along (SPEC §7). Since [ADR 0025](0025-devices-and-reversed-qr.md) a device can
   also be removed, which stops the app on it but not somebody who saw the code.
 - A lost code with no device left cannot be restored, not by us either. The app says so when it shows the code.
 - We cannot send a reminder before old data is deleted (ADR 0010), because we have no address. The app shows it.

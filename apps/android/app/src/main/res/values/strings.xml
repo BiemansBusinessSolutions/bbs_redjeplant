@@ -41,7 +41,11 @@
     <string name="species_back">Plantengids</string>
     <string name="species_not_found">Deze plant staat niet in de plantengids.</string>
     <string name="species_care">Verzorging</string>
-    <string name="species_about">Namen</string>
+    <string name="species_about">Over</string>
+    <string name="species_about_looks">Uiterlijk</string>
+    <string name="species_about_origin">Herkomst</string>
+    <string name="species_about_wild">In het wild</string>
+    <string name="species_about_name">De naam</string>
     <string name="species_names">Heet ook</string>
     <string name="species_temperature">Temperatuur</string>
     <string name="species_humidity">Luchtvochtigheid</string>
@@ -53,6 +57,8 @@
     <string name="species_feed_every">Elke %1$s weken in voorjaar en zomer</string>
     <string name="species_feed_none">Hoeft niet</string>
     <string name="species_sources">Bronnen</string>
+    <string name="species_source_resized">verkleind</string>
+    <string name="species_report">Klopt er iets niet? Geef het door</string>
     <string name="soil_moisture_dry_between">Laat de grond eerst opdrogen</string>
     <string name="soil_moisture_slightly_moist">Houd de grond licht vochtig</string>
     <string name="soil_moisture_moist">Houd de grond vochtig</string>
@@ -69,9 +75,6 @@
     <string name="hardiness_hardy">Winterhard</string>
     <string name="hardiness_half_hardy">Matig winterhard: bescherm tegen strenge vorst</string>
     <string name="hardiness_tender">Niet winterhard: vorstvrij houden</string>
-    <string name="confidence_high">Openbare bronnen zijn het hierover eens</string>
-    <string name="confidence_medium">Openbare bronnen zijn het hier grotendeels over eens</string>
-    <string name="confidence_low">Er zijn weinig openbare bronnen over deze plant, dus kijk het zelf ook na</string>
     <string name="plantdb_error">De plantengids kon niet worden geopend. Installeer de app opnieuw als dit blijft gebeuren.</string>
     <string name="search_clear">Wissen</string>
     <string name="advice_title">Wat nu?</string>
@@ -226,9 +229,9 @@
     <string name="rhythm_size_small">Hij is klein voor zijn pot, dus de grond blijft langer nat.</string>
     <string name="rhythm_own">Nu staat het op om de %1$s dagen.</string>
     <string name="rhythm_back">Toch om de %1$s dagen</string>
-    <string name="rhythm_fill_in">Vul in hoe groot de pot is en hoe licht de plant staat. Dan klopt het beter voor jouw plant.</string>
+    <string name="rhythm_fill_in">Vul in hoe groot de pot is en hoeveel licht de plant krijgt. Dan klopt het beter voor jouw plant.</string>
     <string name="advice_too_dark">Deze plant heeft veel licht nodig. Zet hem op een lichtere plek.</string>
-    <string name="look_light">Hoe licht staat hij?</string>
+    <string name="look_light">Hoeveel licht krijgt de plant?</string>
     <string name="look_light_unknown">Weet ik niet</string>
     <string name="look_light_full_sun">In de zon</string>
     <string name="look_light_bright_indirect">Licht, geen felle zon</string>
@@ -265,6 +268,13 @@
     <string name="identify_no_camera">Er is geen camera-app gevonden.</string>
     <string name="identify_credits">Van wie zijn deze foto’s?</string>
     <string name="photo_alt">Foto van %1$s</string>
+    <string name="photo_enlarge">Foto vergroten</string>
+    <string name="photo_close">Foto sluiten</string>
+    <string name="photo_credit">Foto: %1$s, via iNaturalist</string>
+    <string name="photo_credit_anonymous">Foto via iNaturalist</string>
+    <string name="gallery_open">Foto’s</string>
+    <string name="gallery_like">Mooie foto</string>
+    <string name="gallery_dislike">Geen mooie foto</string>
     <string name="settings_training_photos">Foto’s waarvan de herkenning heeft geleerd</string>
     <string name="check_open">Red mij</string>
     <string name="check_what">Wat zie je?</string>

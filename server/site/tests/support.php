@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 const API_PORT = 8791;
 
+/** Two plants: the first has two photos, of which one is a gallery photo. */
+const GALLERY = [
+    'photos' => [
+        '11111111-1111-5111-8111-111111111111' => 'aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa',
+        '22222222-2222-5222-8222-222222222222' => 'aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa',
+        '33333333-3333-5333-8333-333333333333' => 'bbbbbbbb-bbbb-5bbb-8bbb-bbbbbbbbbbbb',
+    ],
+    'files' => ['inat-22-l.jpg'],
+];
+
 /** The test database, straight, to look into it and to set the clock of a row back. */
 function db(): PDO
 {
@@ -25,6 +35,8 @@ function startApi(): void
     $root = tempDir();
     putenv("RJP_API_ROOT=$root");
     Photos::$root = "$root/.deploy/photos";
+    file_put_contents("$root/gallery.json", json_encode(GALLERY));
+    putenv("RJP_GALLERY=$root/gallery.json");
     // exec: the process that ends is then the server itself.
     $process = proc_open(['bash', __DIR__ . '/../../tools/dev-api.sh', (string) API_PORT], [2 => ['file', "$root/api.log", 'w']], $pipes);
     register_shutdown_function(static function () use ($process): void {

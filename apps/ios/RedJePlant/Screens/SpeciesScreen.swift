@@ -40,6 +40,7 @@ struct SpeciesScreen: View {
                 }
             } label: { ActionLabel(t("plants_add"), "add") }
                 .buttonStyle(.mainWide).accessibilityIdentifier("add")
+            if !species.images.isEmpty { IconButton("gallery", t("gallery_open"), height: 60) { app.open(.photos(species.id)) }.accessibilityIdentifier("photos") }
             if canCheck { IconButton("rescue", t("check_open"), word: word, height: 60) { app.open(.check(species: species.id)) }.accessibilityIdentifier("check") }
         }
     }
@@ -186,16 +187,19 @@ private struct About: View {
 
     var body: some View {
         PageSection(t("species_about")) {
-            VStack(spacing: 0) {
-                if !names.isEmpty { FactRow(t("species_names"), names.joined(separator: ", ")) }
-                if let family = species.family { FactRow(t("species_family_label"), family) }
+            if !names.isEmpty { named(t("species_names"), names.joined(separator: ", ")) }
+            if let family = species.family { named(t("species_family_label"), family) }
+            ForEach(species.about, id: \.section) { part in
+                if let title = title(part.section) { Text(title).heading(.titleLarge).padding(.top, 12) }
+                Text(part.text)
             }
-            if let care = species.care { Text(label("confidence", care.confidence) + ".") }
             if !sources.isEmpty {
                 Disclosure(t("species_sources"), open: $open)
                 if open {
                     ForEach(sources, id: \.self) { source in
-                        let text = "\(source.source), \(source.licence), \(source.retrievedOn)"
+                        // The licences ask to say that the reference photo was made smaller.
+                        let resized = source.field == "image" ? ", " + t("species_source_resized") : ""
+                        let text = "\(source.source), \(source.licence), \(source.retrievedOn)\(resized)"
                         if let url = source.url.flatMap(URL.init(string:)), url.scheme == "https" {
                             Link(destination: url) { Text(text).underline().type(.bodyMedium).multilineTextAlignment(.leading).padding(.vertical, 8) }
                         } else {
@@ -204,6 +208,33 @@ private struct About: View {
                     }
                 }
             }
+            if let report { Link(destination: report) { Text(t("species_report")).underline().multilineTextAlignment(.leading).frame(minHeight: 48) } }
         }
+    }
+
+    /// A value with its name above it.
+    private func named(_ name: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).type(.bodyMedium).foregroundStyle(Rjp.muted)
+            Text(value)
+        }
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func title(_ section: AboutText.Section) -> String? {
+        switch section {
+        case .about: nil
+        case .looks: t("species_about_looks")
+        case .origin: t("species_about_origin")
+        case .wild: t("species_about_wild")
+        case .name: t("species_about_name")
+        }
+    }
+
+    private var report: URL? {
+        var url = URLComponents(string: "https://github.com/BiemansBusinessSolutions/bbs_redjeplant/issues/new")
+        url?.queryItems = [URLQueryItem(name: "template", value: "plant_data_correction.yml"), URLQueryItem(name: "scientific_name", value: species.scientificName)]
+        return url?.url
     }
 }

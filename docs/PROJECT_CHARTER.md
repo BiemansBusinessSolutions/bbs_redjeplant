@@ -322,7 +322,7 @@ See [§8](#8-plant-knowledge-base).
 - **With paid sync:** the same plants on all devices and browsers, opened with a **plant code** of twelve plant names. No account and no e-mail address (decided 2026-12-23, [ADR 0022](adr/0022-sync-with-a-plant-code.md)).
   - Data is **end-to-end encrypted** on the client with [libsodium](https://doc.libsodium.org/)
     before upload (details: [SECURITY.md](architecture/SECURITY.md) §5). The server stores only ciphertext, following the same principle as mijnenquete.nl's encrypted surveys.
-  - Every device with the code is in a list, and can be removed from it on another one ([ADR 0024](adr/0024-devices-and-reversed-qr.md)).
+  - Every device with the code is in a list, and can be removed from it on another one ([ADR 0025](adr/0025-devices-and-reversed-qr.md)).
   - Clearly warn users: losing the plant code and all devices means losing the synced data; we cannot restore it.
   - Sync is a simple, conflict-tolerant model: per-record last-writer-wins by hybrid logical clock ([ARCHITECTURE.md](architecture/ARCHITECTURE.md) §9).
 
@@ -377,8 +377,8 @@ sources (e.g. garden-centre websites, books).
   - an **independent automated check** compares every profile with rules that encode well-established knowledge. For
     example: calcium-oxalate genera are toxic to pets; cacti need little water; ferns need humidity. A conflict fails CI;
   - **toxicity is conservative:** `none` only when it is well established; otherwise `mild`, `toxic` or `unknown`;
-  - the apps say the data comes from public sources, show the confidence, and offer "report a mistake"
-    (the "plant data correction" issue template).
+  - the apps list the sources and offer "report a mistake" (the "plant data correction" issue template). They do not show
+    the confidence level (decided by the owner, 2026-12-28).
 - Released DB versions are published as static files; clients check a small manifest
   (version + hash) and download the new bundle in the background.
 - Users and contributors can suggest corrections (issue template "plant data correction").

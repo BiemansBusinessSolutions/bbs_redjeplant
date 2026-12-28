@@ -103,7 +103,7 @@ describe('reference photos', () => {
 
   it('returns the detail photo with size, licence and attribution', () => {
     const [hit] = searchSpecies(db, 'gatenplant', 'nl');
-    const image = getSpecies(db, hit!.id, 'nl')?.image;
+    const image = getSpecies(db, hit!.id, 'nl')?.images[0];
     expect(image).toMatchObject({
       url: expect.stringMatching(/^\/data\/plant-images\/inat-\d+-d\.webp$/),
       thumb: expect.stringMatching(/-t\.webp$/),
@@ -112,6 +112,17 @@ describe('reference photos', () => {
     });
     expect(image!.attribution.length).toBeGreaterThan(0);
     expect(Math.max(image!.width, image!.height)).toBeLessThanOrEqual(1024);
+  });
+
+  it('returns the other photos of the plant after it', () => {
+    const [hit] = searchSpecies(db, 'gatenplant', 'nl');
+    const [, ...others] = getSpecies(db, hit!.id, 'nl')!.images;
+    expect(others.length).toBeGreaterThan(2);
+    for (const photo of others) {
+      expect(photo.url).toMatch(/^\/data\/gallery\/inat-\d+-l\.jpe?g$/);
+      expect(photo.thumb).toBe(photo.url.replace('-l.', '-m.'));
+    }
+    expect(new Set(others.map((p) => p.id)).size).toBe(others.length);
   });
 
   it('works on an older (schema v1) database without photo columns', async () => {
@@ -132,7 +143,28 @@ describe('reference photos', () => {
     const [hit] = searchSpecies(old, 'gatenplant', 'nl');
     expect(hit).toMatchObject({ id: 's1' });
     expect(hit?.thumb).toBeUndefined();
-    expect(getSpecies(old, 's1', 'nl')?.image).toBeUndefined();
+    expect(getSpecies(old, 's1', 'nl')).toMatchObject({ images: [], about: [] });
     old.close();
+  });
+});
+
+describe('the description', () => {
+  it('has its sections in the order of the page, in the asked language only', async () => {
+    const sqlite3 = await sqlite3InitModule();
+    const own = new sqlite3.oo1.DB();
+    own.exec(`
+      CREATE TABLE species (id TEXT PRIMARY KEY, scientific_name TEXT, family TEXT);
+      CREATE TABLE species_name (species_id TEXT, lang TEXT, name TEXT, is_primary INTEGER);
+      CREATE TABLE care_profile (species_id TEXT, water_need TEXT, soil_moisture TEXT, light TEXT, temp_min_c INTEGER,
+        temp_max_c INTEGER, humidity TEXT, repot_interval_months INTEGER, toxicity_pets TEXT, toxicity_children TEXT,
+        category TEXT, hardiness TEXT, difficulty TEXT, confidence TEXT, fertilize_weeks INTEGER);
+      CREATE TABLE provenance (id TEXT, entity_id TEXT, field TEXT, source TEXT, licence TEXT, retrieved_on TEXT, url TEXT);
+      CREATE TABLE species_text (species_id TEXT, lang TEXT, section TEXT, text TEXT);
+      INSERT INTO species VALUES ('s1', 'Monstera deliciosa', 'Araceae');
+      INSERT INTO species_text VALUES ('s1', 'nl', 'name', 'Naam'), ('s1', 'nl', 'about', 'Over'), ('s1', 'en', 'wild', 'Wild');`);
+    expect(getSpecies(own, 's1', 'nl')?.about).toEqual([{ section: 'about', text: 'Over' }, { section: 'name', text: 'Naam' }]);
+    expect(getSpecies(own, 's1', 'en')?.about).toEqual([{ section: 'wild', text: 'Wild' }]);
+    expect(getSpecies(own, 's1', 'fr')?.about).toEqual([]);
+    own.close();
   });
 });

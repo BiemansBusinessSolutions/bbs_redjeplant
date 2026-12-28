@@ -5,6 +5,7 @@
 # public/ and src/ only, as plain ustar entries (the deploy hook refuses anything else).
 # public/ = server/site/public (PHP endpoints, .htaccess) + the web app build (apps/web/build, built
 # here with RJP_REVISION=<sha>) + the verified plant DB and its photos from scripts/fetch-plant-db.sh, if given.
+# src/ = server/site/src + the list of gallery photos from that same plant DB.
 set -euo pipefail
 
 sha=${1:?usage: build-site.sh <sha> <outdir> [plant-db dir]}
@@ -24,6 +25,7 @@ if [ -n "$plantdb" ]; then
   mkdir -p "$stage/public/data/plant-db"
   cp "$plantdb"/*.db "$plantdb/manifest.json" "$stage/public/data/plant-db/"
   cp -R "$plantdb/signed" "$stage/public/data/plant-db/"
+  cp "$plantdb/gallery.json" "$stage/src/"
   if [ -d "$plantdb/images" ]; then
     mkdir -p "$stage/public/data/plant-images"
     cp "$plantdb"/images/*.webp "$stage/public/data/plant-images/"

@@ -147,7 +147,7 @@ garden is a separate choice.
 
 ## 9. Devices
 
-So that somebody can see what syncs, and shut out a phone that is gone. Why: [ADR 0024](../../docs/adr/0024-devices-and-reversed-qr.md).
+So that somebody can see what syncs, and shut out a phone that is gone. Why: [ADR 0025](../../docs/adr/0025-devices-and-reversed-qr.md).
 
 - **`device_id`** is 16 random bytes, made when a device starts or connects, or finds that it has none yet. It is kept in the setting `sync_device`, stays the same
   with a new code (§7), and is thrown away when the device stops or is removed.

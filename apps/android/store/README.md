@@ -31,14 +31,16 @@ Two sets of answers, by [Google's definitions](https://support.google.com/google
 | Can users ask for their data to be deleted? | Yes | Settings, Sync, "Delete everything from the server"; and by email. |
 | Financial info: Purchase history | Collected, not shared, optional, for app functionality | The server keeps the purchase token and until when is paid (`server/GOOGLE_PLAY.md`). |
 | Personal info: User IDs | Collected, not shared, optional, for app functionality | A random number per garden goes along with the purchase, and Google shows it to us with the order. |
+| App activity: Other user-generated content | Collected, not shared, optional, for app functionality | A like or dislike of a photo in the plant guide. The server keeps it with a random number that is another one for every photo. |
 | Everything else | Not collected | See below. |
 | Privacy policy | https://redjeplant.nl/privacy.html | Also linked in the app: Settings, under About. |
 
 - **Plants, photos, log and reminders** go to the server only with sync, encrypted with a key that the server never gets
   ([sync spec](../../../shared/sync/SPEC.md)). By Google's rules, data that only the user can read because of end-to-end encryption is not declared.
 - **Payment details** go straight to Google Play. The app never sees them, so Google does not ask for them here.
-- Without sync, the app only gets files from https://redjeplant.nl: `/v1/legal` and whether there is sync when Settings opens, and newer plant data
-  (`/data/plant-db/`) when the app opens, at most once a day. The requests carry no user data. The server
+- Without sync, the app only gets files from https://redjeplant.nl: `/v1/legal` and whether there is sync when Settings opens, newer plant data
+  (`/data/plant-db/`) when the app opens, at most once a day, and the photos of a plant and their scores (`/data/plant-images/`,
+  `/data/gallery/`, `/v1/gallery/`) when the user opens them. The requests carry no user data. The server
   sees the IP address, as with any request; it is not used to find a location or to follow anyone, so it is not declared.
 - A photo to identify a plant is compared on the phone, and deleted when the user leaves the result. It comes from the
   camera app or Android's photo picker, without a permission. ONNX Runtime 1.23 sends nothing (ADR 0018).

@@ -54,6 +54,8 @@ import nl.redjeplant.app.ui.identify.IdentifyViewModel
 import nl.redjeplant.app.ui.identify.PhotoButtons
 import nl.redjeplant.app.ui.look.LookScreen
 import nl.redjeplant.app.ui.look.LookViewModel
+import nl.redjeplant.app.ui.photos.PhotosScreen
+import nl.redjeplant.app.ui.photos.PhotosViewModel
 import nl.redjeplant.app.ui.plant.PlantScreen
 import nl.redjeplant.app.ui.plant.PlantViewModel
 import nl.redjeplant.app.ui.plants.PlantsScreen
@@ -118,10 +120,12 @@ private object Routes {
     const val IDENTIFY = "identify"
     const val SYNC = "sync"
     const val SPECIES = "species/{id}"
+    const val PHOTOS = "species/{id}/photos"
     const val PLANT = "plant/{id}?ask={ask}"
     const val LOOK = "plant/{id}/look?size={size}"
     const val CHECK = "check/{species}?plant={plant}&symptom={symptom}"
     fun species(id: String) = "species/$id"
+    fun photos(id: String) = "species/$id/photos"
     fun check(species: String, plant: String? = null, symptom: String? = null) =
         "check/$species" + plant?.let { "?plant=$it" }.orEmpty() + symptom?.let { "&symptom=$it" }.orEmpty()
     /** [ask]: opened for the question how it went after a check. */
@@ -225,7 +229,12 @@ private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
                 val model: SpeciesViewModel = viewModel(factory = viewModelFactory { initializer { SpeciesViewModel(app.plantDb, app.userDb, id, lang) } })
                 // "Back" says where it goes.
                 val back = if (nav.previousBackStackEntry?.destination?.route == Routes.IDENTIFY) R.string.identify_photo else R.string.species_back
-                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, onCheck = { nav.navigate(Routes.check(id)) }, back)
+                SpeciesScreen(model, onBack = { nav.popBackStack() }, onAdded, onCheck = { nav.navigate(Routes.check(id)) }, onPhotos = { nav.navigate(Routes.photos(id)) }, back)
+            }
+            composable(Routes.PHOTOS) { backStack ->
+                val id = backStack.arguments?.getString("id").orEmpty()
+                val model: PhotosViewModel = viewModel(factory = viewModelFactory { initializer { PhotosViewModel(app.plantDb, app.photoVotes, id, lang) } })
+                PhotosScreen(model, app.galleryPhotos::load, onBack = { nav.popBackStack() })
             }
             composable(Routes.PLANT, listOf(navArgument("ask") { nullable = true })) { backStack ->
                 val id = backStack.arguments?.getString("id").orEmpty()

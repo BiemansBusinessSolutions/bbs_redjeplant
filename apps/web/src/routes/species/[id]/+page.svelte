@@ -1,12 +1,11 @@
 <script lang="ts">
   import { requestPersistence } from '#lib/pwa/install.svelte.ts';
-  import { afterNavigate, goto } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import { plantDb } from '#lib/plantdb/index.svelte.ts';
   import { getSpecies } from '#lib/plantdb/query.ts';
   import { checkPlant } from '#lib/check/check.ts';
-  import SpeciesPhoto from '#lib/plants/SpeciesPhoto.svelte';
   import Plant from '#lib/draw/Plant.svelte';
   import FactIcon from '#lib/plants/FactIcon.svelte';
   import { plantSpots } from '#lib/draw/plant.ts';
@@ -15,6 +14,7 @@
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import ActionIcon from '#lib/ui/ActionIcon.svelte';
+  import { backTo } from '#lib/ui/back.svelte.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
   import { userDb } from '#lib/userdb/index.svelte.ts';
 
@@ -32,18 +32,6 @@
   const reportUrl = $derived(species
     ? `https://github.com/BiemansBusinessSolutions/bbs_redjeplant/issues/new?template=plant_data_correction.yml&scientific_name=${encodeURIComponent(species.scientificName)}`
     : '');
-
-  // Came here from the search results: "back" is a real history Back, so the results and their scroll
-  // position come back exactly as they were. Otherwise (deep link, from a plant) go to the last search.
-  let fromSearch = $state(false);
-  afterNavigate(({ from }) => {
-    fromSearch = from?.route.id === '/search' || from?.route.id === '/';
-  });
-  function back(event: MouseEvent): void {
-    if (!fromSearch || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    history.back();
-  }
 
   function repotText(months: number): string {
     if (months >= 120) return t('species.repot_rarely');
@@ -114,7 +102,7 @@
 <svelte:head><title>{species?.primaryName ?? t('search.title')} · {t('app.name')}</title></svelte:head>
 
 {#if !species}
-  <IconButton class="back" look="quiet" href={lastQuery.href} onclick={back} icon="back" label={t('species.back')} />
+  <IconButton class="back" look="quiet" icon="back" {...backTo(lastQuery.href, t('species.back'))} />
 {/if}
 
 {#if plantDb.error && !plantDb.db}
@@ -125,7 +113,7 @@
   <p class="card">{t('species.not_found')}</p>
 {:else}
   <div class="plantstage bleed">
-    <IconButton class="back" look="quiet" href={lastQuery.href} onclick={back} icon="back" label={t('species.back')} />
+    <IconButton class="back" look="quiet" icon="back" {...backTo(lastQuery.href, t('species.back'))} />
     <h1 class={{ long: species.primaryName.length > 22 }}>{species.primaryName}</h1>
     <p class="latin">{species.scientificName}{#if species.care}, {i18n.inSentence(`category.${species.care.category}`)}{/if}</p>
     <div class="diagram" {@attach pointAt}>
@@ -167,19 +155,13 @@
       {:else if userDb.status !== 'loading' && userDb.status !== 'idle'}
         <UserDbNotice />
       {/if}
+      {#if species.images.length}<IconButton icon="gallery" label={t('gallery.open')} href="/species/{species.id}/photos" />{/if}
       {#if canCheck}<IconButton icon="rescue" label={t('check.open')} word href="/check/{species.id}" />{/if}
       {#if addFailed}<p role="alert">{t('plants.action_failed')}</p>{/if}
     </div>
   </div>
 
   <div class="rest">
-      {#if species.image}
-        <section aria-labelledby="photo">
-          <h2 id="photo">{t('species.photo')}</h2>
-          <SpeciesPhoto image={species.image} name={species.primaryName} />
-        </section>
-      {/if}
-      <div>
       {#if c}
         <section aria-labelledby="care">
           <h2 id="care">{t('species.care')}</h2>
@@ -193,24 +175,29 @@
         </section>
       {/if}
 
-      <section aria-labelledby="about">
+      <section class="about" aria-labelledby="about">
         <h2 id="about">{t('species.about')}</h2>
-        <dl class="rows">
-          {#if otherNames.length}<div><dt>{t('species.names')}</dt><dd>{otherNames.join(', ')}</dd></div>{/if}
-          {#if species.family}<div><dt>{t('species.family_label')}</dt><dd>{species.family}</dd></div>{/if}
-        </dl>
-        {#if c}<p>{t(`confidence.${c.confidence}`)}.</p>{/if}
+        {#if otherNames.length || species.family}
+          <dl class="facts">
+            {#if otherNames.length}<div><dt>{t('species.names')}</dt><dd>{otherNames.join(', ')}</dd></div>{/if}
+            {#if species.family}<div><dt>{t('species.family_label')}</dt><dd>{species.family}</dd></div>{/if}
+          </dl>
+        {/if}
+        {#each species.about as { section, text } (section)}
+          {#if section !== 'about'}<h3>{t(`species.about.${section}`)}</h3>{/if}
+          <p class="text">{text}</p>
+        {/each}
         <p><a href={reportUrl} target="_blank" rel="noopener noreferrer">{t('species.report')}</a></p>
+        <!-- The licences ask to say that the reference photo was made smaller. -->
         <details>
           <summary>{t('species.sources')}</summary>
           <ul>
             {#each species.sources as s (s.source)}
-              <li>{#if s.url}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}, {s.licence}, {s.retrievedOn}</li>
+              <li>{#if s.url}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}, {s.licence}, {s.retrievedOn}{#if s.field === 'image'}, {t('species.source_resized')}{/if}</li>
             {/each}
           </ul>
         </details>
       </section>
-      </div>
   </div>
 {/if}
 
@@ -240,6 +227,11 @@
   .have { position: relative; display: flex; flex-wrap: wrap; gap: 10px; padding: 22px 0 26px; }
   .have .button { flex: 1; padding: 0 16px; white-space: nowrap; }
   .have :global(.icon-button) { min-height: 64px; border-radius: 20px; }
+  /* All in one row on a phone: the lifebuoy gets its word where there is room. */
+  @media (max-width: 479px) {
+    .have :global(.word) { display: none; }
+    .have :global(.icon-button) { padding: 0 12px; }
+  }
   .have p { flex-basis: 100%; margin: 0; }
 
   .rest { display: grid; gap: 0 64px; }
@@ -248,6 +240,13 @@
   .rows > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .rows dt { color: var(--muted); }
   .rows dd { margin: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 14px; margin: 0 0 20px; }
+  .facts dt { color: var(--muted); font-size: 0.92rem; }
+  .facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+  .about { max-width: 65ch; }
+  .about h3 { margin: 24px 0 0; font-size: 1.1rem; }
+  .text { margin: 8px 0 0; }
+  .text + p { margin-top: 24px; }
   summary { padding: 9px 0; cursor: pointer; }
 
   @media (min-width: 860px) {

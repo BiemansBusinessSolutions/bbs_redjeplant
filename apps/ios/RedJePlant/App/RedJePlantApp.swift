@@ -28,6 +28,7 @@ struct RedJePlantApp: App {
 /// Where a screen can lead to. Every tab has a stack of its own.
 enum Route: Hashable {
     case species(String)
+    case photos(String)
     /// `ask`: opened for the question how it went after a check.
     case plant(String, ask: Bool = false)
     case look(String, sizeFirst: Bool)
@@ -60,6 +61,7 @@ private struct Stack<Root: View>: View {
             root.navigationDestination(for: Route.self) { route in
                 switch route {
                 case .species(let id): SpeciesScreen(id: id)
+                case .photos(let id): PhotosScreen(id: id)
                 case .plant(let id, let ask): PlantScreen(id: id, asked: ask)
                 case .look(let id, let sizeFirst): LookScreen(id: id, sizeFirst: sizeFirst)
                 case .check(let species, let plant, let symptom): CheckScreen(speciesId: species, plantId: plant, symptom: symptom)

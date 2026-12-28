@@ -27,4 +27,5 @@ Format: [MADR](https://adr.github.io/madr/). Template: [0000-template.md](0000-t
 | [0021](0021-plant-data-updates-on-android.md) | The Android app fetches newer plant data itself | accepted |
 | [0022](0022-sync-with-a-plant-code.md) | Sync with a plant code instead of an account | accepted |
 | [0023](0023-iphone-app.md) | How the iPhone app is built | accepted |
-| [0024](0024-devices-and-reversed-qr.md) | A list of devices, and a QR code on the new device | accepted |
+| [0024](0024-plant-gallery.md) | More photos per plant, ordered by likes without accounts | accepted |
+| [0025](0025-devices-and-reversed-qr.md) | A list of devices, and a QR code on the new device | accepted |

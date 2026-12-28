@@ -1,4 +1,4 @@
--- 0004_devices: which devices sync with a garden, so that one can be removed, and the sealed plant codes that wait for a new
+-- 0005_devices: which devices sync with a garden, so that one can be removed, and the sealed plant codes that wait for a new
 -- device. Never edit after merge; add a new file. Spec: shared/sync/SPEC.md, Devices and Connecting with a QR code.
 
 CREATE TABLE sync_device (

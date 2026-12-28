@@ -1,4 +1,4 @@
-# ADR 0024: A list of devices, and a QR code on the new device
+# ADR 0025: A list of devices, and a QR code on the new device
 
 - **Status:** accepted
 - **Date:** 2026-12-28

@@ -14,8 +14,11 @@ Steps (charter §8.3, PLAN.md Phase 2B):
 
 Only CC0, CC BY and CC BY-SA photos are used: no NC (sync is a paid service), no ND (photos are resized).
   choose      set one plant's photo by hand: choose "<scientific name>" <photo id>, or `none` (marked reviewed).
-Usage: python -m data.pipeline.images candidates [--refresh] | pick | choose "<name>" <id|none> | render <out_dir> | check
-`pick` and `render` need Pillow (pip install pillow); the rest is standard library.
+  gallery     set the other photos of one plant, best first: gallery "<scientific name>" <photo id>... (none: no gallery).
+              They go to data/curated/gallery.tsv. The server fetches them from iNaturalist when someone opens the gallery.
+Usage: python -m data.pipeline.images candidates [--refresh] | pick | choose "<name>" <id|none> | gallery "<name>" <id>... |
+       render <out_dir> | check
+`pick`, `choose`, `gallery` and `render` need Pillow (pip install pillow); the rest is standard library.
 """
 from __future__ import annotations
 
@@ -23,6 +26,7 @@ import argparse
 import csv
 import datetime
 import hashlib
+import http.client
 import io
 import json
 import sys
@@ -39,6 +43,7 @@ from data.pipeline.curated import Plant, load
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data/sources/inaturalist.json"
 CURATED = ROOT / "data/curated/images.tsv"
+GALLERY = ROOT / "data/curated/gallery.tsv"
 DOWNLOADS = ROOT / "data/.cache/inaturalist"
 API = "https://api.inaturalist.org/v1"
 PHOTOS = "https://inaturalist-open-data.s3.amazonaws.com/photos"
@@ -52,6 +57,9 @@ MAX_CANDIDATES = 8
 THUMB = 320    # square thumbnail, px
 DETAIL = 1024  # long side of the detail image, px (iNaturalist's "large" size)
 URL_PREFIX = "/data/plant-images/"
+GALLERY_HEADER = ["scientific_name", "photo_id", "extension", "width", "height"]
+GALLERY_PREFIX = "/data/gallery/"
+MAX_GALLERY = 11  # next to the reference photo
 
 
 class ImageError(ValueError):
@@ -78,6 +86,24 @@ class Chosen:
     @property
     def detail_name(self) -> str:
         return f"inat-{self.photo_id}-d.webp"
+
+
+@dataclass(frozen=True)
+class GalleryPhoto:
+    """A photo that is only in the gallery. The size is that of iNaturalist's "large" file, which is shown unchanged."""
+    scientific_name: str
+    photo_id: int
+    extension: str
+    width: int
+    height: int
+
+    @property
+    def large_name(self) -> str:
+        return f"inat-{self.photo_id}-l.{self.extension}"
+
+    @property
+    def medium_name(self) -> str:
+        return f"inat-{self.photo_id}-m.{self.extension}"
 
 
 # --- curated file -------------------------------------------------------------------------------
@@ -121,6 +147,66 @@ def write_chosen(chosen: list[Chosen], path: Path = CURATED) -> None:
             w.writerow([c.scientific_name, c.source, c.photo_id, c.width, c.height, c.review])
 
 
+def load_gallery(path: Path = GALLERY) -> list[GalleryPhoto]:
+    """The photos of each plant's gallery, in the order of the file."""
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f, delimiter="\t"))
+    if not rows or rows[0] != GALLERY_HEADER:
+        raise ImageError(f"{path.name}: header must be {GALLERY_HEADER}")
+    photos = []
+    for n, row in enumerate(rows[1:], start=2):
+        if len(row) != len(GALLERY_HEADER):
+            raise ImageError(f"{path.name}:{n}: expected {len(GALLERY_HEADER)} columns, got {len(row)}")
+        name, photo, extension, width, height = row
+        if extension not in GALLERY_EXTENSIONS:
+            raise ImageError(f"{path.name}:{n}: extension must be one of {GALLERY_EXTENSIONS}")
+        if not (photo.isdigit() and width.isdigit() and height.isdigit()):
+            raise ImageError(f"{path.name}:{n}: photo_id, width and height must be whole numbers")
+        w, h = int(width), int(height)
+        if not (0 < w <= DETAIL and 0 < h <= DETAIL and max(w, h) >= THUMB):
+            raise ImageError(f"{path.name}:{n}: {w}x{h} is outside {THUMB}..{DETAIL} px")
+        photos.append(GalleryPhoto(name, int(photo), extension, w, h))
+    return photos
+
+
+def write_gallery(photos: list[GalleryPhoto], path: Path = GALLERY) -> None:
+    with path.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, delimiter="\t", lineterminator="\n")
+        w.writerow(GALLERY_HEADER)
+        for p in sorted(photos, key=lambda p: p.scientific_name):  # stable: a plant keeps its order
+            w.writerow([p.scientific_name, p.photo_id, p.extension, p.width, p.height])
+
+
+def check_gallery(gallery: list[GalleryPhoto], chosen: list[Chosen], plants: list[Plant], cache: dict) -> list[str]:
+    """The same rules as for the reference photos, and no photo twice."""
+    errors = []
+    names = {p.scientific_name for p in plants}
+    used = {c.photo_id: c.scientific_name for c in chosen if c.has_photo}
+    count: dict[str, int] = {}
+    for g in gallery:
+        where = f"gallery.tsv: {g.scientific_name}: photo {g.photo_id}"
+        if g.photo_id in used:
+            errors.append(f"{where} is already used for {used[g.photo_id]}")
+        used.setdefault(g.photo_id, g.scientific_name)
+        count[g.scientific_name] = count.get(g.scientific_name, 0) + 1
+        if g.scientific_name not in names:
+            errors.append(f"{where}: not a curated plant")
+            continue
+        photo = photo_info(cache, g)
+        if photo is None:
+            errors.append(f"{where} is not in inaturalist.json")
+        elif photo["licence"] not in LICENCES:
+            errors.append(f"{where}: licence {photo['licence']!r} is not allowed")
+        elif not photo.get("attribution", "").strip():
+            errors.append(f"{where} has no attribution")
+        elif not photo.get("id_check", {}).get("ok"):
+            errors.append(f"{where} has no verified species ID")
+    errors += [f"gallery.tsv: {name} has {n} photos, at most {MAX_GALLERY}" for name, n in count.items() if n > MAX_GALLERY]
+    return errors
+
+
 def check(chosen: list[Chosen], plants: list[Plant], cache: dict) -> list[str]:
     """What CI checks: every chosen photo is a cached candidate of that plant with an allowed licence."""
     errors = []
@@ -148,7 +234,7 @@ def check(chosen: list[Chosen], plants: list[Plant], cache: dict) -> list[str]:
     return errors
 
 
-def photo_info(cache: dict, c: Chosen) -> dict | None:
+def photo_info(cache: dict, c: Chosen | GalleryPhoto) -> dict | None:
     for p in cache.get(c.scientific_name, {}).get("photos", []):
         if p["id"] == c.photo_id:
             return p
@@ -300,6 +386,24 @@ def verify_ids(cache: dict, today: str) -> dict:
 # --- pick (network for the small previews, Pillow) ----------------------------------------------
 
 EXTENSIONS = ("jpg", "jpeg", "png")  # iNaturalist keeps the uploaded file's extension
+GALLERY_EXTENSIONS = ("jpg", "jpeg")  # the server sends gallery photos as image/jpeg
+
+
+def _fetch(url: str) -> bytes:
+    """A file of the photo bucket. A photo that is not there (403, 404) raises HTTPError at once, anything else after four tries."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if attempt == 3 or e.code in (403, 404):
+                raise
+        except (OSError, http.client.IncompleteRead):
+            if attempt == 3:
+                raise
+        time.sleep(3 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def _download(photo_id: int, size: str) -> bytes:
@@ -309,24 +413,12 @@ def _download(photo_id: int, size: str) -> bytes:
         return path.read_bytes()
     data = None
     for ext in EXTENSIONS:
-        request = urllib.request.Request(f"{PHOTOS}/{photo_id}/{size}.{ext}", headers={"User-Agent": USER_AGENT})
-        for attempt in range(4):
-            try:
-                with urllib.request.urlopen(request, timeout=60) as r:
-                    data = r.read()
-                break
-            except urllib.error.HTTPError as e:
-                if e.code in (403, 404):
-                    break  # not under this extension
-                if attempt == 3:
-                    raise
-                time.sleep(3 * (attempt + 1))
-            except OSError:
-                if attempt == 3:
-                    raise
-                time.sleep(3 * (attempt + 1))
-        if data is not None:
+        try:
+            data = _fetch(f"{PHOTOS}/{photo_id}/{size}.{ext}")
             break
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 404):
+                raise
     if data is None:
         raise ImageError(f"photo {photo_id} ({size}) is not on iNaturalist's open-data bucket")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -422,6 +514,28 @@ def choose(chosen: list[Chosen], cache: dict, name: str, photo: str) -> list[Cho
     return [c for c in chosen if c.scientific_name != name] + [new]
 
 
+def set_gallery(gallery: list[GalleryPhoto], cache: dict, name: str, ids: list[str]) -> list[GalleryPhoto]:
+    """The gallery with these photos for one plant, best first."""
+    from PIL import Image
+
+    new = []
+    for pid in ids:
+        info = photo_info(cache, GalleryPhoto(name, int(pid), "", 0, 0)) if pid.isdigit() else None
+        if info is None or info["licence"] not in LICENCES:
+            raise ImageError(f"{name}: photo {pid} is not an open-licensed candidate of this plant")
+        for extension in GALLERY_EXTENSIONS:
+            try:
+                size = Image.open(io.BytesIO(_fetch(f"{PHOTOS}/{pid}/large.{extension}"))).size
+                break
+            except urllib.error.HTTPError as e:
+                if e.code not in (403, 404):
+                    raise
+        else:
+            raise ImageError(f"{name}: photo {pid} is not a JPEG on iNaturalist's open-data bucket")
+        new.append(GalleryPhoto(name, int(pid), extension, *size))
+    return [g for g in gallery if g.scientific_name != name] + new
+
+
 def render_one(data: bytes, width: int, height: int) -> tuple[bytes, bytes]:
     """(thumbnail, detail) WebP bytes without metadata. The detail image is exactly width x height."""
     from PIL import Image, ImageOps
@@ -468,8 +582,8 @@ def read_cache() -> dict:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=("candidates", "verify", "pick", "choose", "render", "check"))
-    parser.add_argument("args", nargs="*", help="render: <out_dir>; choose: <scientific name> <photo id | none>")
+    parser.add_argument("step", choices=("candidates", "verify", "pick", "choose", "gallery", "render", "check"))
+    parser.add_argument("args", nargs="*", help="render: <out_dir>; choose: <scientific name> <photo id | none>; gallery: <scientific name> <photo id>...")
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args(argv)
 
@@ -489,10 +603,15 @@ def main(argv: list[str]) -> int:
             if len(args.args) != 2:
                 parser.error('choose needs "<scientific name>" <photo id | none>')
             write_chosen(choose(load_chosen(), cache, *args.args))
+        elif args.step == "gallery":
+            if not args.args:
+                parser.error('gallery needs "<scientific name>" <photo id>...')
+            write_gallery(set_gallery(load_gallery(), cache, args.args[0], args.args[1:]))
         elif args.step == "pick":
             write_chosen(pick(plants, cache, load_chosen()))
         elif args.step == "check":
-            errors = check(load_chosen(), plants, cache)
+            chosen = load_chosen()
+            errors = check(chosen, plants, cache) + check_gallery(load_gallery(), chosen, plants, cache)
             if errors:
                 print("\n".join(errors), file=sys.stderr)
                 return 1

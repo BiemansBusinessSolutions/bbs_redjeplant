@@ -81,7 +81,7 @@ path**, and uses PQ public-key algorithms only where public-key crypto is unavoi
 | Synced data at rest | XChaCha20-Poly1305, 256-bit keys | ✅ resistant | Symmetric only, no key exchange needed |
 | Plant code → key | Argon2id ([RFC 9106](https://www.rfc-editor.org/rfc/rfc9106)) | ✅ resistant | Grover gives no meaningful speed-up against memory-hard KDFs |
 | Key derivation | BLAKE2b (libsodium `crypto_kdf`) | ✅ resistant | |
-| Plant code to a new device by QR code | X25519, XChaCha20-Poly1305 | ✅ against the server | The public key is only in the QR code; the sealed code exists for 10 minutes ([ADR 0024](../adr/0024-devices-and-reversed-qr.md)) |
+| Plant code to a new device by QR code | X25519, XChaCha20-Poly1305 | ✅ against the server | The public key is only in the QR code; the sealed code exists for 10 minutes ([ADR 0025](../adr/0025-devices-and-reversed-qr.md)) |
 | Browser → Cloudflare | TLS 1.3 hybrid **X25519MLKEM768** | ✅ hybrid PQ | Enabled by Cloudflare for clients that support it ([Cloudflare PQ docs](https://developers.cloudflare.com/ssl/post-quantum-cryptography/)) |
 | iOS app → Cloudflare | TLS 1.3 hybrid X25519MLKEM768 | ✅ hybrid PQ | iOS 26 networking offers it by default; verified in Phase 0 (see §10) |
 | Cloudflare → Infomaniak | TLS 1.3 | ⚠️ depends on the origin | PQ only if Infomaniak's TLS stack supports ML-KEM (e.g. OpenSSL ≥ 3.5); verify in Phase 0. Content is E2E-encrypted, so the impact is limited to metadata and billing |
@@ -183,6 +183,7 @@ Every ciphertext starts with a 1-byte format version. Version `0x01` is defined 
 | `subscription` | provider (`stripe`/`apple`/`google`/`gift`), external id, access until, renews | Yes: the provider knows who it is |
 | `sync_device` | random id, ciphertext (name, last seen), or that it was removed | Pseudonymous |
 | `sync_pair` | hash of a public key, sealed plant code, at most 10 minutes | Ciphertext |
+| `photo_vote` | photo of the plant guide, a random number that is another one for every photo, like or dislike | No: votes of one person cannot be put together |
 | `rate_limit` | keyed hash of an address, one day | Pseudonymous, one day |
 
 ### 6.2 Controls

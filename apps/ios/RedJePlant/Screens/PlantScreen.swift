@@ -442,7 +442,7 @@ private struct AdviceView: View {
             ForEach(advice.urgent, id: \.ruleId) { Todo(what: label($0.cause), how: $0.actions.map { label($0) }) }
             Text(t("advice_how_to_care")).heading(.titleLarge).padding(.top, 12)
             ForEach(advice.tips, id: \.key) { tip in Text(tip.number.map { String(format: label(tip.key), "\($0)") } ?? label(tip.key)) }
-            Text("\(t("advice_general_note")) \(label("confidence", care.confidence)).").type(.bodySmall).foregroundStyle(Rjp.muted)
+            Text(t("advice_general_note")).type(.bodySmall).foregroundStyle(Rjp.muted)
         } else {
             Text(t("advice_no_profile"))
         }

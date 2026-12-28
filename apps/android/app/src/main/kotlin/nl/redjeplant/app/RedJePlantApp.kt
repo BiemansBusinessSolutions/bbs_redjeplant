@@ -9,7 +9,9 @@ import kotlinx.coroutines.launch
 import nl.redjeplant.app.billing.PurchaseClaims
 import nl.redjeplant.app.data.CareRules
 import nl.redjeplant.app.data.CheckTextStore
+import nl.redjeplant.app.data.GalleryPhotos
 import nl.redjeplant.app.data.LegalStore
+import nl.redjeplant.app.data.PhotoVotes
 import nl.redjeplant.app.data.PlantCutter
 import nl.redjeplant.app.data.PlantDbStore
 import nl.redjeplant.app.data.PlantDbUpdater
@@ -43,6 +45,8 @@ class RedJePlantApp : Application() {
     /** A QR code of a device that wants to sync. */
     val codePhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/code") }
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
+    val galleryPhotos: GalleryPhotos by lazy { GalleryPhotos(this) }
+    val photoVotes: PhotoVotes by lazy { PhotoVotes(getSharedPreferences("photo_votes", MODE_PRIVATE), Site::send) }
     val identifier: PlantIdentifier by lazy { PlantIdentifier(this) }
     val cutter: PlantCutter by lazy { PlantCutter(this) }
     val plantDbUpdater: PlantDbUpdater by lazy { PlantDbUpdater(this, plantDb, identifier) }

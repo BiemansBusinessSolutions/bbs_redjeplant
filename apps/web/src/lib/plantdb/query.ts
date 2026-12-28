@@ -16,8 +16,9 @@ export interface SpeciesHit {
   care?: Pick<CareProfile, 'water_need' | 'light' | 'toxicity_pets'>;
 }
 
-/** A reference photo (schema v2): an open-licensed photo, shown with its attribution. */
+/** An open-licensed photo, shown with its attribution. */
 export interface SpeciesImage {
+  id: string;
   url: string;
   thumb: string;
   width: number;
@@ -51,9 +52,16 @@ export interface Species {
   primaryName: string;
   names: Record<Lang | 'la', string[]>;
   care: CareProfile | undefined;
-  image: SpeciesImage | undefined;
+  /** The reference photo first, then the others in the order of the data. */
+  images: SpeciesImage[];
+  /** The description, without the sections that this plant does not have. */
+  about: { section: AboutSection; text: string }[];
   sources: { field: string | null; source: string; licence: string; retrievedOn: string; url: string | null }[];
 }
+
+/** In the order of the page. */
+const ABOUT_SECTIONS = ['about', 'looks', 'origin', 'wild', 'name'] as const;
+export type AboutSection = (typeof ABOUT_SECTIONS)[number];
 
 const MAX_RESULTS = 50;
 
@@ -141,17 +149,22 @@ function withLabels(db: PlantDb, hits: SpeciesHit[]): SpeciesHit[] {
   return hits;
 }
 
-const photoSupport = new WeakMap<PlantDb, boolean>();
+const columns = new WeakMap<PlantDb, Map<string, boolean>>();
 
-/** False for a schema-v1 database (an older cached copy): it has no photo columns. */
-function hasPhotos(db: PlantDb): boolean {
-  let known = photoSupport.get(db);
-  if (known === undefined) {
-    known = db.selectObjects("SELECT name FROM pragma_table_info('species_image') WHERE name = 'thumb_path'").length > 0;
-    photoSupport.set(db, known);
+/** An older cached copy of the database can miss columns and tables. */
+function hasColumn(db: PlantDb, table: string, column: string): boolean {
+  const known = columns.get(db) ?? new Map<string, boolean>();
+  columns.set(db, known);
+  const key = `${table}.${column}`;
+  let has = known.get(key);
+  if (has === undefined) {
+    has = db.selectObjects('SELECT name FROM pragma_table_info($table) WHERE name = $column', { $table: table, $column: column }).length > 0;
+    known.set(key, has);
   }
-  return known;
+  return has;
 }
+
+const hasPhotos = (db: PlantDb): boolean => hasColumn(db, 'species_image', 'thumb_path');
 
 function primaryThumbs(db: PlantDb, ids: string[]): Map<string, string> {
   if (!ids.length || !hasPhotos(db)) return new Map();
@@ -162,15 +175,26 @@ function primaryThumbs(db: PlantDb, ids: string[]): Map<string, string> {
   return new Map(rows.map((r) => [String(r.species_id), String(r.thumb_path)]));
 }
 
-function primaryImage(db: PlantDb, id: string): SpeciesImage | undefined {
-  if (!hasPhotos(db)) return undefined;
-  const [r] = db.selectObjects(
-    `SELECT url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
-      WHERE species_id = $id ORDER BY is_primary DESC, id LIMIT 1`, { $id: id });
-  return r && {
-    url: String(r.url_path), thumb: String(r.thumb_path), width: Number(r.width), height: Number(r.height),
-    licence: String(r.licence), attribution: String(r.attribution), sourceUrl: String(r.source_url)
-  };
+function images(db: PlantDb, id: string): SpeciesImage[] {
+  if (!hasPhotos(db)) return [];
+  return db.selectObjects(
+    `SELECT id, url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
+      WHERE species_id = $id ORDER BY is_primary DESC, rowid`, { $id: id })
+    .map((r) => ({
+      id: String(r.id), url: String(r.url_path), thumb: String(r.thumb_path), width: Number(r.width), height: Number(r.height),
+      licence: String(r.licence), attribution: String(r.attribution), sourceUrl: String(r.source_url)
+    }));
+}
+
+function about(db: PlantDb, id: string, lang: Lang): Species['about'] {
+  if (!hasColumn(db, 'species_text', 'section')) return [];
+  const texts = new Map(db.selectObjects(
+    'SELECT section, text FROM species_text WHERE species_id = $id AND lang = $lang', { $id: id, $lang: lang })
+    .map((r) => [String(r.section), String(r.text)]));
+  return ABOUT_SECTIONS.flatMap((section) => {
+    const text = texts.get(section);
+    return text ? [{ section, text }] : [];
+  });
 }
 
 function rank(rows: Row[], plainQuery: string): SpeciesHit[] {
@@ -220,6 +244,6 @@ export function getSpecies(db: PlantDb, id: string, lang: Lang): Species | undef
   return {
     id: String(s.id), scientificName: String(s.scientific_name), family: s.family === null ? null : String(s.family),
     primaryName: String(s.primary_name), names, care: care as unknown as CareProfile | undefined,
-    image: primaryImage(db, id), sources
+    images: images(db, id), about: about(db, id, lang), sources
   };
 }
