@@ -1,9 +1,6 @@
 // The mascot stands big next to the question on the plant guide. While people scroll it shrinks into the header, where
 // it stands on every other page. It is one picture, in the header (Brand.svelte); the guide only keeps its place free.
 
-/** How wide the picture is drawn. It is only ever scaled down from this, so that it stays sharp. */
-export const DRAWN = 200;
-
 /** Scrolling this far brings it to the header, in pixels. */
 const SHORTEST = 140;
 const LONGEST = 300;
@@ -21,12 +18,13 @@ export function shrunk(scrolled: number, room: number): number {
   return 1 - (1 - p) ** 2;
 }
 
-/** The transform that puts the picture between its place on the page and the one in the header. */
-export function between(big: Box, small: Box, p: number): string {
+/**
+ * Where the picture is between its place on the page and the one in the header, seen from the latter. A place and a real
+ * width, not a transform: a browser scales the pixels of what it transforms, and draws an SVG anew at every width.
+ */
+export function between(big: Box, small: Box, p: number): Box {
   const mix = (a: number, b: number) => a + (b - a) * p;
-  const x = mix(big.left - small.left, 0);
-  const y = mix(big.top - small.top, 0);
-  return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(mix(big.width, small.width) / DRAWN).toFixed(4)})`;
+  return { left: mix(big.left - small.left, 0), top: mix(big.top - small.top, 0), width: mix(big.width, small.width) };
 }
 
 class Mascot {

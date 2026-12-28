@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { between, DRAWN, shrunk } from '../src/lib/ui/mascot.svelte.ts';
+import { between, shrunk } from '../src/lib/ui/mascot.svelte.ts';
 
 const big = { left: 20, top: 90, width: 100 };
 const small = { left: 18, top: 8, width: 50 };
 
 describe('the mascot between the page and the header', () => {
   it('stands in its place on the page before anyone scrolls, and in the header at the end', () => {
-    expect(between(big, small, shrunk(0, 200))).toBe(`translate(2.0px, 82.0px) scale(${(100 / DRAWN).toFixed(4)})`);
-    expect(between(big, small, shrunk(200, 200))).toBe(`translate(0.0px, 0.0px) scale(${(50 / DRAWN).toFixed(4)})`);
+    expect(between(big, small, shrunk(0, 200))).toEqual({ left: 2, top: 82, width: 100 });
+    expect(between(big, small, shrunk(200, 200))).toEqual({ left: 0, top: 0, width: 50 });
   });
 
   it('shrinks steadily, and is there before its place has left the screen for long', () => {
