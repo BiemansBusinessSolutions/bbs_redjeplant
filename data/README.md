@@ -9,6 +9,7 @@ Builds the read-only plant database (`plant.db`) that both apps ship and downloa
 | `rules/toxicity.toml`, `rules/care.toml` | Sourced facts that every row must respect (charter §8.4). A toxicity rule is per genus, or per species where one differs. |
 | `rules/checks.toml` | What is usual for which plant when something is wrong: causes, symptoms, questions, and rules with their source. `pipeline/checks.py` turns it into the question routes of the plant check. |
 | `curated/images.tsv` | The reference photo per plant (iNaturalist photo id, detail size, `auto` or `reviewed`). |
+| `curated/gallery.tsv` | The other photos of each plant, best first (iNaturalist photo id, extension, size). |
 | `sources/*.json` | Cached answers from Wikidata (CC0), GBIF (CC BY 4.0) and iNaturalist (photo candidates with licence and attribution), committed. |
 | `pipeline/` | `enrich`, `images`, `validate`, `build`, `sign.sh`, `verify.sh`. |
 
@@ -23,7 +24,9 @@ never copied from shops or other commercial sites (charter §8.3).
 - `images choose "<name>" <photo id>` sets a photo by hand (`reviewed`); `choose "<name>" none` records that no
   candidate is good enough (the app shows a placeholder). `pick` never changes `reviewed` or `none` rows.
 - `images render <dir>` writes the WebP files and `images.json`; `build --images <dir>` pins it in the manifest.
-`pick` and `render` need Pillow: `pip install --require-hashes -r data/requirements-images.txt`.
+- `images gallery "<name>" <photo id>...` sets the other photos of a plant, at most 11, best first
+  ([ADR 0024](../docs/adr/0024-plant-gallery.md)). They come from the same verified candidates and are not rendered.
+`pick`, `choose`, `gallery` and `render` need Pillow: `pip install --require-hashes -r data/requirements-images.txt`.
 
 ## Names
 People must find a plant under the name they know, so a row carries every name in use:
@@ -45,6 +48,7 @@ python -m data.pipeline.images candidates   # photo candidates (add --refresh to
 python -m data.pipeline.images verify       # species-ID check of every candidate
 python -m data.pipeline.images pick         # choose one photo per plant (Pillow)
 python -m data.pipeline.images choose "Monstera deliciosa" 135050254   # or: none
+python -m data.pipeline.images gallery "Monstera deliciosa" 135050255 135050256   # without ids: no gallery
 python -m data.pipeline.images render img   # WebP files + images.json (Pillow)
 python -m data.pipeline.build out --data-version YYYY.MM.DD [--images img]
 python -m unittest discover -s data/tests -t .

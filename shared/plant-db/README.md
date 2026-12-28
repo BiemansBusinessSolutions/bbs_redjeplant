@@ -16,6 +16,8 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
   to show, and the source page. `is_primary = 1` marks the photo shown in lists. Only open licences are allowed
   (CC0, CC BY, CC BY-SA; CC BY-NC-SA for the project's own photos). The image files are not in the database:
   they are served under `/data/plant-images/` and their SHA-384s are in `images.json`, which the signed manifest pins.
+  The other rows (`is_primary = 0`) are the gallery of the plant, best first: iNaturalist's own files under `/data/gallery/`,
+  with a long side of at most 1024 px (`url_path`) and 500 px (`thumb_path`).
 - **Provenance:** every imported fact has a `provenance` row (source, licence, retrieval date).
 
 ## Schema version

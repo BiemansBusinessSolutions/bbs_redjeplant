@@ -26,7 +26,8 @@ import Crypto
     @Test func speciesHasCareAndNames() throws {
         let id = try #require(try db.search("monstera", .nl).first).id
         let s = try #require(try db.species(id, .nl))
-        #expect(s.care != nil && !s.sources.isEmpty && s.image != nil)
+        #expect(s.care != nil && !s.sources.isEmpty && s.images.first?.url.hasPrefix("/data/plant-images/") == true)
+        #expect(s.images.allSatisfy { $0.licenceUrl != nil })
         #expect(try db.species("00000000-0000-5000-8000-000000000000", .nl) == nil)
     }
 

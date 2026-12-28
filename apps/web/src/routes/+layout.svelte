@@ -3,6 +3,8 @@
   import '../../../../shared/design-tokens/dist/tokens.css';
   import '#lib/ui/fonts.css';
   import '#lib/ui/app.css';
+  import { afterNavigate } from '$app/navigation';
+  import { countSteps } from '#lib/ui/back.svelte.ts';
   import TabBar from '#lib/ui/TabBar.svelte';
   import { i18n } from '#lib/i18n/index.svelte.ts';
   import LegalDetails from '#lib/legal/LegalDetails.svelte';
@@ -14,6 +16,8 @@
 
   let { children } = $props();
   const SOURCE_URL = 'https://github.com/BiemansBusinessSolutions/bbs_redjeplant';
+
+  afterNavigate(countSteps);
 
   $effect(() => {
     document.documentElement.lang = i18n.language;

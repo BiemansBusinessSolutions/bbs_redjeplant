@@ -35,7 +35,11 @@
     <string name="species_back">Pflanzenlexikon</string>
     <string name="species_not_found">Diese Pflanze steht nicht im Pflanzenlexikon.</string>
     <string name="species_care">Pflege</string>
-    <string name="species_about">Namen</string>
+    <string name="species_about">Über die Pflanze</string>
+    <string name="species_about_looks">Aussehen</string>
+    <string name="species_about_origin">Herkunft</string>
+    <string name="species_about_wild">In der Natur</string>
+    <string name="species_about_name">Der Name</string>
     <string name="species_names">Heißt auch</string>
     <string name="species_temperature">Temperatur</string>
     <string name="species_humidity">Luftfeuchtigkeit</string>
@@ -47,6 +51,8 @@
     <string name="species_feed_every">Alle %1$s Wochen im Frühjahr und Sommer</string>
     <string name="species_feed_none">Nicht nötig</string>
     <string name="species_sources">Quellen</string>
+    <string name="species_source_resized">verkleinert</string>
+    <string name="species_report">Stimmt etwas nicht? Sag es uns</string>
     <string name="soil_moisture_dry_between">Lass die Erde erst trocknen</string>
     <string name="soil_moisture_slightly_moist">Halte die Erde leicht feucht</string>
     <string name="soil_moisture_moist">Halte die Erde feucht</string>
@@ -63,9 +69,6 @@
     <string name="hardiness_hardy">Winterhart</string>
     <string name="hardiness_half_hardy">Bedingt winterhart: vor strengem Frost schützen</string>
     <string name="hardiness_tender">Nicht winterhart: frostfrei halten</string>
-    <string name="confidence_high">Öffentliche Quellen sind sich darüber einig</string>
-    <string name="confidence_medium">Öffentliche Quellen sind sich darüber weitgehend einig</string>
-    <string name="confidence_low">Es gibt wenige öffentliche Quellen zu dieser Pflanze, also prüf es auch selbst nach</string>
     <string name="plantdb_error">Das Pflanzenlexikon konnte nicht geöffnet werden. Installiere die App neu, wenn das wieder passiert.</string>
     <string name="search_clear">Löschen</string>
     <string name="advice_title">Was jetzt?</string>
@@ -270,6 +273,13 @@
     <string name="identify_no_camera">Es wurde keine Kamera-App gefunden.</string>
     <string name="identify_credits">Von wem sind diese Fotos?</string>
     <string name="photo_alt">Foto: %1$s</string>
+    <string name="photo_enlarge">Foto vergrößern</string>
+    <string name="photo_close">Foto schließen</string>
+    <string name="photo_credit">Foto: %1$s, über iNaturalist</string>
+    <string name="photo_credit_anonymous">Foto über iNaturalist</string>
+    <string name="gallery_open">Fotos</string>
+    <string name="gallery_like">Schönes Foto</string>
+    <string name="gallery_dislike">Kein schönes Foto</string>
     <string name="settings_training_photos">Fotos, mit denen die Erkennung gelernt hat</string>
     <string name="check_open">Rette mich</string>
     <string name="check_what">Was siehst du?</string>

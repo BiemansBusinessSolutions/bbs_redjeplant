@@ -117,6 +117,20 @@ class ScreenshotTest(private val qualifiers: String) {
             .set(store, manifest to PlantDb(BundledSQLiteDriver().open(path, SQLITE_OPEN_READONLY)))
     }
 
+    /** The photos of the plant. RJP_PHOTOS=<folder> has the files, named as on the site, so that nothing is downloaded. */
+    private fun photos() {
+        val files = File(System.getenv("RJP_PHOTOS") ?: return)
+        files.copyRecursively(File(compose.activity.cacheDir, "gallery"), overwrite = true)
+        compose.onNodeWithContentDescription(string(R.string.gallery_open)).performScrollTo().performClick()
+        waitForButton(string(R.string.gallery_like))
+        shot("5-species-photos", wait = 14)
+        compose.onAllNodes(hasContentDescription(string(R.string.photo_alt, "Gatenplant"))).onFirst().performClick()
+        shot("5-species-photos-large", wait = 14)
+        compose.onNodeWithContentDescription(string(R.string.photo_close)).performClick()
+        compose.onNodeWithContentDescription("Gatenplant").performClick()
+        waitFor(string(R.string.plants_add))
+    }
+
     /** The plant check, for as far as the plant data has it. */
     private fun check() {
         if (compose.onAllNodes(hasContentDescription(string(R.string.check_open))).fetchSemanticsNodes().isEmpty()) return
@@ -230,6 +244,7 @@ class ScreenshotTest(private val qualifiers: String) {
         check()
         compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
         shot("5-species-care")
+        photos()
         // Once to close the plant's page, and once to clear the search.
         repeat(2) {
             compose.onNode(hasContentDescription(string(R.string.nav_search)) and isSelectable()).performClick()

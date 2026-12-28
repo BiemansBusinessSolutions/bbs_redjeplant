@@ -1,5 +1,6 @@
 package nl.redjeplant.app.ui.species
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,10 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
@@ -62,13 +65,14 @@ import nl.redjeplant.app.ui.common.nameStyle
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.care.Reminders
+import nl.redjeplant.core.plantdb.AboutSection
 import nl.redjeplant.core.plantdb.CareProfile
 import nl.redjeplant.core.plantdb.Lang
 import nl.redjeplant.core.plantdb.Species
 import nl.redjeplant.core.userdb.ReminderKind
 
 @Composable
-fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit, onCheck: () -> Unit, @StringRes back: Int = R.string.species_back) {
+fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String) -> Unit, onCheck: () -> Unit, onPhotos: () -> Unit, @StringRes back: Int = R.string.species_back) {
     val state by model.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Rjp.colours.background)) {
         when (val s = state) {
@@ -76,14 +80,14 @@ fun SpeciesScreen(model: SpeciesViewModel, onBack: () -> Unit, onAdded: (String)
             SpeciesState.NotFound -> Notice(back, R.string.species_not_found, onBack)
             SpeciesState.Error -> Notice(back, R.string.plantdb_error, onBack)
             is SpeciesState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                SpeciesContent(s.species, onBack, back, onCheck.takeIf { s.canCheck }) { model.addToMyPlants(onAdded) }
+                SpeciesContent(s.species, onBack, back, onCheck.takeIf { s.canCheck }, onPhotos) { model.addToMyPlants(onAdded) }
             }
         }
     }
 }
 
 @Composable
-fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, onCheck: (() -> Unit)?, onAdd: () -> Unit) {
+fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, onCheck: (() -> Unit)?, onPhotos: () -> Unit, onAdd: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Stage(Rjp.colours.stage, Rjp.colours.stageFloor, 128.dp) {
             BackButton(stringResource(back), onBack)
@@ -95,7 +99,8 @@ fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, o
                 val room = maxWidth / LocalDensity.current.fontScale
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     MainButton(stringResource(R.string.plants_add), onAdd, Modifier.weight(1f), icon = R.drawable.action_add)
-                    if (onCheck != null) IconAction(R.drawable.action_rescue, stringResource(R.string.check_open), onCheck, word = room >= 310.dp, height = 60.dp)
+                    if (species.images.isNotEmpty()) IconAction(R.drawable.action_gallery, stringResource(R.string.gallery_open), onPhotos, height = 60.dp)
+                    if (onCheck != null) IconAction(R.drawable.action_rescue, stringResource(R.string.check_open), onCheck, word = room >= 372.dp, height = 60.dp)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -219,14 +224,37 @@ private fun About(species: Species) {
     val other = if (own == Lang.en.name) Lang.nl.name else Lang.en.name
     val names = listOf(own, other, "la").flatMap { species.names[it].orEmpty() }.distinct() - species.primaryName - species.scientificName
     Section(stringResource(R.string.species_about)) {
-        Column {
-            if (names.isNotEmpty()) FactRow(stringResource(R.string.species_names), names.joinToString(", "))
-            species.family?.let { FactRow(stringResource(R.string.species_family_label), it) }
+        if (names.isNotEmpty()) Named(stringResource(R.string.species_names), names.joinToString(", "))
+        species.family?.let { Named(stringResource(R.string.species_family_label), it) }
+        for ((section, text) in species.about) {
+            val title = when (section) {
+                AboutSection.About -> null
+                AboutSection.Looks -> R.string.species_about_looks
+                AboutSection.Origin -> R.string.species_about_origin
+                AboutSection.Wild -> R.string.species_about_wild
+                AboutSection.Name -> R.string.species_about_name
+            }
+            if (title != null) Text(stringResource(title), Modifier.padding(top = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(text)
         }
-        species.care?.let { Text(stringResource(Labels.of("confidence", it.confidence)) + ".") }
         Sources(species)
+        val links = LocalUriHandler.current
+        Text(
+            stringResource(R.string.species_report),
+            Modifier.clickable { links.openUri(REPORT + Uri.encode(species.scientificName)) }.heightIn(min = 48.dp).wrapContentHeight(),
+            textDecoration = TextDecoration.Underline,
+        )
     }
 }
+
+/** A value with its name above it. */
+@Composable
+private fun Named(label: String, value: String) = Column(Modifier.padding(bottom = 4.dp).semantics(mergeDescendants = true) {}) {
+    Text(label, color = Rjp.colours.muted, style = MaterialTheme.typography.bodyMedium)
+    Text(value)
+}
+
+private const val REPORT = "https://github.com/BiemansBusinessSolutions/bbs_redjeplant/issues/new?template=plant_data_correction.yml&scientific_name="
 
 @Composable
 private fun Sources(species: Species) {
@@ -237,8 +265,10 @@ private fun Sources(species: Species) {
     if (open) {
         for (source in species.sources.distinctBy { it.source to it.url }) {
             val url = source.url?.takeIf { it.startsWith("https://") }
+            // The licences ask to say that the reference photo was made smaller.
+            val resized = if (source.field == "image") ", " + stringResource(R.string.species_source_resized) else ""
             Text(
-                "${source.source}, ${source.licence}, ${source.retrievedOn}",
+                "${source.source}, ${source.licence}, ${source.retrievedOn}$resized",
                 Modifier.then(if (url != null) Modifier.clickable { links.openUri(url) } else Modifier).padding(vertical = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 textDecoration = if (url != null) TextDecoration.Underline else null,

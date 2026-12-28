@@ -81,7 +81,7 @@ internal fun AdviceContent(state: PlantState.Loaded) {
         Text(tip.number?.let { stringResource(label, it.toString()) } ?: stringResource(label))
     }
     Text(
-        "${stringResource(R.string.advice_general_note)} ${stringResource(Labels.of("confidence", care.confidence))}.",
+        stringResource(R.string.advice_general_note),
         style = MaterialTheme.typography.bodySmall,
         color = Rjp.colours.muted,
     )
