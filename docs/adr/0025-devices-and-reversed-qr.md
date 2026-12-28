@@ -30,4 +30,5 @@ scan the screen of a computer and not the other way around, and removing a devic
 ## Consequences
 - The server sees how many devices a garden has, and which request comes from which one. It could tell them apart by address before.
 - A device appears in the list after its app or the site was opened once in the new version.
-- iPhone: a site on the home screen has its own storage. Scanning with the camera app opens Safari instead, so the site can also read the QR code from a photo.
+- iPhone: a site on the home screen has its own storage. Scanning with the camera app opens Safari instead, so the site reads the QR code
+  itself: live, with the camera (`getUserMedia` and jsQR, on the device), and from a photo where the camera is not allowed. Until 2026-12-28 there was only the photo, which was awkward (Bas).
