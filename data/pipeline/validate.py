@@ -75,6 +75,8 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     plants = load(root / "data/curated/plants.tsv")
     errors = check(plants, Rules.load(root / "data/rules"))
+    from data.pipeline import descriptions
+    errors += descriptions.check(descriptions.load(root / "data/curated/descriptions.tsv"), plants)
     # Reference photos: allowed licence, attribution, and a cached candidate for a curated plant.
     from data.pipeline import images
     try:

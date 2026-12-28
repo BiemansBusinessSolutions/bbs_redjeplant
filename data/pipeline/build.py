@@ -17,6 +17,8 @@ from pathlib import Path
 
 from data.pipeline.checks import SEASONS, UNKNOWN, Knowledge, Routes, in_text, place, symptoms_of
 from data.pipeline.curated import LANGUAGES, Plant, load
+from data.pipeline.descriptions import SECTIONS, Description
+from data.pipeline.descriptions import check as check_descriptions, load as load_descriptions
 from data.pipeline.ids import NAMESPACE, species_id
 from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
 from data.pipeline.validate import Rules, check
@@ -30,6 +32,7 @@ DATA_VERSION = re.compile(r"(\d{4})\.(\d{2})\.(\d{2})\Z")
 CHECKS = ROOT / "data/rules/checks.toml"
 CHECK_TEXTS = ROOT / "shared/i18n"
 CONSENSUS = ("redjeplant-consensus", "CC-BY-NC-SA-4.0")
+DESCRIPTIONS = ("redjeplant-descriptions", "CC-BY-NC-SA-4.0")
 
 
 class BuildError(ValueError):
@@ -38,12 +41,14 @@ class BuildError(ValueError):
 
 def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str,
           overrides: dict[str, str] | None = None, images: list[Chosen] | None = None,
-          inaturalist: dict | None = None, image_index: Path | None = None) -> dict:
+          inaturalist: dict | None = None, image_index: Path | None = None,
+          descriptions: list[Description] | None = None) -> dict:
     """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes.
 
     overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml).
     images are the chosen reference photos (data/curated/images.tsv), described by the inaturalist cache;
-    image_index is the images.json that `images render` wrote, pinned in the manifest."""
+    image_index is the images.json that `images render` wrote, pinned in the manifest;
+    descriptions are the texts about each plant (data/curated/descriptions.tsv)."""
     overrides = overrides or {}
     by_name = {c.scientific_name: c for c in images or [] if c.has_photo}
     stray = sorted(set(by_name) - {p.scientific_name for p in plants})
@@ -69,6 +74,7 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
                           overrides.get(p.scientific_name))
             if p.scientific_name in by_name:
                 _insert_image(db, sid, by_name[p.scientific_name], inaturalist or {})
+        _insert_descriptions(db, descriptions or [], ids, day)
         _insert_checks(db, sorted(plants, key=lambda p: p.scientific_name), ids)
         db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
             ("built_at", day), ("data_version", data_version), ("schema_version", SCHEMA_VERSION)])
@@ -139,6 +145,17 @@ def _insert(db: sqlite3.Connection, p: Plant, wd: dict, gb: dict, day: str, pinn
     return sid
 
 
+def _insert_descriptions(db: sqlite3.Connection, descriptions: list[Description], ids: dict[str, str], day: str) -> None:
+    stray = sorted({d.scientific_name for d in descriptions} - set(ids))
+    if stray:
+        raise BuildError(f"descriptions.tsv names plants that are not curated: {', '.join(stray)}")
+    db.executemany("INSERT INTO species_text VALUES (?, ?, ?, ?)", [
+        (ids[d.scientific_name], d.lang, section, text) for d in descriptions for section, text in zip(SECTIONS, d.texts)])
+    db.executemany("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)", [
+        (str(uuid.uuid5(NAMESPACE, f"provenance:{sid}:{DESCRIPTIONS[0]}")), sid, "description", *DESCRIPTIONS, day, None)
+        for sid in dict.fromkeys(ids[d.scientific_name] for d in descriptions)])
+
+
 def _insert_checks(db: sqlite3.Connection, plants: list[Plant], ids: dict[str, str]) -> None:
     routes = Routes(Knowledge.load(CHECKS))
     sets: dict[tuple, int] = {}  # the first nodes for every season and symptom -> number
@@ -199,7 +216,8 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     plants = load(ROOT / "data/curated/plants.tsv")
-    errors = check(plants, Rules.load(ROOT / "data/rules"))
+    texts = load_descriptions(ROOT / "data/curated/descriptions.tsv")
+    errors = check(plants, Rules.load(ROOT / "data/rules")) + check_descriptions(texts, plants)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
@@ -210,7 +228,7 @@ def main(argv: list[str]) -> int:
         from data.pipeline.images import read_cache
         inaturalist = read_cache()
         manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides,
-                         load_chosen(), inaturalist, args.images / "images.json" if args.images else None)
+                         load_chosen(), inaturalist, args.images / "images.json" if args.images else None, descriptions=texts)
     except (BuildError, ImageError) as e:
         print(e, file=sys.stderr)
         return 1
