@@ -1,6 +1,6 @@
 # App icons
 
-Sources for the PNG icons in `static/icons/` (the web manifest, notifications and, later, the Google Play app).
+Sources for the PNG icons in `static/icons/` (the web manifest and, later, the Google Play app).
 
 The icon is a snake plant in a pot with a face, wearing a lifebuoy: "Red je plant" is Dutch for "save your plant".
 
@@ -9,6 +9,8 @@ The icon is a snake plant in a pot with a face, wearing a lifebuoy: "Red je plan
   it to any shape. Rendered to `icon-maskable-512.png`, which is also the store icon.
 - `../static/favicon.svg`: the simpler version for a browser tab, with bigger eyes, no mouth and fewer bands. Below about
   32 px the details of `icon.svg` run together.
+
+- `../src/lib/ui/mascot.svg`: `icon.svg` without its background, for the header and the plant guide.
 
 The Android launcher has the same drawing as vector drawables (`ic_launcher_foreground.xml`, and `ic_launcher_monochrome.xml`
 in one colour). Change those along with `icon-maskable.svg`.

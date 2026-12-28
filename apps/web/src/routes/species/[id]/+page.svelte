@@ -254,7 +254,7 @@
   }
   /* Room for text on both sides: the facts stand around the plant and lines point at it. --side fits the longest one. */
   @media (min-width: 1024px) {
-    .diagram { --fact-icon: 34px; --side: 320px; --plant: min(420px, 62svh, 100% - 2 * var(--side)); display: block; margin-top: -20px; }
+    .diagram { --fact-icon: 34px; --side: 320px; --plant: min(420px, 40svh, 100% - 2 * var(--side)); display: block; margin-top: -20px; }
     .drawing { width: var(--plant); margin: 0 auto; }
     .notes { display: contents; }
     .note { position: absolute; top: calc(var(--y) / 4 * 1% - var(--fact-icon) / 2); white-space: nowrap; }

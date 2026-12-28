@@ -10,6 +10,7 @@
   import ActionIcon, { type ActionIconName } from '#lib/ui/ActionIcon.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import { frontRowFirst, TRIOS } from '#lib/search/frontRow.ts';
+  import { mascot } from '#lib/ui/mascot.svelte.ts';
   import { lastQuery } from '#lib/search/lastQuery.svelte.ts';
   import { parseFilters, searchHref } from '#lib/search/url.ts';
 
@@ -82,7 +83,11 @@
 
 <section class="stage bleed">
   <form class="ask" onsubmit={submit} role="search">
-    <h1><label for="finder">{t('finder.title')}</label></h1>
+    <div class="hello">
+      <!-- The mascot itself is in the header (Brand.svelte), and stands here until people scroll. -->
+      <span class="mascot" {@attach mascot.standsHere}></span>
+      <h1><label for="finder">{t('finder.title')}</label></h1>
+    </div>
     <div class="field">
       <input id="finder" type="search" bind:value={query} placeholder={t('finder.placeholder')} autocomplete="off"
         autocapitalize="off" spellcheck="false" enterkeyhint="search" />
@@ -110,16 +115,6 @@
 
 <section class="guide" aria-labelledby="browse">
   <div class="head">
-  <h2 id="browse" aria-live="polite">
-    {#if plantDb.error && !plantDb.db}{t('search.title')}
-    {:else if !words && !filters.length}{t('finder.browse')}
-    {:else if !plantDb.db}{t('search.loading')}
-    {:else if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
-    {:else if !filters.length}{t('search.none', { query: words })}
-    {:else}{t('search.none_filtered')}{/if}
-    <!-- What the pressed icons mean. -->
-    {#if filters.length}<span>{filters.map((f) => t(`filter.${f}`)).join(', ')}</span>{/if}
-  </h2>
   <div class="filters" role="group" aria-label={t('filter.title')}>
     {#each SPECIES_FILTERS as f (f)}
       <button type="button" aria-pressed={filters.includes(f)} aria-label={t(`filter.${f}`)} title={t(`filter.${f}`)} onclick={() => toggle(f)}
@@ -129,6 +124,15 @@
       <IconButton look="quiet" icon="close" label={t('filter.clear')} onclick={() => (filters = [])} />
     {/if}
   </div>
+  <h2 id="browse" class={{ 'sr-only': !words && !filters.length && !plantDb.error }} aria-live="polite">
+    {#if (plantDb.error && !plantDb.db) || (!words && !filters.length)}{t('search.title')}
+    {:else if !plantDb.db}{t('search.loading')}
+    {:else if results.length > 0}{results.length === 1 ? t('search.count_one') : t('search.count', { count: results.length })}
+    {:else if !filters.length}{t('search.none', { query: words })}
+    {:else}{t('search.none_filtered')}{/if}
+    <!-- What the pressed icons mean. -->
+    {#if filters.length}<span>{filters.map((f) => t(`filter.${f}`)).join(', ')}</span>{/if}
+  </h2>
   </div>
   {#if plantDb.error && !plantDb.db}
     <p role="alert">{t('search.error')}</p>
@@ -149,8 +153,10 @@
 </section>
 
 <style>
+  .hello { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(12px, 2vw, 24px); margin-bottom: clamp(18px, 3vw, 32px); }
+  .mascot { width: clamp(104px, 31vw, 150px); aspect-ratio: 50 / 56; }
   .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: calc(-1 * var(--main-top)); overflow: clip; background: linear-gradient(to top, var(--floor) var(--floor-h), transparent 0); --floor-h: 110px; }
-  h1 { margin: 0 0 clamp(18px, 3vw, 32px); font-size: clamp(3.2rem, 1.6rem + 6.4vw, 6.8rem); }
+  h1 { margin: 0; font-size: clamp(2.3rem, 1rem + 7vw, 4.6rem); }
   .ask { position: relative; z-index: 1; padding-top: 12px; }
   .field { position: relative; border-radius: var(--rjp-radius-lg); background: var(--surface); }
   input, .rest { padding: 0 24px; font: inherit; font-weight: 600; font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.8rem); letter-spacing: -0.01em; line-height: 72px; white-space: pre; }
@@ -178,9 +184,9 @@
   .drawn a:hover :global(svg) { transform: scale(1.04); }
 
   .guide { padding-top: 28px; }
-  h2 { margin: 0; font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.8rem); }
-  h2 span { display: block; margin-top: 6px; color: var(--muted); font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
-  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; margin-bottom: 8px; }
+  h2 { margin: 0; font-size: 1.5rem; }
+  h2 span { display: block; margin-top: 4px; color: var(--muted); font-size: 1rem; font-weight: 500; letter-spacing: 0; line-height: 1.3; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 8px; }
   .filters { display: flex; gap: 6px; }
   .filters > button {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 48px; padding: 0; border: 2px solid var(--text); border-radius: var(--rjp-radius-md); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
@@ -194,7 +200,8 @@
   .shelves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, 19%), 1fr)); }
   .shelves li { display: flex; min-width: 0; }
   .shelves a { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-top: 22px; color: var(--text); text-decoration: none; }
-  .shelves :global(svg) { width: 80%; margin: 0 auto; transform-origin: 50% 100%; transition: transform 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+  /* In front of the shelf, so that the feet hang over it. */
+  .shelves :global(svg) { position: relative; z-index: 1; width: 80%; margin: 0 auto; transform-origin: 50% 100%; transition: transform 240ms cubic-bezier(0.2, 1.3, 0.4, 1); }
   .shelves a:hover :global(svg) { transform: scale(1.05); }
   .caption { flex: 1; padding: 9px 8px 14px; border-top: 6px solid var(--text); text-align: center; line-height: 1.2; }
   .caption strong { display: block; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: break-word; hyphens: auto; }
@@ -204,6 +211,7 @@
   @media (min-width: 860px) {
     /* Low enough that the first shelf of the guide shows below it. */
     .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 6.4fr); min-height: clamp(460px, 100svh - 300px, 640px); align-items: end; }
+    .mascot { width: 176px; }
     .ask { align-self: center; padding: 0 0 60px; }
     .names span { display: inline-block; margin-left: 10px; }
     .drawn { margin-left: 40px; }
