@@ -158,6 +158,19 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([("inaturalist", "CC-BY-4.0")], db.execute(
             "SELECT source, licence FROM provenance WHERE field = 'image'").fetchall())
 
+    def test_gallery_photos_come_after_the_reference_photo(self):
+        from data.pipeline.images import Chosen, GalleryPhoto
+        from data.tests.test_images import CACHE, PHOTO
+        cache = {"Monstera deliciosa": dict(CACHE["Monstera deliciosa"], photos=[dict(PHOTO, id=i) for i in (11, 13, 12)])}
+        out = Path(tempfile.mkdtemp())
+        build(plants(), WD, GB, out, "2026.12.15", {}, [Chosen("Monstera deliciosa", "inaturalist", 11, 1024, 768, "auto")], cache,
+              gallery=[GalleryPhoto("Monstera deliciosa", 13, "jpg", 768, 1024), GalleryPhoto("Monstera deliciosa", 12, "jpeg", 1024, 683)])
+        db = sqlite3.connect(out / "plant.db")
+        self.assertEqual([("/data/plant-images/inat-11-d.webp", "/data/plant-images/inat-11-t.webp", 1),
+                          ("/data/gallery/inat-13-l.jpg", "/data/gallery/inat-13-m.jpg", 0),
+                          ("/data/gallery/inat-12-l.jpeg", "/data/gallery/inat-12-m.jpeg", 0)],
+                         db.execute("SELECT url_path, thumb_path, is_primary FROM species_image ORDER BY is_primary DESC, rowid").fetchall())
+
     def test_non_commercial_photo_fails_the_build(self):
         from data.pipeline.images import Chosen
         from data.tests.test_images import CACHE

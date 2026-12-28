@@ -16,6 +16,8 @@ versioned, signed file. Design: [ARCHITECTURE.md §7.1](../../docs/architecture/
   to show, and the source page. `is_primary = 1` marks the photo shown in lists. Only open licences are allowed
   (CC0, CC BY, CC BY-SA; CC BY-NC-SA for the project's own photos). The image files are not in the database:
   they are served under `/data/plant-images/` and their SHA-384s are in `images.json`, which the signed manifest pins.
+  The other rows (`is_primary = 0`) are the gallery of the plant, best first: iNaturalist's own files under `/data/gallery/`,
+  with a long side of at most 1024 px (`url_path`) and 500 px (`thumb_path`).
 - **Descriptions:** `species_text` holds a few sentences about each plant in every language of the apps, in five sections:
   `about` (in general), `looks`, `origin` (where it comes from), `wild` (where it grows in nature) and `name` (what its name
   means). Plain text. The table came during schema v5, so an app must do without it: older v5 releases do not have it.

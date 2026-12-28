@@ -15,6 +15,7 @@
   import MyPlant from '#lib/plants/MyPlant.svelte';
   import { thirst, thirstText, waterInterval } from '#lib/plants/thirst.ts';
   import { rhythmOffer, suggestRhythm, tooDark, waterAmount } from '#lib/plants/watering.ts';
+  import PastCare from '#lib/plants/PastCare.svelte';
   import UserDbNotice from '#lib/plants/UserDbNotice.svelte';
   import ActionIcon, { type ActionIconName } from '#lib/ui/ActionIcon.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
@@ -134,6 +135,13 @@
         done = undefined;
         throw error;
       }
+    });
+
+  /** Something of an earlier moment. The drawing stays still: that shows what happens now. */
+  const logPast = (type: CareEventType, at: Date) =>
+    attempt(async () => {
+      const eventId = await userDb.call('logCare', id, type, localTimestamp(at));
+      toast.show({ text: t('plants.logged', { event: i18n.inSentence(`care_event.${type}`) }), undo: () => void undo('deleteCareEvent', eventId) });
     });
 
   const acceptRhythm = (own: number | null, days: number) => attempt(async () => void (await userDb.call('setRhythm', id, own, days)));
@@ -340,7 +348,7 @@
             <ul class="tips">
               {#each advice.tips as tip (tip.key)}<li>{t(tip.key, tip.params)}</li>{/each}
             </ul>
-            <p class="muted small">{t('advice.general_note')} {t(`confidence.${species.care.confidence}`)}.</p>
+            <p class="muted small">{t('advice.general_note')}</p>
           </div>
         {/if}
       </section>
@@ -363,7 +371,7 @@
       {/if}
 
       <section aria-labelledby="reminders">
-        <div class="heading"><h2 id="reminders">{t('reminders.title')}</h2><IconButton look="quiet" icon="reminders" label={t('reminders.settings_link')} href="/settings" /></div>
+        <h2 id="reminders">{t('reminders.title')}</h2>
         <div class="reminders">
           {#each REMINDER_KINDS.map((kind) => ({ kind, r: reminderOf(kind) })) as { kind, r } (kind)}
             <div class="reminder">
@@ -388,7 +396,7 @@
     </div>
     <div>
       <section aria-labelledby="history">
-        <h2 id="history">{t('plants.history')}</h2>
+        <div class="heading"><h2 id="history">{t('plants.history')}</h2><PastCare types={['watered', ...OTHER.map((o) => o.type)]} onlog={logPast} /></div>
         {#if past.length === 0}
           <p class="muted">{t('plants.history_empty')}</p>
         {:else}
@@ -461,7 +469,7 @@
     .now { align-self: center; padding: 10px 0 60px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 52svh); margin-bottom: 20px; }
+    .drawing { width: min(440px, 42svh); margin-bottom: 20px; }
     .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
   .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }

@@ -303,6 +303,10 @@ deploy, and served from `/data/plant-images/` as immutable files. They are never
 sees what users look at. Thumbnails of all plants come with the app. Detail images load when shown and are then kept
 on the device; optional photo packs (houseplants, garden) download them in one go for offline use ([ADR 0017](../adr/0017-on-device-identification-only.md)).
 
+**Gallery photos** ([ADR 0024](../adr/0024-plant-gallery.md)): up to 11 more photos per plant, also in `species_image`
+(`is_primary = 0`). They are iNaturalist's own files. The server gets each one when it is first asked for, keeps it, and
+serves it from `/data/gallery/`. Likes and dislikes (`/v1/gallery/`) decide their order.
+
 **Recognition vectors:** `species_embedding` also holds one 768-dimensional vector per species for the identification
 model (1.5 KB each as fp16), for all plants. The model file is a separate release asset, pinned by the signed manifest.
 
@@ -335,7 +339,7 @@ logical clock for conflict resolution; see [sync spec §9](#9-sync)).
 
 ### 7.3 Server DB (MariaDB)
 
-`garden`, `sync_record`, `sync_photo`, `subscription`, `rate_limit` (`server/site/src/migrations/`). Details are in [SECURITY.md](SECURITY.md) §6.
+`garden`, `sync_record`, `sync_photo`, `subscription`, `photo_vote`, `rate_limit` (`server/site/src/migrations/`). Details are in [SECURITY.md](SECURITY.md) §6.
 
 ---
 
@@ -480,7 +484,7 @@ flowchart LR
   Following the hosting account's existing convention, that is `~/sites/redjeplant.env`, outside
   the document root `~/sites/redjeplant.nl`. Artifacts of
   a public repository can be downloaded by anyone.
-- **Legal details** for the web footer and the About part of the mobile apps are served at runtime by
+- **Legal details** for the About part of the mobile apps are served at runtime by
   `GET /v1/legal` from that untracked config, and cached by the apps (charter §3.5).
 - **iOS:** archived and uploaded from the owner's Mac or Xcode Cloud; signing keys never enter the repo.
 

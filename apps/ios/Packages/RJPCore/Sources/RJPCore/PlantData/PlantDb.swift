@@ -29,7 +29,9 @@ public struct SpeciesHit: Identifiable, Hashable, Sendable {
     public var thumb: String?
 }
 
-public struct SpeciesImage: Hashable, Sendable {
+/// An open-licensed photo, shown with its attribution.
+public struct SpeciesImage: Identifiable, Hashable, Sendable {
+    public let id: String
     public let url: String
     public let thumb: String
     public let width: Int
@@ -37,6 +39,35 @@ public struct SpeciesImage: Hashable, Sendable {
     public let licence: String
     public let attribution: String
     public let sourceUrl: String
+
+    /// The photographer's name from an iNaturalist attribution, or nil when it names nobody (CC0). As photoAuthor() in apps/web.
+    public var author: String? {
+        let text = attribution.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let named = text.firstMatch(of: /^(?:\(c\)|©)\s*(.+?),\s*(?:some|all|no) rights reserved\b/.ignoresCase()) {
+            return named.1.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return text.isEmpty || text.lowercased().hasPrefix("no rights reserved") ? nil : text
+    }
+
+    /// The way Creative Commons writes it: CC BY-SA 4.0.
+    public var licenceName: String { licence.replacing(/^CC-/, with: "CC ").replacing(/-(\d)/) { " \($0.1)" } }
+
+    public var licenceUrl: String? {
+        switch licence {
+        case "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/"
+        case "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"
+        case "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"
+        default: nil
+        }
+    }
+}
+
+/// A part of the description of a plant.
+public struct AboutText: Hashable, Sendable {
+    /// In the order of the page.
+    public enum Section: String, CaseIterable, Sendable { case about, looks, origin, wild, name }
+    public let section: Section
+    public let text: String
 }
 
 /// A care profile; values as in shared/plant-db/schema.sql.
@@ -73,7 +104,10 @@ public struct Species: Identifiable, Hashable, Sendable {
     /// Names per language code (nl, en, la), primary first.
     public let names: [String: [String]]
     public let care: CareProfile?
-    public let image: SpeciesImage?
+    /// The reference photo first, then the others in the order of the data.
+    public let images: [SpeciesImage]
+    /// The description, without the sections that this plant does not have.
+    public let about: [AboutText]
     public let sources: [Source]
 }
 
@@ -178,7 +212,7 @@ public final class PlantDb {
         }
         return Species(
             id: id, scientificName: head.name, family: head.family, primaryName: head.primary, names: names, care: care,
-            image: try primaryImage(id), sources: sources,
+            images: try images(id), about: try about(id, lang), sources: sources,
         )
     }
 
@@ -193,20 +227,32 @@ public final class PlantDb {
                  ORDER BY s.scientific_name = ?2 DESC, s.id LIMIT 1
                 """, [.text(lang.rawValue), .text(name)],
             ) { SpeciesHit(id: $0.text(0), scientificName: $0.text(1), primaryName: $0.text(2), matchedName: name) }.first
-            return try hit.map { ($0, try primaryImage($0.id)) }
+            return try hit.map { ($0, try images($0.id).first) }
         }
     }
 
-    private func primaryImage(_ id: String) throws -> SpeciesImage? {
-        guard hasPhotos else { return nil }
+    private func images(_ id: String) throws -> [SpeciesImage] {
+        guard hasPhotos else { return [] }
         return try db.rows(
             """
-            SELECT url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
-             WHERE species_id = ?1 ORDER BY is_primary DESC, id LIMIT 1
+            SELECT id, url_path, thumb_path, width, height, licence, attribution, source_url FROM species_image
+             WHERE species_id = ?1 ORDER BY is_primary DESC, rowid
             """, [.text(id)],
         ) {
-            SpeciesImage(url: $0.text(0), thumb: $0.text(1), width: $0.int(2), height: $0.int(3), licence: $0.text(4), attribution: $0.text(5), sourceUrl: $0.text(6))
-        }.first
+            SpeciesImage(
+                id: $0.text(0), url: $0.text(1), thumb: $0.text(2), width: $0.int(3), height: $0.int(4), licence: $0.text(5),
+                attribution: $0.text(6), sourceUrl: $0.text(7),
+            )
+        }
+    }
+
+    /// Empty in a database from before there were descriptions.
+    private func about(_ id: String, _ lang: Lang) throws -> [AboutText] {
+        guard try db.hasColumn("section", in: "species_text") else { return [] }
+        let texts = Dictionary(try db.rows("SELECT section, text FROM species_text WHERE species_id = ?1 AND lang = ?2", [.text(id), .text(lang.rawValue)]) {
+            ($0.text(0), $0.text(1))
+        }) { $1 }
+        return AboutText.Section.allCases.compactMap { section in texts[section.rawValue].map { AboutText(section: section, text: $0) } }
     }
 
     private func primaryThumbs(_ ids: [String]) throws -> [String: String] {

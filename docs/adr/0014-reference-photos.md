@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-16
-- Relates to: [0011](0011-no-scraping.md) (open sources only)
+- Relates to: [0024](0024-plant-gallery.md) (the other photos of a plant), [0011](0011-no-scraping.md) (open sources only)
 
 ## Context and problem statement
 Most users identify their plant by comparing photos. They scan search results by picture, pick one,
@@ -45,7 +45,8 @@ Option C.
   `plant-images.tar` and `images.json` (SHA-384 per file). The signed manifest pins `images.json`, and the deploy
   checks every file before it serves it from `/data/plant-images/`.
 - **Attribution:** `plant.db` stores licence, attribution and source per photo (`species_image` + `provenance`).
-  The apps show it under every enlarged photo and mention that it was resized.
+  The apps show it with every photo. That the
+  file was made smaller stands in the list of sources of the plant, not at the photo (owner, 2026-12-28).
 
 ### Consequences
 - Not every species gets a photo, because many iNaturalist photos are CC BY-NC. The apps show a placeholder.

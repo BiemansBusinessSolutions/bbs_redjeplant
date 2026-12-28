@@ -5,6 +5,8 @@ RewriteRule ^healthz$ healthz.php [END]
 RewriteRule ^v1/legal$ v1/legal.php [END]
 RewriteRule ^v1/sync/ v1/sync.php [END]
 RewriteRule ^v1/billing/ v1/billing.php [END]
+RewriteRule ^v1/gallery/ v1/gallery.php [END]
+RewriteRule ^data/gallery/ v1/gallery.php [END]
 # Missing API and data files must 404, never fall back to the app.
 RewriteRule ^(v1|data)/ - [END]
 RewriteCond %{REQUEST_FILENAME} !-f

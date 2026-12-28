@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -148,7 +149,7 @@ fun PlantScreen(
 
 /** What can be done on a plant's page. */
 interface PlantActions {
-    fun log(type: String)
+    fun log(type: String, moment: Instant = Instant.now())
     fun deleteEvent(event: CareEventRow)
     fun deleteCheck(check: PastCheck)
     fun setOutcome(check: PastCheck, outcome: Outcome)
@@ -192,7 +193,13 @@ fun PlantContent(
             Section(stringResource(R.string.advice_title)) { AdviceContent(state) }
             WhyRhythm(state, actions) { onLook(true) }
             Section(stringResource(R.string.reminders_title)) { RemindersContent(state, actions) }
-            Section(stringResource(R.string.plants_history)) {
+            Section(
+                stringResource(R.string.plants_history),
+                action = {
+                    // The drawing stays still: that shows what happens now.
+                    PastCare(listOf("watered") + OTHER_CARE.map { it.first }) { type, moment -> onDone(null); actions.log(type, moment) }
+                },
+            ) {
                 if (state.events.isEmpty() && state.checks.isEmpty()) {
                     Text(stringResource(R.string.plants_history_empty), color = Rjp.colours.muted)
                 } else {

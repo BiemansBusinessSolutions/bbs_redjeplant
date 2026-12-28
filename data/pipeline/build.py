@@ -20,7 +20,7 @@ from data.pipeline.curated import LANGUAGES, Plant, load
 from data.pipeline.descriptions import SECTIONS, Description
 from data.pipeline.descriptions import check as check_descriptions, load as load_descriptions
 from data.pipeline.ids import NAMESPACE, species_id
-from data.pipeline.images import LICENCES, URL_PREFIX, Chosen, ImageError, load_chosen, photo_info
+from data.pipeline.images import GALLERY_PREFIX, LICENCES, URL_PREFIX, Chosen, GalleryPhoto, ImageError, load_chosen, load_gallery, photo_info
 from data.pipeline.validate import Rules, check
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,19 +41,23 @@ class BuildError(ValueError):
 
 def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_version: str,
           overrides: dict[str, str] | None = None, images: list[Chosen] | None = None,
-          inaturalist: dict | None = None, image_index: Path | None = None,
+          inaturalist: dict | None = None, image_index: Path | None = None, gallery: list[GalleryPhoto] | None = None,
           descriptions: list[Description] | None = None) -> dict:
     """Write out/plant.db and out/manifest.json; return the manifest. Same input, same bytes.
 
     overrides maps a scientific name to the source key its id is pinned to (data/curated/ids.toml).
     images are the chosen reference photos (data/curated/images.tsv), described by the inaturalist cache;
+    gallery are the other photos of each plant (data/curated/gallery.tsv);
     image_index is the images.json that `images render` wrote, pinned in the manifest;
     descriptions are the texts about each plant (data/curated/descriptions.tsv)."""
     overrides = overrides or {}
     by_name = {c.scientific_name: c for c in images or [] if c.has_photo}
-    stray = sorted(set(by_name) - {p.scientific_name for p in plants})
+    galleries: dict[str, list[GalleryPhoto]] = {}
+    for g in gallery or []:
+        galleries.setdefault(g.scientific_name, []).append(g)
+    stray = sorted((set(by_name) | set(galleries)) - {p.scientific_name for p in plants})
     if stray:
-        raise BuildError(f"images.tsv names plants that are not curated: {', '.join(stray)}")
+        raise BuildError(f"images.tsv or gallery.tsv names plants that are not curated: {', '.join(stray)}")
     unknown = sorted(set(overrides) - {p.scientific_name for p in plants})
     if unknown:
         raise BuildError(f"ids.toml names plants that are not curated: {', '.join(unknown)}")
@@ -74,6 +78,8 @@ def build(plants: list[Plant], wikidata: dict, gbif: dict, out: Path, data_versi
                           overrides.get(p.scientific_name))
             if p.scientific_name in by_name:
                 _insert_image(db, sid, by_name[p.scientific_name], inaturalist or {})
+            for g in galleries.get(p.scientific_name, []):
+                _insert_gallery_photo(db, sid, g, inaturalist or {})
         _insert_descriptions(db, descriptions or [], ids, day)
         _insert_checks(db, sorted(plants, key=lambda p: p.scientific_name), ids)
         db.executemany("INSERT INTO db_meta VALUES (?, ?)", [
@@ -176,19 +182,34 @@ def _insert_checks(db: sqlite3.Connection, plants: list[Plant], ids: dict[str, s
 
 
 def _insert_image(db: sqlite3.Connection, sid: str, c: Chosen, inaturalist: dict) -> None:
+    licence, attribution, url = _credit(c, inaturalist)
+    db.execute("INSERT INTO species_image VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        _photo_uuid(c.photo_id), sid, URL_PREFIX + c.detail_name, URL_PREFIX + c.thumb_name, c.width, c.height, licence, attribution, url, 1))
+    retrieved = inaturalist[c.scientific_name]["retrieved_on"]
+    db.execute("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)", (
+        str(uuid.uuid5(NAMESPACE, f"provenance:{sid}:inaturalist")), sid, "image", "inaturalist", licence, retrieved, url))
+
+
+def _insert_gallery_photo(db: sqlite3.Connection, sid: str, g: GalleryPhoto, inaturalist: dict) -> None:
+    licence, attribution, url = _credit(g, inaturalist)
+    db.execute("INSERT INTO species_image VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+        _photo_uuid(g.photo_id), sid, GALLERY_PREFIX + g.large_name, GALLERY_PREFIX + g.medium_name, g.width, g.height,
+        licence, attribution, url, 0))
+
+
+def _photo_uuid(photo_id: int) -> str:
+    return str(uuid.uuid5(NAMESPACE, f"image:inaturalist:{photo_id}"))
+
+
+def _credit(c: Chosen | GalleryPhoto, inaturalist: dict) -> tuple[str, str, str]:
+    """(licence, attribution, page) of a photo."""
     photo = photo_info(inaturalist, c)
     if photo is None:
         raise BuildError(f"{c.scientific_name}: photo {c.photo_id} is not in data/sources/inaturalist.json")
     licence = LICENCES.get(photo["licence"])
     if licence is None or not photo["attribution"].strip():
         raise BuildError(f"{c.scientific_name}: photo {c.photo_id} has no allowed licence or no attribution")
-    url = f"https://www.inaturalist.org/photos/{c.photo_id}"
-    db.execute("INSERT INTO species_image VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
-        str(uuid.uuid5(NAMESPACE, f"image:inaturalist:{c.photo_id}")), sid, URL_PREFIX + c.detail_name,
-        URL_PREFIX + c.thumb_name, c.width, c.height, licence, photo["attribution"].strip(), url, 1))
-    retrieved = inaturalist[c.scientific_name]["retrieved_on"]
-    db.execute("INSERT INTO provenance VALUES (?, ?, ?, ?, ?, ?, ?)", (
-        str(uuid.uuid5(NAMESPACE, f"provenance:{sid}:inaturalist")), sid, "image", "inaturalist", licence, retrieved, url))
+    return licence, photo["attribution"].strip(), f"https://www.inaturalist.org/photos/{c.photo_id}"
 
 
 def _names(p: Plant, labels: dict) -> list[tuple[str, str, int]]:
@@ -228,7 +249,7 @@ def main(argv: list[str]) -> int:
         from data.pipeline.images import read_cache
         inaturalist = read_cache()
         manifest = build(plants, sources["wikidata"], sources["gbif"], args.out_dir, args.data_version, overrides,
-                         load_chosen(), inaturalist, args.images / "images.json" if args.images else None, descriptions=texts)
+                         load_chosen(), inaturalist, args.images / "images.json" if args.images else None, load_gallery(), texts)
     except (BuildError, ImageError) as e:
         print(e, file=sys.stderr)
         return 1

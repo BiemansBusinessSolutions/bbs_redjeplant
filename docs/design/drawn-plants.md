@@ -48,7 +48,7 @@ change both ports too.
 - What stands on the pot has a colour that people can choose (`decorationColour` in `plant.ts` picks one when they do not).
   The colour of the pot itself is not offered, because it would not show.
 - **The plant sits in its pot**, with two short legs over the edge at the bottom. They need about 10 units of room below the
-  300 by 400 of the drawing, and nothing may cut them off there. They swing when the page scrolls, each plant a little
+  300 by 400 of the drawing, and nothing may cut them off there. They hang in front of the shelf. They swing when the page scrolls, each plant a little
   differently.
 - The plant grows with its height and the pot with its width, in smaller steps than in real life (`sizes` in
   `species.ts`): a plant of 20 cm must still be clear next to one of 150 cm.
@@ -64,6 +64,12 @@ change both ports too.
 
 ## Screens
 
+- **Around every page of the site:** the menu stands at the bottom, within reach of a thumb, with an icon and a word for each
+  of its three places. On a wide screen it is a floating bar in the middle. The header has only the name and the language
+  (a flag that opens the list of languages by their own names). It stays in view, except on `/costs` and on the page for
+  the look of a plant, which need the height. There is no footer; only the settings end with one line about the maker.
+- **The mascot** (`lib/ui/mascot.svelte.ts`) stands big beside the question on the start page and the guide. While people
+  scroll it shrinks into the header, where its lifebuoy hangs over the edge. With reduced motion it is in one of the two places.
 - **Start and guide:** the question "Hoe heet je plant?", three plants to press at once, and below them every plant on
   shelves. While you type, the best match is drawn. The three plants change every day (`frontRow.ts`).
 - **A plant's page:** the drawing on peach, with water, light, soil and toxicity beside it. The photo is below.
@@ -75,6 +81,8 @@ change both ports too.
 - **Your own plant's page:** one row of icon buttons stands right below the plant, within reach of a thumb: water, "still wet"
   when it wants water, the plant check, the pencil and a plus. The plus opens the other care (food, repotting, pruning,
   pests, moving). Its name and place are changed with the pencil too.
+  Care that was not logged at the time is added with the plus next to the care log, with its date and time: it is not for
+  every day, so it does not stand between the buttons.
 - **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
   Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
   (`thirst.ts`).

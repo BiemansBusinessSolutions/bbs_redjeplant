@@ -5,6 +5,7 @@
 #   <outdir>/<sha384>.db       immutable, content-addressed
 #   <outdir>/manifest.json     the signed manifest plus "url" (the browser checks size and sha384)
 #   <outdir>/signed/          manifest.json and manifest.sig exactly as published, for the native apps
+#   <outdir>/gallery.json      which gallery photos exist, for the server (server/site/src/Gallery.php)
 #   <outdir>/images/*.webp     the reference photos, when the release has them (each checked against images.json)
 # Needs gh (GH_TOKEN in CI), OpenSSL >= 3.5 and python3.
 set -euo pipefail
@@ -39,6 +40,15 @@ for signed in ("manifest.json", "manifest.sig"):
     shutil.copyfile(src / signed, out / "signed" / signed)
 m["url"] = f"/data/plant-db/{name}"
 (out / "manifest.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8", newline="\n")
+# From the verified database: the server fetches and counts likes for these photos only.
+import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(out / name)) as db:
+    rows = db.execute("SELECT id, species_id, url_path FROM species_image ORDER BY rowid").fetchall()
+(out / "gallery.json").write_text(json.dumps({
+    "photos": {photo: species for photo, species, _ in rows},
+    "files": [path.rsplit("/", 1)[1] for _, _, path in rows if path.startswith("/data/gallery/")],
+}, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 if m.get("images"):  # verify.sh has checked every entry: plain files, listed names, matching SHA-384
     import tarfile
     (out / "images").mkdir(exist_ok=True)

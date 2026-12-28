@@ -18,6 +18,11 @@
     <string name="plants_action_failed">That went wrong. Try again.</string>
     <string name="plants_history">Log</string>
     <string name="plants_history_empty">This is where you\'ll see when you watered, fed or repotted.</string>
+    <string name="past_title">Add something from earlier</string>
+    <string name="past_what">What did you do?</string>
+    <string name="past_when">When?</string>
+    <string name="past_choose">Choose</string>
+    <string name="past_not_yet">That moment is still to come.</string>
     <string name="plants_delete_event">Delete %1$s on %2$s</string>
     <string name="plants_nickname">What do you call it?</string>
     <string name="plants_location">Where is it?</string>
@@ -35,7 +40,11 @@
     <string name="species_back">Plant guide</string>
     <string name="species_not_found">This plant is not in the plant guide.</string>
     <string name="species_care">Care</string>
-    <string name="species_about">Names</string>
+    <string name="species_about">About</string>
+    <string name="species_about_looks">Looks</string>
+    <string name="species_about_origin">Where it comes from</string>
+    <string name="species_about_wild">In the wild</string>
+    <string name="species_about_name">The name</string>
     <string name="species_names">Also called</string>
     <string name="species_temperature">Temperature</string>
     <string name="species_humidity">Humidity</string>
@@ -47,6 +56,8 @@
     <string name="species_feed_every">Every %1$s weeks in spring and summer</string>
     <string name="species_feed_none">Not needed</string>
     <string name="species_sources">Sources</string>
+    <string name="species_source_resized">resized</string>
+    <string name="species_report">Something wrong? Let us know</string>
     <string name="soil_moisture_dry_between">Let the soil dry out first</string>
     <string name="soil_moisture_slightly_moist">Keep the soil slightly moist</string>
     <string name="soil_moisture_moist">Keep the soil moist</string>
@@ -63,9 +74,6 @@
     <string name="hardiness_hardy">Frost hardy</string>
     <string name="hardiness_half_hardy">Half hardy: protect from hard frost</string>
     <string name="hardiness_tender">Not frost hardy: keep frost-free</string>
-    <string name="confidence_high">Public sources agree on this</string>
-    <string name="confidence_medium">Public sources mostly agree on this</string>
-    <string name="confidence_low">There are few public sources on this plant, so check for yourself too</string>
     <string name="plantdb_error">The plant guide could not be opened. Reinstall the app if this keeps happening.</string>
     <string name="search_clear">Clear</string>
     <string name="advice_title">What now?</string>
@@ -202,7 +210,6 @@
     <string name="look_decoration_stripes">Stripes</string>
     <string name="look_decoration_zigzag">Zigzag</string>
     <string name="look_decoration_colour">Colour of the decoration</string>
-    <string name="look_face_hint">The face looks sad when your plant wants water.</string>
     <string name="look_height">Height of the plant</string>
     <string name="look_height_hint">Without the pot.</string>
     <string name="look_clear_height">Clear height</string>
@@ -270,6 +277,13 @@
     <string name="identify_no_camera">No camera app was found.</string>
     <string name="identify_credits">Who took these photos?</string>
     <string name="photo_alt">Photo of %1$s</string>
+    <string name="photo_enlarge">Enlarge photo</string>
+    <string name="photo_close">Close photo</string>
+    <string name="photo_credit">Photo: %1$s, via iNaturalist</string>
+    <string name="photo_credit_anonymous">Photo via iNaturalist</string>
+    <string name="gallery_open">Photos</string>
+    <string name="gallery_like">Good photo</string>
+    <string name="gallery_dislike">Not a good photo</string>
     <string name="settings_training_photos">Photos that the recognition learned from</string>
     <string name="check_open">Save me</string>
     <string name="check_what">What do you see?</string>

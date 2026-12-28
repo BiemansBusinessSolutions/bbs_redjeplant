@@ -81,7 +81,8 @@ def main() -> int:
     from data.pipeline import images
     try:
         chosen = images.load_chosen()
-        errors += images.check(chosen, plants, images.read_cache())
+        cache = images.read_cache()
+        errors += images.check(chosen, plants, cache) + images.check_gallery(images.load_gallery(), chosen, plants, cache)
     except images.ImageError as e:
         chosen = []
         errors.append(str(e))

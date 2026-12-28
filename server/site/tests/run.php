@@ -1,5 +1,5 @@
 <?php
-// Tests of the sync API over HTTP, against a real MariaDB (server/tools/dev-api.sh):
+// Tests of the API over HTTP, against a real MariaDB (server/tools/dev-api.sh):
 //   php server/site/tests/run.php
 // RJP_DB_DSN, RJP_DB_USER and RJP_DB_PASSWORD name an empty database; every table in it is dropped first.
 declare(strict_types=1);

@@ -311,7 +311,6 @@ private struct LookPage: View {
                 }
             }
         }
-        Text(t("look_face_hint")).foregroundStyle(Rjp.muted).padding(.top, 24)
     }
 
     private func swatch(_ name: String, _ colour: String, _ on: Bool, _ choose: @escaping (inout PlantLook) -> Void) -> some View {

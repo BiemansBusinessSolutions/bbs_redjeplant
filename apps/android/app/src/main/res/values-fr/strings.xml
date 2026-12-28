@@ -18,6 +18,11 @@
     <string name="plants_action_failed">Quelque chose n’a pas marché. Réessaie.</string>
     <string name="plants_history">Journal</string>
     <string name="plants_history_empty">Ici, tu verras quand tu as arrosé, donné de l’engrais ou rempoté.</string>
+    <string name="past_title">Noter un soin passé</string>
+    <string name="past_what">Qu’as-tu fait ?</string>
+    <string name="past_when">Quand ?</string>
+    <string name="past_choose">Choisir</string>
+    <string name="past_not_yet">Ce moment n’est pas encore passé.</string>
     <string name="plants_delete_event">Supprimer %1$s du %2$s</string>
     <string name="plants_nickname">Comment l’appelles-tu ?</string>
     <string name="plants_location">Où est-elle ?</string>
@@ -35,7 +40,11 @@
     <string name="species_back">Guide des plantes</string>
     <string name="species_not_found">Cette plante n’est pas dans le guide.</string>
     <string name="species_care">Entretien</string>
-    <string name="species_about">Noms</string>
+    <string name="species_about">À propos</string>
+    <string name="species_about_looks">Aspect</string>
+    <string name="species_about_origin">Origine</string>
+    <string name="species_about_wild">Dans la nature</string>
+    <string name="species_about_name">Le nom</string>
     <string name="species_names">Aussi appelée</string>
     <string name="species_temperature">Température</string>
     <string name="species_humidity">Humidité de l’air</string>
@@ -47,6 +56,8 @@
     <string name="species_feed_every">Toutes les %1$s semaines au printemps et en été</string>
     <string name="species_feed_none">Pas nécessaire</string>
     <string name="species_sources">Sources</string>
+    <string name="species_source_resized">réduite</string>
+    <string name="species_report">Une erreur ? Signale-la</string>
     <string name="soil_moisture_dry_between">Laisse d’abord sécher la terre</string>
     <string name="soil_moisture_slightly_moist">Garde la terre légèrement humide</string>
     <string name="soil_moisture_moist">Garde la terre humide</string>
@@ -63,9 +74,6 @@
     <string name="hardiness_hardy">Rustique</string>
     <string name="hardiness_half_hardy">Assez rustique : protège-la des fortes gelées</string>
     <string name="hardiness_tender">Non rustique : à garder hors gel</string>
-    <string name="confidence_high">Les sources publiques sont d’accord là-dessus</string>
-    <string name="confidence_medium">Les sources publiques sont en grande partie d’accord là-dessus</string>
-    <string name="confidence_low">Il existe peu de sources publiques sur cette plante, alors vérifie aussi de ton côté</string>
     <string name="plantdb_error">Impossible d’ouvrir le guide des plantes. Réinstalle l’app si cela se reproduit.</string>
     <string name="search_clear">Effacer</string>
     <string name="advice_title">Et maintenant ?</string>
@@ -202,7 +210,6 @@
     <string name="look_decoration_stripes">Rayures</string>
     <string name="look_decoration_zigzag">Zigzag</string>
     <string name="look_decoration_colour">Couleur du décor</string>
-    <string name="look_face_hint">Le visage a l’air triste quand ta plante veut de l’eau.</string>
     <string name="look_height">Hauteur de la plante</string>
     <string name="look_height_hint">Sans le pot.</string>
     <string name="look_clear_height">Effacer la hauteur</string>
@@ -270,6 +277,13 @@
     <string name="identify_no_camera">Aucune app d’appareil photo n’a été trouvée.</string>
     <string name="identify_credits">De qui sont ces photos ?</string>
     <string name="photo_alt">Photo : %1$s</string>
+    <string name="photo_enlarge">Agrandir la photo</string>
+    <string name="photo_close">Fermer la photo</string>
+    <string name="photo_credit">Photo : %1$s, via iNaturalist</string>
+    <string name="photo_credit_anonymous">Photo via iNaturalist</string>
+    <string name="gallery_open">Photos</string>
+    <string name="gallery_like">Belle photo</string>
+    <string name="gallery_dislike">Pas une belle photo</string>
     <string name="settings_training_photos">Photos qui ont servi à entraîner la reconnaissance</string>
     <string name="check_open">Sauve-moi</string>
     <string name="check_what">Que vois-tu ?</string>

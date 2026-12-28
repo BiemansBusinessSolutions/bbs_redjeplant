@@ -84,12 +84,13 @@ final class PlantModel {
         }
     }
 
-    /// Logs a care event now, in the phone's local time with that moment's offset.
-    func log(_ type: String) {
-        done = Done(type)
+    /// Logs a care event now, or at an earlier `moment`, in the phone's local time with that moment's offset.
+    func log(_ type: String, at moment: Date? = nil) {
+        // The drawing shows what happens now.
+        done = moment == nil ? Done(type) : nil
         Task { [id] in
             do {
-                let event = try await app.users.write { try $0.logCare(id, type, at: $0.localNow) }
+                let event = try await app.users.write { try $0.logCare(id, type, at: moment.map { LocalTime.local($0, .current) } ?? $0.localNow) }
                 toast = Toast(text: t("plants_logged", label("care_event", type))) { [self] in
                     done = nil
                     change { try $0.deleteCareEvent(event) }
@@ -153,6 +154,7 @@ private struct PlantPage: View {
     let asked: Bool
     @Environment(AppModel.self) private var app
     @State private var confirming = false
+    @State private var addingPast = false
 
     var body: some View {
         Group {
@@ -181,7 +183,9 @@ private struct PlantPage: View {
                     PageSection(t("advice_title")) { AdviceView(state: state) }
                     WhyRhythm(state: state, model: model)
                     PageSection(t("reminders_title")) { RemindersView(state: state, model: model) }
-                    PageSection(t("plants_history")) { history(state) }
+                    PageSection(t("plants_history")) { history(state) } action: {
+                        IconButton("more", t("past_title"), look: .quiet) { addingPast = true }.accessibilityIdentifier("past")
+                    }
                     Button { confirming = true } label: { ActionLabel(t("plants_remove"), "remove") }.buttonStyle(.line).padding(.top, 36)
                 }
                 .column().padding(.bottom, 40)
@@ -198,6 +202,7 @@ private struct PlantPage: View {
             }
             .task { if asked, state.askAbout != nil { scroll.scrollTo("how", anchor: .center) } }
         }
+        .sheet(isPresented: $addingPast) { PastCare { model.log($0, at: $1) } }
         .confirmationDialog(t("plants_remove_confirm"), isPresented: $confirming, titleVisibility: .visible) {
             Button(t("plants_remove_yes"), role: .destructive) { model.remove() }
             Button(t("plants_cancel"), role: .cancel) {}
@@ -302,7 +307,7 @@ private struct Doing: View {
 
 private struct OtherCare: View {
     let log: (String) -> Void
-    private static let kinds = [("fertilised", "feed"), ("repotted", "repot"), ("pruned", "prune"), ("pest_treated", "pests"), ("moved", "move")]
+    static let kinds = [("fertilised", "feed"), ("repotted", "repot"), ("pruned", "prune"), ("pest_treated", "pests"), ("moved", "move")]
     @ScaledMetric(relativeTo: .body) private var least: CGFloat = 62
 
     var body: some View {
@@ -318,6 +323,39 @@ private struct OtherCare: View {
                 .buttonStyle(.press).accessibilityLabel(label("care_event", type)).accessibilityIdentifier("care")
             }
         }
+    }
+}
+
+/// Care that was not logged when it was given. Stands with the care log, because it is not for every day.
+private struct PastCare: View {
+    let log: (String, Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var type = "watered"
+    // Yesterday: for today there are the buttons below the plant.
+    @State private var moment = Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(t("past_title")).heading(.headline)
+                Text(t("past_what")).heading(.titleLarge)
+                Flow {
+                    ForEach(["watered"] + OtherCare.kinds.map(\.0), id: \.self) { kind in Chip(text: label("care_event", kind), on: type == kind) { type = kind } }
+                }
+                DatePicker(selection: $moment, in: ...Date.now) { Text(t("past_when")).heading(.titleLarge) }
+                    .environment(\.locale, Lang.current.locale).padding(.vertical, 8)
+                Button(t("plants_save")) {
+                    log(type, moment)
+                    dismiss()
+                }
+                .buttonStyle(.mainWide).accessibilityIdentifier("save-past")
+                Button(t("sync_cancel")) { dismiss() }.buttonStyle(.lineWide)
+            }
+            .padding(.vertical, 28).column()
+        }
+        .foregroundStyle(Rjp.text).tint(Rjp.primary)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Rjp.ground)
     }
 }
 
@@ -404,7 +442,7 @@ private struct AdviceView: View {
             ForEach(advice.urgent, id: \.ruleId) { Todo(what: label($0.cause), how: $0.actions.map { label($0) }) }
             Text(t("advice_how_to_care")).heading(.titleLarge).padding(.top, 12)
             ForEach(advice.tips, id: \.key) { tip in Text(tip.number.map { String(format: label(tip.key), "\($0)") } ?? label(tip.key)) }
-            Text("\(t("advice_general_note")) \(label("confidence", care.confidence)).").type(.bodySmall).foregroundStyle(Rjp.muted)
+            Text(t("advice_general_note")).type(.bodySmall).foregroundStyle(Rjp.muted)
         } else {
             Text(t("advice_no_profile"))
         }

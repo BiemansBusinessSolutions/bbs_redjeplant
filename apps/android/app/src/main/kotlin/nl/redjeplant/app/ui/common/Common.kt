@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -138,6 +139,18 @@ fun Disclosure(text: String, open: Boolean, modifier: Modifier = Modifier, onTog
     }
 }
 
+/** One of a few choices: filled when it is on. */
+@Composable
+fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+    Surface(
+        Modifier.selectable(on, role = Role.RadioButton, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = if (on) Rjp.colours.text else Color.Transparent,
+        contentColor = if (on) Rjp.colours.background else Rjp.colours.text,
+        border = BorderStroke(2.dp, Rjp.colours.text),
+    ) { Text(label, Modifier.padding(horizontal = 14.dp, vertical = 14.dp), style = MaterialTheme.typography.labelLarge) }
+}
+
 /** Any other action. */
 @Composable
 fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) {
@@ -176,9 +189,12 @@ fun BackButton(text: String, onClick: () -> Unit) {
 
 /** A part of a page under its own heading. */
 @Composable
-fun Section(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Section(title: String, modifier: Modifier = Modifier, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, Modifier.padding(bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).padding(bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+            action()
+        }
         content()
     }
 }
