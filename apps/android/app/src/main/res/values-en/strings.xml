@@ -18,6 +18,11 @@
     <string name="plants_action_failed">That went wrong. Try again.</string>
     <string name="plants_history">Log</string>
     <string name="plants_history_empty">This is where you\'ll see when you watered, fed or repotted.</string>
+    <string name="past_title">Add something from earlier</string>
+    <string name="past_what">What did you do?</string>
+    <string name="past_when">When?</string>
+    <string name="past_choose">Choose</string>
+    <string name="past_not_yet">That moment is still to come.</string>
     <string name="plants_delete_event">Delete %1$s on %2$s</string>
     <string name="plants_nickname">What do you call it?</string>
     <string name="plants_location">Where is it?</string>
@@ -202,7 +207,6 @@
     <string name="look_decoration_stripes">Stripes</string>
     <string name="look_decoration_zigzag">Zigzag</string>
     <string name="look_decoration_colour">Colour of the decoration</string>
-    <string name="look_face_hint">The face looks sad when your plant wants water.</string>
     <string name="look_height">Height of the plant</string>
     <string name="look_height_hint">Without the pot.</string>
     <string name="look_clear_height">Clear height</string>

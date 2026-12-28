@@ -142,9 +142,9 @@ class PlantViewModel(
         }
     }
 
-    /** Logs a care event now, in the device's local time with that moment's offset. */
-    override fun log(type: String) = attempt {
-        val at = LocalTime.local(Instant.now(), ZoneId.systemDefault())
+    /** Logs a care event, in the device's local time with that moment's offset. */
+    override fun log(type: String, moment: Instant) = attempt {
+        val at = LocalTime.local(moment, ZoneId.systemDefault())
         PlantMessage.Logged(userDb.write { it.logCare(plantId, type, at) }, type)
     }
 

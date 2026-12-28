@@ -281,7 +281,6 @@
               </div>
             </fieldset>
           {/if}
-          <p class="muted hint-face">{t('look.face_hint')}</p>
         {:else if tab === 'size'}
           <div class="field">
             <label for="height">{t('look.height')}</label>
@@ -409,7 +408,6 @@
   .options .shown :checked + span { border-color: var(--text); }
   /* Its own line, so that nothing jumps with every tap. */
   .status { min-height: 1.5em; margin: 10px 0 0; }
-  .hint-face { margin: 24px 0 0; }
   .hint { margin: -8px 0 12px; }
   .photo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .photo label { position: relative; cursor: pointer; }

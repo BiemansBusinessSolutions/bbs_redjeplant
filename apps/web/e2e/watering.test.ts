@@ -39,4 +39,19 @@ test('soil that stays wet leads to a longer rhythm', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.interval input')).toHaveValue('9');
   await expect(page.locator('.offer')).toHaveCount(0);
+
+  // Yesterday it did get water: added to the care log afterwards, it counts from that day.
+  const log = page.locator('section').filter({ has: page.locator('#history') });
+  const dialog = page.locator('dialog');
+  await log.locator('.icon-button').click();
+  const when = dialog.locator('input[type=datetime-local]');
+  const yesterday = await when.inputValue();
+  await when.fill('2099-01-01T09:00');
+  await dialog.locator('.button').first().click();
+  await expect(dialog).toBeVisible();
+  await when.fill(yesterday);
+  await dialog.locator('.button').first().click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.next strong')).toContainText('8');
+  await expect(page.locator('.history li')).toHaveCount(4);
 });

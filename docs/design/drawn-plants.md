@@ -75,6 +75,8 @@ change both ports too.
 - **Your own plant's page:** one row of icon buttons stands right below the plant, within reach of a thumb: water, "still wet"
   when it wants water, the plant check, the pencil and a plus. The plus opens the other care (food, repotting, pruning,
   pests, moving). Its name and place are changed with the pencil too.
+  Care that was not logged at the time is added with the plus next to the care log, with its date and time: it is not for
+  every day, so it does not stand between the buttons.
 - **My plants:** your plants on a dark shelf, thirstiest first. A plant that is due hangs, and its button is yellow.
   Watering takes one tap, always with an undo. The rhythm comes from the reminder, or else from the species
   (`thirst.ts`).
