@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueReminders, suggestInterval, toNotify } from '../src/lib/pwa/reminders.ts';
+import { dueReminders, suggestInterval } from '../src/lib/pwa/reminders.ts';
 import { exportFileName } from '../src/lib/userdb/backup.ts';
 import type { CareProfile } from '../src/lib/plantdb/query.ts';
 
@@ -21,15 +21,6 @@ describe('dueReminders', () => {
   it('includes today and overdue ones', () => {
     const rs = [{ nextDueAt: '2026-12-15' }, { nextDueAt: '2026-12-16' }, { nextDueAt: '2026-12-17' }];
     expect(dueReminders(rs, '2026-12-16')).toEqual(rs.slice(0, 2));
-  });
-});
-
-describe('toNotify', () => {
-  it('notifies each due reminder once a day', () => {
-    const due = [{ id: 'a' }, { id: 'b' }];
-    expect(toNotify(due, '2026-12-16', null)).toEqual(['a', 'b']);
-    expect(toNotify(due, '2026-12-16', { date: '2026-12-16', ids: ['a'] })).toEqual(['b']);
-    expect(toNotify(due, '2026-12-17', { date: '2026-12-16', ids: ['a', 'b'] })).toEqual(['a', 'b']);
   });
 });
 

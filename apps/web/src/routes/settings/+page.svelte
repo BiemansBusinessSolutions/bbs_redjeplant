@@ -1,9 +1,6 @@
 <script lang="ts">
-  import { Bell, BellOff, Download, Upload } from '@lucide/svelte';
-  import { i18n, LANGUAGES, type Language } from '#lib/i18n/index.svelte.ts';
-  import LegalDetails from '#lib/legal/LegalDetails.svelte';
-  import { legal } from '#lib/legal/legal.svelte.ts';
-  import { notifier } from '#lib/pwa/notify.svelte.ts';
+  import { Download, Upload } from '@lucide/svelte';
+  import { i18n } from '#lib/i18n/index.svelte.ts';
   import { exportFileName } from '#lib/userdb/backup.ts';
   import { sync } from '#lib/sync/index.svelte.ts';
   import { Pay } from '#lib/sync/pay.ts';
@@ -73,52 +70,15 @@
     }
   }
 
-  let notifyBusy = $state(false);
-  async function toggleNotify(on: boolean): Promise<void> {
-    notifyBusy = true;
-    try {
-      if (on) await notifier.enable();
-      else notifier.disable();
-    } finally {
-      notifyBusy = false;
-    }
-  }
+  const SOURCE_URL = 'https://github.com/BiemansBusinessSolutions/bbs_redjeplant';
+  // The company's registration details are there, not here (charter §3.5).
+  const COMPANY_SITE = 'https://biemansbusiness.solutions/';
 </script>
 
 <svelte:head><title>{t('settings.title')} · {t('app.name')}</title></svelte:head>
 
 <div class="narrow">
 <h1>{t('settings.title')}</h1>
-
-<section>
-  <fieldset>
-    <legend>{t('settings.language')}</legend>
-    {#each LANGUAGES as lang (lang)}
-      <label>
-        <input type="radio" name="language" value={lang} checked={i18n.language === lang}
-          onchange={() => i18n.set(lang as Language)} />
-        {t(`lang.${lang}`)}
-      </label>
-    {/each}
-  </fieldset>
-</section>
-
-<h2>{t('notify.title')}</h2>
-<section class="stack">
-  {#if notifier.status === 'unsupported'}
-    <p>{t('notify.unsupported')}</p>
-  {:else if notifier.status === 'denied'}
-    <p>{t('notify.denied')}</p>
-  {:else}
-    <label>
-      <input type="checkbox" checked={notifier.status === 'on'} disabled={notifyBusy}
-        onchange={(e) => toggleNotify(e.currentTarget.checked)} />
-      {#if notifier.status === 'on'}<Bell size={20} aria-hidden="true" />{:else}<BellOff size={20} aria-hidden="true" />{/if}
-      {t('notify.toggle')}
-    </label>
-    <p class="muted small">{t('notify.how')}</p>
-  {/if}
-</section>
 
 {#if syncOffered || sync.status === 'on'}
 <h2>{t('sync.title')}</h2>
@@ -162,24 +122,21 @@
 <h2>{t('settings.about')}</h2>
 <section class="stack">
   <p>{t('settings.about.body')}</p>
-  {#if legal.details}
-    <div>
-      <p class="muted small">{t('legal.made_by')}</p>
-      <LegalDetails details={legal.details} />
-    </div>
-  {/if}
   <p class="small">{t('legal.licence')}</p>
+  <p class="small links"><a href="/privacy.html" data-sveltekit-reload>{t('legal.privacy')}</a><a href={SOURCE_URL}>{t('legal.source')}</a></p>
 </section>
+<footer>{t('legal.line')} <a href={COMPANY_SITE}>Biemans Business Solutions</a></footer>
 </div>
 
 <style>
   h1 { margin-bottom: 28px; }
   h2 { margin: 44px 0 0; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
   section { padding-top: 12px; }
-  fieldset { border: 0; margin: 0; padding: 0; }
-  legend { width: 100%; padding: 0 0 10px; margin-bottom: 8px; border-bottom: 2px solid var(--text); font-weight: 800; font-size: 1.8rem; letter-spacing: -0.04em; line-height: 1; }
-  label { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; }
-  input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+  /* Fills the screen, so that the last line stands at the bottom of it. */
+  .narrow { display: flex; flex-direction: column; min-height: calc(100svh - var(--header) - var(--main-top) - var(--menu) - 40px); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  footer { margin-top: auto; padding-top: 56px; color: var(--muted); font-size: 0.72rem; text-align: center; text-wrap: balance; }
+  footer a { color: inherit; text-decoration: none; white-space: nowrap; }
   .stack { display: grid; gap: 12px; }
   .stack p { margin: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--rjp-spacing-sm); }
