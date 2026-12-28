@@ -212,11 +212,45 @@ test('a new device shows a QR code, and can be removed again', async ({ browser 
   await b.page.getByRole('button', { name: 'Ik heb al een code' }).click();
   const names = (page: Page) => page.getByRole('list', { name: 'Twee planten om te vergelijken' }).getByRole('listitem').allInnerTexts();
   const photo = await b.page.getByRole('img', { name: 'QR-code om dit apparaat te koppelen' }).screenshot();
-  // The photo of another QR code, or of none, does nothing.
-  await a.page.locator('.scan input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await a.page.screenshot() });
+  // Without a camera there is a photo. One without a QR code does nothing.
+  const input = a.page.locator('dialog input[type=file]').last();
+  await a.page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError')); });
+  await a.page.getByRole('button', { name: 'Scan een QR-code' }).click();
+  await expect(a.page.getByRole('alert')).toContainText('mag de camera niet gebruiken');
+  await input.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await a.page.screenshot() });
   await expect(a.page.getByRole('alert')).toContainText('geen QR-code');
-  await a.page.locator('.scan input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+  await input.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
   await expect(a.page.getByRole('heading', { name: 'Nieuw apparaat koppelen' })).toBeVisible();
+  await a.page.getByRole('button', { name: 'Toch niet' }).click();
+
+  // With one it is live: first nothing to see, then the code, off the centre and turned.
+  await a.page.evaluate((src) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+    const context = canvas.getContext('2d')!;
+    const image = Object.assign(new Image(), { src });
+    const start = Date.now();
+    const timer = setInterval(() => {
+      context.fillStyle = '#806050';
+      context.fillRect(0, 0, 1280, 720);
+      if (Date.now() - start < 1000) return;
+      context.save();
+      context.translate(560, 200);
+      context.rotate(0.2);
+      context.drawImage(image, 0, 0, 340, 340);
+      context.restore();
+    }, 50);
+    navigator.mediaDevices.getUserMedia = () => {
+      const stream = canvas.captureStream();
+      const [track] = stream.getTracks();
+      const stop = track!.stop.bind(track);
+      track!.stop = () => { clearInterval(timer); document.documentElement.dataset.camera = 'off'; stop(); };
+      return Promise.resolve(stream);
+    };
+  }, `data:image/png;base64,${photo.toString('base64')}`);
+  await a.page.getByRole('button', { name: 'Scan een QR-code' }).click();
+  await expect(a.page.getByText('Richt de camera')).toBeVisible();
+  await expect(a.page.getByRole('heading', { name: 'Nieuw apparaat koppelen' })).toBeVisible();
+  await expect(a.page.locator('html')).toHaveAttribute('data-camera', 'off');
   expect(await names(a.page)).toEqual(await names(b.page));
   await a.page.getByRole('button', { name: 'Koppel', exact: true }).click();
   await expect(a.page.getByText('De code is verstuurd.')).toBeVisible();
