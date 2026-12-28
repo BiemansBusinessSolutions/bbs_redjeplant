@@ -58,13 +58,14 @@ struct PhotoTests {
     }
 
     @Test func descriptionsAreOptional() throws {
+        let id = "00000000-0000-4000-8000-000000000001"
         let db = try Database(path: ":memory:")
-        try db.run(script: Shared.plantSchema() + ";INSERT INTO species VALUES ('s1', 'Monstera deliciosa', NULL, NULL, NULL);DROP TABLE IF EXISTS species_text;")
-        #expect(try PlantDb(db).species("s1", .nl)?.about.isEmpty == true)
+        try db.run(script: Shared.plantSchema() + ";INSERT INTO species VALUES ('\(id)', 'Monstera deliciosa', NULL, NULL, NULL);DROP TABLE IF EXISTS species_text;")
+        #expect(try PlantDb(db).species(id, .nl)?.about.isEmpty == true)
         try db.run(script: """
             CREATE TABLE species_text (species_id TEXT, lang TEXT, section TEXT, text TEXT);
-            INSERT INTO species_text VALUES ('s1', 'nl', 'name', 'Naam'), ('s1', 'nl', 'about', 'Over'), ('s1', 'en', 'wild', 'Wild');
+            INSERT INTO species_text VALUES ('\(id)', 'nl', 'name', 'Naam'), ('\(id)', 'nl', 'about', 'Over'), ('\(id)', 'en', 'wild', 'Wild');
             """)
-        #expect(try PlantDb(db).species("s1", .nl)?.about == [AboutText(section: .about, text: "Over"), AboutText(section: .name, text: "Naam")])
+        #expect(try PlantDb(db).species(id, .nl)?.about == [AboutText(section: .about, text: "Over"), AboutText(section: .name, text: "Naam")])
     }
 }
