@@ -46,8 +46,9 @@ import nl.redjeplant.app.ui.common.IconAction
 import nl.redjeplant.app.ui.common.IconLook
 import nl.redjeplant.app.ui.common.LineButton
 
-private val DATE = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-private val TIME = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+// Made again each time: a formatter keeps the language it was made in, and the user can change that while the app is open.
+private val DATE get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+private val TIME get() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
 /** Care that was not logged when it was given. Stands with the care log, because it is not for every day. */
 @Composable

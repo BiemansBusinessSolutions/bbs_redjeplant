@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Uses the release build on a running emulator: find a plant, add it, water it, restart, open the settings, identify a photo,
-check a plant, cut out a photo, enter a plant code.
+"""Uses the release build on a running emulator: find a plant, see its photos, add it, water it, restart, open the settings,
+identify a photo, check a plant, cut out a photo, enter a plant code.
 
 The device tests run on the debug build. Google Play gets the release build, which R8 has shrunk, and that can break
 an app that passes every other check. Run after `./gradlew :app:assembleRelease` without an upload key; this script signs
@@ -103,6 +103,10 @@ def main() -> None:
     adb("shell", "input", "text", "monstera%sdeliciosa")
     tap("Monstera deliciosa", scroll=True)
     find(STRINGS["species_toxic_to_pets_toxic"])
+    # Its photos, which come from the site.
+    tap(STRINGS["gallery_open"], scroll=True)
+    find(STRINGS["gallery_like"], seconds=60)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap(STRINGS["plants_add"], scroll=True)
     # The plant reacts to its care, and its page then says so.
     tap(STRINGS["plants_water_now"], scroll=True)

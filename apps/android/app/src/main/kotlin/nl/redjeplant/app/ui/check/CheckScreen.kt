@@ -259,7 +259,7 @@ private fun Advice(state: CheckState.Loaded, result: Step.Result, advised: Advis
     Given(state, actions)
 }
 
-private val DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
+private val DAY get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
 
 @Composable
 private fun Earlier(state: CheckState.Loaded) {

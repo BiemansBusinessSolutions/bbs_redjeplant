@@ -100,7 +100,7 @@ fun SpeciesContent(species: Species, onBack: () -> Unit, @StringRes back: Int, o
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     MainButton(stringResource(R.string.plants_add), onAdd, Modifier.weight(1f), icon = R.drawable.action_add)
                     if (species.images.isNotEmpty()) IconAction(R.drawable.action_gallery, stringResource(R.string.gallery_open), onPhotos, height = 60.dp)
-                    if (onCheck != null) IconAction(R.drawable.action_rescue, stringResource(R.string.check_open), onCheck, word = room >= 372.dp, height = 60.dp)
+                    if (onCheck != null) IconAction(R.drawable.action_rescue, stringResource(R.string.check_open), onCheck, word = room >= 440.dp, height = 60.dp)
                 }
             }
             Spacer(Modifier.height(24.dp))
