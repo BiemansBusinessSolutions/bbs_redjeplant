@@ -1,5 +1,5 @@
 <?php
-// The company's legal details for the web footer and About section (charter §3.5). They live in an
+// The company's legal details for the About screens of the mobile apps (charter §3.5). They live in an
 // untracked config file beside the releases (<site root>/.deploy/legal.php) and never in this repo.
 declare(strict_types=1);
 

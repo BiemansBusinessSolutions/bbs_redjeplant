@@ -363,7 +363,7 @@
       {/if}
 
       <section aria-labelledby="reminders">
-        <div class="heading"><h2 id="reminders">{t('reminders.title')}</h2><IconButton look="quiet" icon="reminders" label={t('reminders.settings_link')} href="/settings" /></div>
+        <h2 id="reminders">{t('reminders.title')}</h2>
         <div class="reminders">
           {#each REMINDER_KINDS.map((kind) => ({ kind, r: reminderOf(kind) })) as { kind, r } (kind)}
             <div class="reminder">
@@ -461,11 +461,9 @@
     .now { align-self: center; padding: 10px 0 60px; }
     .next { margin: 34px 0 20px; }
     .next strong { font-size: 2.3rem; }
-    .drawing { width: min(440px, 52svh); margin-bottom: 20px; }
+    .drawing { width: min(440px, 42svh); margin-bottom: 20px; }
     .buttons { grid-column: 2; width: min(100%, 440px); justify-self: center; }
   }
-  .heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 6px; }
-  .heading h2 { margin: 0; }
   .fill { display: flex; align-items: center; gap: 16px; }
   .fill p { margin: 0; }
 

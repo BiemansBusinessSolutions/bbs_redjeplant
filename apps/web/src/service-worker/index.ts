@@ -80,14 +80,3 @@ async function cachedPhoto(request: Request): Promise<Response> {
   if (response.ok) await cache.put(request, response.clone());
   return response;
 }
-
-// A reminder notification opens (or focuses) the app on My plants.
-sw.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil(
-    sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      const open = windows[0];
-      return open ? open.focus() : sw.clients.openWindow('/');
-    })
-  );
-});
