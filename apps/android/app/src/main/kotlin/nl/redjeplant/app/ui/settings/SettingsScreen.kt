@@ -157,6 +157,7 @@ private val SOFTWARE = listOf(
     "Android Jetpack, Kotlin, Guava, JSpecify, ZXing, MobileNetV4 (timm)" to "apache-2.0.txt",
     "BioCLIP 2" to "bioclip-2-MIT.txt",
     "Bouncy Castle" to "bouncy-castle-MIT.txt",
+    "libyuv" to "libyuv-BSD.txt",
     "ONNX Runtime" to "onnx-runtime-MIT.txt",
     "Rethink Sans" to "rethink-sans-OFL.txt",
 )

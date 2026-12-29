@@ -269,6 +269,8 @@
     <string name="identify_own">Selbst einen Namen geben</string>
     <string name="identify_error">Dieses Foto konnte nicht gelesen werden. Versuch es mit einem anderen.</string>
     <string name="identify_no_camera">Es wurde keine Kamera-App gefunden.</string>
+    <string name="camera_off">Red je plant darf die Kamera nicht benutzen. Das kannst du in den Einstellungen deines Handys ändern.</string>
+    <string name="camera_off_settings">Einstellungen öffnen</string>
     <string name="identify_credits">Von wem sind diese Fotos?</string>
     <string name="photo_alt">Foto: %1$s</string>
     <string name="photo_enlarge">Foto vergrößern</string>
@@ -356,7 +358,9 @@
     <string name="sync_share_off">Dieses Gerät synchronisiert nicht. Scanne den QR-Code mit einem Gerät, das das tut.</string>
     <string name="sync_share_close">Schließen</string>
     <string name="sync_scan">QR-Code scannen</string>
-    <string name="sync_scan_none">Auf dem Foto ist kein QR-Code, der hier passt. Versuch es aus der Nähe.</string>
+    <string name="sync_scan_aim">Richte die Kamera auf den QR-Code.</string>
+    <string name="sync_scan_other">Dieser QR-Code passt hier nicht.</string>
+    <string name="sync_scan_failed">Die Kamera funktioniert gerade nicht.</string>
     <string name="sync_looking">Einen Moment…</string>
     <string name="sync_updated">Aktualisiert: %1$s</string>
     <string name="sync_never">Noch nicht aktualisiert</string>

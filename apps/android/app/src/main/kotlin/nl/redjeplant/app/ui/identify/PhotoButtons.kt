@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 import nl.redjeplant.app.R
 import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.ui.common.IconAction
+import nl.redjeplant.app.ui.common.withCamera
 
-/** Take a photo with the phone's camera app, or choose one. Neither needs a permission. */
+/** Take a photo with the phone's camera app, or choose one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhotoButtons(photo: PlantPhoto, onPhoto: () -> Unit, modifier: Modifier = Modifier) {
@@ -31,14 +32,15 @@ fun PhotoButtons(photo: PlantPhoto, onPhoto: () -> Unit, modifier: Modifier = Mo
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { if (photo.copy(uri)) onPhoto() else say(R.string.identify_error) }
     }
+    val take = withCamera {
+        try {
+            camera.launch(photo.forCamera())
+        } catch (_: ActivityNotFoundException) {
+            say(R.string.identify_no_camera)
+        }
+    }
     FlowRow(modifier, Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-        IconAction(R.drawable.action_camera, stringResource(R.string.identify_take), {
-            try {
-                camera.launch(photo.forCamera())
-            } catch (_: ActivityNotFoundException) {
-                say(R.string.identify_no_camera)
-            }
-        })
+        IconAction(R.drawable.action_camera, stringResource(R.string.identify_take), take)
         IconAction(R.drawable.action_photo, stringResource(R.string.identify_choose), {
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })

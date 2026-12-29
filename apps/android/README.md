@@ -31,7 +31,7 @@ Like the iOS app, it shares specifications and data with the other apps through 
   The thumbnails of all plants come from the same release; the script checks them against `images.json`.
 - **Identification:** the model of [`shared/identification/model.json`](../../shared/identification/README.md)
   (`scripts/fetch-id-model.sh`, into the git-ignored `id-model/`). The photo comes from the phone's camera app or photo
-  picker, so the app needs no permission. It stays in the cache until the user leaves the result. ONNX Runtime must stay
+  picker. Android opens the camera app only with the camera permission, because the app has that for scanning QR codes (`withCamera`). It stays in the cache until the user leaves the result. ONNX Runtime must stay
   at 1.23: from 1.31 it reports usage to Microsoft ([ADR 0018](../../docs/adr/0018-onnx-runtime-on-android.md)).
 - **User DB:** created by the files in `shared/user-db/migrations/`, each checked against
   `migrations.lock.json` before it runs. Bookkeeping is in the table `rjp_migrations`.

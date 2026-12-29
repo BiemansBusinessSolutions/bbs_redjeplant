@@ -112,10 +112,8 @@ class SyncViewModel(private val sync: SyncManager, private val code: PlantCode, 
         return true
     }
 
-    /** What the camera saw on a device that syncs: only the QR code of a new device is of use. */
-    fun scannedNew(text: String?) {
-        if (text == null || !share(text)) problem(SyncProblem(R.string.sync_scan_none))
-    }
+    /** What the camera sees on a device that syncs: only the QR code of a new device is of use. False for another one. */
+    fun scannedNew(text: String): Boolean = share(text)
 
     fun answer() {
         val new = _state.value.newDevice ?: return
@@ -127,10 +125,11 @@ class SyncViewModel(private val sync: SyncManager, private val code: PlantCode, 
 
     fun closeNew() = _state.update { it.copy(newDevice = null, problem = null) }
 
-    /** What the camera saw on this new phone: the code of a device that shows it. */
-    fun scannedCode(text: String?) {
-        val reading = text?.let(code::read) as? PlantCode.Reading.Good ?: return problem(SyncProblem(R.string.sync_scan_none))
+    /** What the camera sees on this new phone: the code of a device that shows it. False for another one. */
+    fun scannedCode(text: String): Boolean {
+        val reading = code.read(text) as? PlantCode.Reading.Good ?: return false
         received(reading.entropy)
+        return true
     }
 
     private fun newPair() = Pairing().let { PairCode(Pairing.names(it.publicKey, code), it) }

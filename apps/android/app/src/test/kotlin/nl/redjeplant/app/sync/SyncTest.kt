@@ -1,9 +1,12 @@
 package nl.redjeplant.app.sync
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.RectF
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.util.Base64
 import java.util.concurrent.TimeUnit
@@ -32,7 +36,6 @@ import nl.redjeplant.app.R
 import nl.redjeplant.app.billing.SubscribeContent
 import nl.redjeplant.app.billing.SubscribeState
 import nl.redjeplant.app.billing.SubscribeStep
-import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.data.UserDbStore
 import nl.redjeplant.app.ui.draw.LocalPlantDrawings
 import nl.redjeplant.app.ui.draw.PlantDrawings
@@ -55,6 +58,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -70,6 +74,7 @@ class SyncTest {
     private companion object {
         /** A build machine can be slow, above all with the first screen. */
         const val PATIENCE = 60_000L
+        const val STRIDE = 1344
     }
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -284,17 +289,24 @@ class SyncTest {
         val link = code.link(PlantCode.newEntropy())
         for (text in listOf(link, Pairing().link)) {
             val small = qrBitmap(text)
-            // As on a photo: somewhere on it, turned, and of a few million pixels.
-            val photo = Bitmap.createBitmap(2400, 3200, Bitmap.Config.ARGB_8888)
-            Canvas(photo).apply {
+            // As the camera sees it: somewhere in the picture, and turned.
+            val picture = Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888)
+            Canvas(picture).apply {
                 drawColor(0xFF806050.toInt())
-                translate(700f, 1300f)
+                translate(520f, 160f)
                 rotate(12f)
-                drawBitmap(small, null, RectF(0f, 0f, 1100f, 1100f), null)
+                drawBitmap(small, null, RectF(0f, 0f, 360f, 360f), null)
             }
-            assertEquals(text, readQr(photo))
+            assertEquals(text, readQr(light(picture), STRIDE, 1280, 720))
         }
-        assertNull(readQr(Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888)))
+        assertNull(readQr(light(Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888)), STRIDE, 1280, 720))
+    }
+
+    /** How light every pixel is, in rows as a camera gives them: longer than the picture is wide, except the last. */
+    private fun light(picture: Bitmap): ByteBuffer {
+        val bytes = ByteArray(STRIDE * (picture.height - 1) + picture.width)
+        for (y in 0 until picture.height) for (x in 0 until picture.width) bytes[y * STRIDE + x] = Color.green(picture.getPixel(x, y)).toByte()
+        return ByteBuffer.wrap(bytes)
     }
 
     // --- The screen ---
@@ -321,7 +333,7 @@ class SyncTest {
         compose.setContent {
             RedJePlantTheme {
                 CompositionLocalProvider(LocalPlantDrawings provides drawings) {
-                    SyncScreen(model, PlantPhoto(context, "photo/code"), onBack = {}) { SubscribeContent(SubscribeState(SubscribeStep.OFFER, "€ 2,00"), {}, {}, {}) }
+                    SyncScreen(model, onBack = {}) { SubscribeContent(SubscribeState(SubscribeStep.OFFER, "€ 2,00"), {}, {}, {}) }
                 }
             }
         }
@@ -346,9 +358,14 @@ class SyncTest {
         waitForText(R.string.sync_pair_same)
         shot("a-pair")
         model = first
-        first.scannedNew("https://example.org/")
-        waitForText(R.string.sync_scan_none)
-        first.scannedNew(third.state.value.join!!.pair!!.link)
+        // There is no camera here: ScannerTest has one.
+        shadowOf(context as Application).grantPermissions(Manifest.permission.CAMERA)
+        press(R.string.sync_scan)
+        waitForText(R.string.sync_scan_failed)
+        shot("e-scan")
+        compose.onNode(hasText(text(R.string.sync_cancel))).performClick()
+        assertFalse(first.scannedNew("https://example.org/"))
+        assertTrue(first.scannedNew(third.state.value.join!!.pair!!.link))
         waitForText(R.string.sync_share_body)
         assertEquals(third.state.value.join!!.pair!!.names, first.state.value.newDevice!!.names)
         shot("b-share")

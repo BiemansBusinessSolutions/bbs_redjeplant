@@ -44,11 +44,11 @@ Two sets of answers, by [Google's definitions](https://support.google.com/google
   `/data/gallery/`, `/v1/gallery/`) when the user opens them. The requests carry no user data. The server
   sees the IP address, as with any request; it is not used to find a location or to follow anyone, so it is not declared.
 - A photo to identify a plant is compared on the phone, and deleted when the user leaves the result. It comes from the
-  camera app or Android's photo picker, without a permission. ONNX Runtime 1.23 sends nothing (ADR 0018).
+  camera app or Android's photo picker. What the camera sees while scanning a QR code (CameraX, ZXing) is read on the phone and not kept. ONNX Runtime 1.23 sends nothing (ADR 0018).
 - Android's own backup is off (`allowBackup`, `data_extraction_rules.xml`).
 
 Permissions in the release: `INTERNET` (the requests above), `POST_NOTIFICATIONS` (reminders, asked when the first one goes
-on), `com.android.vending.BILLING` (paying for sync), and what WorkManager adds for the daily check (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`,
+on), `CAMERA` (scanning a QR code and taking a photo, asked at the first tap), `com.android.vending.BILLING` (paying for sync), and what WorkManager adds for the daily check (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`,
 `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`). None of these needs a declaration in Play Console.
 
 ## The first release with sync
