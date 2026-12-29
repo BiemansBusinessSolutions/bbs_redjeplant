@@ -1,6 +1,7 @@
 package nl.redjeplant.core.care
 
 import nl.redjeplant.core.plantdb.CareProfile
+import nl.redjeplant.core.userdb.PlantLook
 import nl.redjeplant.core.userdb.PlantRow
 import nl.redjeplant.core.userdb.ReminderKind
 import nl.redjeplant.core.userdb.ReminderRow
@@ -18,6 +19,19 @@ object Reminders {
         kind == ReminderKind.fertilise -> profile.fertilizeWeeks?.let { it * 7 }
         else -> profile.repotIntervalMonths * 30
     }
+
+    private fun suggestion(kind: ReminderKind, profile: CareProfile?, look: PlantLook): Int? =
+        if (kind == ReminderKind.water && profile != null) Watering.suggest(profile.waterNeed, look).days else suggestInterval(kind, profile)
+
+    /**
+     * The days of each of the [reminders] once [plant], until now of the species of [was], is of the species of [now]: a suggestion
+     * follows the species, a choice of the user stays (shared/user-db/README.md, Another species). [look] is how the plant looks now.
+     */
+    fun afterSpecies(plant: PlantRow, was: CareProfile?, reminders: List<ReminderRow>, now: CareProfile?, look: PlantLook): Map<ReminderKind, Int> =
+        reminders.associate { (_, _, kind, days) ->
+            val chosen = days != suggestion(kind, was, plant.look) || (kind == ReminderKind.water && plant.waterIntervalDays != null)
+            kind to if (chosen) days else suggestion(kind, now, look) ?: days
+        }
 
     /** Reminders due on or before [today]. */
     fun due(reminders: List<ReminderRow>, today: LocalDate): List<ReminderRow> = reminders.filter { it.nextDueAt <= today }

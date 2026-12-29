@@ -105,6 +105,28 @@ describe('reminders', () => {
     expect(repo.getPlant(other)).toMatchObject({ waterIntervalDays: null, rhythmSince: NOW().toISOString() });
   });
 
+  it('keeps everything that was logged when the plant is of another species after all', () => {
+    const other = '01a27998-d2ba-76e8-a28f-e7d152df59bb';
+    const plant = repo.addPlant({ speciesId: SPECIES, nickname: 'Fikkie', location: 'Keuken' });
+    repo.setLook(plant, { ...repo.getPlant(plant)!.look, potColour: 'blue', drawing: 'Hedera helix' });
+    repo.logCare(plant, 'watered', '2025-02-01T09:00:00+01:00');
+    repo.logCare(plant, 'watered', '2026-01-30T09:00:00+01:00');
+    repo.setReminder(plant, 'water', 7);
+    repo.setReminder(plant, 'repot', 365);
+    const [before, log, repot] = [repo.getPlant(plant)!, repo.listCareEvents(plant), repo.listReminders(plant).find((r) => r.kind === 'repot')];
+
+    repo.setSpecies(plant, { speciesId: other, drawing: null, intervals: { water: 4, repot: 365 } });
+    expect(repo.getPlant(plant)).toEqual({ ...before, speciesId: other, look: { ...before.look, drawing: null }, rhythmSince: NOW().toISOString() });
+    expect(repo.listCareEvents(plant)).toEqual(log);
+    expect(repo.listReminders(plant)).toContainEqual(repot);
+    expect(repo.listReminders(plant)).toContainEqual(expect.objectContaining({ kind: 'water', intervalDays: 4, nextDueAt: '2026-02-03' }));
+
+    repo.setSpecies(plant, { speciesId: SPECIES, drawing: 'Hedera helix', rhythmSince: before.rhythmSince, intervals: { water: 7, repot: 365 } });
+    expect(repo.getPlant(plant)).toEqual(before);
+    expect(repo.listReminders(plant)).toContainEqual(expect.objectContaining({ kind: 'water', intervalDays: 7, nextDueAt: '2026-02-06' }));
+    expect(() => repo.setSpecies(plant, { speciesId: 'monstera', drawing: null, intervals: {} })).toThrow();
+  });
+
   it('goes away with deleteReminder and with the plant', () => {
     const plant = repo.addPlant({ speciesId: SPECIES });
     repo.setReminder(plant, 'water', 7);

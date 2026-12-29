@@ -6,7 +6,7 @@ import type { ReminderKind, ReminderRow } from '../userdb/repo.ts';
 export const REMINDER_KINDS: readonly ReminderKind[] = ['water', 'fertilise', 'repot'];
 
 /** The suggested interval in days for this species, or null when the profile gives none. */
-export function suggestInterval(kind: ReminderKind, profile: CareProfile | undefined): number | null {
+export function suggestInterval(kind: ReminderKind, profile: Pick<CareProfile, 'water_need' | 'fertilize_weeks' | 'repot_interval_months'> | undefined): number | null {
   if (!profile) return null;
   if (kind === 'water') return BASE_DAYS[profile.water_need];
   if (kind === 'fertilise') return profile.fertilize_weeks === null ? null : profile.fertilize_weeks * 7;

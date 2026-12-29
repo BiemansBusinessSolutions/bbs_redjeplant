@@ -179,7 +179,7 @@
     <string name="look_tab_pot">Topf</string>
     <string name="look_tab_size">Größe und Platz</string>
     <string name="look_tab_drawing">Zeichnung</string>
-    <string name="look_tab_name">Name und Platz</string>
+    <string name="look_tab_name">Name, Platz und Art</string>
     <string name="look_colour">Farbe</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Blau</string>
@@ -214,6 +214,10 @@
     <string name="look_drawing">Passt eine andere Zeichnung besser?</string>
     <string name="look_drawing_search">Such eine Pflanze</string>
     <string name="look_drawing_reset">Zurück zur ersten Zeichnung</string>
+    <string name="look_species">Ist es doch eine andere Pflanze?</string>
+    <string name="look_species_now">Jetzt gewählt: %1$s</string>
+    <string name="look_species_keep">Wähl die richtige. Alles, was du eingetragen hast, bleibt.</string>
+    <string name="look_species_undo">Zurück zu %1$s</string>
     <string name="thirst_feel_in_days">Fühl in %1$s Tagen noch einmal</string>
     <string name="thirst_feel_tomorrow">Fühl morgen noch einmal</string>
     <string name="water_still_wet">Die Erde ist noch nass</string>

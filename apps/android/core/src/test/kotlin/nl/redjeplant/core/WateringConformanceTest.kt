@@ -8,14 +8,19 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.redjeplant.core.care.Reminders
 import nl.redjeplant.core.care.RhythmOffer
 import nl.redjeplant.core.care.Watering
 import nl.redjeplant.core.plantdb.CareProfile
 import nl.redjeplant.core.userdb.CareEventRow
 import nl.redjeplant.core.userdb.PlantLook
+import nl.redjeplant.core.userdb.PlantRow
+import nl.redjeplant.core.userdb.ReminderKind
+import nl.redjeplant.core.userdb.ReminderRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /** shared/conformance/watering: the same rhythm, amount, due date and offer as on the web. */
 class WateringConformanceTest {
@@ -62,5 +67,20 @@ class WateringConformanceTest {
         val events = v.getValue("events").jsonArray.map { it.jsonObject }.map { CareEventRow("e", "p", it.text("type")!!, it.text("occurred_at")!!, null) }
         val expected = (v["offer"] as? JsonObject)?.let { RhythmOffer(it.text("kind") == "longer", it.getValue("days").jsonPrimitive.int) }
         assertEquals(v.text("name"), expected, Watering.offer(events, v.int("interval_days")!!, v.text("since")))
+    }
+
+    @Test
+    fun anotherSpecies() = each("species_change") { v ->
+        fun care(key: String) = (v[key] as? JsonObject)?.let {
+            CareProfile(
+                waterNeed = it.text("water_need")!!, soilMoisture = "even", light = "shade", tempMinC = null, tempMaxC = null, humidity = "medium",
+                repotIntervalMonths = it.int("repot_interval_months")!!, fertilizeWeeks = it.int("fertilize_weeks"), toxicityPets = "none", toxicityChildren = "none",
+                category = "foliage", hardiness = "tender", difficulty = "easy", confidence = "high",
+            )
+        }
+        fun days(key: String) = v.getValue(key).jsonObject.map { (kind, days) -> ReminderKind.valueOf(kind) to days.jsonPrimitive.int }.toMap()
+        val plant = PlantRow("p", null, null, null, "", null, null, null, PlantLook(light = v.text("light_was")), waterIntervalDays = v.int("water_interval_days"))
+        val reminders = days("reminders").map { (kind, days) -> ReminderRow("r", "p", kind, days, LocalDate.EPOCH) }
+        assertEquals(v.text("name"), days("after"), Reminders.afterSpecies(plant, care("was"), reminders, care("now"), PlantLook(light = v.text("light"))))
     }
 }
