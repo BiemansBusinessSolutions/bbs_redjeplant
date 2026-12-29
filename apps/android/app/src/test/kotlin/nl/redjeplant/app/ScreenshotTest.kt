@@ -1,5 +1,6 @@
 package nl.redjeplant.app
 
+import android.Manifest
 import android.app.Activity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -103,6 +104,7 @@ class ScreenshotTest(private val qualifiers: String) {
     private fun photograph(
         name: String, folder: String = "photo", from: File = File(System.getProperty("rjp.shared"), "conformance/identification"),
     ) {
+        shadowOf(compose.activity.application).grantPermissions(Manifest.permission.CAMERA)
         compose.onNodeWithContentDescription(string(R.string.identify_take)).performScrollTo().performClick()
         compose.waitForIdle()
         val activity = shadowOf(compose.activity)

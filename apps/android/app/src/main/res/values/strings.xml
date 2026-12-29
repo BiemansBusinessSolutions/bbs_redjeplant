@@ -270,6 +270,8 @@
     <string name="identify_own">Geef zelf een naam</string>
     <string name="identify_error">Deze foto kon niet worden bekeken. Probeer een andere.</string>
     <string name="identify_no_camera">Er is geen camera-app gevonden.</string>
+    <string name="camera_off">Red je plant mag de camera niet gebruiken. Dat kun je veranderen in de instellingen van je telefoon.</string>
+    <string name="camera_off_settings">Instellingen openen</string>
     <string name="identify_credits">Van wie zijn deze foto’s?</string>
     <string name="photo_alt">Foto van %1$s</string>
     <string name="photo_enlarge">Foto vergroten</string>
@@ -357,7 +359,9 @@
     <string name="sync_share_off">Dit apparaat synchroniseert niet. Scan de QR-code met een apparaat dat dat wel doet.</string>
     <string name="sync_share_close">Sluiten</string>
     <string name="sync_scan">Scan een QR-code</string>
-    <string name="sync_scan_none">Op de foto staat geen QR-code die hier past. Probeer het van dichterbij.</string>
+    <string name="sync_scan_aim">Richt de camera op de QR-code.</string>
+    <string name="sync_scan_other">Deze QR-code past hier niet.</string>
+    <string name="sync_scan_failed">De camera werkt nu niet.</string>
     <string name="sync_looking">Even kijken…</string>
     <string name="sync_updated">Bijgewerkt: %1$s</string>
     <string name="sync_never">Nog niet bijgewerkt</string>

@@ -65,7 +65,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.redjeplant.app.R
 import nl.redjeplant.app.billing.ManageSubscription
-import nl.redjeplant.app.data.PlantPhoto
 import nl.redjeplant.app.sync.SyncAttention
 import nl.redjeplant.app.sync.SyncOffer
 import nl.redjeplant.app.sync.SyncState
@@ -84,9 +83,9 @@ import nl.redjeplant.core.sync.PlantCode
 import nl.redjeplant.core.sync.Subscription
 import nl.redjeplant.core.sync.SyncException
 
-/** Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md). [pay] is the way to pay, and [photo] is for a QR code. */
+/** Sync: making or entering a plant code, paying, and everything after (shared/sync/SPEC.md). [pay] is the way to pay. */
 @Composable
-fun SyncScreen(model: SyncViewModel, photo: PlantPhoto, onBack: () -> Unit, pay: @Composable () -> Unit) {
+fun SyncScreen(model: SyncViewModel, onBack: () -> Unit, pay: @Composable () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val sync by model.syncState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(model) {
@@ -94,11 +93,11 @@ fun SyncScreen(model: SyncViewModel, photo: PlantPhoto, onBack: () -> Unit, pay:
         onPauseOrDispose {}
     }
     BackHandler(state.join != null || state.newDevice != null) { if (state.newDevice != null) model.closeNew() else model.leave() }
-    SyncContent(state, sync, model, photo, onBack, pay)
+    SyncContent(state, sync, model, onBack, pay)
 }
 
 @Composable
-internal fun SyncContent(state: SyncScreenState, sync: SyncState, model: SyncViewModel, photo: PlantPhoto, onBack: () -> Unit, pay: @Composable () -> Unit) {
+internal fun SyncContent(state: SyncScreenState, sync: SyncState, model: SyncViewModel, onBack: () -> Unit, pay: @Composable () -> Unit) {
     CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
         Column(
             Modifier.fillMaxSize().background(Rjp.colours.background).verticalScroll(rememberScrollState()).statusBarsPadding(),
@@ -110,10 +109,10 @@ internal fun SyncContent(state: SyncScreenState, sync: SyncState, model: SyncVie
                 when {
                     sync.status == SyncStatus.LOADING -> CircularProgressIndicator(Modifier.padding(24.dp))
                     state.newDevice != null -> Share(state, sync, state.newDevice, model)
-                    state.join != null && model.canJoin(sync) -> Join(state, state.join, model, photo)
+                    state.join != null && model.canJoin(sync) -> Join(state, state.join, model)
                     sync.status == SyncStatus.OFF -> Off(state, sync.removed, model)
                     !sync.kept -> NewCode(state, sub, model)
-                    else -> On(state, sync, model, photo, pay)
+                    else -> On(state, sync, model, pay)
                 }
             }
         }
@@ -214,13 +213,13 @@ private fun copy(context: Context, code: String) {
 }
 
 @Composable
-private fun Join(state: SyncScreenState, join: JoinState, model: SyncViewModel, photo: PlantPhoto) {
+private fun Join(state: SyncScreenState, join: JoinState, model: SyncViewModel) {
     Title(stringResource(R.string.sync_join_title))
     Stack {
         if (!join.complete) {
             if (join.pair != null) {
                 Pair(join.pair, join.pairOver, model)
-                ScanCode(photo, model::scannedCode)
+                ScanCode(model::scannedCode)
                 Text(stringResource(R.string.sync_join_heading), Modifier.padding(top = 22.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             }
             Text(stringResource(R.string.sync_join_body))
@@ -325,7 +324,7 @@ private fun Devices(state: SyncScreenState, devices: List<Device>, model: SyncVi
 }
 
 @Composable
-private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, photo: PlantPhoto, pay: @Composable () -> Unit) {
+private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, pay: @Composable () -> Unit) {
     val sub = sync.garden?.subscription
     val gone = sync.attention == SyncAttention.GONE
     Title(stringResource(R.string.sync_heading))
@@ -350,7 +349,7 @@ private fun On(state: SyncScreenState, sync: SyncState, model: SyncViewModel, ph
         if (sync.devices.isNotEmpty()) Section(stringResource(R.string.sync_devices_heading)) { Devices(state, sync.devices, model) }
         if (sub.state != Subscription.State.NONE) Section(stringResource(R.string.sync_device_heading)) {
             Text(stringResource(R.string.sync_device_body))
-            ScanCode(photo, model::scannedNew)
+            ScanCode(model::scannedNew)
             if (state.asking == null) Problem(state.problem)
             LineButton(stringResource(if (state.shown) R.string.sync_hide else R.string.sync_show), model::show, Modifier.padding(top = 6.dp))
             if (state.shown) Stack(Modifier.padding(top = 8.dp)) {
