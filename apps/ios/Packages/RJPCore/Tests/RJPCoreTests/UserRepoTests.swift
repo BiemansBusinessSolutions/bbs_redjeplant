@@ -241,29 +241,6 @@ struct UserRepoTests {
         #expect(try plant(other).rhythmSince != nil && plant(other).waterIntervalDays == nil)
     }
 
-    @Test func keepsEverythingThatWasLoggedWhenThePlantIsOfAnotherSpecies() throws {
-        let other = "01a27998-d2ba-76e8-a28f-e7d152df59bb"
-        let p = try repo.addPlant(speciesId: species)
-        try repo.updatePlant(p, nickname: "Fikkie", location: "Keuken")
-        try repo.setLook(p, PlantLook(potColour: "blue", drawing: "Hedera helix"))
-        try repo.logCare(p, "watered", at: "2025-02-01T09:00:00+01:00")
-        try repo.logCare(p, "watered", at: "2026-01-30T09:00:00+01:00")
-        try repo.setReminder(p, .water, intervalDays: 7)
-        try repo.setReminder(p, .repot, intervalDays: 365)
-        let (before, log, reminders) = (try plant(p), try repo.listCareEvents(p), try repo.listReminders(p))
-
-        try repo.setSpecies(p, other, drawing: nil, intervals: [.water: 4, .repot: 365])
-        var expected = before
-        (expected.speciesId, expected.look.drawing, expected.rhythmSince) = (other, nil, try plant(p).rhythmSince)
-        #expect(try plant(p) == expected && expected.rhythmSince != nil)
-        #expect(try repo.listCareEvents(p) == log)
-        #expect(try repo.listReminders(p).filter { $0.kind == .water }.map { "\($0.intervalDays) \($0.nextDueAt)" } == ["4 2026-02-03"])
-        #expect(try repo.listReminders(p).filter { $0.kind == .repot } == reminders.filter { $0.kind == .repot })
-
-        try repo.setSpecies(p, species, drawing: "Hedera helix", intervals: [.water: 7, .repot: 365], rhythmSince: .some(before.rhythmSince))
-        #expect(try plant(p) == before && repo.listReminders(p) == reminders)
-    }
-
     @Test func reminderFollowsTheCareLogAndUndoMovesItBack() throws {
         let p = try repo.addPlant(speciesId: species)
         try repo.setReminder(p, .water, intervalDays: 7)

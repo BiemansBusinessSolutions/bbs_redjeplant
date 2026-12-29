@@ -12,22 +12,6 @@ public enum Reminders {
         }
     }
 
-    private static func suggestion(_ kind: ReminderKind, _ profile: CareProfile?, _ look: PlantLook) -> Int? {
-        if kind == .water, let profile { return Watering.suggest(waterNeed: profile.waterNeed, look: look).days }
-        return suggestInterval(kind, profile)
-    }
-
-    /// The days of each of the `reminders` once `plant`, until now of the species of `was`, is of the species of `now`: a suggestion
-    /// follows the species, a choice of the user stays (shared/user-db/README.md, Another species). `look` is how the plant looks now.
-    public static func afterSpecies(_ plant: PlantRow, was: CareProfile?, _ reminders: [ReminderRow], now: CareProfile?, look: PlantLook) -> [ReminderKind: Int] {
-        var days: [ReminderKind: Int] = [:]
-        for r in reminders {
-            let chosen = r.intervalDays != suggestion(r.kind, was, plant.look) || (r.kind == .water && plant.waterIntervalDays != nil)
-            days[r.kind] = chosen ? r.intervalDays : suggestion(r.kind, now, look) ?? r.intervalDays
-        }
-        return days
-    }
-
     /// Reminders due on or before `today`.
     public static func due(_ reminders: [ReminderRow], _ today: LocalDate) -> [ReminderRow] { reminders.filter { $0.nextDueAt <= today } }
 
