@@ -27,19 +27,30 @@ public actor PhotoVotes {
     /// 1 or -1 per photo that was voted on here, 0 when that was taken back.
     public func votes() -> [String: Int] { mine().mapValues(\.vote) }
 
-    /// Throws when the server did not take it; nothing has changed then.
+    private func keep(_ photo: String, _ voter: String, _ vote: Int) {
+        var all = mine()
+        all[photo] = Mine(voter: voter, vote: vote)
+        kept = all
+        try? JSONEncoder().encode(all).write(to: file, options: .atomic)
+    }
+
+    /// Throws when the server did not take it; the vote is then as it was. Kept before it is sent: whoever leaves or presses
+    /// again before the answer must still have the number, or the vote cannot be taken back.
     public func vote(_ photo: String, _ vote: Int) async throws {
+        let before = mine()[photo]?.vote ?? 0
         let voter = mine()[photo]?.voter ?? (0..<16).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
         guard let url = URL(string: "\(Site.url)/v1/gallery/votes/\(photo)") else { throw Site.Unreachable() }
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data(JSON.object(["voter": .string(voter), "vote": .number(Double(vote))]).text.utf8)
-        guard try await send(request, 1024).status == 200 else { throw Site.Unreachable() }
-        var all = mine()
-        all[photo] = Mine(voter: voter, vote: vote)
-        kept = all
-        try? JSONEncoder().encode(all).write(to: file, options: .atomic)
+        keep(photo, voter, vote)
+        do {
+            guard try await send(request, 1024).status == 200 else { throw Site.Unreachable() }
+        } catch {
+            keep(photo, voter, before)
+            throw error
+        }
     }
 
     /// The score per photo of a plant. Empty when the server cannot be reached: the photos then keep their own order.
