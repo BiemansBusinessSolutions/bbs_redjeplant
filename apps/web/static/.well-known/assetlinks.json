@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "nl.redjeplant.app",
+      "sha256_cert_fingerprints": [
+        "A7:E4:F7:63:B6:85:4D:8A:55:76:85:59:47:3D:10:25:5F:2A:7C:87:E0:F3:58:96:FA:7C:F3:25:E3:D1:5D:D7",
+        "92:44:D8:2E:A6:64:74:22:99:1D:23:3F:E7:0D:10:E1:09:58:5A:F6:28:73:8E:5B:64:2B:FC:18:48:36:EE:D2",
+        "4C:08:52:6A:34:FE:E0:94:80:0C:CD:04:DF:03:83:07:6A:C0:10:8F:7C:B2:73:B1:46:B3:35:51:2E:7B:EE:E2"
+      ]
+    }
+  }
+]

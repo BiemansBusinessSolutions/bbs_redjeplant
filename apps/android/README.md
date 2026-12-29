@@ -58,8 +58,8 @@ The rules are in [`shared/sync/SPEC.md`](../../shared/sync/SPEC.md). Encryption,
 - A round runs when the app opens, a few seconds after a change, when the app closes with something unsent (WorkManager), and before the daily reminders.
 - The plant code is in the user DB, encrypted with a key in the Android Keystore. When a phone loses that key, the app asks for the code again.
 - The settings only show sync when the server has it. A new plant code can only be made when the server can check purchases (`GET /v1/billing/google`).
-- The link in the QR code opens the app only when `https://redjeplant.nl/.well-known/assetlinks.json` names the SHA-256 of the app signing key (Play Console, App integrity).
-  Until that file is there, the link opens the site.
+- The link in the QR code opens the app because [`assetlinks.json`](../web/static/.well-known/assetlinks.json) on the site names the SHA-256 of the app signing keys: the current one
+  (classical and post-quantum) and the one before it (Play Console, App signing). When a key changes, change that file too. A debug build is not in it, so there the link opens the site.
 
 ## Paying for sync
 
