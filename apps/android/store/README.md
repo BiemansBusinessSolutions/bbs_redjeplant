@@ -58,8 +58,7 @@ In Play Console, next to the new images, the release notes and the Data safety a
 1. **Content rating:** fill in the questionnaire again, with digital purchases: yes.
 2. **App access:** sync is behind a subscription, so Google's reviewers need a way in: a plant code of an empty garden, kept free with
    [`gift.php`](../../../server/SYNC.md). The code itself is not in this repository.
-3. **App integrity:** the SHA-256 of the app signing key, for `assetlinks.json` on the site. Until then a plant code's QR code opens the site.
-4. **Release notes:** [release-notes.md](release-notes.md).
+3. **Release notes:** [release-notes.md](release-notes.md).
 
 ## Accessibility
 

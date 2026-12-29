@@ -12,7 +12,7 @@ const PREFIX = 'rjp-app-';
 // The cache key of the single-page app shell (index.html).
 const SHELL = '/';
 const CACHE = `${PREFIX}${version}`;
-const BYPASS = /^\/(v1|data)\/|^\/healthz$/;
+const BYPASS = /^\/(v1|data|\.well-known)\/|^\/healthz$/;
 const PHOTOS = 'rjp-plant-images';
 const PHOTO = /^\/data\/(plant-images\/inat-\d+-[td]\.webp|gallery\/inat-\d+-[lm]\.jpe?g)$/;
 const abs = (path: string) => `/${path.replace(/^\/+/, '')}`;
