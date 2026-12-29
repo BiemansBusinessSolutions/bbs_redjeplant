@@ -16,6 +16,8 @@ onnxruntime = "1.23.0"
 billing = "9.2.1"
 zxing = "3.6.0"
 camera = "1.7.0"
+# Only to replace the old 1.1.0 that the billing library brings in; Play Console warns about it.
+fragment = "1.9.2"
 junit = "4.13.2"
 androidx-test-ext-junit = "1.3.0"
 androidx-test-runner = "1.7.0"
@@ -46,6 +48,7 @@ billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = 
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
 androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 junit = { module = "junit:junit", version.ref = "junit" }
