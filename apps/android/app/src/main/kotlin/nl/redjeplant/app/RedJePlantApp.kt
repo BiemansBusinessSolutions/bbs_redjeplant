@@ -42,8 +42,6 @@ class RedJePlantApp : Application() {
     /** The photo to identify, and the one that becomes the photo of a plant in My plants. */
     val photo: PlantPhoto by lazy { PlantPhoto(this, "photo") }
     val ownPhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/own") }
-    /** A QR code of a device that wants to sync. */
-    val codePhoto: PlantPhoto by lazy { PlantPhoto(this, "photo/code") }
     val ownPhotos: OwnPhotos by lazy { OwnPhotos(userDb) }
     val galleryPhotos: GalleryPhotos by lazy { GalleryPhotos(this) }
     val photoVotes: PhotoVotes by lazy { PhotoVotes(getSharedPreferences("photo_votes", MODE_PRIVATE), Site::send) }

@@ -32,3 +32,5 @@ scan the screen of a computer and not the other way around, and removing a devic
 - A device appears in the list after its app or the site was opened once in the new version.
 - iPhone: a site on the home screen has its own storage. Scanning with the camera app opens Safari instead, so the site reads the QR code
   itself: live, with the camera (`getUserMedia` and jsQR, on the device), and from a photo where the camera is not allowed. Until 2026-12-28 there was only the photo, which was awkward (Bas).
+- Android: the app scans live with CameraX and ZXing, on the phone. Google's own scanner would not need the camera permission, but it is closed and comes with Play Services. With the permission in the manifest, Android
+  opens the camera app for a plant photo only once it is given, so those buttons ask for it too.

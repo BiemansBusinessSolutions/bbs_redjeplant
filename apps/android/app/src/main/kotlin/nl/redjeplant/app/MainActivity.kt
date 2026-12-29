@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         val app = application as RedJePlantApp
         // A new start has no use for a photo that was left behind when Android closed the app.
         if (savedInstanceState == null) {
-            listOf(app.photo, app.ownPhoto, app.codePhoto).forEach { it.delete() }
+            listOf(app.photo, app.ownPhoto).forEach { it.delete() }
             openLink(intent)
         }
         setContent {
@@ -219,7 +219,7 @@ private fun AppNav(app: RedJePlantApp, link: MutableStateFlow<String?>) {
                     linked?.let(model::openLink)
                     link.value = null
                 }
-                SyncScreen(model, app.codePhoto, onBack = { nav.popBackStack() }) {
+                SyncScreen(model, onBack = { nav.popBackStack() }) {
                     val pay: SubscribeViewModel = viewModel(factory = viewModelFactory { initializer { SubscribeViewModel(PlayShop(app), app.purchases, onPaid = app.sync::refresh) } })
                     SubscribeBlock(pay)
                 }
