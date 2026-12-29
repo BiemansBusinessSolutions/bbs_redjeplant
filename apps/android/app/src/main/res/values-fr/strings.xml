@@ -159,11 +159,15 @@
     <string name="settings_title">Réglages</string>
     <string name="settings_language">Langue</string>
     <string name="settings_about">À propos de Red je plant</string>
-    <string name="settings_about_body">Red je plant est gratuit.</string>
+    <string name="settings_about_body">Red je plant est une appli gratuite qui t\'aide à garder en vie les plantes d\'intérieur courantes, et si possible à les rendre un peu heureuses.</string>
+    <string name="settings_about_why">Je l\'ai commencée parce que s\'occuper de ses plantes devrait être simple. Savoir quand ton monstera a soif ne devrait pas se cacher derrière un abonnement, et tu ne devrais pas non plus le payer avec tes données. Je fais cette appli pour le plaisir, sur mon temps libre. Elle est gratuite et ouverte, et elle le restera.</string>
+    <string name="settings_about_sync">Tu veux les mêmes plantes sur ton téléphone et ton ordinateur ? Tu peux les synchroniser avec mon serveur. C\'est la seule chose payante, parce que ce serveur me coûte de l\'argent aussi.</string>
+    <string name="settings_about_code">Le code est public. Tout le monde peut l\'utiliser, le bricoler et en faire quelque chose de beau, tant que ce n\'est pas commercial. Pas question donc de le vendre comme ta propre appli.</string>
     <string name="legal_made_by">Créé par</string>
     <string name="legal_kvk">N° KvK (registre du commerce)</string>
     <string name="legal_vat">N° de TVA</string>
     <string name="legal_details">Informations sur l’entreprise</string>
+    <string name="legal_source">Code source</string>
     <string name="legal_licence">Licence : PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Français</string>
     <string name="settings_version">Version %1$s</string>

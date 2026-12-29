@@ -160,11 +160,15 @@
     <string name="settings_title">Instellingen</string>
     <string name="settings_language">Taal</string>
     <string name="settings_about">Over Red je plant</string>
-    <string name="settings_about_body">Red je plant is gratis.</string>
+    <string name="settings_about_body">Red je plant is een gratis app die je helpt om gewone kamerplanten in leven te houden, en als het even kan ook een beetje gelukkig.</string>
+    <string name="settings_about_why">Ik ben eraan begonnen omdat voor je planten zorgen simpel hoort te zijn. Wanneer je monstera dorst heeft, hoort niet achter een betaalmuur te zitten, en je hoeft er ook niet met je gegevens voor te betalen. Ik maak de app voor mijn plezier, in mijn vrije tijd. Hij is gratis en open, en dat blijft zo.</string>
+    <string name="settings_about_sync">Wil je dezelfde planten op je telefoon én je computer? Dan kun je ze synchroniseren via mijn server. Dat is het enige wat geld kost, want die server kost mij dat ook.</string>
+    <string name="settings_about_code">De code is openbaar. Iedereen mag hem gebruiken, eraan sleutelen en er iets moois van maken, zolang het niet commercieel is. Hem verkopen als je eigen app mag dus niet.</string>
     <string name="legal_made_by">Gemaakt door</string>
     <string name="legal_kvk">KvK</string>
     <string name="legal_vat">Btw-id</string>
     <string name="legal_details">Bedrijfsgegevens</string>
+    <string name="legal_source">Broncode</string>
     <string name="legal_licence">Licentie: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Nederlands</string>
     <string name="settings_version">Versie %1$s</string>

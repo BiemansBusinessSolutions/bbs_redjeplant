@@ -3,6 +3,7 @@ import SwiftUI
 
 private let company = "https://redjeplant.nl/settings"
 private let privacy = "https://redjeplant.nl/privacy.html"
+private let source = "https://github.com/BiemansBusinessSolutions/bbs_redjeplant"
 
 @Observable
 final class SettingsModel {
@@ -61,6 +62,9 @@ private struct About: View {
 
     var body: some View {
         Text(t("settings_about_body"))
+        Text(t("settings_about_why"))
+        Text(t("settings_about_sync"))
+        Text(t("settings_about_code"))
         if let legal {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t("legal_made_by")).type(.bodyMedium).foregroundStyle(Rjp.muted)
@@ -76,6 +80,7 @@ private struct About: View {
         // It links to the site of the company, which has the postal address.
         WebLink(text: t("legal_details"), url: URL(string: company))
         WebLink(text: t("settings_privacy"), url: URL(string: privacy))
+        WebLink(text: t("legal_source"), url: URL(string: source))
         Text(t("settings_version", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
         if let plantData { Text(t("settings_plant_data", plantData)) }
         Text(t("legal_licence"))

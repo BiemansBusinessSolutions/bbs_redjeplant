@@ -159,11 +159,15 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_about">Über Red je plant</string>
-    <string name="settings_about_body">Red je plant ist kostenlos.</string>
+    <string name="settings_about_body">Red je plant ist eine kostenlose App, die dir hilft, gängige Zimmerpflanzen am Leben zu halten, und wenn es klappt, auch ein bisschen glücklich.</string>
+    <string name="settings_about_why">Ich habe damit angefangen, weil Pflanzenpflege einfach sein sollte. Wann deine Monstera Durst hat, gehört nicht hinter eine Bezahlschranke, und du sollst dafür auch nicht mit deinen Daten bezahlen. Ich mache die App aus Spaß, in meiner Freizeit. Sie ist kostenlos und offen, und das bleibt so.</string>
+    <string name="settings_about_sync">Du willst dieselben Pflanzen auf dem Handy und auf dem Computer? Dann kannst du sie über meinen Server synchronisieren. Nur das kostet Geld, denn der Server kostet mich auch welches.</string>
+    <string name="settings_about_code">Der Code ist öffentlich. Alle dürfen ihn nutzen, daran basteln und etwas Schönes daraus machen, solange es nicht kommerziell ist. Ihn als eigene App zu verkaufen, geht also nicht.</string>
     <string name="legal_made_by">Gemacht von</string>
     <string name="legal_kvk">KvK-Nr. (Handelsregister)</string>
     <string name="legal_vat">USt-IdNr.</string>
     <string name="legal_details">Angaben zum Unternehmen</string>
+    <string name="legal_source">Quellcode</string>
     <string name="legal_licence">Lizenz: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Deutsch</string>
     <string name="settings_version">Version %1$s</string>
