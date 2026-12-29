@@ -108,6 +108,27 @@ struct WateringConformanceTests {
         }
     }
 
+    @Test func anotherSpecies() throws {
+        func care(_ v: JSON?) throws -> CareProfile? {
+            guard let v, v.object != nil else { return nil }
+            return CareProfile(
+                waterNeed: try v.need("water_need", \.string), soilMoisture: "moist", light: "shade", humidity: "medium", repotIntervalMonths: try v.need("repot_interval_months", \.int),
+                fertilizeWeeks: v.number("fertilize_weeks"), toxicityPets: "none", toxicityChildren: "none", category: "indoor", hardiness: "tender", difficulty: "easy", confidence: "high",
+            )
+        }
+        func days(_ v: JSON?) -> [ReminderKind: Int] {
+            var days: [ReminderKind: Int] = [:]
+            for kind in ReminderKind.allCases { days[kind] = v?.number(kind.rawValue) }
+            return days
+        }
+        for v in try cases("species_change") {
+            let plant = PlantRow(id: "p", createdAt: "", look: PlantLook(light: v.text("light_was")), waterIntervalDays: v.number("water_interval_days"))
+            let reminders = days(v["reminders"]).map { ReminderRow(id: "r", plantId: "p", kind: $0, intervalDays: $1, nextDueAt: LocalDate("2026-12-22")!) }
+            let after = Reminders.afterSpecies(plant, was: try care(v["was"]), reminders, now: try care(v["now"]), look: PlantLook(light: v.text("light")))
+            #expect(after == days(v["after"]), "\(v.text)")
+        }
+    }
+
     @Test func offer() throws {
         for v in try cases("offer") {
             let events = try v.list("events").map { CareEventRow(id: "e", plantId: "p", type: try $0.need("type", \.string), occurredAt: try $0.need("occurred_at", \.string), note: nil) }

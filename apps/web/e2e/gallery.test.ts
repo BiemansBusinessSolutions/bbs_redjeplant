@@ -18,9 +18,12 @@ test.beforeEach(async ({ page }) => {
 test('likes a photo, takes it back, and shows the most liked photo first', async ({ page }) => {
   const votes: { photo: string; voter: string; vote: number }[] = [];
   let status = 200;
-  await page.route('**/v1/gallery/votes/*', (route) => {
+  await page.route('**/v1/gallery/votes/*', async (route) => {
+    const answer = { status, json: {} };
     votes.push({ photo: route.request().url().split('/').pop()!, ...route.request().postDataJSON() });
-    return route.fulfill({ status, json: {} });
+    // Slow, so that the reload below comes before the answer. Nobody is there to take it then.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.fulfill(answer).catch(() => {});
   });
   await page.goto('/search?q=gatenplant');
   await page.locator('main a[href^="/species/"]').first().click();
