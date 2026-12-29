@@ -160,11 +160,15 @@
     <string name="settings_title">Instellingen</string>
     <string name="settings_language">Taal</string>
     <string name="settings_about">Over Red je plant</string>
-    <string name="settings_about_body">Red je plant is gratis.</string>
+    <string name="settings_about_body">Red je plant is een gratis app die je helpt om gewone kamerplanten in leven te houden, en als het even kan ook een beetje gelukkig.</string>
+    <string name="settings_about_why">Ik ben eraan begonnen omdat voor je planten zorgen simpel hoort te zijn. Wanneer je monstera dorst heeft, hoort niet achter een betaalmuur te zitten, en je hoeft er ook niet met je gegevens voor te betalen. Ik maak de app voor mijn plezier, in mijn vrije tijd. Hij is gratis en open, en dat blijft zo.</string>
+    <string name="settings_about_sync">Wil je dezelfde planten op je telefoon én je computer? Dan kun je ze synchroniseren via mijn server. Dat is het enige wat geld kost, want die server kost mij dat ook.</string>
+    <string name="settings_about_code">De code is openbaar. Iedereen mag hem gebruiken, eraan sleutelen en er iets moois van maken, zolang het niet commercieel is. Hem verkopen als je eigen app mag dus niet.</string>
     <string name="legal_made_by">Gemaakt door</string>
     <string name="legal_kvk">KvK</string>
     <string name="legal_vat">Btw-id</string>
     <string name="legal_details">Bedrijfsgegevens</string>
+    <string name="legal_source">Broncode</string>
     <string name="legal_licence">Licentie: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Nederlands</string>
     <string name="settings_version">Versie %1$s</string>
@@ -176,7 +180,7 @@
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Maat en plek</string>
     <string name="look_tab_drawing">Tekening</string>
-    <string name="look_tab_name">Naam en plek</string>
+    <string name="look_tab_name">Naam, plek en soort</string>
     <string name="look_colour">Kleur</string>
     <string name="look_colour_orange">Oranje</string>
     <string name="look_colour_blue">Blauw</string>
@@ -211,6 +215,10 @@
     <string name="look_drawing">Lijkt een andere tekening beter?</string>
     <string name="look_drawing_search">Zoek een plant</string>
     <string name="look_drawing_reset">Terug naar de eerste tekening</string>
+    <string name="look_species">Is het toch een andere plant?</string>
+    <string name="look_species_now">Nu gekozen: %1$s</string>
+    <string name="look_species_keep">Kies de goede. Alles wat je hebt bijgehouden, blijft staan.</string>
+    <string name="look_species_undo">Terug naar %1$s</string>
     <string name="thirst_feel_in_days">Voel over %1$s dagen nog eens</string>
     <string name="thirst_feel_tomorrow">Voel morgen nog eens</string>
     <string name="water_still_wet">De grond is nog nat</string>
@@ -266,6 +274,8 @@
     <string name="identify_own">Geef zelf een naam</string>
     <string name="identify_error">Deze foto kon niet worden bekeken. Probeer een andere.</string>
     <string name="identify_no_camera">Er is geen camera-app gevonden.</string>
+    <string name="camera_off">Red je plant mag de camera niet gebruiken. Dat kun je veranderen in de instellingen van je telefoon.</string>
+    <string name="camera_off_settings">Instellingen openen</string>
     <string name="identify_credits">Van wie zijn deze foto’s?</string>
     <string name="photo_alt">Foto van %1$s</string>
     <string name="photo_enlarge">Foto vergroten</string>
@@ -353,7 +363,9 @@
     <string name="sync_share_off">Dit apparaat synchroniseert niet. Scan de QR-code met een apparaat dat dat wel doet.</string>
     <string name="sync_share_close">Sluiten</string>
     <string name="sync_scan">Scan een QR-code</string>
-    <string name="sync_scan_none">Op de foto staat geen QR-code die hier past. Probeer het van dichterbij.</string>
+    <string name="sync_scan_aim">Richt de camera op de QR-code.</string>
+    <string name="sync_scan_other">Deze QR-code past hier niet.</string>
+    <string name="sync_scan_failed">De camera werkt nu niet.</string>
     <string name="sync_looking">Even kijken…</string>
     <string name="sync_updated">Bijgewerkt: %1$s</string>
     <string name="sync_never">Nog niet bijgewerkt</string>

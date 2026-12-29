@@ -159,11 +159,15 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_about">Über Red je plant</string>
-    <string name="settings_about_body">Red je plant ist kostenlos.</string>
+    <string name="settings_about_body">Red je plant ist eine kostenlose App, die dir hilft, gängige Zimmerpflanzen am Leben zu halten, und wenn es klappt, auch ein bisschen glücklich.</string>
+    <string name="settings_about_why">Ich habe damit angefangen, weil Pflanzenpflege einfach sein sollte. Wann deine Monstera Durst hat, gehört nicht hinter eine Bezahlschranke, und du sollst dafür auch nicht mit deinen Daten bezahlen. Ich mache die App aus Spaß, in meiner Freizeit. Sie ist kostenlos und offen, und das bleibt so.</string>
+    <string name="settings_about_sync">Du willst dieselben Pflanzen auf dem Handy und auf dem Computer? Dann kannst du sie über meinen Server synchronisieren. Nur das kostet Geld, denn der Server kostet mich auch welches.</string>
+    <string name="settings_about_code">Der Code ist öffentlich. Alle dürfen ihn nutzen, daran basteln und etwas Schönes daraus machen, solange es nicht kommerziell ist. Ihn als eigene App zu verkaufen, geht also nicht.</string>
     <string name="legal_made_by">Gemacht von</string>
     <string name="legal_kvk">KvK-Nr. (Handelsregister)</string>
     <string name="legal_vat">USt-IdNr.</string>
     <string name="legal_details">Angaben zum Unternehmen</string>
+    <string name="legal_source">Quellcode</string>
     <string name="legal_licence">Lizenz: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Deutsch</string>
     <string name="settings_version">Version %1$s</string>
@@ -175,7 +179,7 @@
     <string name="look_tab_pot">Topf</string>
     <string name="look_tab_size">Größe und Platz</string>
     <string name="look_tab_drawing">Zeichnung</string>
-    <string name="look_tab_name">Name und Platz</string>
+    <string name="look_tab_name">Name, Platz und Art</string>
     <string name="look_colour">Farbe</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Blau</string>
@@ -210,6 +214,10 @@
     <string name="look_drawing">Passt eine andere Zeichnung besser?</string>
     <string name="look_drawing_search">Such eine Pflanze</string>
     <string name="look_drawing_reset">Zurück zur ersten Zeichnung</string>
+    <string name="look_species">Ist es doch eine andere Pflanze?</string>
+    <string name="look_species_now">Jetzt gewählt: %1$s</string>
+    <string name="look_species_keep">Wähl die richtige. Alles, was du eingetragen hast, bleibt.</string>
+    <string name="look_species_undo">Zurück zu %1$s</string>
     <string name="thirst_feel_in_days">Fühl in %1$s Tagen noch einmal</string>
     <string name="thirst_feel_tomorrow">Fühl morgen noch einmal</string>
     <string name="water_still_wet">Die Erde ist noch nass</string>
@@ -265,6 +273,8 @@
     <string name="identify_own">Selbst einen Namen geben</string>
     <string name="identify_error">Dieses Foto konnte nicht gelesen werden. Versuch es mit einem anderen.</string>
     <string name="identify_no_camera">Es wurde keine Kamera-App gefunden.</string>
+    <string name="camera_off">Red je plant darf die Kamera nicht benutzen. Das kannst du in den Einstellungen deines Handys ändern.</string>
+    <string name="camera_off_settings">Einstellungen öffnen</string>
     <string name="identify_credits">Von wem sind diese Fotos?</string>
     <string name="photo_alt">Foto: %1$s</string>
     <string name="photo_enlarge">Foto vergrößern</string>
@@ -352,7 +362,9 @@
     <string name="sync_share_off">Dieses Gerät synchronisiert nicht. Scanne den QR-Code mit einem Gerät, das das tut.</string>
     <string name="sync_share_close">Schließen</string>
     <string name="sync_scan">QR-Code scannen</string>
-    <string name="sync_scan_none">Auf dem Foto ist kein QR-Code, der hier passt. Versuch es aus der Nähe.</string>
+    <string name="sync_scan_aim">Richte die Kamera auf den QR-Code.</string>
+    <string name="sync_scan_other">Dieser QR-Code passt hier nicht.</string>
+    <string name="sync_scan_failed">Die Kamera funktioniert gerade nicht.</string>
     <string name="sync_looking">Einen Moment…</string>
     <string name="sync_updated">Aktualisiert: %1$s</string>
     <string name="sync_never">Noch nicht aktualisiert</string>

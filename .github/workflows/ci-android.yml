@@ -102,7 +102,7 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd --force -n ci -k "$image" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -gpu swiftshader_indirect -camera-back emulated > "$RUNNER_TEMP/emulator.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/emulator.pid"
           sleep 20
           # Fail fast, with the emulator's own output, if it did not start.

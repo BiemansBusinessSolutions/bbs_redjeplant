@@ -62,6 +62,7 @@ import nl.redjeplant.core.legal.LegalDetails
 /** The postal address stands there, and not in the app. */
 private const val COMPANY = "https://redjeplant.nl/settings"
 private const val PRIVACY = "https://redjeplant.nl/privacy.html"
+private const val SOURCE = "https://github.com/BiemansBusinessSolutions/bbs_redjeplant"
 
 /** Sync, language and who makes the app. [again] is a press on the tab that is already open: back to the top. */
 @Composable
@@ -96,7 +97,7 @@ fun SettingsContent(
                 LineButton(stringResource(if (syncs) R.string.sync_settings_manage else R.string.sync_settings_open), onSync, Modifier.padding(top = 8.dp))
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Section(stringResource(R.string.settings_language)) { Language() }
-            Section(stringResource(R.string.settings_about)) { About(state.legal, state.plantData) }
+            Section(stringResource(R.string.settings_about)) { About(state.legal, state.plantData, syncs || state.syncOffered) }
         }
     }
 }
@@ -116,10 +117,13 @@ private fun Language() {
 }
 
 @Composable
-private fun About(legal: LegalDetails?, plantData: String?) {
+private fun About(legal: LegalDetails?, plantData: String?, sync: Boolean) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     Text(stringResource(R.string.settings_about_body))
+    Text(stringResource(R.string.settings_about_why))
+    if (sync) Text(stringResource(R.string.settings_about_sync))
+    Text(stringResource(R.string.settings_about_code))
     if (legal != null) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(stringResource(R.string.legal_made_by), color = Rjp.colours.muted, style = MaterialTheme.typography.bodyMedium)
@@ -141,6 +145,7 @@ private fun About(legal: LegalDetails?, plantData: String?) {
     val links = LocalUriHandler.current
     Link(stringResource(R.string.legal_details)) { links.openUri(COMPANY) }
     Link(stringResource(R.string.settings_privacy)) { links.openUri(PRIVACY) }
+    Link(stringResource(R.string.legal_source)) { links.openUri(SOURCE) }
     Text(stringResource(R.string.settings_version, version))
     if (plantData != null) Text(stringResource(R.string.settings_plant_data, plantData))
     Text(stringResource(R.string.legal_licence))
@@ -152,6 +157,7 @@ private val SOFTWARE = listOf(
     "Android Jetpack, Kotlin, Guava, JSpecify, ZXing, MobileNetV4 (timm)" to "apache-2.0.txt",
     "BioCLIP 2" to "bioclip-2-MIT.txt",
     "Bouncy Castle" to "bouncy-castle-MIT.txt",
+    "libyuv" to "libyuv-BSD.txt",
     "ONNX Runtime" to "onnx-runtime-MIT.txt",
     "Rethink Sans" to "rethink-sans-OFL.txt",
 )

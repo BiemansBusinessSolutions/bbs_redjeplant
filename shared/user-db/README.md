@@ -88,6 +88,18 @@ reminder or a rhythm by itself. The [shared vectors](../conformance/watering/wat
   `outdoor` plants, orchids (`Orchidaceae`, in bark) and air plants (`Tillandsia`).
 - **Too dark:** the plant stands two or more steps darker than the `light` of its species.
 
+## Another species
+Someone finds out that a plant of theirs is of another species. The plant stays the same row: the app writes `species_id`, and the care
+log, the checks, the photo, the pot, the name and the place stay. In the same transaction:
+- `drawing` becomes `NULL`, so that the new species shows.
+- `rhythm_since` becomes now: earlier waterings followed the rhythm of the wrong species, so they are no reason to offer another one.
+- A live reminder whose `interval_days` equals the suggestion for the old species gets the suggestion for the new one, if there is one, and its
+  `next_due_at` follows. Another number is a choice of the user and stays; so does the `water` reminder when `water_interval_days` is set.
+  The suggestion for `water` is the [suggested rhythm](#watering), light and size included.
+
+As long as the screen is open the user can go back, which puts all of this back as it was when the screen opened. A second choice counts from there too. The
+[shared vectors](../conformance/watering/watering.json) (`species_change`) hold for every app.
+
 ## Plant checks
 A finished check of a plant of your own is an `observation`: `symptoms` holds the one symptom, `source` is `user`, `answers` the
 questions and answers in order, and `result` and `causes` what the app advised. Lists are JSON without spaces. The names are those of

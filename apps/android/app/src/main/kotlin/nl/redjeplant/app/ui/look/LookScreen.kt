@@ -74,6 +74,7 @@ import nl.redjeplant.app.ui.draw.MyPlant
 import nl.redjeplant.app.ui.draw.Plant
 import nl.redjeplant.app.ui.theme.Rjp
 import nl.redjeplant.core.draw.decorationColour
+import nl.redjeplant.core.plantdb.SpeciesHit
 import nl.redjeplant.core.userdb.PlantLook
 
 private enum class Tab { Pot, Size, Photo, Drawing, Name }
@@ -103,9 +104,13 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit, pho
             LookState.NotFound -> Notice(R.string.look_back, R.string.plants_not_found, onBack)
             LookState.Error -> Notice(R.string.look_back, R.string.userdb_error, onBack)
             is LookState.Loaded -> CompositionLocalProvider(LocalContentColor provides Rjp.colours.text) {
-                LookContent(s, sizeFirst, model::change, model::onQuery, model::rename, onBack) {
-                    PhotoTab(s, model, photoButtons)
-                }
+                LookContent(
+                    s, sizeFirst, model::change, model::onQuery, onBack,
+                    nameTab = {
+                        NameTab(s, model::rename)
+                        SpeciesChoice(s, model::onSpeciesQuery, model::setSpecies)
+                    },
+                ) { PhotoTab(s, model, photoButtons) }
             }
         }
     }
@@ -113,7 +118,8 @@ fun LookScreen(model: LookViewModel, sizeFirst: Boolean, onBack: () -> Unit, pho
 
 @Composable
 private fun LookContent(
-    state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onName: (String, String) -> Unit, onBack: () -> Unit,
+    state: LookState.Loaded, sizeFirst: Boolean, onChange: (Boolean, (PlantLook) -> PlantLook) -> Unit, onQuery: (String) -> Unit, onBack: () -> Unit,
+    nameTab: @Composable () -> Unit,
     photoTab: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(if (sizeFirst) Tab.Size else Tab.Pot) }
@@ -141,7 +147,7 @@ private fun LookContent(
                     Tab.Size -> SizeTab(state.look, onChange)
                     Tab.Photo -> photoTab()
                     Tab.Drawing -> DrawingTab(state, onQuery) { onChange(true, it) }
-                    Tab.Name -> NameTab(state, onName)
+                    Tab.Name -> nameTab()
                 }
             }
         }
@@ -337,6 +343,32 @@ private fun NameTab(state: LookState.Loaded, onSave: (String, String) -> Unit) {
     }
 }
 
+/** The wrong plant was chosen: another one, for the same care log. */
+@Composable
+private fun SpeciesChoice(state: LookState.Loaded, onQuery: (String) -> Unit, onChoose: (String?) -> Unit) {
+    val title = stringResource(R.string.look_species)
+    val unknown = stringResource(R.string.plants_unknown_species)
+    Text(title, Modifier.padding(top = 44.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    Text(
+        stringResource(R.string.look_species_now, state.species?.primaryName ?: unknown),
+        Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    Text(stringResource(R.string.look_species_keep), Modifier.padding(top = 4.dp, bottom = 10.dp), color = Rjp.colours.muted)
+    // In one row, so that the plants below stay where they are when the button comes.
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            state.speciesQuery, onQuery, singleLine = true, shape = MaterialTheme.shapes.small, colors = fieldColours(),
+            placeholder = { Text(stringResource(R.string.look_drawing_search)) },
+            modifier = Modifier.weight(1f).semantics { contentDescription = title },
+        )
+        val was = state.was
+        if (was != null && was.plant.speciesId != state.plant.speciesId) {
+            IconAction(R.drawable.action_undo, stringResource(R.string.look_species_undo, was.species?.primaryName ?: unknown), { onChoose(was.plant.speciesId) })
+        }
+    }
+    Results(state.speciesQuery, state.speciesHits, state.species?.scientificName) { onChoose(it.id) }
+}
+
 /** A text field under its label. */
 @Composable
 private fun Field(label: String, value: String, onChange: (String) -> Unit) {
@@ -362,19 +394,24 @@ private fun DrawingTab(state: LookState.Loaded, onQuery: (String) -> Unit, onCha
     if (state.look.drawing != null) {
         IconAction(R.drawable.action_reset, stringResource(R.string.look_drawing_reset), { onChange { it.copy(drawing = null) } }, Modifier.padding(top = 10.dp))
     }
-    if (state.hits.isEmpty() && state.query.isNotBlank()) {
-        Text(stringResource(R.string.search_none, state.query.trim()), Modifier.padding(top = 16.dp), color = Rjp.colours.muted)
+    Results(state.query, state.hits, state.look.drawing ?: state.species?.scientificName) { hit -> onChange { it.copy(drawing = hit.scientificName) } }
+}
+
+/** Plants to choose from, with the [chosen] one marked. */
+@Composable
+private fun Results(query: String, hits: List<SpeciesHit>, chosen: String?, onChoose: (SpeciesHit) -> Unit) {
+    if (hits.isEmpty() && query.isNotBlank()) {
+        Text(stringResource(R.string.search_none, query.trim()), Modifier.padding(top = 16.dp), color = Rjp.colours.muted)
     }
-    val chosen = state.look.drawing ?: state.species?.scientificName
     Column(Modifier.padding(top = 12.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in state.hits.chunked(3)) {
+        for (row in hits.chunked(3)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (hit in row) {
                     val on = hit.scientificName == chosen
                     Column(
                         Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
                             .border(3.dp, if (on) Rjp.colours.text else Color.Transparent, MaterialTheme.shapes.medium)
-                            .selectable(on, role = Role.RadioButton) { onChange { it.copy(drawing = hit.scientificName) } }
+                            .selectable(on, role = Role.RadioButton) { onChoose(hit) }
                             .padding(horizontal = 8.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

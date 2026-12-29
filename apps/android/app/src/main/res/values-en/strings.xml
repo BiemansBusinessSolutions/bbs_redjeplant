@@ -159,11 +159,15 @@
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
     <string name="settings_about">About Red je plant</string>
-    <string name="settings_about_body">Red je plant is free.</string>
+    <string name="settings_about_body">Red je plant is a free app that helps you keep common house plants alive, and with a bit of luck happy too.</string>
+    <string name="settings_about_why">I started it because looking after your plants should be simple. Knowing when your monstera is thirsty shouldn\'t sit behind a paywall, and you shouldn\'t have to pay for it with your data either. I make the app for fun, in my free time. It is free and open, and it always will be.</string>
+    <string name="settings_about_sync">Want the same plants on your phone and your computer? You can sync them through my server. That is the only thing that costs money, because the server costs me money too.</string>
+    <string name="settings_about_code">The code is public. Anyone can use it, tinker with it and make something lovely out of it, as long as it isn\'t commercial. So no selling it as your own app.</string>
     <string name="legal_made_by">Made by</string>
     <string name="legal_kvk">Chamber of Commerce no.</string>
     <string name="legal_vat">VAT ID</string>
     <string name="legal_details">Company details</string>
+    <string name="legal_source">Source code</string>
     <string name="legal_licence">Licence: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">English</string>
     <string name="settings_version">Version %1$s</string>
@@ -175,7 +179,7 @@
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Size and place</string>
     <string name="look_tab_drawing">Drawing</string>
-    <string name="look_tab_name">Name and spot</string>
+    <string name="look_tab_name">Name, spot and species</string>
     <string name="look_colour">Colour</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Blue</string>
@@ -210,6 +214,10 @@
     <string name="look_drawing">Does another drawing look more like it?</string>
     <string name="look_drawing_search">Search for a plant</string>
     <string name="look_drawing_reset">Back to the first drawing</string>
+    <string name="look_species">Is it a different plant after all?</string>
+    <string name="look_species_now">Chosen now: %1$s</string>
+    <string name="look_species_keep">Pick the right one. Everything you have logged stays.</string>
+    <string name="look_species_undo">Back to %1$s</string>
     <string name="thirst_feel_in_days">Feel the soil again in %1$s days</string>
     <string name="thirst_feel_tomorrow">Feel the soil again tomorrow</string>
     <string name="water_still_wet">The soil is still wet</string>
@@ -265,6 +273,8 @@
     <string name="identify_own">Name it yourself</string>
     <string name="identify_error">This photo could not be read. Try another one.</string>
     <string name="identify_no_camera">No camera app was found.</string>
+    <string name="camera_off">Red je plant is not allowed to use the camera. You can change that in the settings of your phone.</string>
+    <string name="camera_off_settings">Open settings</string>
     <string name="identify_credits">Who took these photos?</string>
     <string name="photo_alt">Photo of %1$s</string>
     <string name="photo_enlarge">Enlarge photo</string>
@@ -352,7 +362,9 @@
     <string name="sync_share_off">This device doesn\'t sync. Scan the QR code with a device that does.</string>
     <string name="sync_share_close">Close</string>
     <string name="sync_scan">Scan a QR code</string>
-    <string name="sync_scan_none">The photo has no QR code that works here. Try again from closer by.</string>
+    <string name="sync_scan_aim">Point the camera at the QR code.</string>
+    <string name="sync_scan_other">This QR code doesn\'t work here.</string>
+    <string name="sync_scan_failed">The camera isn\'t working right now.</string>
     <string name="sync_looking">Looking…</string>
     <string name="sync_updated">Updated: %1$s</string>
     <string name="sync_never">Not updated yet</string>

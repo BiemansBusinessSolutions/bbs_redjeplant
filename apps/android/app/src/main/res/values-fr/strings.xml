@@ -159,11 +159,15 @@
     <string name="settings_title">Réglages</string>
     <string name="settings_language">Langue</string>
     <string name="settings_about">À propos de Red je plant</string>
-    <string name="settings_about_body">Red je plant est gratuit.</string>
+    <string name="settings_about_body">Red je plant est une appli gratuite qui t\'aide à garder en vie les plantes d\'intérieur courantes, et si possible à les rendre un peu heureuses.</string>
+    <string name="settings_about_why">Je l\'ai commencée parce que s\'occuper de ses plantes devrait être simple. Savoir quand ton monstera a soif ne devrait pas se cacher derrière un abonnement, et tu ne devrais pas non plus le payer avec tes données. Je fais cette appli pour le plaisir, sur mon temps libre. Elle est gratuite et ouverte, et elle le restera.</string>
+    <string name="settings_about_sync">Tu veux les mêmes plantes sur ton téléphone et ton ordinateur ? Tu peux les synchroniser avec mon serveur. C\'est la seule chose payante, parce que ce serveur me coûte de l\'argent aussi.</string>
+    <string name="settings_about_code">Le code est public. Tout le monde peut l\'utiliser, le bricoler et en faire quelque chose de beau, tant que ce n\'est pas commercial. Pas question donc de le vendre comme ta propre appli.</string>
     <string name="legal_made_by">Créé par</string>
     <string name="legal_kvk">N° KvK (registre du commerce)</string>
     <string name="legal_vat">N° de TVA</string>
     <string name="legal_details">Informations sur l’entreprise</string>
+    <string name="legal_source">Code source</string>
     <string name="legal_licence">Licence : PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">Français</string>
     <string name="settings_version">Version %1$s</string>
@@ -175,7 +179,7 @@
     <string name="look_tab_pot">Pot</string>
     <string name="look_tab_size">Taille et place</string>
     <string name="look_tab_drawing">Dessin</string>
-    <string name="look_tab_name">Nom et place</string>
+    <string name="look_tab_name">Nom, place et espèce</string>
     <string name="look_colour">Couleur</string>
     <string name="look_colour_orange">Orange</string>
     <string name="look_colour_blue">Bleu</string>
@@ -210,6 +214,10 @@
     <string name="look_drawing">Un autre dessin lui ressemble plus ?</string>
     <string name="look_drawing_search">Cherche une plante</string>
     <string name="look_drawing_reset">Retour au premier dessin</string>
+    <string name="look_species">C’est finalement une autre plante ?</string>
+    <string name="look_species_now">Choix actuel : %1$s</string>
+    <string name="look_species_keep">Choisis la bonne. Tout ce que tu as noté reste.</string>
+    <string name="look_species_undo">Retour à %1$s</string>
     <string name="thirst_feel_in_days">Touche la terre à nouveau dans %1$s jours</string>
     <string name="thirst_feel_tomorrow">Touche la terre à nouveau demain</string>
     <string name="water_still_wet">La terre est encore mouillée</string>
@@ -265,6 +273,8 @@
     <string name="identify_own">Donner un nom toi-même</string>
     <string name="identify_error">Impossible de lire cette photo. Essaies-en une autre.</string>
     <string name="identify_no_camera">Aucune app d’appareil photo n’a été trouvée.</string>
+    <string name="camera_off">Red je plant n’a pas accès à l’appareil photo. Tu peux changer cela dans les réglages de ton téléphone.</string>
+    <string name="camera_off_settings">Ouvrir les réglages</string>
     <string name="identify_credits">De qui sont ces photos ?</string>
     <string name="photo_alt">Photo : %1$s</string>
     <string name="photo_enlarge">Agrandir la photo</string>
@@ -352,7 +362,9 @@
     <string name="sync_share_off">Cet appareil n’est pas synchronisé. Scanne le code QR avec un appareil qui l’est.</string>
     <string name="sync_share_close">Fermer</string>
     <string name="sync_scan">Scanner un code QR</string>
-    <string name="sync_scan_none">La photo ne contient pas de code QR utilisable ici. Réessaie de plus près.</string>
+    <string name="sync_scan_aim">Dirige l’appareil photo vers le code QR.</string>
+    <string name="sync_scan_other">Ce code QR ne fonctionne pas ici.</string>
+    <string name="sync_scan_failed">L’appareil photo ne fonctionne pas pour le moment.</string>
     <string name="sync_looking">Un instant…</string>
     <string name="sync_updated">Mis à jour : %1$s</string>
     <string name="sync_never">Pas encore mis à jour</string>
