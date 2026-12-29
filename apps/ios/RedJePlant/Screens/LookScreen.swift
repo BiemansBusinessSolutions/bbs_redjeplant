@@ -109,7 +109,8 @@ final class LookModel {
                 ? Dictionary(uniqueKeysWithValues: was.reminders.map { ($0.kind, $0.intervalDays) })
                 : Reminders.afterSpecies(was.plant, was: was.species?.care, was.reminders, now: new?.care, look: look)
             let since: String?? = back ? .some(was.plant.rhythmSince) : .none
-            (plant?.speciesId, species, look.drawing) = (speciesId, new, drawing)
+            plant?.speciesId = speciesId
+            (species, look.drawing) = (new, drawing)
             try await app.users.write { [id] in try $0.setSpecies(id, speciesId, drawing: drawing, intervals: intervals, rhythmSince: since) }
         }
     }
