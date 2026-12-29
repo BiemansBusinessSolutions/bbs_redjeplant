@@ -159,11 +159,15 @@
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
     <string name="settings_about">About Red je plant</string>
-    <string name="settings_about_body">Red je plant is free.</string>
+    <string name="settings_about_body">Red je plant is a free app that helps you keep common house plants alive, and with a bit of luck happy too.</string>
+    <string name="settings_about_why">I started it because looking after your plants should be simple. Knowing when your monstera is thirsty shouldn\'t sit behind a paywall, and you shouldn\'t have to pay for it with your data either. I make the app for fun, in my free time. It is free and open, and it always will be.</string>
+    <string name="settings_about_sync">Want the same plants on your phone and your computer? You can sync them through my server. That is the only thing that costs money, because the server costs me money too.</string>
+    <string name="settings_about_code">The code is public. Anyone can use it, tinker with it and make something lovely out of it, as long as it isn\'t commercial. So no selling it as your own app.</string>
     <string name="legal_made_by">Made by</string>
     <string name="legal_kvk">Chamber of Commerce no.</string>
     <string name="legal_vat">VAT ID</string>
     <string name="legal_details">Company details</string>
+    <string name="legal_source">Source code</string>
     <string name="legal_licence">Licence: PolyForm Noncommercial 1.0.0</string>
     <string name="settings_language_now">English</string>
     <string name="settings_version">Version %1$s</string>
