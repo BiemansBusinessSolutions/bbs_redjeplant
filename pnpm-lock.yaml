@@ -192,8 +192,8 @@ importers:
   apps/web:
     dependencies:
       '@fontsource-variable/rethink-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@lucide/svelte':
         specifier: ^1.94.0
         version: 1.94.0(svelte@5.62.0)
@@ -313,8 +313,8 @@ packages:
   '@bundled-es-modules/memfs@4.17.0':
     resolution: {integrity: sha512-ykdrkEmQr9BV804yd37ikXfNnvxrwYfY9Z2/EtMHFEFadEjsQXJ1zL9bVZrKNLDtm91UdUOEHso6Aweg93K6xQ==}
 
-  '@fontsource-variable/rethink-sans@5.3.1':
-    resolution: {integrity: sha512-LpDiLUYVVZwPa7mz0YJBKTbMPngYUwIAzjSGLZKlWJcyGq6CRff1tBAGmOAgqt3hsk3zR3E7Lg3oW6y3U9PA7g==}
+  '@fontsource-variable/rethink-sans@6.0.0':
+    resolution: {integrity: sha512-Q8L1AK6NO1gT97ukCVHLYmjaaj5D/aomBKkpoiJdmh1wKjxTpMiYNZ3Sh347xlaU1xK4ndz0tve43ghprS5XJw==}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1580,7 +1580,7 @@ snapshots:
       stream: 0.0.3
       util: 0.12.5
 
-  '@fontsource-variable/rethink-sans@5.3.1': {}
+  '@fontsource-variable/rethink-sans@6.0.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
