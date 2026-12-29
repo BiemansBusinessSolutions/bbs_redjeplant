@@ -250,6 +250,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.onnxruntime.android)
     implementation(libs.billing.ktx)
+    constraints { implementation(libs.androidx.fragment) }
     implementation(libs.zxing.core)
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.compose)
