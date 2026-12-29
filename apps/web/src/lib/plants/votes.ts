@@ -27,15 +27,30 @@ export class Votes {
     return this.#mine()[photo]?.vote ?? 0;
   }
 
-  /** Throws when the server did not take it; nothing has changed then. */
+  #keep(photo: string, voter: string, vote: Vote): void {
+    this.#store.setItem(KEY, JSON.stringify({ ...this.#mine(), [photo]: { voter, vote } }));
+  }
+
+  /**
+   * Throws when the server did not take it; the vote is then as it was. Kept before it is sent: whoever leaves the page
+   * or presses again before the answer must still have the number, or the vote cannot be taken back.
+   */
   async vote(photo: string, vote: Vote): Promise<void> {
+    const before = this.mine(photo);
     const voter = this.#mine()[photo]?.voter
       ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const response = await this.#fetch(`/v1/gallery/votes/${photo}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voter, vote })
-    });
-    if (!response.ok) throw new Error(`vote: HTTP ${response.status}`);
-    this.#store.setItem(KEY, JSON.stringify({ ...this.#mine(), [photo]: { voter, vote } }));
+    this.#keep(photo, voter, vote);
+    try {
+      const response = await this.#fetch(`/v1/gallery/votes/${photo}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voter, vote }), keepalive: true
+      });
+      if (!response.ok) throw new Error(`vote: HTTP ${response.status}`);
+    } catch (error) {
+      // A page that is being left ends here too, although the server has the vote. It runs no more timers, so it stops here.
+      await new Promise((resolve) => setTimeout(resolve));
+      this.#keep(photo, voter, before);
+      throw error;
+    }
   }
 
   /** The score per photo of a plant. Empty when the server cannot be reached: the photos then keep their own order. */

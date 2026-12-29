@@ -32,10 +32,10 @@ struct PhotoTests {
         #expect(voters[0] == voters[1] && voters[1] != voters[2] && voters[0].count == 32)
     }
 
-    @Test func remembersNothingWhenTheServerDoesNotTakeIt() async {
+    @Test func staysAsItWasWhenTheServerDoesNotTakeIt() async {
         let votes = PhotoVotes(file: file()) { _, _ in Site.Answer(status: 429, body: Data()) }
         await #expect(throws: Site.Unreachable.self) { try await votes.vote("a", 1) }
-        #expect(await votes.votes().isEmpty)
+        #expect(await votes.votes() == ["a": 0])
         #expect(await votes.scores("s").isEmpty)
     }
 

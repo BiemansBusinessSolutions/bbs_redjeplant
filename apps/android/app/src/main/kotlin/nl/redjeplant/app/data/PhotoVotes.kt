@@ -21,14 +21,21 @@ class PhotoVotes(
     /** 1, -1, or 0 for no vote. */
     fun mine(photo: String): Int = kept.getString(photo, null)?.substringAfter(' ')?.toIntOrNull() ?: 0
 
-    /** False when the server did not take it; nothing has changed then. */
-    suspend fun vote(photo: String, vote: Int): Boolean = withContext(io) {
+    /**
+     * False when the server did not take it; the vote is then as it was. Kept before it is sent: whoever leaves or presses
+     * again before the answer must still have the number, or the vote cannot be taken back.
+     */
+    suspend fun vote(photo: String, vote: Int): Boolean {
+        val before = mine(photo)
         val voter = kept.getString(photo, null)?.substringBefore(' ')
             ?: ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        kept.edit { putString(photo, "$voter $vote") }
         val body = JSONObject().put("voter", voter).put("vote", vote).toString().toByteArray()
-        val done = runCatching { send("PUT", "/v1/gallery/votes/$photo", "", body, "application/json").status == 200 }.getOrDefault(false)
-        if (done) kept.edit { putString(photo, "$voter $vote") }
-        done
+        return withContext(io) {
+            val done = runCatching { send("PUT", "/v1/gallery/votes/$photo", "", body, "application/json").status == 200 }.getOrDefault(false)
+            if (!done) kept.edit { putString(photo, "$voter $before") }
+            done
+        }
     }
 
     /** The score per photo of a plant. Empty when the server cannot be reached: the photos then keep their own order. */

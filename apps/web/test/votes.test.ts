@@ -24,9 +24,18 @@ describe('votes', () => {
     expect([votes.mine('a'), votes.mine('b'), votes.mine('c')]).toEqual([0, -1, 0]);
   });
 
-  it('remembers nothing when the server does not take the vote', async () => {
+  it('stays as it was when the server does not take the vote', async () => {
     const { votes } = setup(429);
     await expect(votes.vote('a', 1)).rejects.toThrow('429');
+    expect(votes.mine('a')).toBe(0);
+  });
+
+  it('is kept before the server answers, with its number', async () => {
+    const { votes, sent } = setup();
+    const first = votes.vote('a', 1);
+    expect(votes.mine('a')).toBe(1);
+    await Promise.all([first, votes.vote('a', 0)]);
+    expect(sent[1]!.voter).toBe(sent[0]!.voter);
     expect(votes.mine('a')).toBe(0);
   });
 
